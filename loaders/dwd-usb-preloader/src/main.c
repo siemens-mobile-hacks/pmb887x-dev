@@ -10,19 +10,22 @@
 #include "wdt.h"
 
 #define MAX_PAYLOAD_SIZE	0x400
+#define DELAY_LOOPS			3000000
+
+/* STM_TIM4 counts 2^16 timer ticks; 1984 is about 5 s at 26 MHz. */
+#define IDLE_EXIT_TIM4_TICKS	1984
 
 typedef void (*payload_entry_t)(void);
 
-static void __attribute__((noinline)) delay(void) {
-	for (volatile uint32_t i = 0; i < 1000000; i++)
+static void __attribute__((noinline)) disable_interrupts_after_delay(void) {
+	for (uint32_t i = DELAY_LOOPS; i != 0; i--)
 		__asm__ volatile ("nop");
-}
-
-static void __attribute__((noreturn)) reject_request(void) {
-	usb_send_byte(PRELOADER_NAK);
-	delay();
 	cpu_enable_irq(false);
 	cpu_enable_fiq(false);
+}
+
+static void __attribute__((noreturn)) cpu_reset(void) {
+	disable_interrupts_after_delay();
 	wdt_set_endinit(false);
 	CGU_CON1 = 0;
 	CGU_CON2 = 0;
@@ -50,8 +53,17 @@ static void send_info(void) {
 	usb_send((const uint8_t *) &info, sizeof(info));
 }
 
+static void __attribute__((noreturn)) reject_request(void) {
+	usb_send_byte(PRELOADER_NAK);
+	cpu_reset();
+}
+
 static bool receive_request(preloader_request_t *request) {
-	while (usb_recv() != PRELOADER_SYNC);
+	uint32_t idle_start = STM_TIM4;
+	while (usb_is_recv_empty() || usb_recv() != PRELOADER_SYNC) {
+		if (STM_TIM4 - idle_start > IDLE_EXIT_TIM4_TICKS)
+			cpu_reset();
+	}
 	usb_recv_buffer(request, sizeof(*request));
 	if (request->crc != crc32(request, offsetof(preloader_request_t, crc)))
 		return false;
@@ -63,10 +75,7 @@ static bool receive_request(preloader_request_t *request) {
 }
 
 static void __attribute__((noreturn)) start_payload(payload_entry_t entry) {
-	delay();
-
-	cpu_enable_irq(false);
-	cpu_enable_fiq(false);
+	disable_interrupts_after_delay();
 
 	GPTU_CLC(GPTU0) = 0;
 	GPTU_CLC(GPTU1) = 0;

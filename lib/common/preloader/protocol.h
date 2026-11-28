@@ -32,8 +32,8 @@ typedef struct preloader_info_t preloader_info_t;
  * On the wire a request is PRELOADER_SYNC, this header and payload_size bytes of payload.
  * memory_crc is the CRC32 that memory_size bytes at address must have after the payload is decoded there.
  * argument is the entry point of GO and the baud rate of SET_SPEED.
- * The answer to HELLO is preloader_info_t, which is also sent once at start; any other answer is one
- * preloader_status byte.
+ * The answer to HELLO is preloader_info_t, which is also sent once at start. SET_SPEED has no answer.
+ * Any other answer is one preloader_status byte.
  */
 struct preloader_request_t {
 	uint8_t command;

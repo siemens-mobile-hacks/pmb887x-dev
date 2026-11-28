@@ -2,23 +2,12 @@
 #include <stdbool.h>
 #include "usb.h"
 
-#define RX_BUFFER	((volatile bcore_usb_rx_buffer_t *) 0x2160u)
-
 #define USB_EP2_TX_STATE			(*(volatile uint8_t *) 0x3952u)
 #define USB_EP2_TX_ENQUEUE_INDEX	(*(volatile uint8_t *) 0x39A4u)
 #define USB_EP2_TX_DEQUEUE_INDEX	(*(volatile uint8_t *) 0x39A5u)
 
 #define bcore_usb_queue_tx			((int (*)(const uint8_t *, uint16_t, void *)) 0x1214Cu)
 #define bcore_usb_set_rx_buffer		((void (*)(volatile bcore_usb_rx_buffer_t *)) 0x12550u)
-
-typedef struct {
-	uint16_t busy;
-	uint8_t frame[0x80Au];
-	uint32_t parse_position;
-	uint32_t received_size;
-	uint16_t reserved;
-	uint16_t payload_position;
-} bcore_usb_rx_buffer_t;
 
 enum {
 	BCORE_USB_TX_FILL_FIFO	= 1,
@@ -42,7 +31,7 @@ void usb_recv_reset(void) {
 }
 
 uint8_t usb_recv(void) {
-	while (RX_BUFFER->parse_position >= RX_BUFFER->received_size);
+	while (usb_is_recv_empty());
 	return RX_BUFFER->frame[RX_BUFFER->parse_position++];
 }
 

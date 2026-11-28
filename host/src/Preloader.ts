@@ -148,7 +148,8 @@ export class Preloader {
 	async setSpeed(baudRate: number) {
 		if ((this.#features & FEATURE_SET_SPEED) == 0 || baudRate == this.#port.baudRate)
 			return;
-		await this.#sendCommandOnce(this.#createRequest(Command.SET_SPEED, baudRate));
+		await this.#port.write(encodeRequest(this.#createRequest(Command.SET_SPEED, baudRate)));
+		await this.#port.drain();
 		await this.#port.update({ baudRate });
 		await this.#queryInfo();
 	}

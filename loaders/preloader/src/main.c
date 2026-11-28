@@ -9,12 +9,11 @@
 #include "sdram.h"
 #include "crc.h"
 
-#define DTCM_ADDRESS				0x01002000
-#define DTCM_REGION_SIZE_8K			(4U << 2)
-#define DTCM_REGION_ENABLE			BIT(0)
-#define MAX_PAYLOAD_SIZE			0x1000
-#define WDT_SERVE_INTERVAL_BYTES	256
-#define RECEIVE_TIMEOUT_MS			200
+#define DTCM_ADDRESS			0x01002000
+#define DTCM_REGION_SIZE_8K		(4U << 2)
+#define DTCM_REGION_ENABLE		BIT(0)
+#define MAX_PAYLOAD_SIZE		0x1000
+#define RECEIVE_TIMEOUT_MS		200
 
 typedef void (*payload_entry_t)(void);
 
@@ -48,16 +47,17 @@ static bool receive_bytes(void *data, uint32_t size) {
 	stopwatch_t idle_start = stopwatch_get();
 
 	while (offset < size) {
-		if (usart_get_rx_fifo_level(USART0) == 0) {
+		uint32_t fifo_level = usart_get_rx_fifo_level(USART0);
+		if (fifo_level == 0) {
 			if (stopwatch_elapsed(idle_start) >= idle_timeout)
 				return false;
 			continue;
 		}
 
-		bytes[offset++] = (uint8_t) USART_RXB(USART0);
+		uint32_t batch_size = MIN(size - offset, fifo_level);
+		for (uint32_t i = 0; i < batch_size; i++)
+			bytes[offset++] = (uint8_t) USART_RXB(USART0);
 		idle_start = stopwatch_get();
-		if (offset % WDT_SERVE_INTERVAL_BYTES == 0)
-			wdt_serve();
 	}
 	return true;
 }
@@ -70,11 +70,11 @@ static bool receive_request(preloader_request_t *request, void *payload) {
 		return false;
 	if (!receive_bytes(request, sizeof(*request)))
 		return false;
-	if (request->crc != crc32(request, offsetof(preloader_request_t, crc)))
-		return false;
 	if (request->payload_size > MAX_PAYLOAD_SIZE)
 		return false;
-	return receive_bytes(payload, request->payload_size);
+	if (!receive_bytes(payload, request->payload_size))
+		return false;
+	return request->crc == crc32(request, offsetof(preloader_request_t, crc));
 }
 
 static void send_info(void) {
@@ -88,6 +88,7 @@ static void send_info(void) {
 }
 
 static void send_status(enum preloader_status status) {
+	USART_ICR(USART0) = USART_ICR_TX;
 	usart_putc(USART0, status);
 	usart_flush(USART0);
 }
@@ -114,11 +115,6 @@ static void cmd_write(const preloader_request_t *request, const void *payload) {
 	send_status(is_written ? PRELOADER_OK : PRELOADER_NAK);
 }
 
-static void cmd_set_speed(const preloader_request_t *request) {
-	send_status(PRELOADER_OK);
-	usart_set_speed(USART0, request->argument);
-}
-
 static void cmd_go(const preloader_request_t *request) {
 	if (!is_memory_valid(request)) {
 		send_status(PRELOADER_NAK);
@@ -143,9 +139,9 @@ int main(void) {
 	while (true) {
 		preloader_request_t request;
 		void *payload = (void *) DTCM_ADDRESS;
-		wdt_serve();
 		if (!receive_request(&request, payload))
 			continue;
+		wdt_serve();
 
 		switch (request.command) {
 			case PRELOADER_HELLO:
@@ -155,7 +151,7 @@ int main(void) {
 				cmd_write(&request, payload);
 				break;
 			case PRELOADER_SET_SPEED:
-				cmd_set_speed(&request);
+				usart_set_speed(USART0, request.argument);
 				break;
 			case PRELOADER_GO:
 				cmd_go(&request);
