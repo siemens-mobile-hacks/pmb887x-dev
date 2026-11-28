@@ -66,4 +66,5 @@ __IRQ void swi_handler(void) __attribute__((weak, alias("blocking_handler")));
 __IRQ void prefetch_abort_handler(void) __attribute__((weak, alias("blocking_handler")));
 __IRQ void data_abort_handler(void) __attribute__((weak, alias("blocking_handler")));
 __IRQ void reserved_handler(void) __attribute__((weak, alias("blocking_handler")));
+__IRQ void irq_handler(void) __attribute__((weak, alias("blocking_handler")));
 __IRQ void fiq_handler(void) __attribute__((weak, alias("blocking_handler")));

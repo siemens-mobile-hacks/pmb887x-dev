@@ -61,6 +61,7 @@ _start:
 
 .global _vectors_table_start
 .global _vectors_table_end
+.global _vectors_irq_address
 
 _vectors_table_start:
 	ldr	pc, reset_addr		@ Reset handler
@@ -84,6 +85,7 @@ abort_addr:
 reserved_addr:
 	.word	reserved_handler
 irq_addr:
+_vectors_irq_address:
 	.word	irq_handler
 fiq_addr:
 	.word	fiq_handler

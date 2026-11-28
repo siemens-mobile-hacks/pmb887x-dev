@@ -2,6 +2,10 @@
 
 #include <pmb887x.h>
 
+void cpu_wdt_enable(uint32_t timeout_ms);
+void cpu_wdt_reload(void);
+void cpu_wdt_disable(void);
+
 void wdt_init(void);
 void wdt_init_custom(uint32_t interval);
 void wdt_disable(void);

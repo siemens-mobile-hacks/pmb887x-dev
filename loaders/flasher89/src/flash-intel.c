@@ -1,9 +1,9 @@
 #include "flash-driver.h"
 
 #define INTEL_OTP_OFFSET			0x100
-#define INTEL_OTP_SIZE			0x700
+#define INTEL_OTP_SIZE				0x700
 #define INTEL_CFI_DUMP_WORDS		384
-#define INTEL_M18_EFA_SIZE		0x8000
+#define INTEL_M18_EFA_SIZE			0x8000
 #define INTEL_LOCK_STATUS_WORD		0x02
 #define INTEL_LOCK_STATUS_LOCKED	BIT(0)
 #define INTEL_STATUS_READY			BIT(7)

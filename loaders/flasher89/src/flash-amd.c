@@ -4,7 +4,7 @@
 #define AMD_STATUS_TOGGLE			BIT(6)
 #define AMD_STATUS_ERRORS			(BIT(1) | BIT(5))
 #define AMD_PROTECTION_CLEAR		BIT(0)
-#define AMD_AUTOSELECT_WORDS			16
+#define AMD_AUTOSELECT_WORDS		16
 #define AMD_CFI_DUMP_WORDS			256
 #define AMD_PRI_PROTECTION_SCHEME	0x09
 #define AMD_ADVANCED_PROTECTION		0x08
@@ -26,6 +26,13 @@ enum amd_command {
 	AMD_PPB_ENTRY = 0xC0,
 	AMD_DYB_ENTRY = 0xE0,
 	AMD_RESET = 0xF0,
+};
+
+enum amd_autoselect_word {
+	AMD_AUTOSELECT_MANUFACTURER = 0x00,
+	AMD_AUTOSELECT_DEVICE1 = 0x01,
+	AMD_AUTOSELECT_DEVICE2 = 0x0E,
+	AMD_AUTOSELECT_DEVICE3 = 0x0F,
 };
 
 enum amd_address {
@@ -72,12 +79,13 @@ static void amd_dump_cfi(const flash_chip_t *chip, uint16_t *words) {
 static void amd_chip_init(flash_chip_t *chip) {
 	uint16_t words[AMD_CFI_DUMP_WORDS];
 	amd_dump_cfi(chip, words);
-	chip->vid = words[0x00];
-	chip->pid[0] = words[0x01];
-	chip->pid[1] = words[0x0E];
-	chip->pid[2] = words[0x0F];
+	chip->vid = words[AMD_AUTOSELECT_MANUFACTURER];
+	chip->pid[0] = words[AMD_AUTOSELECT_DEVICE1];
+	chip->pid[1] = words[AMD_AUTOSELECT_DEVICE2];
+	chip->pid[2] = words[AMD_AUTOSELECT_DEVICE3];
 
-	uint32_t primary_table = (words[AMD_QUERY_PRIMARY_TABLE] & 0xFF) | ((words[AMD_QUERY_PRIMARY_TABLE + 1] & 0xFF) << 8);
+	uint32_t primary_table_low = words[AMD_QUERY_PRIMARY_TABLE] & 0xFF;
+	uint32_t primary_table = primary_table_low | ((words[AMD_QUERY_PRIMARY_TABLE + 1] & 0xFF) << 8);
 	bool has_primary_table = primary_table + AMD_PRI_PROTECTION_SCHEME < AMD_CFI_DUMP_WORDS &&
 		(words[primary_table] & 0xFF) == 'P' && (words[primary_table + 1] & 0xFF) == 'R' &&
 		(words[primary_table + 2] & 0xFF) == 'I';

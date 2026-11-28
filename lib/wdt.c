@@ -65,7 +65,11 @@ static void cpu_wdt_set_mode(uint32_t reload, uint32_t con1) {
 	cpu_enable_irq(!irq_was_disabled);
 }
 
-static void cpu_wdt_reload(void) {
+void cpu_wdt_enable(uint32_t timeout_ms) {
+	cpu_wdt_set_mode(cpu_wdt_reload_for_ms(timeout_ms), 0);
+}
+
+void cpu_wdt_reload(void) {
 	bool irq_was_disabled = cpu_enable_irq(false);
 	uint32_t reload = cpu_wdt_get_reload();
 
@@ -75,7 +79,7 @@ static void cpu_wdt_reload(void) {
 	cpu_enable_irq(!irq_was_disabled);
 }
 
-static void cpu_wdt_disable(void) {
+void cpu_wdt_disable(void) {
 	cpu_wdt_set_mode(cpu_wdt_get_reload(), SCU_WDTCON1_WDTDR);
 }
 
@@ -103,7 +107,7 @@ void wdt_init_custom(uint32_t interval) {
 	last_wdt_serve = stopwatch_get();
 	// WDTREL is 0xFFFC out of reset (~2.5 ms): enabling the watchdog without programming a
 	// reload value first resets the phone long before the first wdt_serve().
-	cpu_wdt_set_mode(cpu_wdt_reload_for_ms(wdt_interval * WDT_TIMEOUT_FACTOR), 0);
+	cpu_wdt_enable(wdt_interval * WDT_TIMEOUT_FACTOR);
 #endif
 }
 
