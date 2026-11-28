@@ -1,6 +1,8 @@
-#include "../platform.h"
+#include "platform.h"
 
 #include <pmb887x.h>
+
+#if defined(BOARD_PLATFORM_SIEMENS)
 
 #define WADOG_TOGGLE_INTERVAL_MS	550
 
@@ -23,3 +25,19 @@ void platform_watchdog_serve(void) {
 	gpio_toggle(GPIO_PM_WADOG);
 	wadog_toggle_start = stopwatch_get();
 }
+
+#elif defined(BOARD_PLATFORM_APOXI)
+
+#define CPU_WATCHDOG_TIMEOUT_MS	2200
+
+void platform_watchdog_init(void) {
+	cpu_wdt_enable(CPU_WATCHDOG_TIMEOUT_MS);
+}
+
+void platform_watchdog_serve(void) {
+	cpu_wdt_reload();
+}
+
+#else
+#error No watchdog implementation for this platform
+#endif

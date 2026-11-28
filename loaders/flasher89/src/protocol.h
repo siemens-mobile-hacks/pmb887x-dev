@@ -2,7 +2,8 @@
 
 #include <pmb887x.h>
 
-#include "flash.h"
+#include <common/flash/flash.h>
+
 #include "frame.h"
 
 #define PROTOCOL_VERSION		1

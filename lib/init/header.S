@@ -60,9 +60,7 @@ start:
 #if !defined(BOOT_FLASH) && !defined(BOOT_CUSTOM)
 # --------------------------------------------------
 .Lpreloader_header:
-#if defined(BOOT_ANY_CPU)
-	.ascii	"PMB887X"
-#elif defined(PMB8875)
+#if defined(PMB8875)
 	.ascii	"PMB8875"
 #elif defined(PMB8876)
 	.ascii	"PMB8876"

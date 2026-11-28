@@ -4,9 +4,6 @@
 
 #include "flash-driver.h"
 
-#define FLASH_BASE					0xA0000000
-#define FLASH_MAX_WINDOW_SIZE_LOG2	26
-#define FLASH_EBU_MASK0_SIZE_LOG2	27
 #define FLASH_QUERY_SIGNATURE		0x595251
 #define FLASH_BLANK_BYTE			0xFF
 #define FLASH_TIMEOUT_MARGIN		4
@@ -14,7 +11,6 @@
 #define FLASH_PROBE_QUERY_OFFSET	(0x555 * sizeof(uint16_t))
 #define FLASH_PROBE_AMD_RESET		0xF0
 #define FLASH_PROBE_INTEL_RESET		0xFF
-#define FLASH_BUSAP_MAX_DELAYS		0xFFFFFFFF
 
 enum flash_query_word {
 	FLASH_QUERY_SIGNATURE_WORD = 0x10,
@@ -29,37 +25,15 @@ enum flash_query_word {
 	FLASH_QUERY_REGIONS = 0x2D,
 };
 
-typedef struct flash_die_t flash_die_t;
-
-struct flash_die_t {
-	uint32_t size_log2;
-	uint32_t region_count;
-	flash_region_t regions[FLASH_MAX_REGIONS];
-};
-
-static const uint8_t flash_chip_selects[FLASH_MAX_CHIPS] = { 0, 2, 3 };
 static flash_chip_t flash_chips[FLASH_MAX_CHIPS];
 static uint32_t flash_chip_count;
-flash_idle_handler_t flash_idle_handler;
+flash_host_t flash_host;
 
 static uint32_t flash_read_query(uint32_t address, uint32_t word, uint32_t byte_count) {
 	uint32_t value = 0;
 	for (uint32_t i = 0; i < byte_count; i++)
-		value |= (MMIO16(address + (word + i) * sizeof(uint16_t)) & 0xFF) << (i * 8);
+		value |= (flash_read_word(address + (word + i) * sizeof(uint16_t)) & 0xFF) << (i * 8);
 	return value;
-}
-
-static void flash_cs_mount(uint32_t cs, uint32_t address, uint32_t size_log2) {
-	EBU_ADDRSEL(cs) = EBU_ADDRSEL_REGENAB | ((FLASH_EBU_MASK0_SIZE_LOG2 - size_log2) << EBU_ADDRSEL_MASK_SHIFT) |
-		((address >> 12) << EBU_ADDRSEL_BASE_SHIFT);
-	EBU_BUSCON(cs) = EBU_BUSCON_AALIGN | (1 << EBU_BUSCON_CTYPE_SHIFT) | (1 << EBU_BUSCON_CMULT_SHIFT) |
-		EBU_BUSCON_DLOAD | (1 << EBU_BUSCON_BCGEN_SHIFT) | (1 << EBU_BUSCON_PORTW_SHIFT);
-	EBU_BUSAP(cs) = FLASH_BUSAP_MAX_DELAYS;
-}
-
-static void flash_cs_unmount(uint32_t cs) {
-	EBU_ADDRSEL(cs) = 0;
-	EBU_BUSCON(cs) = 0;
 }
 
 static uint32_t flash_read_max_time(uint32_t address, enum flash_query_word typical, enum flash_query_word max_factor) {
@@ -71,15 +45,15 @@ static uint32_t flash_read_max_time(uint32_t address, enum flash_query_word typi
 }
 
 static void flash_probe_reset(uint32_t address) {
-	MMIO16(address) = FLASH_PROBE_AMD_RESET;
-	MMIO16(address) = FLASH_PROBE_INTEL_RESET;
+	flash_write_word(address, FLASH_PROBE_AMD_RESET);
+	flash_write_word(address, FLASH_PROBE_INTEL_RESET);
 }
 
-static bool flash_chip_probe(flash_chip_t *chip, flash_die_t *die) {
+bool flash_chip_probe(flash_chip_t *chip, flash_die_t *die) {
 	uint32_t address = chip->address;
 
 	flash_probe_reset(address);
-	MMIO16(address + FLASH_PROBE_QUERY_OFFSET) = FLASH_READ_QUERY;
+	flash_write_word(address + FLASH_PROBE_QUERY_OFFSET, FLASH_READ_QUERY);
 	bool has_signature = flash_read_query(address, FLASH_QUERY_SIGNATURE_WORD, 3) == FLASH_QUERY_SIGNATURE;
 	uint32_t command_set = flash_read_query(address, FLASH_QUERY_COMMAND_SET, 2);
 	uint32_t write_buffer_size_log2 = flash_read_query(address, FLASH_QUERY_WRITE_BUFFER_SIZE, 2);
@@ -164,19 +138,19 @@ static void flash_chip_read_plane(
 	chip->driver->space_leave(chip, space);
 }
 
-static bool flash_chip_is_same_die(const flash_chip_t *first, const flash_chip_t *second) {
+bool flash_chip_is_same_die(const flash_chip_t *first, const flash_chip_t *second) {
 	bool has_same_id = first->command_set == second->command_set && first->vid == second->vid &&
 		memcmp(first->pid, second->pid, sizeof(first->pid)) == 0;
 	if (!has_same_id)
 		return false;
 
-	MMIO16(first->address + FLASH_PROBE_QUERY_OFFSET) = FLASH_READ_QUERY;
+	flash_write_word(first->address + FLASH_PROBE_QUERY_OFFSET, FLASH_READ_QUERY);
 	bool is_query_shared = flash_read_query(second->address, FLASH_QUERY_SIGNATURE_WORD, 3) == FLASH_QUERY_SIGNATURE;
 	flash_probe_reset(first->address);
 	return is_query_shared;
 }
 
-static void flash_chip_set_window_regions(flash_chip_t *chip, const flash_die_t *die, uint32_t die_offset) {
+void flash_chip_set_window_regions(flash_chip_t *chip, const flash_die_t *die, uint32_t die_offset) {
 	uint64_t window_end = (uint64_t) die_offset + chip->size;
 	uint64_t region_start = 0;
 
@@ -184,8 +158,8 @@ static void flash_chip_set_window_regions(flash_chip_t *chip, const flash_die_t 
 	for (uint32_t i = 0; i < die->region_count; i++) {
 		const flash_region_t *region = &die->regions[i];
 		uint64_t region_end = region_start + (uint64_t) region->block_count * region->block_size;
-		uint64_t start = MAX(region_start, die_offset);
-		uint64_t end = MIN(region_end, window_end);
+		uint64_t start = region_start > die_offset ? region_start : die_offset;
+		uint64_t end = region_end < window_end ? region_end : window_end;
 		if (start < end) {
 			chip->regions[chip->region_count].block_count = (end - start) / region->block_size;
 			chip->regions[chip->region_count].block_size = region->block_size;
@@ -195,47 +169,14 @@ static void flash_chip_set_window_regions(flash_chip_t *chip, const flash_die_t 
 	}
 }
 
-void flash_init(flash_idle_handler_t idle_handler) {
-	flash_idle_handler = idle_handler;
-	for (uint32_t i = 0; i < FLASH_MAX_CHIPS; i++)
-		flash_cs_unmount(flash_chip_selects[i]);
+void flash_init(flash_host_t host) {
+	flash_host = host;
+	flash_chip_count = 0;
+}
 
-	uint32_t max_window_size = 1 << FLASH_MAX_WINDOW_SIZE_LOG2;
-	uint32_t next_address = FLASH_BASE;
-	const flash_chip_t *previous = NULL;
-	uint32_t previous_die_offset = 0;
-	for (uint32_t i = 0; i < FLASH_MAX_CHIPS; i++) {
-		flash_chip_t *chip = &flash_chips[flash_chip_count];
-		flash_die_t die;
-		memset(chip, 0, sizeof(*chip));
-		chip->cs = flash_chip_selects[i];
-		chip->address = (next_address + max_window_size - 1) & ~(max_window_size - 1);
-
-		flash_cs_mount(chip->cs, chip->address, FLASH_MAX_WINDOW_SIZE_LOG2);
-		if (!flash_chip_probe(chip, &die)) {
-			flash_cs_unmount(chip->cs);
-			continue;
-		}
-
-		uint32_t window_size_log2 = MIN(die.size_log2, FLASH_MAX_WINDOW_SIZE_LOG2);
-		uint64_t die_size = (uint64_t) 1 << die.size_log2;
-		uint32_t die_offset = 0;
-		if (previous != NULL) {
-			uint64_t previous_end = (uint64_t) previous_die_offset + previous->size;
-			if (previous_end < die_size && flash_chip_is_same_die(previous, chip))
-				die_offset = previous_end;
-		}
-
-		chip->size = 1 << window_size_log2;
-		chip->address = (next_address + chip->size - 1) & ~(chip->size - 1);
-		flash_cs_mount(chip->cs, chip->address, window_size_log2);
-		flash_chip_set_window_regions(chip, &die, die_offset);
-
-		next_address = chip->address + chip->size;
-		previous = chip;
-		previous_die_offset = die_offset;
-		flash_chip_count++;
-	}
+const flash_chip_t *flash_add_chip(const flash_chip_t *chip) {
+	flash_chips[flash_chip_count] = *chip;
+	return &flash_chips[flash_chip_count++];
 }
 
 uint32_t flash_get_chip_count(void) {

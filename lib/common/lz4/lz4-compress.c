@@ -2,8 +2,6 @@
 
 #include <string.h>
 
-#include <pmb887x.h>
-
 #define LZ4_HASH_BITS			12
 #define LZ4_HASH_MULTIPLIER		2654435761U
 #define LZ4_MIN_MATCH_SIZE		4
@@ -37,6 +35,10 @@ static void lz4_output_write(lz4_output_t *output, const uint8_t *data, uint32_t
 	output->size += size;
 }
 
+static uint32_t lz4_size_to_token_field(uint32_t size) {
+	return size < LZ4_TOKEN_MAX_SIZE ? size : LZ4_TOKEN_MAX_SIZE;
+}
+
 static void lz4_output_write_size_extension(lz4_output_t *output, uint32_t size) {
 	if (size < LZ4_TOKEN_MAX_SIZE)
 		return;
@@ -55,7 +57,7 @@ static void lz4_output_write_literals(
 	uint32_t literals_size,
 	uint32_t match_token
 ) {
-	uint8_t token = (MIN(literals_size, LZ4_TOKEN_MAX_SIZE) << 4) | match_token;
+	uint8_t token = (lz4_size_to_token_field(literals_size) << 4) | match_token;
 	lz4_output_write(output, &token, sizeof(token));
 	lz4_output_write_size_extension(output, literals_size);
 	lz4_output_write(output, literals, literals_size);
@@ -89,7 +91,7 @@ uint32_t lz4_compress(const uint8_t *input, uint32_t input_size, uint8_t *output
 		uint32_t match_offset = position - candidate;
 		uint8_t offset_bytes[2] = { match_offset & 0xFF, match_offset >> 8 };
 		lz4_output_write_literals(
-			&output, input + literals_start, position - literals_start, MIN(match_extra_size, LZ4_TOKEN_MAX_SIZE)
+			&output, input + literals_start, position - literals_start, lz4_size_to_token_field(match_extra_size)
 		);
 		lz4_output_write(&output, offset_bytes, sizeof(offset_bytes));
 		lz4_output_write_size_extension(&output, match_extra_size);

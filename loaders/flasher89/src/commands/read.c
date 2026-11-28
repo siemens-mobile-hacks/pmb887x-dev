@@ -1,8 +1,9 @@
 #include <string.h>
 
+#include <common/lz4/lz4.h>
+
 #include "../commands.h"
 #include "../protocol.h"
-#include "../lz4.h"
 
 typedef struct read_response_t read_response_t;
 

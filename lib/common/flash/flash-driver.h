@@ -1,7 +1,5 @@
 #pragma once
 
-#include <pmb887x.h>
-
 #include "flash.h"
 
 #define FLASH_READ_QUERY	0x98
@@ -21,4 +19,12 @@ struct flash_driver_t {
 
 extern const flash_driver_t flash_intel_driver;
 extern const flash_driver_t flash_amd_driver;
-extern flash_idle_handler_t flash_idle_handler;
+extern flash_host_t flash_host;
+
+static inline uint16_t flash_read_word(uint32_t address) {
+	return *(volatile uint16_t *) address;
+}
+
+static inline void flash_write_word(uint32_t address, uint16_t value) {
+	*(volatile uint16_t *) address = value;
+}

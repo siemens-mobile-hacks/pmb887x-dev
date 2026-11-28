@@ -17,43 +17,31 @@ set(FLASHER_SOURCES
 	src/commands/write.c
 	src/clocks.c
 	src/crc.c
-	src/flash-amd.c
-	src/flash-intel.c
-	src/flash.c
+	src/flash-ebu.c
 	src/frame.c
-	src/lz4-compress.c
-	src/lz4-decompress.c
+	src/link.c
 	src/main.c
 	src/md5.c
+	src/platform.c
 	src/protocol.c
 	src/watchdog.c
 )
-set(PRE_SOURCES src/pre/crc.c src/pre/main.c)
-set_source_files_properties(
-	${PRE_SOURCES} src/pre/watchdog-siemens.c src/pre/watchdog-apoxi.c
-	PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra;-Werror"
+set(COMMON_SOURCES
+	${PMB887X_LIB_PATH}/common/flash/flash-amd.c
+	${PMB887X_LIB_PATH}/common/flash/flash-intel.c
+	${PMB887X_LIB_PATH}/common/flash/flash.c
+	${PMB887X_LIB_PATH}/common/lz4/lz4-compress.c
+	${PMB887X_LIB_PATH}/common/lz4/lz4-decompress.c
 )
 
-function(add_flasher platform link)
-	set(target flasher89-${platform}-${link})
-	add_executable(${target} ${FLASHER_SOURCES} src/links/${link}.c src/platforms/${platform}.c)
+function(add_flasher board)
+	set(target flasher89-${board})
+	add_executable(${target} ${FLASHER_SOURCES} ${COMMON_SOURCES})
 	target_compile_options(${target} PRIVATE -Os -Wall -Wextra -Werror)
-	target_bsp_setup(${target} BOARD ${platform}-pmb8876 BOOT extram ANY_CPU)
+	target_bsp_setup(${target} BOARD ${board} BOOT extram)
 	target_link_libraries(${target} PRIVATE pmb887x)
 endfunction()
 
-function(add_flasher_pre name platform board)
-	set(target flasher89-pre-${name})
-	add_executable(${target} ${PRE_SOURCES} src/pre/sdram.c src/pre/watchdog-${platform}.c)
-	target_compile_options(${target} PRIVATE -Os)
-	target_bsp_setup(${target} BOARD ${board} BOOT tcm SIGNED ${ARGN})
-	target_link_libraries(${target} PRIVATE pmb887x)
-endfunction()
-
-add_flasher(siemens usart)
-add_flasher(apoxi usart)
-add_flasher(apoxi usb)
-
-add_flasher_pre(siemens siemens siemens-pmb8876 ANY_CPU)
-add_flasher_pre(apoxi-pmb8875 apoxi apoxi-pmb8875)
-add_flasher_pre(apoxi-pmb8876 apoxi apoxi-pmb8876)
+foreach(board siemens-pmb8875 siemens-pmb8876 apoxi-pmb8875 apoxi-pmb8876)
+	add_flasher(${board})
+endforeach()

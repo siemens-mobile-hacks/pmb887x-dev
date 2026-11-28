@@ -7,19 +7,18 @@
 #define PLL_NDIV				3
 #define PLL_MDIV				0
 #define STM_FPI2_DIVIDER		26
-#define PHASE4_96MHZ_K1			2
-#define PHASE4_96MHZ_K2			1
-#define PHASE4_48MHZ_K1			4
-#define PHASE4_48MHZ_K2			2
 
-/* PMB8876 has CGU_CON3 and divides PHASE4 by two for CLK48M; PMB8875 has neither. */
-static __SRAM bool clocks_is_pmb8876(void) {
-	return (SCU_CHIPID & SCU_CHIPID_CHIPD) == SCU_CHIPID_CHIPD_PMB8876;
-}
+/* PMB8876 has CGU_CON3 and divides the 96 MHz PHASE4 by two for CLK48M; PMB8875 has neither. */
+#if defined(PMB8876)
+#define PHASE4_K1				2
+#define PHASE4_K2				1
+#else
+#define PHASE4_K1				4
+#define PHASE4_K2				2
+#endif
 
 /* The EBU clock switch puts the SDRAM into self-refresh. */
 static __SRAM void clocks_select_osc(void) {
-	bool is_pmb8876 = clocks_is_pmb8876();
 	bool is_ebu_on_pll = (CGU_CON2 & CGU_CON2_EBU_CLKSEL) == CGU_CON2_EBU_CLKSEL_PLL;
 	uint32_t con1_mask = (
 		CGU_CON1_AHB_CLKSEL |
@@ -58,21 +57,21 @@ static __SRAM void clocks_select_osc(void) {
 	EBU_SDRMREF(0) |= EBU_SDRMREF_SELFREX;
 	EBU_SDRMREF(0) &= ~EBU_SDRMREF_SELFREX;
 
-	if (is_pmb8876) {
-		uint32_t con3_mask = (
-			CGU_CON3_AHB_PER_CLKSEL |
-			CGU_CON3_AHB_PER_CLKDIV |
-			CGU_CON3_MMCI_CLKSEL |
-			CGU_CON3_MMCI_CLKDIV
-		);
-		uint32_t con3 = (
-			CGU_CON3_AHB_PER_CLKSEL_OSC |
-			CGU_CON3_AHB_PER_CLKDIV_DIV1 |
-			CGU_CON3_MMCI_CLKSEL_OSC |
-			CGU_CON3_MMCI_CLKDIV_DIV1
-		);
-		CGU_CON3 = (CGU_CON3 & ~con3_mask) | con3;
-	}
+#if defined(PMB8876)
+	uint32_t con3_mask = (
+		CGU_CON3_AHB_PER_CLKSEL |
+		CGU_CON3_AHB_PER_CLKDIV |
+		CGU_CON3_MMCI_CLKSEL |
+		CGU_CON3_MMCI_CLKDIV
+	);
+	uint32_t con3 = (
+		CGU_CON3_AHB_PER_CLKSEL_OSC |
+		CGU_CON3_AHB_PER_CLKDIV_DIV1 |
+		CGU_CON3_MMCI_CLKSEL_OSC |
+		CGU_CON3_MMCI_CLKDIV_DIV1
+	);
+	CGU_CON3 = (CGU_CON3 & ~con3_mask) | con3;
+#endif
 
 	uint32_t phases_1_3 = (
 		CGU_OSC_PHASE1_POWER_UP |
@@ -100,15 +99,13 @@ static __SRAM void clocks_configure_pll_clk48m(void) {
 		while ((CGU_STAT & CGU_STAT_LOCK) == 0);
 	}
 
-	bool is_pmb8876 = clocks_is_pmb8876();
-	uint32_t phase4_k1 = is_pmb8876 ? PHASE4_96MHZ_K1 : PHASE4_48MHZ_K1;
-	uint32_t phase4_k2 = is_pmb8876 ? PHASE4_96MHZ_K2 : PHASE4_48MHZ_K2;
-	uint32_t phase4 = (phase4_k1 << CGU_CON0_PHASE4_K1_SHIFT) | (phase4_k2 << CGU_CON0_PHASE4_K2_SHIFT);
+	uint32_t phase4 = (PHASE4_K1 << CGU_CON0_PHASE4_K1_SHIFT) | (PHASE4_K2 << CGU_CON0_PHASE4_K2_SHIFT);
 	CGU_CON0 = (CGU_CON0 & ~CGU_CON0_PHASE4_CONFIG) | phase4;
 	CGU_OSC |= CGU_OSC_PHASE4_POWER_UP | CGU_OSC_PHASE4_BYPASS_N;
 	CGU_CON2 = (CGU_CON2 & ~CGU_CON2_CLK48M_CLKSEL) | CGU_CON2_CLK48M_CLKSEL_PHASE4;
-	if (is_pmb8876)
-		CGU_CON3 = (CGU_CON3 & ~CGU_CON3_CLK48M_CLKDIV) | CGU_CON3_CLK48M_CLKDIV_DIV2;
+#if defined(PMB8876)
+	CGU_CON3 = (CGU_CON3 & ~CGU_CON3_CLK48M_CLKDIV) | CGU_CON3_CLK48M_CLKDIV_DIV2;
+#endif
 }
 
 /* The EBU clock switch puts the SDRAM into self-refresh. */
@@ -140,10 +137,10 @@ static __SRAM void clocks_select_pll(void) {
 	while ((SCU_EBUCLC2 & EBUCLC2_EBU_PLL_READY) == 0);
 	EBU_SDRMREF(0) |= EBU_SDRMREF_SELFREX;
 	EBU_SDRMREF(0) &= ~EBU_SDRMREF_SELFREX;
-	if (clocks_is_pmb8876()) {
-		uint32_t con3_mask = CGU_CON3_AHB_PER_CLKSEL | CGU_CON3_AHB_PER_CLKDIV;
-		CGU_CON3 = (CGU_CON3 & ~con3_mask) | CGU_CON3_AHB_PER_CLKSEL_PLL_DIV_2 | CGU_CON3_AHB_PER_CLKDIV_DIV1;
-	}
+#if defined(PMB8876)
+	uint32_t con3_mask = CGU_CON3_AHB_PER_CLKSEL | CGU_CON3_AHB_PER_CLKDIV;
+	CGU_CON3 = (CGU_CON3 & ~con3_mask) | CGU_CON3_AHB_PER_CLKSEL_PLL_DIV_2 | CGU_CON3_AHB_PER_CLKDIV_DIV1;
+#endif
 	STM_CLC = (STM_FPI2_DIVIDER << MOD_CLC_RMC_SHIFT) | (STM_FPI2_DIVIDER << STM_CLC_RMC2_SHIFT);
 }
 

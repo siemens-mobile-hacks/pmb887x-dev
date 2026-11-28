@@ -61,13 +61,13 @@ function(_bsp_add_library)
 	)
 endfunction()
 
-# target_bsp_setup(<target> [BOARD <board>] [BOOT intram|extram|flash|tcm|none] [LDSCRIPT <file>] [SIGNED] [ANY_CPU])
+# target_bsp_setup(<target> [BOARD <board>] [BOOT intram|extram|flash|tcm|none] [LDSCRIPT <file>] [SIGNED])
 # Gives <target> its board, boot mode and linker script; an executable also gets its .bin image.
 # BOOT none links without a linker script, LDSCRIPT replaces the one of the boot mode.
-# SIGNED adds the secure boot header and signs APOXI images, ANY_CPU makes the image header CPU-independent.
+# SIGNED adds the secure boot header and signs APOXI images.
 # Link the target with pmb887x to add the BSP library, which is then built for this board and boot mode.
 function(target_bsp_setup target)
-	cmake_parse_arguments(ARG "SIGNED;ANY_CPU" "BOARD;BOOT;LDSCRIPT" "" ${ARGN})
+	cmake_parse_arguments(ARG "SIGNED" "BOARD;BOOT;LDSCRIPT" "" ${ARGN})
 	if (NOT ARG_BOARD)
 		set(ARG_BOARD siemens-el71)
 	endif()
@@ -88,9 +88,6 @@ function(target_bsp_setup target)
 	target_compile_definitions(${target} PUBLIC BOARD_${board_id} BOOT_${ARG_BOOT} BOOT_${boot_id})
 	if (ARG_SIGNED)
 		target_compile_definitions(${target} PUBLIC SECURE_BOOT)
-	endif()
-	if (ARG_ANY_CPU)
-		target_compile_definitions(${target} PUBLIC BOOT_ANY_CPU)
 	endif()
 	if (ARG_LDSCRIPT)
 		target_link_options(${target} PUBLIC "SHELL:-T ${ARG_LDSCRIPT}")

@@ -1,8 +1,9 @@
 #include <pmb887x.h>
 
+#include <common/lz4/lz4.h>
+
 #include "sdram.h"
 #include "crc.h"
-#include "lz4.h"
 
 #define DTCM_ADDRESS		0x01002000
 #define DTCM_REGION_SIZE_8K	(4U << 2)

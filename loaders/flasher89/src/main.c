@@ -3,12 +3,17 @@
 #include "clocks.h"
 #include "commands.h"
 #include "crc.h"
+#include "flash-ebu.h"
 #include "link.h"
 #include "protocol.h"
 #include "watchdog.h"
 
 #define FRAME_TIMEOUT_MS	500
 #define IDLE_EXIT_MS		5000
+
+static uint32_t get_time_ms(void) {
+	return stopwatch_elapsed_ms(0);
+}
 
 static void handle_frame(const frame_t *frame) {
 	protocol_start_busy(frame->seq);
@@ -56,12 +61,14 @@ static void handle_frame(const frame_t *frame) {
 }
 
 int main(void) {
+	link_init();
 	link_suspend();
 	clocks_init();
 	watchdog_start();
 	link_resume();
 	crc32_init();
-	flash_init(protocol_report_busy);
+	flash_init((flash_host_t) { .get_time_ms = get_time_ms, .idle = protocol_report_busy });
+	flash_ebu_mount_chips();
 	frame_send(FRAME_OK, 0, NULL, 0);
 
 	stopwatch_t idle_start = stopwatch_get();

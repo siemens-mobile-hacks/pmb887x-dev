@@ -1,9 +1,9 @@
 #include "flash-driver.h"
 
 #define AMD_OTP_SIZE				0x200
-#define AMD_STATUS_TOGGLE			BIT(6)
-#define AMD_STATUS_ERRORS			(BIT(1) | BIT(5))
-#define AMD_PROTECTION_CLEAR		BIT(0)
+#define AMD_STATUS_TOGGLE			(1 << 6)
+#define AMD_STATUS_ERRORS			((1 << 1) | (1 << 5))
+#define AMD_PROTECTION_CLEAR		(1 << 0)
 #define AMD_AUTOSELECT_WORDS		16
 #define AMD_CFI_DUMP_WORDS			256
 #define AMD_PRI_PROTECTION_SCHEME	0x09
@@ -41,18 +41,18 @@ enum amd_address {
 };
 
 static void amd_unlock(const flash_chip_t *chip) {
-	MMIO16(chip->address + AMD_ADDRESS_COMMAND) = AMD_UNLOCK1;
-	MMIO16(chip->address + AMD_ADDRESS_UNLOCK2) = AMD_UNLOCK2;
+	flash_write_word(chip->address + AMD_ADDRESS_COMMAND, AMD_UNLOCK1);
+	flash_write_word(chip->address + AMD_ADDRESS_UNLOCK2, AMD_UNLOCK2);
 }
 
 static void amd_write_command(const flash_chip_t *chip, enum amd_command command) {
 	amd_unlock(chip);
-	MMIO16(chip->address + AMD_ADDRESS_COMMAND) = command;
+	flash_write_word(chip->address + AMD_ADDRESS_COMMAND, command);
 }
 
 static void amd_exit_command_set(uint32_t address) {
-	MMIO16(address) = AMD_EXIT;
-	MMIO16(address) = AMD_EXIT_CONFIRM;
+	flash_write_word(address, AMD_EXIT);
+	flash_write_word(address, AMD_EXIT_CONFIRM);
 }
 
 static void amd_space_enter(const flash_chip_t *chip, __attribute__((unused)) enum flash_space _space) {
@@ -61,19 +61,19 @@ static void amd_space_enter(const flash_chip_t *chip, __attribute__((unused)) en
 
 static void amd_space_leave(const flash_chip_t *chip, __attribute__((unused)) enum flash_space _space) {
 	amd_write_command(chip, AMD_EXIT);
-	MMIO16(chip->address) = AMD_EXIT_CONFIRM;
+	flash_write_word(chip->address, AMD_EXIT_CONFIRM);
 }
 
 static void amd_dump_cfi(const flash_chip_t *chip, uint16_t *words) {
 	amd_write_command(chip, AMD_AUTOSELECT);
 	for (uint32_t i = 0; i < AMD_AUTOSELECT_WORDS; i++)
-		words[i] = MMIO16(chip->address + i * sizeof(uint16_t));
-	MMIO16(chip->address) = AMD_RESET;
+		words[i] = flash_read_word(chip->address + i * sizeof(uint16_t));
+	flash_write_word(chip->address, AMD_RESET);
 
-	MMIO16(chip->address + AMD_ADDRESS_COMMAND) = FLASH_READ_QUERY;
+	flash_write_word(chip->address + AMD_ADDRESS_COMMAND, FLASH_READ_QUERY);
 	for (uint32_t i = AMD_AUTOSELECT_WORDS; i < AMD_CFI_DUMP_WORDS; i++)
-		words[i] = MMIO16(chip->address + i * sizeof(uint16_t));
-	MMIO16(chip->address) = AMD_RESET;
+		words[i] = flash_read_word(chip->address + i * sizeof(uint16_t));
+	flash_write_word(chip->address, AMD_RESET);
 }
 
 static void amd_chip_init(flash_chip_t *chip) {
@@ -94,18 +94,18 @@ static void amd_chip_init(flash_chip_t *chip) {
 }
 
 static bool amd_is_toggling(uint32_t address, uint16_t *status) {
-	uint16_t previous = MMIO16(address);
-	*status = MMIO16(address);
+	uint16_t previous = flash_read_word(address);
+	*status = flash_read_word(address);
 	return ((previous ^ *status) & AMD_STATUS_TOGGLE) != 0;
 }
 
 static flash_result_t amd_operation_wait(const flash_chip_t *chip, uint32_t address, uint32_t timeout_ms) {
 	flash_result_t result = { .status = FLASH_STATUS_DONE, .address = address };
-	stopwatch_t start = stopwatch_get();
+	uint32_t start_ms = flash_host.get_time_ms();
 
 	do {
 		uint16_t status;
-		flash_idle_handler();
+		flash_host.idle();
 		if (!amd_is_toggling(address, &status))
 			return result;
 		if ((status & AMD_STATUS_ERRORS) == 0)
@@ -114,20 +114,20 @@ static flash_result_t amd_operation_wait(const flash_chip_t *chip, uint32_t addr
 			return result;
 
 		amd_write_command(chip, AMD_RESET);
-		MMIO16(address) = AMD_RESET;
+		flash_write_word(address, AMD_RESET);
 		result.status = FLASH_STATUS_FAILED;
 		result.device_status = status;
 		return result;
-	} while (stopwatch_elapsed_ms(start) <= timeout_ms);
+	} while (flash_host.get_time_ms() - start_ms <= timeout_ms);
 
-	MMIO16(address) = AMD_RESET;
+	flash_write_word(address, AMD_RESET);
 	result.status = FLASH_STATUS_TIMEOUT;
 	return result;
 }
 
 static bool amd_is_protection_clear(const flash_chip_t *chip, uint32_t address, enum amd_command entry) {
 	amd_write_command(chip, entry);
-	uint16_t status = MMIO16(address);
+	uint16_t status = flash_read_word(address);
 	amd_exit_command_set(address);
 	return (status & AMD_PROTECTION_CLEAR) != 0;
 }
@@ -137,8 +137,8 @@ static bool amd_block_unlock(const flash_chip_t *chip, uint32_t address) {
 		return true;
 
 	amd_write_command(chip, AMD_DYB_ENTRY);
-	MMIO16(address) = AMD_DYB_MODIFY;
-	MMIO16(address) = AMD_DYB_CLEAR;
+	flash_write_word(address, AMD_DYB_MODIFY);
+	flash_write_word(address, AMD_DYB_CLEAR);
 	amd_exit_command_set(address);
 	return amd_is_protection_clear(chip, address, AMD_DYB_ENTRY) &&
 		amd_is_protection_clear(chip, address, AMD_PPB_ENTRY);
@@ -147,7 +147,7 @@ static bool amd_block_unlock(const flash_chip_t *chip, uint32_t address) {
 static flash_result_t amd_block_erase(const flash_chip_t *chip, uint32_t address) {
 	amd_write_command(chip, AMD_ERASE_SETUP);
 	amd_unlock(chip);
-	MMIO16(address) = AMD_SECTOR_ERASE;
+	flash_write_word(address, AMD_SECTOR_ERASE);
 	return amd_operation_wait(chip, address, chip->erase_timeout_ms);
 }
 
@@ -158,11 +158,11 @@ static flash_result_t amd_buffer_program(
 	uint32_t size
 ) {
 	amd_unlock(chip);
-	MMIO16(address) = AMD_WRITE_BUFFER_LOAD;
-	MMIO16(address) = size / sizeof(uint16_t) - 1;
+	flash_write_word(address, AMD_WRITE_BUFFER_LOAD);
+	flash_write_word(address, size / sizeof(uint16_t) - 1);
 	for (uint32_t offset = 0; offset < size; offset += sizeof(uint16_t))
-		MMIO16(address + offset) = data[offset] | (data[offset + 1] << 8);
-	MMIO16(address) = AMD_WRITE_BUFFER_CONFIRM;
+		flash_write_word(address + offset, data[offset] | (data[offset + 1] << 8));
+	flash_write_word(address, AMD_WRITE_BUFFER_CONFIRM);
 
 	uint32_t last_word_address = address + size - sizeof(uint16_t);
 	flash_result_t result = amd_operation_wait(chip, last_word_address, chip->program_timeout_ms);

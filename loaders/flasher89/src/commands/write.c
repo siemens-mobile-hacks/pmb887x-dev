@@ -1,8 +1,9 @@
 #include <string.h>
 
+#include <common/lz4/lz4.h>
+
 #include "../commands.h"
 #include "../protocol.h"
-#include "../lz4.h"
 #include "../md5.h"
 
 typedef struct write_begin_request_t write_begin_request_t;

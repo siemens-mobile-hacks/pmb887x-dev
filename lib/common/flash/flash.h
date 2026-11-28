@@ -31,16 +31,28 @@ enum flash_status {
 	FLASH_STATUS_NOT_BLANK,
 };
 
-typedef void (*flash_idle_handler_t)(void);
+typedef struct flash_host_t flash_host_t;
 typedef struct flash_driver_t flash_driver_t;
 typedef struct flash_region_t flash_region_t;
+typedef struct flash_die_t flash_die_t;
 typedef struct flash_chip_t flash_chip_t;
 typedef struct flash_block_t flash_block_t;
 typedef struct flash_result_t flash_result_t;
 
+struct flash_host_t {
+	uint32_t (*get_time_ms)(void);
+	void (*idle)(void);
+};
+
 struct flash_region_t {
 	uint32_t block_count;
 	uint32_t block_size;
+};
+
+struct flash_die_t {
+	uint32_t size_log2;
+	uint32_t region_count;
+	flash_region_t regions[FLASH_MAX_REGIONS];
 };
 
 struct flash_chip_t {
@@ -72,7 +84,11 @@ struct flash_result_t {
 	uint32_t address;
 };
 
-void flash_init(flash_idle_handler_t idle_handler);
+void flash_init(flash_host_t host);
+bool flash_chip_probe(flash_chip_t *chip, flash_die_t *die);
+bool flash_chip_is_same_die(const flash_chip_t *first, const flash_chip_t *second);
+void flash_chip_set_window_regions(flash_chip_t *chip, const flash_die_t *die, uint32_t die_offset);
+const flash_chip_t *flash_add_chip(const flash_chip_t *chip);
 uint32_t flash_get_chip_count(void);
 const flash_chip_t *flash_get_chip(uint32_t index);
 uint32_t flash_get_space_size(const flash_chip_t *chip, enum flash_space space);

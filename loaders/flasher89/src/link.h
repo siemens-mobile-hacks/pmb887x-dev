@@ -3,6 +3,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+void link_init(void);
 void link_suspend(void);
 void link_resume(void);
 bool link_read(void *data, uint32_t size, uint32_t idle_timeout_ms);
