@@ -8,4 +8,4 @@ allowBuilds:
   esbuild: true
 
 minimumReleaseAgeExclude:
-  - '@sie-js/serial@1.9.1 || 1.9.2'
+  - '@sie-js/serial@1.9.1 || 1.9.2 || 1.10.0'
