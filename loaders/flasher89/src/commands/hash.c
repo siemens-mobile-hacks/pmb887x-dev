@@ -1,0 +1,33 @@
+#include <string.h>
+
+#include "../commands.h"
+#include "../protocol.h"
+#include "../md5.h"
+
+void command_hash(const frame_t *frame) {
+	range_request_t range;
+	if (frame->size != sizeof(range)) {
+		protocol_send_error(frame->seq, ERROR_INVALID_ARGUMENT);
+		return;
+	}
+	memcpy(&range, frame->payload, sizeof(range));
+	if (!flash_is_range_valid(range.space, range.address, range.size)) {
+		protocol_send_error(frame->seq, ERROR_INVALID_ARGUMENT);
+		return;
+	}
+
+	uint8_t seq = frame->seq;
+	uint32_t end = range.address + range.size;
+	md5_t md5;
+	md5_init(&md5);
+	for (uint32_t address = range.address; address != end;) {
+		uint32_t size = MIN(end - address, PROTOCOL_MAX_CHUNK_SIZE);
+		md5_update(&md5, flash_read(range.space, address, protocol_chunk, size), size);
+		address += size;
+		protocol_report_busy();
+	}
+
+	uint8_t digest[MD5_DIGEST_SIZE];
+	md5_finish(&md5, digest);
+	frame_send(FRAME_OK, seq, digest, sizeof(digest));
+}
