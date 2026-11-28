@@ -3,47 +3,90 @@ import { join } from "node:path";
 import { crc32 } from "node:zlib";
 
 import { AsyncSerialPort, BSLStatus, EBL, loadBootCode } from "@sie-js/serial";
-import { compressBlock, compressBound } from "lz4js";
 
 import type { Platform } from "./header.ts";
+import { compressLz4Block, createLz4HashTable } from "./lz4.ts";
 import { formatHex } from "./utils.ts";
 
 const PRELOADER_DIR = join(import.meta.dirname, "..", "..", "boot");
-const PRELOADER_TIMEOUT_MS = 2000;
-const LZ4_HASH_TABLE_SIZE = 1 << 16;
+const PROTOCOL_VERSION = 2;
+const REQUEST_SYNC = 0x89;
+const REQUEST_HEADER_SIZE = 24;
+const INFO_SIZE = 8;
+const READY_TIMEOUT_MS = 2000;
+const RESPONSE_TIMEOUT_MS = 1000;
+const RESYNC_IDLE_MS = 300;
+const REQUEST_ATTEMPTS = 5;
+const UART_FRAME_BITS = 10;
+const MEMORY_CRC_BYTES_PER_MS = 100;
+const FEATURE_LZ4 = 1 << 0;
+const FEATURE_SET_SPEED = 1 << 1;
+const NO_DATA = Buffer.alloc(0);
 
 const DWD_CODE_LINK = 0x1AE0;
 const DWD_COPY_LEN = 0x89C;
 const DWD_COPY_SRC = 0x2760;
 
 enum Command {
-	PING = 0x41,
-	GOTO = 0x47,
-	SET_SPEED = 0x48,
-	WRITE_RAM_LZ4 = 0x4C,
-	RAM_WRITE = 0x57,
+	GO = 0x47,
+	HELLO = 0x48,
+	SET_SPEED = 0x53,
+	WRITE = 0x57,
+}
+
+enum Encoding {
+	RAW,
+	LZ4,
 }
 
 enum Status {
-	PONG = 0x52,
-	READY = 0xA5,
-	SUCCESS = 0xC1,
+	NAK = 0x1C,
+	OK = 0xC1,
 }
 
-function compressLz4Block(block: Buffer, hashTable: Uint32Array) {
-	const output = Buffer.alloc(compressBound(block.length));
-	hashTable.fill(0);
-	const size = compressBlock(block, output, 0, block.length, hashTable);
-	return output.subarray(0, size);
+type Request = {
+	command: Command;
+	encoding: Encoding;
+	address: number;
+	argument: number;
+	payload: Buffer;
+	memory: Buffer;
+};
+
+type Info = {
+	features: number;
+	maxPayloadSize: number;
+};
+
+function encodeRequest(request: Request) {
+	const header = Buffer.alloc(REQUEST_HEADER_SIZE);
+	header.writeUInt8(request.command, 0);
+	header.writeUInt8(request.encoding, 1);
+	header.writeUInt16LE(request.payload.length, 2);
+	header.writeUInt32LE(request.address, 4);
+	header.writeUInt32LE(request.memory.length, 8);
+	header.writeUInt32LE(crc32(request.memory), 12);
+	header.writeUInt32LE(request.argument, 16);
+	header.writeUInt32LE(crc32(header.subarray(0, 20)), 20);
+	return Buffer.concat([Buffer.from([REQUEST_SYNC]), header, request.payload]);
+}
+
+function decodeInfo(data: Buffer): Info | undefined {
+	if (data.readUInt32LE(4) != crc32(data.subarray(0, 4)))
+		return undefined;
+	if (data.readUInt8(0) != PROTOCOL_VERSION)
+		throw new Error(`unsupported preloader protocol version ${data.readUInt8(0)}`);
+	return { features: data.readUInt8(1), maxPayloadSize: data.readUInt16LE(2) };
 }
 
 export class Preloader {
 	#port: AsyncSerialPort;
 	#platform: Platform;
-	#isDWD: boolean = false;
 	#isSecureBoot: boolean = false;
 	#bootLoader: string = "unknown";
 	#detectedCPU: string = "unknown";
+	#features = 0;
+	#maxPayloadSize = 0;
 
 	constructor(port: AsyncSerialPort, platform: Platform) {
 		this.#port = port;
@@ -60,9 +103,8 @@ export class Preloader {
 			throw new Error(`BSL: ${BSLStatus[result.status]}`);
 
 		this.#detectedCPU = result.cpu;
-		this.#isDWD = result.status == BSLStatus.DWD_BOOTLOADER;
 
-		if (this.#isDWD) {
+		if (result.status == BSLStatus.DWD_BOOTLOADER) {
 			const preloaderFile = join(PRELOADER_DIR, "dwd-usb-preloader-apoxi-pmb8876.bin");
 			const preloaderBuffer = readFileSync(preloaderFile);
 
@@ -86,9 +128,9 @@ export class Preloader {
 			this.#bootLoader = "BSL";
 		}
 
-		await this.#waitACK(Status.READY, "preloader ready status");
-		await this.ping();
-		await this.ping();
+		const info = await this.#receiveInfo(READY_TIMEOUT_MS) ?? await this.#queryInfo();
+		this.#features = info.features;
+		this.#maxPayloadSize = info.maxPayloadSize;
 	}
 
 	getDetectedCPU() {
@@ -104,82 +146,91 @@ export class Preloader {
 	}
 
 	async setSpeed(baudRate: number) {
-		if (baudRate == this.#port.baudRate)
+		if ((this.#features & FEATURE_SET_SPEED) == 0 || baudRate == this.#port.baudRate)
 			return;
-		const request = Buffer.alloc(5);
-		request[0] = Command.SET_SPEED;
-		request.writeUInt32LE(baudRate, 1);
-		await this.#port.write(request);
-		await this.#port.drain();
+		await this.#sendCommandOnce(this.#createRequest(Command.SET_SPEED, baudRate));
 		await this.#port.update({ baudRate });
-	}
-
-	async ping() {
-		await this.sendCommand(Command.PING, Buffer.alloc(0), Status.PONG);
+		await this.#queryInfo();
 	}
 
 	async writePayload(address: number, data: Buffer) {
-		if (this.#isDWD) {
-			return await this.writeUncompressedPayload(address, data, 0x400);
-		} else {
-			return await this.writeCompressedPayload(address, data, 0x1000);
-		}
-	}
+		const hashTable = createLz4HashTable();
+		for (let offset = 0; offset < data.length; offset += this.#maxPayloadSize) {
+			const memory = data.subarray(offset, offset + this.#maxPayloadSize);
+			const request: Request = {
+				command: Command.WRITE,
+				encoding: Encoding.RAW,
+				address: address + offset,
+				argument: 0,
+				payload: memory,
+				memory,
+			};
 
-	async writeUncompressedPayload(address: number, data: Buffer, blockSize: number) {
-		for (let offset = 0; offset < data.length; offset += blockSize) {
-			const block = data.subarray(offset, offset + blockSize);
-			const crc = crc32(block);
-			const command = Buffer.alloc(8 + block.length + 4);
-			command.writeUInt32LE(address + offset, 0);
-			command.writeUInt32LE(block.length, 4);
-			block.copy(command, 8);
-			command.writeUInt32LE(crc, 8 + block.length);
-			await this.sendCommand(Command.RAM_WRITE, command);
-		}
-	}
-
-	async writeCompressedPayload(address: number, data: Buffer, blockSize: number) {
-		const hashTable = new Uint32Array(LZ4_HASH_TABLE_SIZE);
-		for (let offset = 0; offset < data.length; offset += blockSize) {
-			const block = data.subarray(offset, offset + blockSize);
-			const crc = crc32(block);
-			const compressed = compressLz4Block(block, hashTable);
-			if (compressed.length != 0 && compressed.length < block.length) {
-				const command = Buffer.alloc(12 + compressed.length + 4);
-				command.writeUInt32LE(address + offset, 0);
-				command.writeUInt32LE(compressed.length, 4);
-				command.writeUInt32LE(block.length, 8);
-				compressed.copy(command, 12);
-				command.writeUInt32LE(crc, 12 + compressed.length);
-				await this.sendCommand(Command.WRITE_RAM_LZ4, command);
-			} else {
-				const command = Buffer.alloc(8 + block.length + 4);
-				command.writeUInt32LE(address + offset, 0);
-				command.writeUInt32LE(block.length, 4);
-				block.copy(command, 8);
-				command.writeUInt32LE(crc, 8 + block.length);
-				await this.sendCommand(Command.RAM_WRITE, command);
+			if ((this.#features & FEATURE_LZ4) != 0) {
+				const compressed = compressLz4Block(memory, hashTable);
+				if (compressed.length != 0 && compressed.length < memory.length) {
+					request.encoding = Encoding.LZ4;
+					request.payload = compressed;
+				}
 			}
+			await this.#sendCommand(request);
 		}
 	}
 
-	async execute(address: number) {
-		const command = Buffer.alloc(4);
-		command.writeUInt32LE(address);
-		await this.sendCommand(Command.GOTO, command);
+	async execute(entryAddress: number, imageAddress: number, image: Buffer) {
+		await this.#sendCommandOnce({
+			command: Command.GO,
+			encoding: Encoding.RAW,
+			address: imageAddress,
+			argument: entryAddress,
+			payload: NO_DATA,
+			memory: image,
+		});
 	}
 
-	async sendCommand(command: Command, argument: Buffer, status = Status.SUCCESS) {
-		await this.#port.write(Buffer.concat([Buffer.from([command]), argument]));
-		await this.#waitACK(status, `${Command[command]} status`);
+	#createRequest(command: Command, argument: number): Request {
+		return { command, encoding: Encoding.RAW, address: 0, argument, payload: NO_DATA, memory: NO_DATA };
 	}
 
-	async #waitACK(expected: Status, description: string) {
-		const value = await this.#port.readByte(PRELOADER_TIMEOUT_MS);
-		if (value < 0)
-			throw new Error(`timeout waiting for ${description}`);
-		if (value != expected)
-			throw new Error(`invalid ${description}: 0x${formatHex(value)}, expected 0x${formatHex(expected)}`);
+	async #queryInfo() {
+		for (let attempt = 0; attempt < REQUEST_ATTEMPTS; attempt++) {
+			const request = this.#createRequest(Command.HELLO, 0);
+			await this.#port.write(encodeRequest(request));
+			const info = await this.#receiveInfo(this.#getResponseTimeoutMs(request));
+			if (info !== undefined)
+				return info;
+			await this.#port.discardUntilIdle(RESYNC_IDLE_MS, RESPONSE_TIMEOUT_MS);
+		}
+		throw new Error("preloader did not answer HELLO");
+	}
+
+	async #sendCommandOnce(request: Request) {
+		await this.#port.write(encodeRequest(request));
+		if (await this.#port.readByte(this.#getResponseTimeoutMs(request)) != Status.OK)
+			throw new Error(`preloader did not accept ${Command[request.command]}`);
+	}
+
+	async #sendCommand(request: Request) {
+		for (let attempt = 0; attempt < REQUEST_ATTEMPTS; attempt++) {
+			await this.#port.write(encodeRequest(request));
+			if (await this.#port.readByte(this.#getResponseTimeoutMs(request)) == Status.OK)
+				return;
+			await this.#port.discardUntilIdle(RESYNC_IDLE_MS, RESPONSE_TIMEOUT_MS);
+		}
+		throw new Error(`preloader did not accept ${Command[request.command]} at 0x${formatHex(request.address, 8)}`);
+	}
+
+	#getResponseTimeoutMs(request: Request) {
+		const frameSize = 1 + REQUEST_HEADER_SIZE + request.payload.length;
+		const transferMs = frameSize * UART_FRAME_BITS * 1000 / this.#port.baudRate;
+		const memoryCrcMs = request.memory.length / MEMORY_CRC_BYTES_PER_MS;
+		return RESPONSE_TIMEOUT_MS + transferMs + memoryCrcMs;
+	}
+
+	async #receiveInfo(timeoutMs: number) {
+		const data = await this.#port.read(INFO_SIZE, timeoutMs);
+		if (data?.length != INFO_SIZE)
+			return undefined;
+		return decodeInfo(data);
 	}
 }

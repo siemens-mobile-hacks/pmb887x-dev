@@ -1,29 +1,20 @@
+#include <stddef.h>
+#include <string.h>
+
 #include <pmb887x.h>
 
 #include <common/lz4/lz4.h>
+#include <common/preloader/protocol.h>
 
 #include "sdram.h"
 #include "crc.h"
 
-#define DTCM_ADDRESS		0x01002000
-#define DTCM_REGION_SIZE_8K	(4U << 2)
-#define DTCM_REGION_ENABLE	BIT(0)
-#define LZ4_BLOCK_SIZE		0x00001000
-
-enum command {
-	CMD_PING = 0x41,
-	CMD_GOTO = 0x47,
-	CMD_SET_SPEED = 0x48,
-	CMD_WRITE_RAM_LZ4 = 0x4C,
-	CMD_RAM_WRITE = 0x57,
-};
-
-enum status {
-	STATUS_FAILURE = 0x1C,
-	STATUS_PONG = 0x52,
-	STATUS_READY = 0xA5,
-	STATUS_SUCCESS = 0xC1,
-};
+#define DTCM_ADDRESS				0x01002000
+#define DTCM_REGION_SIZE_8K			(4U << 2)
+#define DTCM_REGION_ENABLE			BIT(0)
+#define MAX_PAYLOAD_SIZE			0x1000
+#define WDT_SERVE_INTERVAL_BYTES	256
+#define RECEIVE_TIMEOUT_MS			200
 
 typedef void (*payload_entry_t)(void);
 
@@ -39,19 +30,6 @@ static void dtcm_disable(void) {
 	__asm__ volatile("mcr p15, 0, %0, c9, c1, 0" : : "r" (region) : "memory");
 }
 
-static void cmd_ping(void) {
-	wdt_serve();
-	usart_putc(USART0, STATUS_PONG);
-}
-
-static void cmd_set_speed(void) {
-	uint32_t baud_rate;
-	usart_read(USART0, &baud_rate, sizeof(baud_rate));
-	usart_set_speed(USART0, baud_rate);
-	while (usart_getc(USART0) != CMD_PING);
-	cmd_ping();
-}
-
 static void cache_sync(void) {
 	uint32_t value = 0;
 	__asm__ volatile("1: mrc p15, 0, r15, c7, c10, 3\n\t"
@@ -63,92 +41,94 @@ static void cache_sync(void) {
 	__asm__ volatile("mcr p15, 0, %0, c7, c5, 0" : : "r" (value) : "memory");
 }
 
-static void cmd_ram_write(void) {
-	uint32_t address;
-	usart_read(USART0, &address, sizeof(address));
-	uint32_t size;
-	usart_read(USART0, &size, sizeof(size));
-	uint8_t *data = (uint8_t *) address;
+static bool receive_bytes(void *data, uint32_t size) {
+	uint8_t *bytes = data;
 	uint32_t offset = 0;
+	stopwatch_t idle_timeout = (stopwatch_t) RECEIVE_TIMEOUT_MS * stopwatch_ticks_per_ms();
+	stopwatch_t idle_start = stopwatch_get();
 
 	while (offset < size) {
-		uint32_t batch_size = MIN(size - offset, 256);
-		usart_read(USART0, data + offset, batch_size);
-		offset += batch_size;
-		wdt_serve();
+		if (usart_get_rx_fifo_level(USART0) == 0) {
+			if (stopwatch_elapsed(idle_start) >= idle_timeout)
+				return false;
+			continue;
+		}
+
+		bytes[offset++] = (uint8_t) USART_RXB(USART0);
+		idle_start = stopwatch_get();
+		if (offset % WDT_SERVE_INTERVAL_BYTES == 0)
+			wdt_serve();
 	}
+	return true;
+}
 
-	uint32_t received_crc;
-	usart_read(USART0, &received_crc, sizeof(received_crc));
+static bool receive_request(preloader_request_t *request, void *payload) {
+	uint8_t sync;
+	if (!receive_bytes(&sync, sizeof(sync)))
+		return false;
+	if (sync != PRELOADER_SYNC)
+		return false;
+	if (!receive_bytes(request, sizeof(*request)))
+		return false;
+	if (request->crc != crc32(request, offsetof(preloader_request_t, crc)))
+		return false;
+	if (request->payload_size > MAX_PAYLOAD_SIZE)
+		return false;
+	return receive_bytes(payload, request->payload_size);
+}
 
-	uint32_t crc = CRC32_INITIAL_VALUE;
-	offset = 0;
-	while (offset < size) {
-		uint32_t batch_size = MIN(size - offset, 256);
-		crc = crc32_update(crc, data + offset, batch_size);
-		offset += batch_size;
-		wdt_serve();
+static void send_info(void) {
+	preloader_info_t info = {
+		.version = PRELOADER_PROTOCOL_VERSION,
+		.features = PRELOADER_FEATURE_LZ4 | PRELOADER_FEATURE_SET_SPEED,
+		.max_payload_size = MAX_PAYLOAD_SIZE,
+	};
+	info.crc = crc32(&info, offsetof(preloader_info_t, crc));
+	usart_write(USART0, &info, sizeof(info));
+}
+
+static void send_status(enum preloader_status status) {
+	usart_putc(USART0, status);
+	usart_flush(USART0);
+}
+
+static bool decode_payload(const preloader_request_t *request, const void *payload) {
+	void *memory = (void *) request->address;
+
+	switch (request->encoding) {
+		case PRELOADER_ENCODING_RAW:
+			memcpy(memory, payload, request->payload_size);
+			return true;
+		case PRELOADER_ENCODING_LZ4:
+			return lz4_decompress(payload, request->payload_size, memory, request->memory_size);
 	}
+	return false;
+}
 
-	if (received_crc != ~crc) {
-		usart_putc(USART0, STATUS_FAILURE);
+static bool is_memory_valid(const preloader_request_t *request) {
+	return request->memory_crc == crc32((const void *) request->address, request->memory_size);
+}
+
+static void cmd_write(const preloader_request_t *request, const void *payload) {
+	bool is_written = decode_payload(request, payload) && is_memory_valid(request);
+	send_status(is_written ? PRELOADER_OK : PRELOADER_NAK);
+}
+
+static void cmd_set_speed(const preloader_request_t *request) {
+	send_status(PRELOADER_OK);
+	usart_set_speed(USART0, request->argument);
+}
+
+static void cmd_go(const preloader_request_t *request) {
+	if (!is_memory_valid(request)) {
+		send_status(PRELOADER_NAK);
 		return;
 	}
 
-	usart_putc(USART0, STATUS_SUCCESS);
-}
-
-static void discard_data(uint32_t size) {
-	uint8_t data[256];
-	uint32_t offset = 0;
-
-	while (offset < size) {
-		uint32_t batch_size = MIN(size - offset, sizeof(data));
-		usart_read(USART0, data, batch_size);
-		offset += batch_size;
-		wdt_serve();
-	}
-}
-
-static void cmd_write_ram_lz4(void) {
-	uint32_t address;
-	usart_read(USART0, &address, sizeof(address));
-	uint32_t compressed_size;
-	usart_read(USART0, &compressed_size, sizeof(compressed_size));
-	uint32_t output_size;
-	usart_read(USART0, &output_size, sizeof(output_size));
-
-	uint8_t *compressed = (uint8_t *) DTCM_ADDRESS;
-	bool valid;
-	if (compressed_size > LZ4_BLOCK_SIZE) {
-		discard_data(compressed_size);
-		valid = false;
-	} else if (output_size > LZ4_BLOCK_SIZE) {
-		discard_data(compressed_size);
-		valid = false;
-	} else {
-		usart_read(USART0, compressed, compressed_size);
-		valid = lz4_decompress(compressed, compressed_size, (void *) address, output_size);
-	}
-
-	uint32_t received_crc;
-	usart_read(USART0, &received_crc, sizeof(received_crc));
-	if (valid) {
-		uint32_t crc = crc32_update(CRC32_INITIAL_VALUE, (const void *) address, output_size);
-		valid = received_crc == ~crc;
-	}
-
-	usart_putc(USART0, valid ? STATUS_SUCCESS : STATUS_FAILURE);
-}
-
-static void __attribute__((noreturn)) cmd_goto(void) {
-	uint32_t address;
-	usart_read(USART0, &address, sizeof(address));
-	usart_putc(USART0, STATUS_SUCCESS);
-	usart_flush(USART0);
+	send_status(PRELOADER_OK);
 	cache_sync();
 	dtcm_disable();
-	((payload_entry_t) address)();
+	((payload_entry_t) request->argument)();
 	while (true);
 }
 
@@ -156,22 +136,33 @@ int main(void) {
 	dtcm_enable();
 	wdt_init();
 	sdram_init();
-	usart_putc(USART0, STATUS_READY);
+	USART_RXFCON(USART0) = USART_RXFCON_RXFEN | USART_RXFCON_RXFFLU;
+	USART_TXFCON(USART0) = USART_TXFCON_TXFEN | USART_TXFCON_TXFFLU;
+	send_info();
 
-	while (1) {
-		uint8_t command = usart_getc(USART0);
+	while (true) {
+		preloader_request_t request;
+		void *payload = (void *) DTCM_ADDRESS;
 		wdt_serve();
+		if (!receive_request(&request, payload))
+			continue;
 
-		if (command == CMD_PING) {
-			cmd_ping();
-		} else if (command == CMD_GOTO) {
-			cmd_goto();
-		} else if (command == CMD_SET_SPEED) {
-			cmd_set_speed();
-		} else if (command == CMD_WRITE_RAM_LZ4) {
-			cmd_write_ram_lz4();
-		} else if (command == CMD_RAM_WRITE) {
-			cmd_ram_write();
+		switch (request.command) {
+			case PRELOADER_HELLO:
+				send_info();
+				break;
+			case PRELOADER_WRITE:
+				cmd_write(&request, payload);
+				break;
+			case PRELOADER_SET_SPEED:
+				cmd_set_speed(&request);
+				break;
+			case PRELOADER_GO:
+				cmd_go(&request);
+				break;
+			default:
+				send_status(PRELOADER_NAK);
+				break;
 		}
 	}
 }

@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 
+import type { AsyncSerialPort } from "@sie-js/serial";
+
 import { findDwdPhonePort, resetPhoneViaDwd } from "./dwd.ts";
 import { decodeHeader, type Platform } from "./header.ts";
 import { forwardOutput } from "./hostCommands.ts";
@@ -49,6 +51,22 @@ function resolvePayloadLayout(options: BootOptions, payload: Buffer) {
 }
 
 export async function boot(options: BootOptions) {
+	if (options.devicePath.startsWith("webusb:")) {
+		console.error(`Waiting for USB device ${options.devicePath}...`);
+		await waitForUsbDevice(options.devicePath, options.resetDwdPhones);
+	}
+
+	const port = await openPort(options.devicePath, 115200, DEFAULT_FORMAT);
+	try {
+		await loadPayload(port, options);
+		console.error("<------- cut here -------");
+		await forwardOutput(port, options.devicePath);
+	} finally {
+		await port.close();
+	}
+}
+
+export async function loadPayload(port: AsyncSerialPort, options: BootOptions) {
 	const payload = readFileSync(options.payloadPath);
 	if (payload.length == 0)
 		throw new Error("payload is empty");
@@ -57,41 +75,28 @@ export async function boot(options: BootOptions) {
 	const address = layout.writeAddress;
 	const writeAddress = formatHex(address, 8);
 
-	if (options.devicePath.startsWith("webusb:")) {
-		console.error(`Waiting for USB device ${options.devicePath}...`);
-		await waitForUsbDevice(options.devicePath, options.resetDwdPhones);
-	}
+	await port.flush();
 
-	const port = await openPort(options.devicePath, 115200, DEFAULT_FORMAT);
-	try {
-		await port.flush();
+	console.error("Waiting for BootROM...");
+	const preloader = new Preloader(port, layout.platform);
+	await preloader.connect();
+	console.error(`Connected via ${preloader.getBootLoader()}${preloader.isSecureBoot() ? " (secure boot)" : ""}`);
+	console.error(`CPU detected: ${preloader.getDetectedCPU().toUpperCase()}`);
 
-		console.error("Waiting for BootROM...");
-		const preloader = new Preloader(port, layout.platform);
-		await preloader.connect();
-		console.error(`Connected via ${preloader.getBootLoader()}${preloader.isSecureBoot() ? " (secure boot)" : ""}`);
-		console.error(`CPU detected: ${preloader.getDetectedCPU().toUpperCase()}`);
+	const detectedCpu = preloader.getDetectedCPU();
+	const isCpuChecked = layout.cpu !== undefined && detectedCpu != "pmb887x";
+	if (isCpuChecked && detectedCpu != layout.cpu)
+		throw new Error(`Payload CPU ${layout.cpu} does not match the ${detectedCpu}!`);
 
-		if (layout.cpu !== undefined && preloader.getDetectedCPU() != "pmb887x" && preloader.getDetectedCPU() != layout.cpu)
-			throw new Error(`Payload CPU ${layout.cpu} does not match the ${preloader.getDetectedCPU()}!`);
+	if (options.speed !== undefined)
+		await preloader.setSpeed(options.speed);
 
-		if (options.speed !== undefined) {
-			await preloader.setSpeed(options.speed);
-			await preloader.ping();
-		}
+	console.error("Preloader ready");
 
-		console.error("Preloader ready");
-
-		const board = layout.board === undefined ? "" : ` [${layout.board}]`;
-		console.error(`Loading payload: ${options.payloadPath}${board} -> 0x${writeAddress} (${payload.length} bytes)`);
-		await preloader.writePayload(address, payload);
-		await preloader.execute(layout.execAddress);
-
-		console.error("<------- cut here -------");
-		await forwardOutput(port, options.devicePath);
-	} finally {
-		await port.close();
-	}
+	const board = layout.board === undefined ? "" : ` [${layout.board}]`;
+	console.error(`Loading payload: ${options.payloadPath}${board} -> 0x${writeAddress} (${payload.length} bytes)`);
+	await preloader.writePayload(address, payload);
+	await preloader.execute(layout.execAddress, address, payload);
 }
 
 async function waitForUsbDevice(path: string, resetDwdPhones: boolean) {

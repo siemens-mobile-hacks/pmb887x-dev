@@ -1,29 +1,26 @@
+#include <stddef.h>
+
 #include <pmb887x.h>
+
+#include <common/preloader/protocol.h>
+
 #include "sdram.h"
 #include "usb.h"
 #include "crc.h"
 #include "wdt.h"
 
-enum command_t {
-	CMD_PING = 0x41,
-	CMD_GOTO = 0x47,
-	CMD_SET_SPEED = 0x48,
-	CMD_WRITE_RAM_LZ4 = 0x4C,
-	CMD_RAM_WRITE = 0x57,
-};
-
-enum status_t {
-	STATUS_FAILURE = 0x1C,
-	STATUS_PONG = 0x52,
-	STATUS_READY = 0xA5,
-	STATUS_SUCCESS = 0xC1,
-};
+#define MAX_PAYLOAD_SIZE	0x400
 
 typedef void (*payload_entry_t)(void);
 
-static void __attribute__((noreturn)) cpu_reset(void) {
+static void __attribute__((noinline)) delay(void) {
 	for (volatile uint32_t i = 0; i < 1000000; i++)
 		__asm__ volatile ("nop");
+}
+
+static void __attribute__((noreturn)) reject_request(void) {
+	usb_send_byte(PRELOADER_NAK);
+	delay();
 	cpu_enable_irq(false);
 	cpu_enable_fiq(false);
 	wdt_set_endinit(false);
@@ -44,41 +41,29 @@ static void cache_sync(void) {
 	__asm__ volatile("mcr p15, 0, %0, c7, c5, 0" : : "r" (value) : "memory");
 }
 
-static void cmd_ping(void) {
-	usb_send_byte(STATUS_PONG);
+static void send_info(void) {
+	preloader_info_t info = {
+		.version = PRELOADER_PROTOCOL_VERSION,
+		.max_payload_size = MAX_PAYLOAD_SIZE,
+	};
+	info.crc = crc32(&info, offsetof(preloader_info_t, crc));
+	usb_send((const uint8_t *) &info, sizeof(info));
 }
 
-static void cmd_ram_write(void) {
-	uint32_t address = usb_recv_uint32_le();
-	uint32_t size = usb_recv_uint32_le();
-	uint8_t *data = (uint8_t *) address;
+static bool receive_request(preloader_request_t *request) {
+	while (usb_recv() != PRELOADER_SYNC);
+	usb_recv_buffer(request, sizeof(*request));
+	if (request->crc != crc32(request, offsetof(preloader_request_t, crc)))
+		return false;
+	if (request->encoding != PRELOADER_ENCODING_RAW)
+		return false;
 
-	if (size > 0x400) {
-		usb_send_byte(STATUS_FAILURE);
-		cpu_reset();
-		return;
-	}
-
-	usb_recv_buffer(data, size);
-
-	uint32_t received_crc = usb_recv_uint32_le();
-	uint32_t crc = crc32_update(CRC32_INITIAL_VALUE, data, size);
-
-	if (received_crc != ~crc) {
-		usb_send_byte(STATUS_FAILURE);
-		cpu_reset();
-		return;
-	}
-
-	usb_send_byte(STATUS_SUCCESS);
+	usb_recv_buffer((void *) request->address, request->payload_size);
+	return true;
 }
 
-static void __attribute__((noreturn)) cmd_goto(void) {
-	uint32_t address = usb_recv_uint32_le();
-	usb_send_byte(STATUS_SUCCESS);
-
-	for (volatile uint32_t i = 0; i < 1000000; i++)
-		__asm__ volatile ("nop");
+static void __attribute__((noreturn)) start_payload(payload_entry_t entry) {
+	delay();
 
 	cpu_enable_irq(false);
 	cpu_enable_fiq(false);
@@ -88,7 +73,7 @@ static void __attribute__((noreturn)) cmd_goto(void) {
 	USART_CLC(USART0) = 1 << MOD_CLC_RMC_SHIFT;
 
 	cache_sync();
-	((payload_entry_t) address)();
+	entry();
 	while (true);
 }
 
@@ -97,22 +82,27 @@ void _start(void) {
 	sdram_init();
 
 	usb_recv_reset();
-	usb_send_byte(STATUS_READY);
-
-	while (usb_recv() != CMD_PING);
-	cmd_ping();
+	send_info();
 
 	while (true) {
-		uint8_t cmd = usb_recv();
-		if (cmd == CMD_PING) {
-			cmd_ping();
-		} else if (cmd == CMD_GOTO) {
-			cmd_goto();
-		} else if (cmd == CMD_RAM_WRITE) {
-			cmd_ram_write();
-		} else {
-			usb_send_byte(STATUS_FAILURE);
-			cpu_reset();
+		preloader_request_t request;
+		if (!receive_request(&request))
+			reject_request();
+
+		switch (request.command) {
+			case PRELOADER_HELLO:
+				send_info();
+				break;
+			case PRELOADER_WRITE:
+			case PRELOADER_GO:
+				if (request.memory_crc != crc32((const void *) request.address, request.memory_size))
+					reject_request();
+				usb_send_byte(PRELOADER_OK);
+				if (request.command == PRELOADER_GO)
+					start_payload((payload_entry_t) request.argument);
+				break;
+			default:
+				reject_request();
 		}
 		usb_recv_reset();
 	}

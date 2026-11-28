@@ -2,8 +2,9 @@
 
 #define CRC32_POLYNOMIAL	0xEDB88320
 
-uint32_t crc32_update(uint32_t crc, const void *data, uint32_t size) {
+uint32_t crc32(const void *data, uint32_t size) {
 	const uint8_t *bytes = data;
+	uint32_t crc = 0xFFFFFFFF;
 
 	for (uint32_t i = 0; i < size; i++) {
 		crc ^= bytes[i];
@@ -15,5 +16,5 @@ uint32_t crc32_update(uint32_t crc, const void *data, uint32_t size) {
 		}
 	}
 
-	return crc;
+	return ~crc;
 }
