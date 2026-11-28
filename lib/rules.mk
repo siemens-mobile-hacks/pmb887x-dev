@@ -23,6 +23,7 @@ LIB_CFILES += $(LIB_DIR)/../third_party/printf/src/printf/printf.c
 LIB_CFILES += $(LIB_DIR)/wdt.c
 LIB_CFILES += $(LIB_DIR)/stopwatch.c
 LIB_CFILES += $(LIB_DIR)/cpu.c
+LIB_CFILES += $(LIB_DIR)/irq.c
 
 ifeq ($(BOOT),intram)
 	ARCH_FLAGS += -DBOOT_INTRAM

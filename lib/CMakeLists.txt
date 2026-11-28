@@ -36,6 +36,7 @@ add_library(pmb887x OBJECT
 	wdt.c
 	stopwatch.c
 	dmac.c
+	irq.c
 	cpu.c
 )
 target_link_libraries(pmb887x PUBLIC printf::printf)

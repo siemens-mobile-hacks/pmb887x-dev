@@ -65,3 +65,4 @@ __IRQ void fiq_handler(void);
 #include "i2c.h" // IWYU pragma: export
 #include "cpu.h" // IWYU pragma: export
 #include "stopwatch.h" // IWYU pragma: export
+#include "irq.h" // IWYU pragma: export
