@@ -188,23 +188,17 @@ importers:
   host:
     dependencies:
       '@sie-js/serial':
-        specifier: ^1.10.0
-        version: 1.10.0(debug@4.4.3)
+        specifier: ^1.12.0
+        version: 1.12.0(debug@4.4.3)
       commander:
         specifier: ^15.1.0
         version: 15.1.0
-      debug:
-        specifier: ^4.4.3
-        version: 4.4.3
-      lz4js:
-        specifier: ^0.2.0
-        version: 0.2.0
       serialport-bindings-socket:
         specifier: ^1.0.4
         version: 1.0.4
       serialport-bindings-webusb:
-        specifier: ^0.2.0
-        version: 0.2.0(@serialport/bindings-interface@1.2.2)(usb@2.19.1)
+        specifier: ^0.2.1
+        version: 0.2.1(@serialport/bindings-interface@1.2.2)(usb@2.19.1)
       serialport-rs:
         specifier: ^0.7.3
         version: 0.7.3
@@ -215,12 +209,6 @@ importers:
         specifier: ^2.19.1
         version: 2.19.1
     devDependencies:
-      '@types/debug':
-        specifier: ^4.1.13
-        version: 4.1.13
-      '@types/lz4js':
-        specifier: ^0.2.2
-        version: 0.2.2
       '@types/node':
         specifier: ^26.6.3
         version: 26.6.6
@@ -518,14 +506,10 @@ packages:
     peerDependencies:
       debug: ^4.4.3
 
-  '@types/debug@4.1.13':
-    resolution: {integrity: sha512-KSVgmQmzMwPlmtljOomayoR89W4FynCAi3E8PPs7vmDVPe84hT+vGPKkJfThkmXs0x0jAaa9U8uW8bbfyS2fWw==}
-
-  '@types/lz4js@0.2.2':
-    resolution: {integrity: sha512-pqXfoJ2AwllcLTf1Nia0+HT1KHj8z4wWo3bBP6vn7Aen5ySywBqrh/u1TyBwWxuKDS+mPzVHkPbHivqZEfk6pA==}
-
-  '@types/ms@2.1.0':
-    resolution: {integrity: sha512-GsCCIZDE/p3i96vtEqx+7dBUGXrc7zeSK3wwPHIaRThS+9OhWIXRqzs4d6k1SVU8g91DrNRWxWUGhp5KXQb2VA==}
+  '@sie-js/serial@1.12.0':
+    resolution: {integrity: sha512-6WUOOgpCTysvptTIojqi66o35PcNc1I632iYsHqg/0OIlPvPnK9Ptg0D0lD3dfK1Ipr7rfqibL78gbUzErcHNQ==}
+    peerDependencies:
+      debug: ^4.4.3
 
   '@types/node@26.6.6':
     resolution: {integrity: sha512-MzQj+8Kx3XI40OmUAE6Qoh58ZMNstNNMwn2nfd3qWsfe7nDNSqJNzes4njhz6AHwrSHOffSLwXU6yb474Q4aog==}
@@ -693,8 +677,8 @@ packages:
   serialport-bindings-socket@1.0.4:
     resolution: {integrity: sha512-IsUwMFOIa7iNrqJz5KHesv94HlRejIhjAdz6any9s/YIJ7imxLyYPok2AzCslKbg9cY0kXLWE7og4hSTiitktw==}
 
-  serialport-bindings-webusb@0.2.0:
-    resolution: {integrity: sha512-4DuTntj/a7UbGx7uD0ve3WmdQLOlEicLm4lUaO9IxqCgD0X0fGgWcGYSKzsoroMQqP6smFpz4lVgYzS3ZeoJkw==}
+  serialport-bindings-webusb@0.2.1:
+    resolution: {integrity: sha512-afoyukxevv7BBH5VgW3oz/uDOu8BCHq/tDPAlzhMZup8jcULBUQOoclzSXWxYOywf7AxlvuaUnCzIUFVSh7raw==}
     engines: {node: '>=22.12.0'}
     peerDependencies:
       '@serialport/bindings-interface': ^1.2.2
@@ -890,13 +874,13 @@ snapshots:
       serialport-rs: 1.2.0
       sprintf-js: 1.1.3
 
-  '@types/debug@4.1.13':
+  '@sie-js/serial@1.12.0(debug@4.4.3)':
     dependencies:
-      '@types/ms': 2.1.0
-
-  '@types/lz4js@0.2.2': {}
-
-  '@types/ms@2.1.0': {}
+      '@serialport/bindings-interface': 1.2.2
+      debug: 4.4.3
+      lz4js: 0.2.0
+      serialport-rs: 1.2.0
+      sprintf-js: 1.1.3
 
   '@types/node@26.6.6':
     dependencies:
@@ -1012,7 +996,7 @@ snapshots:
 
   serialport-bindings-socket@1.0.4: {}
 
-  serialport-bindings-webusb@0.2.0(@serialport/bindings-interface@1.2.2)(usb@2.19.1):
+  serialport-bindings-webusb@0.2.1(@serialport/bindings-interface@1.2.2)(usb@2.19.1):
     dependencies:
       '@serialport/bindings-interface': 1.2.2
       '@types/w3c-web-usb': 1.0.14

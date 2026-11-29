@@ -25,7 +25,7 @@ function findHeaderOffset(data: Buffer) {
 export function decodeHeader(data: Buffer): Header | undefined {
 	const offset = findHeaderOffset(data);
 	const magic = data.toString("utf8", offset, offset + 7);
-	if (!/^PMB\d{4}$/.test(magic))
+	if (!/^PMB\d{3}[\dX]$/.test(magic))
 		return undefined;
 	if (data.length < offset + HEADER_SIZE)
 		throw new Error(`truncated PMB887X header at offset ${offset}`);

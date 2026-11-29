@@ -1,12 +1,11 @@
 import { Command, InvalidArgumentError, Option } from "commander";
 
-import { boot } from "./boot.ts";
+import { boot, DWD_USB_PATH } from "./boot.ts";
 import { PLATFORMS, type Platform } from "./header.ts";
 import { findSerialAdapter } from "./serial.ts";
 import { parseInteger } from "./utils.ts";
 
 const DEFAULT_SPEED = 1625000;
-const DWD_USB_PATH = "webusb://device?vid=058B&pid=0015";
 
 type Options = {
 	platform?: Platform;

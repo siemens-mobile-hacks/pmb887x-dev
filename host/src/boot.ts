@@ -1,14 +1,19 @@
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
-import type { AsyncSerialPort } from "@sie-js/serial";
+import { Preloader89, type AsyncSerialPort, type Preloader89CodeInfo } from "@sie-js/serial";
 
 import { findDwdPhonePort, resetPhoneViaDwd } from "./dwd.ts";
 import { decodeHeader, type Platform } from "./header.ts";
 import { forwardOutput } from "./hostCommands.ts";
-import { Preloader } from "./Preloader.ts";
 import { DEFAULT_FORMAT, isUsbDeviceConnected, openPort } from "./serial.ts";
 import { formatHex } from "./utils.ts";
+
+export const DWD_USB_PATH = "webusb://device?vid=058B&pid=0015";
+
+const PRELOADER_DIR = join(import.meta.dirname, "..", "..", "boot");
+const DWD_PRELOADER_NAME = "dwd-usb-preloader-apoxi-pmb8876.bin";
 
 const USB_WAIT_INTERVAL_MS = 100;
 const DWD_POLL_INTERVAL_MS = 500;
@@ -78,13 +83,13 @@ export async function loadPayload(port: AsyncSerialPort, options: BootOptions) {
 	await port.flush();
 
 	console.error("Waiting for BootROM...");
-	const preloader = new Preloader(port, layout.platform);
-	await preloader.connect();
-	console.error(`Connected via ${preloader.getBootLoader()}${preloader.isSecureBoot() ? " (secure boot)" : ""}`);
-	console.error(`CPU detected: ${preloader.getDetectedCPU().toUpperCase()}`);
+	const preloader = new Preloader89(port);
+	await preloader.connect({ platform: layout.platform, preloaderCode: readPreloaderCode });
+	console.error(`Connected via ${describeBootLoader(preloader)}`);
+	console.error(`CPU detected: ${preloader.getCpu().toUpperCase()}`);
 
-	const detectedCpu = preloader.getDetectedCPU();
-	const isCpuChecked = layout.cpu !== undefined && detectedCpu != "pmb887x";
+	const detectedCpu = preloader.getCpu();
+	const isCpuChecked = layout.cpu !== undefined && layout.cpu != "pmb887x" && detectedCpu != "pmb887x";
 	if (isCpuChecked && detectedCpu != layout.cpu)
 		throw new Error(`Payload CPU ${layout.cpu} does not match the ${detectedCpu}!`);
 
@@ -95,11 +100,23 @@ export async function loadPayload(port: AsyncSerialPort, options: BootOptions) {
 
 	const board = layout.board === undefined ? "" : ` [${layout.board}]`;
 	console.error(`Loading payload: ${options.payloadPath}${board} -> 0x${writeAddress} (${payload.length} bytes)`);
-	await preloader.writePayload(address, payload);
+	await preloader.writeMemory(address, payload);
 	await preloader.execute(layout.execAddress, address, payload);
 }
 
-async function waitForUsbDevice(path: string, resetDwdPhones: boolean) {
+export function readPreloaderCode({ platform, cpu, bootLoader }: Preloader89CodeInfo) {
+	const name = bootLoader == "dwd" ? DWD_PRELOADER_NAME : `preloader-${platform}-${cpu}.bin`;
+	return readFileSync(join(PRELOADER_DIR, name));
+}
+
+function describeBootLoader(preloader: Preloader89) {
+	const info = preloader.getBootLoaderInfo();
+	if (info === undefined)
+		return "BSL";
+	return `${info.name} ${info.major}.${info.minor} (0x${info.mode.toString(16).toUpperCase()})`;
+}
+
+export async function waitForUsbDevice(path: string, resetDwdPhones: boolean) {
 	let resetPath: string | undefined;
 	let nextDwdPoll = 0;
 	while (!(await isUsbDeviceConnected(path))) {

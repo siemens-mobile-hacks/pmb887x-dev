@@ -10,19 +10,15 @@
 		"typecheck": "tsc"
 	},
 	"dependencies": {
-		"@sie-js/serial": "^1.10.0",
+		"@sie-js/serial": "^1.12.0",
 		"commander": "^15.1.0",
-		"debug": "^4.4.3",
-		"lz4js": "^0.2.0",
 		"serialport-bindings-socket": "^1.0.4",
-		"serialport-bindings-webusb": "^0.2.0",
+		"serialport-bindings-webusb": "^0.2.1",
 		"serialport-rs": "^0.7.3",
 		"tsx": "^4.23.15",
 		"usb": "^2.19.1"
 	},
 	"devDependencies": {
-		"@types/debug": "^4.1.13",
-		"@types/lz4js": "^0.2.2",
 		"@types/node": "^26.6.3",
 		"typescript": "^7.0.2"
 	}
