@@ -93,7 +93,7 @@ uint32_t flash_get_chip_count(void);
 const flash_chip_t *flash_get_chip(uint32_t index);
 uint32_t flash_get_space_size(const flash_chip_t *chip, enum flash_space space);
 bool flash_is_range_valid(enum flash_space space, uint32_t address, uint32_t size);
-const uint8_t *flash_read(enum flash_space space, uint32_t address, uint8_t *buffer, uint32_t size);
+void flash_read(enum flash_space space, uint32_t address, uint8_t *buffer, uint32_t size);
 uint32_t flash_dump_cfi(uint32_t address, uint16_t words[FLASH_MAX_CFI_DUMP_WORDS]);
 bool flash_get_block(uint32_t address, flash_block_t *block);
 flash_result_t flash_block_write(const flash_block_t *block, const uint8_t *data);

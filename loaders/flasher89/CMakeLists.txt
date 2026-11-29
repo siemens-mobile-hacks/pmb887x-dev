@@ -15,8 +15,8 @@ set(FLASHER_SOURCES
 	src/commands/read.c
 	src/commands/set-speed.c
 	src/commands/write.c
+	src/cache.c
 	src/clocks.c
-	src/crc.c
 	src/flash-ebu.c
 	src/frame.c
 	src/link.c
@@ -32,6 +32,7 @@ set(COMMON_SOURCES
 	${PMB887X_LIB_PATH}/common/flash/flash.c
 	${PMB887X_LIB_PATH}/common/lz4/lz4-compress.c
 	${PMB887X_LIB_PATH}/common/lz4/lz4-decompress.c
+	${PMB887X_LIB_PATH}/common/xxh32/xxh32.c
 )
 
 function(add_flasher board)

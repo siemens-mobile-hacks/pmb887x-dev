@@ -35,3 +35,4 @@ struct frame_t {
 
 bool frame_receive(frame_t *frame, uint32_t timeout_ms);
 void frame_send(enum frame_type type, uint8_t seq, const void *payload, uint32_t size);
+void frame_send_async(enum frame_type type, uint8_t seq, const void *payload, uint32_t size);

@@ -10,6 +10,7 @@
 #define LZ4_LAST_MATCH_DISTANCE	12
 #define LZ4_TOKEN_MAX_SIZE		15
 #define LZ4_SIZE_BYTE_MAX		255
+#define LZ4_SKIP_SHIFT			6
 
 typedef struct lz4_output_t lz4_output_t;
 
@@ -67,6 +68,7 @@ uint32_t lz4_compress(const uint8_t *input, uint32_t input_size, uint8_t *output
 	lz4_output_t output = { .data = output_data, .capacity = output_capacity };
 	uint32_t literals_start = 0;
 	uint32_t position = 0;
+	uint32_t miss_count = 0;
 
 	if (input_size > LZ4_MAX_INPUT_SIZE)
 		return 0;
@@ -78,9 +80,11 @@ uint32_t lz4_compress(const uint8_t *input, uint32_t input_size, uint8_t *output
 		uint32_t candidate = lz4_positions[hash];
 		lz4_positions[hash] = position;
 		if (candidate >= position || lz4_read_sequence(input + candidate) != sequence) {
-			position++;
+			position += 1 + (miss_count >> LZ4_SKIP_SHIFT);
+			miss_count++;
 			continue;
 		}
+		miss_count = 0;
 
 		uint32_t match_end = input_size - LZ4_LAST_LITERALS_SIZE;
 		uint32_t match_size = LZ4_MIN_MATCH_SIZE;

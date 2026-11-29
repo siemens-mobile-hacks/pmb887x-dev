@@ -6,7 +6,7 @@
 
 #include "frame.h"
 
-#define PROTOCOL_VERSION		1
+#define PROTOCOL_VERSION		3
 #define PROTOCOL_MAX_CHUNK_SIZE	0x10000
 
 enum error_code {

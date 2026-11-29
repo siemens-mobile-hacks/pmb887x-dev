@@ -6,6 +6,7 @@
 
 #define FLASH_QUERY_SIGNATURE		0x595251
 #define FLASH_BLANK_BYTE			0xFF
+#define FLASH_BLANK_WORD			0xFFFF
 #define FLASH_TIMEOUT_MARGIN		4
 #define FLASH_MAX_TIME_EXPONENT		28
 #define FLASH_PROBE_QUERY_OFFSET	(0x555 * sizeof(uint16_t))
@@ -125,16 +126,48 @@ static bool flash_is_filled(const uint8_t *data, uint32_t size, uint8_t value) {
 	return true;
 }
 
+static void flash_copy_words(uint8_t *data, uint32_t address, uint32_t size) {
+	uint32_t offset = 0;
+	if ((address & 1) != 0 && size != 0)
+		data[offset++] = flash_read_word(address - 1) >> 8;
+	for (; offset + sizeof(uint16_t) <= size; offset += sizeof(uint16_t)) {
+		uint16_t word = flash_read_word(address + offset);
+		data[offset] = word & 0xFF;
+		data[offset + 1] = word >> 8;
+	}
+	if (offset < size)
+		data[offset] = flash_read_word(address + offset) & 0xFF;
+}
+
+static bool flash_is_blank(uint32_t address, uint32_t size) {
+	for (uint32_t offset = 0; offset < size; offset += sizeof(uint16_t)) {
+		if (flash_read_word(address + offset) != FLASH_BLANK_WORD)
+			return false;
+	}
+	return true;
+}
+
+static uint32_t flash_find_difference(uint32_t address, const uint8_t *data, uint32_t size) {
+	for (uint32_t offset = 0; offset < size; offset += sizeof(uint16_t)) {
+		uint16_t word = flash_read_word(address + offset);
+		if ((word & 0xFF) != data[offset])
+			return offset;
+		if ((word >> 8) != data[offset + 1])
+			return offset + 1;
+	}
+	return size;
+}
+
 static void flash_chip_read_plane(
 	const flash_chip_t *chip,
 	enum flash_space space,
 	uint32_t offset,
-	void *data,
+	uint8_t *data,
 	uint32_t size
 ) {
 	uint32_t plane_offset = space == FLASH_SPACE_OTP ? chip->driver->otp_offset : 0;
 	chip->driver->space_enter(chip, space);
-	memcpy(data, (const void *) (chip->address + plane_offset + offset), size);
+	flash_copy_words(data, chip->address + plane_offset + offset, size);
 	chip->driver->space_leave(chip, space);
 }
 
@@ -229,13 +262,14 @@ bool flash_is_range_valid(enum flash_space space, uint32_t address, uint32_t siz
 	return plane_offset <= plane_size && size <= plane_size - plane_offset;
 }
 
-const uint8_t *flash_read(enum flash_space space, uint32_t address, uint8_t *buffer, uint32_t size) {
-	if (space == FLASH_SPACE_MAIN)
-		return (const uint8_t *) address;
+void flash_read(enum flash_space space, uint32_t address, uint8_t *buffer, uint32_t size) {
+	if (space == FLASH_SPACE_MAIN) {
+		flash_copy_words(buffer, address, size);
+		return;
+	}
 
 	const flash_chip_t *chip = flash_find_chip(address);
 	flash_chip_read_plane(chip, space, address - chip->address, buffer, size);
-	return buffer;
 }
 
 uint32_t flash_dump_cfi(uint32_t address, uint16_t words[FLASH_MAX_CFI_DUMP_WORDS]) {
@@ -271,22 +305,24 @@ static flash_result_t flash_block_erase(const flash_block_t *block) {
 	flash_result_t result = block->chip->driver->block_erase(block->chip, block->address);
 	if (result.status != FLASH_STATUS_DONE)
 		return result;
-	if (!flash_is_filled((const uint8_t *) block->address, block->size, FLASH_BLANK_BYTE))
+	if (!flash_is_blank(block->address, block->size))
 		result.status = FLASH_STATUS_NOT_BLANK;
 	return result;
 }
 
 flash_result_t flash_block_write(const flash_block_t *block, const uint8_t *data) {
 	const flash_chip_t *chip = block->chip;
-	const uint8_t *current = (const uint8_t *) block->address;
+	uint32_t piece_size = chip->write_buffer_size;
 	flash_result_t result = { .status = FLASH_STATUS_DONE, .address = block->address };
-	if (memcmp(current, data, block->size) == 0)
+	uint32_t first_difference = flash_find_difference(block->address, data, block->size);
+	if (first_difference == block->size)
 		return result;
 
 	bool needs_erase = false;
-	for (uint32_t piece = 0; piece < block->size && !needs_erase; piece += chip->write_buffer_size) {
-		bool is_changed = memcmp(current + piece, data + piece, chip->write_buffer_size) != 0;
-		needs_erase = is_changed && !flash_is_filled(current + piece, chip->write_buffer_size, FLASH_BLANK_BYTE);
+	uint32_t first_changed_piece = first_difference - first_difference % piece_size;
+	for (uint32_t piece = first_changed_piece; piece < block->size && !needs_erase; piece += piece_size) {
+		bool is_changed = flash_find_difference(block->address + piece, data + piece, piece_size) != piece_size;
+		needs_erase = is_changed && !flash_is_blank(block->address + piece, piece_size);
 	}
 
 	if (!chip->driver->block_unlock(chip, block->address)) {
@@ -299,22 +335,20 @@ flash_result_t flash_block_write(const flash_block_t *block, const uint8_t *data
 			return result;
 	}
 
-	for (uint32_t piece = 0; piece < block->size; piece += chip->write_buffer_size) {
-		if (flash_is_filled(data + piece, chip->write_buffer_size, FLASH_BLANK_BYTE))
+	for (uint32_t piece = needs_erase ? 0 : first_changed_piece; piece < block->size; piece += piece_size) {
+		if (flash_is_filled(data + piece, piece_size, FLASH_BLANK_BYTE))
 			continue;
-		if (!needs_erase && memcmp(current + piece, data + piece, chip->write_buffer_size) == 0)
+		if (!needs_erase && flash_find_difference(block->address + piece, data + piece, piece_size) == piece_size)
 			continue;
-		result = chip->driver->buffer_program(chip, block->address + piece, data + piece, chip->write_buffer_size);
+		result = chip->driver->buffer_program(chip, block->address + piece, data + piece, piece_size);
 		if (result.status != FLASH_STATUS_DONE)
 			return result;
 	}
 
-	for (uint32_t i = 0; i < block->size; i++) {
-		if (current[i] != data[i]) {
-			result.status = FLASH_STATUS_MISMATCH;
-			result.address = block->address + i;
-			return result;
-		}
+	uint32_t difference = flash_find_difference(block->address, data, block->size);
+	if (difference != block->size) {
+		result.status = FLASH_STATUS_MISMATCH;
+		result.address = block->address + difference;
 	}
 	return result;
 }

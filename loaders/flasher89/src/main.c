@@ -1,8 +1,8 @@
 #include <pmb887x.h>
 
+#include "cache.h"
 #include "clocks.h"
 #include "commands.h"
-#include "crc.h"
 #include "flash-ebu.h"
 #include "link.h"
 #include "protocol.h"
@@ -17,6 +17,8 @@ static uint32_t get_time_ms(void) {
 
 static void handle_frame(const frame_t *frame) {
 	protocol_start_busy(frame->seq);
+	if (frame->type != FRAME_READ)
+		command_read_cancel_prefetch();
 	switch (frame->type) {
 		case FRAME_HELLO:
 			command_hello(frame);
@@ -64,9 +66,9 @@ int main(void) {
 	link_init();
 	link_suspend();
 	clocks_init();
+	cache_enable();
 	watchdog_start();
 	link_resume();
-	crc32_init();
 	flash_init((flash_host_t) { .get_time_ms = get_time_ms, .idle = protocol_report_busy });
 	flash_ebu_mount_chips();
 	frame_send(FRAME_OK, 0, NULL, 0);
@@ -79,6 +81,7 @@ int main(void) {
 			link_confirm_speed();
 			handle_frame(&frame);
 			idle_start = stopwatch_get();
+			command_read_prefetch();
 		} else {
 			link_restore_unconfirmed_speed();
 		}

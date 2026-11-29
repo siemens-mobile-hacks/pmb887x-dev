@@ -30,7 +30,8 @@ void command_blank_check(const frame_t *frame) {
 	uint32_t is_blank = true;
 	for (uint32_t address = range.address; address != end && is_blank;) {
 		uint32_t size = MIN(end - address, PROTOCOL_MAX_CHUNK_SIZE);
-		is_blank = is_filled(flash_read(range.space, address, protocol_chunk, size), size, BLANK_BYTE);
+		flash_read(range.space, address, protocol_chunk, size);
+		is_blank = is_filled(protocol_chunk, size, BLANK_BYTE);
 		address += size;
 		protocol_report_busy();
 	}

@@ -2,7 +2,7 @@
 
 #define BUSY_INTERVAL_MS	500
 
-uint8_t protocol_chunk[PROTOCOL_MAX_CHUNK_SIZE];
+_Alignas(uint32_t) uint8_t protocol_chunk[PROTOCOL_MAX_CHUNK_SIZE];
 
 static uint8_t busy_seq;
 static stopwatch_t busy_start;

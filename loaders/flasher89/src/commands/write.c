@@ -28,7 +28,7 @@ _Static_assert(sizeof(write_data_request_t) == 12, "write data request layout");
 static bool is_session_open;
 static flash_block_t session_block;
 static uint8_t session_md5[MD5_DIGEST_SIZE];
-static uint8_t session_data[FLASH_MAX_BLOCK_SIZE];
+static _Alignas(uint32_t) uint8_t session_data[FLASH_MAX_BLOCK_SIZE];
 
 static bool is_session_data_valid(void) {
 	uint8_t data_md5[MD5_DIGEST_SIZE];
@@ -57,7 +57,7 @@ void command_write_begin(const frame_t *frame) {
 
 	session_block = block;
 	memcpy(session_md5, request.md5, sizeof(session_md5));
-	memcpy(session_data, (const void *) block.address, block.size);
+	flash_read(FLASH_SPACE_MAIN, block.address, session_data, block.size);
 	uint32_t is_unchanged = is_session_data_valid();
 	is_session_open = !is_unchanged;
 	frame_send(FRAME_OK, frame->seq, &is_unchanged, sizeof(is_unchanged));

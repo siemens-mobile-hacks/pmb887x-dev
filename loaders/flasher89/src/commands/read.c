@@ -1,18 +1,56 @@
+#include <stddef.h>
 #include <string.h>
 
 #include <common/lz4/lz4.h>
+#include <common/xxh32/xxh32.h>
 
 #include "../commands.h"
 #include "../protocol.h"
 
 typedef struct read_response_t read_response_t;
+typedef struct read_slot_t read_slot_t;
 
 struct read_response_t {
 	uint32_t encoding;
+	uint32_t data_hash;
 	uint8_t data[PROTOCOL_MAX_CHUNK_SIZE];
 };
 
-static read_response_t response;
+struct read_slot_t {
+	bool is_prepared;
+	range_request_t range;
+	const read_response_t *response;
+	uint32_t response_size;
+	read_response_t raw;
+	read_response_t compressed;
+};
+
+static read_slot_t read_slots[2];
+static uint32_t read_next_slot;
+static range_request_t read_prefetch_range;
+static bool read_is_prefetch_pending;
+
+static bool read_is_range_valid(const range_request_t *range) {
+	return range->size <= PROTOCOL_MAX_CHUNK_SIZE && flash_is_range_valid(range->space, range->address, range->size);
+}
+
+static void read_slot_prepare(read_slot_t *slot, const range_request_t *range) {
+	uint32_t size = range->size;
+	flash_read(range->space, range->address, slot->raw.data, size);
+	slot->raw.encoding = ENCODING_RAW;
+	slot->raw.data_hash = xxh32(slot->raw.data, size, 0);
+
+	uint32_t compressed_size = 0;
+	if (size != 0)
+		compressed_size = lz4_compress(slot->raw.data, size, slot->compressed.data, size - 1);
+	slot->compressed.encoding = ENCODING_LZ4;
+	slot->compressed.data_hash = slot->raw.data_hash;
+
+	slot->range = *range;
+	slot->response = compressed_size != 0 ? &slot->compressed : &slot->raw;
+	slot->response_size = offsetof(read_response_t, data) + (compressed_size != 0 ? compressed_size : size);
+	slot->is_prepared = true;
+}
 
 void command_read(const frame_t *frame) {
 	range_request_t range;
@@ -21,22 +59,33 @@ void command_read(const frame_t *frame) {
 		return;
 	}
 	memcpy(&range, frame->payload, sizeof(range));
-	if (range.size > PROTOCOL_MAX_CHUNK_SIZE) {
-		protocol_send_error(frame->seq, ERROR_INVALID_ARGUMENT);
-		return;
-	}
-	if (!flash_is_range_valid(range.space, range.address, range.size)) {
+	if (!read_is_range_valid(&range)) {
 		protocol_send_error(frame->seq, ERROR_INVALID_ARGUMENT);
 		return;
 	}
 
-	const uint8_t *data = flash_read(range.space, range.address, protocol_chunk, range.size);
-	uint32_t data_size = range.size == 0 ? 0 : lz4_compress(data, range.size, response.data, range.size - 1);
-	response.encoding = ENCODING_LZ4;
-	if (data_size == 0) {
-		memcpy(response.data, data, range.size);
-		data_size = range.size;
-		response.encoding = ENCODING_RAW;
-	}
-	frame_send(FRAME_OK, frame->seq, &response, sizeof(response.encoding) + data_size);
+	read_slot_t *slot = &read_slots[read_next_slot];
+	if (!slot->is_prepared || memcmp(&slot->range, &range, sizeof(range)) != 0)
+		read_slot_prepare(slot, &range);
+	frame_send_async(FRAME_OK, frame->seq, slot->response, slot->response_size);
+
+	slot->is_prepared = false;
+	read_next_slot ^= 1;
+	read_prefetch_range = range;
+	read_prefetch_range.address += range.size;
+	read_is_prefetch_pending = range.size != 0 && read_is_range_valid(&read_prefetch_range);
+}
+
+void command_read_prefetch(void) {
+	if (!read_is_prefetch_pending)
+		return;
+
+	read_is_prefetch_pending = false;
+	read_slot_prepare(&read_slots[read_next_slot], &read_prefetch_range);
+}
+
+void command_read_cancel_prefetch(void) {
+	read_is_prefetch_pending = false;
+	read_slots[0].is_prepared = false;
+	read_slots[1].is_prepared = false;
 }

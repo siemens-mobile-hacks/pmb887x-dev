@@ -5,7 +5,7 @@ It uses USART0, or the DWD USB link when the boot loader left USB configured.
 The device side is in `src/frame.c`, `src/protocol.h` and `src/commands/`.
 
 All fields are little-endian.
-CRC32 is the zlib one: polynomial `0xEDB88320`, initial value and final XOR `0xFFFFFFFF`.
+XXH32 is xxHash32, with seed 0 unless stated otherwise.
 
 ## Frame
 
@@ -17,11 +17,10 @@ Both directions use the same frame.
 | 2 | 1 | `type` | command or answer code |
 | 3 | 1 | `seq` | chosen by the host, copied into the answer |
 | 4 | 4 | `size` | payload size, at most `0x10100` |
-| 8 | 4 | `crc` | CRC32 of the 8 bytes before it |
-| 12 | `size` | payload | present only when `size` is not zero |
-| 12 + `size` | 4 | payload CRC | CRC32 of the payload, present only when `size` is not zero |
+| 8 | `size` | payload | may be empty |
+| 8 + `size` | 4 | `hash` | XXH32 of the payload, seeded with the XXH32 of the 8 header bytes |
 
-A frame is corrupted when a CRC is wrong, `size` is too large or bytes stop for 100 ms.
+A frame is corrupted when `hash` is wrong, `size` is too large or bytes stop for 100 ms.
 The flasher then waits for 20 ms of silence and answers `NAK` with `seq` 0.
 
 ## Answers
@@ -51,7 +50,7 @@ Error record:
 | `0x04` | `EXIT` | none | none |
 | `0x05` | `FLASH_INFO` | none | chip list |
 | `0x06` | `DUMP_CFI` | any address inside a chip (u32) | 16-bit words of the ID and CFI area: 384 for Intel, 256 for AMD |
-| `0x10` | `READ` | range, at most `0x10000` bytes | encoding (u32), then data |
+| `0x10` | `READ` | range, at most `0x10000` bytes | encoding (u32), XXH32 of the data before encoding (u32), then data |
 | `0x11` | `HASH` | range | MD5, 16 bytes |
 | `0x12` | `BLANK_CHECK` | range | u32, non-zero when every byte is `0xFF` |
 | `0x21` | `WRITE_BEGIN` | block address (u32), block size (u32), MD5 of the new block content (16 bytes) | u32, non-zero when the block already has this content |
@@ -62,7 +61,7 @@ Hello record:
 
 | Offset | Size | Field |
 |---|---|---|
-| 0 | 4 | protocol version, `1` |
+| 0 | 4 | protocol version, `3` |
 | 4 | 4 | `SCU_CHIPID` |
 | 8 | 4 | largest data chunk for `READ` and `WRITE_DATA`, `0x10000` |
 

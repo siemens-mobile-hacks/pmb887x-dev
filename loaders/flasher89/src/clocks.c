@@ -12,6 +12,8 @@
 #if defined(PMB8876)
 #define PHASE4_K1				2
 #define PHASE4_K2				1
+#define PHASE2_208MHZ_K1		1
+#define PHASE2_208MHZ_K2		0
 #else
 #define PHASE4_K1				4
 #define PHASE4_K2				2
@@ -144,8 +146,24 @@ static __SRAM void clocks_select_pll(void) {
 	STM_CLC = (STM_FPI2_DIVIDER << MOD_CLC_RMC_SHIFT) | (STM_FPI2_DIVIDER << STM_CLC_RMC2_SHIFT);
 }
 
+#if defined(PMB8876)
+/* The firmware's 208 MHz mode: only the AHB and the CPU move to PHASE2, the EBU stays on the 104 MHz PLL output. */
+static __SRAM void clocks_select_phase2_ahb(void) {
+	uint32_t phase2 = (
+		(PHASE2_208MHZ_K1 << CGU_CON0_PHASE2_K1_SHIFT) |
+		(PHASE2_208MHZ_K2 << CGU_CON0_PHASE2_K2_SHIFT)
+	);
+	CGU_CON0 = (CGU_CON0 & ~CGU_CON0_PHASE2_CONFIG) | phase2;
+	CGU_OSC |= CGU_OSC_PHASE2_POWER_UP | CGU_OSC_PHASE2_BYPASS_N;
+	CGU_CON1 = (CGU_CON1 & ~CGU_CON1_AHB_CLKSEL) | CGU_CON1_AHB_CLKSEL_PHASE2;
+}
+#endif
+
 void clocks_init(void) {
 	clocks_select_osc();
 	clocks_configure_pll_clk48m();
 	clocks_select_pll();
+#if defined(PMB8876)
+	clocks_select_phase2_ahb();
+#endif
 }
