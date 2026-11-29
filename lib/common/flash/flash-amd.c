@@ -40,14 +40,14 @@ enum amd_address {
 	AMD_ADDRESS_COMMAND = 0x555 * sizeof(uint16_t),
 };
 
-static void amd_unlock(const flash_chip_t *chip) {
-	flash_write_word(chip->address + AMD_ADDRESS_COMMAND, AMD_UNLOCK1);
-	flash_write_word(chip->address + AMD_ADDRESS_UNLOCK2, AMD_UNLOCK2);
+static void amd_unlock(uint32_t bank_address) {
+	flash_write_word(bank_address + AMD_ADDRESS_COMMAND, AMD_UNLOCK1);
+	flash_write_word(bank_address + AMD_ADDRESS_UNLOCK2, AMD_UNLOCK2);
 }
 
-static void amd_write_command(const flash_chip_t *chip, enum amd_command command) {
-	amd_unlock(chip);
-	flash_write_word(chip->address + AMD_ADDRESS_COMMAND, command);
+static void amd_write_command(uint32_t bank_address, enum amd_command command) {
+	amd_unlock(bank_address);
+	flash_write_word(bank_address + AMD_ADDRESS_COMMAND, command);
 }
 
 static void amd_exit_command_set(uint32_t address) {
@@ -56,16 +56,16 @@ static void amd_exit_command_set(uint32_t address) {
 }
 
 static void amd_space_enter(const flash_chip_t *chip, __attribute__((unused)) enum flash_space _space) {
-	amd_write_command(chip, AMD_SECSI_ENTRY);
+	amd_write_command(chip->address, AMD_SECSI_ENTRY);
 }
 
 static void amd_space_leave(const flash_chip_t *chip, __attribute__((unused)) enum flash_space _space) {
-	amd_write_command(chip, AMD_EXIT);
+	amd_write_command(chip->address, AMD_EXIT);
 	flash_write_word(chip->address, AMD_EXIT_CONFIRM);
 }
 
 static void amd_dump_cfi(const flash_chip_t *chip, uint16_t *words) {
-	amd_write_command(chip, AMD_AUTOSELECT);
+	amd_write_command(chip->address, AMD_AUTOSELECT);
 	for (uint32_t i = 0; i < AMD_AUTOSELECT_WORDS; i++)
 		words[i] = flash_read_word(chip->address + i * sizeof(uint16_t));
 	flash_write_word(chip->address, AMD_RESET);
@@ -99,7 +99,7 @@ static bool amd_is_toggling(uint32_t address, uint16_t *status) {
 	return ((previous ^ *status) & AMD_STATUS_TOGGLE) != 0;
 }
 
-static flash_result_t amd_operation_wait(const flash_chip_t *chip, uint32_t address, uint32_t timeout_ms) {
+static flash_result_t amd_operation_wait(uint32_t bank_address, uint32_t address, uint32_t timeout_ms) {
 	flash_result_t result = { .status = FLASH_STATUS_DONE, .address = address };
 	uint32_t start_ms = flash_host.get_time_ms();
 
@@ -113,7 +113,7 @@ static flash_result_t amd_operation_wait(const flash_chip_t *chip, uint32_t addr
 		if (!amd_is_toggling(address, &status))
 			return result;
 
-		amd_write_command(chip, AMD_RESET);
+		amd_write_command(bank_address, AMD_RESET);
 		flash_write_word(address, AMD_RESET);
 		result.status = FLASH_STATUS_FAILED;
 		result.device_status = status;
@@ -125,10 +125,10 @@ static flash_result_t amd_operation_wait(const flash_chip_t *chip, uint32_t addr
 	return result;
 }
 
-static bool amd_is_protection_clear(const flash_chip_t *chip, uint32_t address, enum amd_command entry) {
-	amd_write_command(chip, entry);
-	uint16_t status = flash_read_word(address);
-	amd_exit_command_set(address);
+static bool amd_is_protection_clear(uint32_t sector_address, enum amd_command entry) {
+	amd_write_command(sector_address, entry);
+	uint16_t status = flash_read_word(sector_address);
+	amd_exit_command_set(sector_address);
 	return (status & AMD_PROTECTION_CLEAR) != 0;
 }
 
@@ -136,19 +136,18 @@ static bool amd_block_unlock(const flash_chip_t *chip, uint32_t address) {
 	if (!chip->has_dyb)
 		return true;
 
-	amd_write_command(chip, AMD_DYB_ENTRY);
+	amd_write_command(address, AMD_DYB_ENTRY);
 	flash_write_word(address, AMD_DYB_MODIFY);
 	flash_write_word(address, AMD_DYB_CLEAR);
 	amd_exit_command_set(address);
-	return amd_is_protection_clear(chip, address, AMD_DYB_ENTRY) &&
-		amd_is_protection_clear(chip, address, AMD_PPB_ENTRY);
+	return amd_is_protection_clear(address, AMD_DYB_ENTRY) && amd_is_protection_clear(address, AMD_PPB_ENTRY);
 }
 
 static flash_result_t amd_block_erase(const flash_chip_t *chip, uint32_t address) {
-	amd_write_command(chip, AMD_ERASE_SETUP);
-	amd_unlock(chip);
+	amd_write_command(address, AMD_ERASE_SETUP);
+	amd_unlock(address);
 	flash_write_word(address, AMD_SECTOR_ERASE);
-	return amd_operation_wait(chip, address, chip->erase_timeout_ms);
+	return amd_operation_wait(address, address, chip->erase_timeout_ms);
 }
 
 static flash_result_t amd_buffer_program(
@@ -157,7 +156,7 @@ static flash_result_t amd_buffer_program(
 	const uint8_t *data,
 	uint32_t size
 ) {
-	amd_unlock(chip);
+	amd_unlock(chip->address);
 	flash_write_word(address, AMD_WRITE_BUFFER_LOAD);
 	flash_write_word(address, size / sizeof(uint16_t) - 1);
 	for (uint32_t offset = 0; offset < size; offset += sizeof(uint16_t))
@@ -165,7 +164,7 @@ static flash_result_t amd_buffer_program(
 	flash_write_word(address, AMD_WRITE_BUFFER_CONFIRM);
 
 	uint32_t last_word_address = address + size - sizeof(uint16_t);
-	flash_result_t result = amd_operation_wait(chip, last_word_address, chip->program_timeout_ms);
+	flash_result_t result = amd_operation_wait(chip->address, last_word_address, chip->program_timeout_ms);
 	result.address = address;
 	return result;
 }
