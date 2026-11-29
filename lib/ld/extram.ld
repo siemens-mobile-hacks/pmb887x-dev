@@ -82,6 +82,11 @@ SECTIONS {
 	} >sram AT>extram
 	_sram_loadaddr = LOADADDR(.sram);
 
+	.sram_noinit (NOLOAD) : {
+		*(.sram_noinit)
+		*(.sram_noinit.*)
+	} >sram
+
 	.tcm : {
 		_tcm_start = .;
 		*(.tcm)

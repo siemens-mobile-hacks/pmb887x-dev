@@ -33,6 +33,7 @@ struct read_slot_t {
 };
 
 static read_slot_t read_slots[2];
+static __SRAM_NOINIT uint16_t read_lz4_positions[LZ4_POSITION_COUNT];
 static uint32_t read_next_slot;
 static range_request_t read_prefetch_range;
 static bool read_is_prefetch_pending;
@@ -44,7 +45,10 @@ static bool read_is_range_valid(const range_request_t *range) {
 static bool read_slot_can_compress_quickly(read_slot_t *slot, uint32_t size) {
 	if (!link_is_usb() || size <= READ_SAMPLE_SIZE)
 		return true;
-	return lz4_compress(slot->raw.data, READ_SAMPLE_SIZE, slot->compressed.data, READ_SAMPLE_MAX_COMPRESSED_SIZE) != 0;
+	uint32_t sample_compressed_size = lz4_compress(
+		read_lz4_positions, slot->raw.data, READ_SAMPLE_SIZE, slot->compressed.data, READ_SAMPLE_MAX_COMPRESSED_SIZE
+	);
+	return sample_compressed_size != 0;
 }
 
 static void read_slot_prepare(read_slot_t *slot, const range_request_t *range) {
@@ -55,7 +59,7 @@ static void read_slot_prepare(read_slot_t *slot, const range_request_t *range) {
 
 	uint32_t compressed_size = 0;
 	if (size != 0 && read_slot_can_compress_quickly(slot, size))
-		compressed_size = lz4_compress(slot->raw.data, size, slot->compressed.data, size - 1);
+		compressed_size = lz4_compress(read_lz4_positions, slot->raw.data, size, slot->compressed.data, size - 1);
 	slot->compressed.encoding = ENCODING_LZ4;
 	slot->compressed.data_hash = slot->raw.data_hash;
 

@@ -32,8 +32,10 @@
 #define __IRQ __attribute__((interrupt))
 #if defined(BOOT_EXTRAM) || defined(BOOT_FLASH)
 #define __SRAM __attribute__((section(".sram"), noinline))
+#define __SRAM_NOINIT __attribute__((section(".sram_noinit")))
 #else
 #define __SRAM
+#define __SRAM_NOINIT
 #endif
 #if defined(BOOT_INTRAM) || defined(BOOT_EXTRAM) || defined(BOOT_FLASH)
 #define __TCM __attribute__((section(".tcm"), noinline))

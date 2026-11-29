@@ -66,6 +66,11 @@ SECTIONS {
 	} >sram AT>flash
 	_sram_loadaddr = LOADADDR(.sram);
 
+	.sram_noinit (NOLOAD) : {
+		*(.sram_noinit)
+		*(.sram_noinit.*)
+	} >sram
+
 	.data : {
 		_data = .;
 		*(.data*)	/* Read-write initialized data */

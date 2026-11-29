@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-#define LZ4_HASH_BITS			12
+#define LZ4_HASH_BITS			13
 #define LZ4_HASH_MULTIPLIER		2654435761U
 #define LZ4_MIN_MATCH_SIZE		4
 #define LZ4_MAX_INPUT_SIZE		0x10000
@@ -21,7 +21,7 @@ struct lz4_output_t {
 	bool is_overflowed;
 };
 
-static uint16_t lz4_positions[1 << LZ4_HASH_BITS];
+_Static_assert(LZ4_POSITION_COUNT == 1 << LZ4_HASH_BITS, "position table size");
 
 static uint32_t lz4_read_sequence(const uint8_t *data) {
 	return data[0] | (data[1] << 8) | (data[2] << 16) | ((uint32_t) data[3] << 24);
@@ -64,7 +64,13 @@ static void lz4_output_write_literals(
 	lz4_output_write(output, literals, literals_size);
 }
 
-uint32_t lz4_compress(const uint8_t *input, uint32_t input_size, uint8_t *output_data, uint32_t output_capacity) {
+uint32_t lz4_compress(
+	uint16_t positions[LZ4_POSITION_COUNT],
+	const uint8_t *input,
+	uint32_t input_size,
+	uint8_t *output_data,
+	uint32_t output_capacity
+) {
 	lz4_output_t output = { .data = output_data, .capacity = output_capacity };
 	uint32_t literals_start = 0;
 	uint32_t position = 0;
@@ -73,18 +79,22 @@ uint32_t lz4_compress(const uint8_t *input, uint32_t input_size, uint8_t *output
 	if (input_size > LZ4_MAX_INPUT_SIZE)
 		return 0;
 
-	memset(lz4_positions, 0, sizeof(lz4_positions));
+	memset(positions, 0, LZ4_POSITION_COUNT * sizeof(positions[0]));
 	while (position + LZ4_LAST_MATCH_DISTANCE <= input_size) {
 		uint32_t sequence = lz4_read_sequence(input + position);
 		uint32_t hash = (sequence * LZ4_HASH_MULTIPLIER) >> (32 - LZ4_HASH_BITS);
-		uint32_t candidate = lz4_positions[hash];
-		lz4_positions[hash] = position;
+		uint32_t candidate = positions[hash];
+		positions[hash] = position;
 		if (candidate >= position || lz4_read_sequence(input + candidate) != sequence) {
 			position += 1 + (miss_count >> LZ4_SKIP_SHIFT);
 			miss_count++;
 			continue;
 		}
 		miss_count = 0;
+		while (position > literals_start && candidate > 0 && input[position - 1] == input[candidate - 1]) {
+			position--;
+			candidate--;
+		}
 
 		uint32_t match_end = input_size - LZ4_LAST_LITERALS_SIZE;
 		uint32_t match_size = LZ4_MIN_MATCH_SIZE;
