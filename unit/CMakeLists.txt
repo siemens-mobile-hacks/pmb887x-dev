@@ -281,6 +281,7 @@ add_peripheral_test(
 )
 add_peripheral_test(usart usart/test.c usart/usart.c)
 add_peripheral_test(usart-dma usart/test-dma.c usart/usart.c)
+add_peripheral_test(usart-dma-requests usart/dma-requests.c)
 add_peripheral_test(usart-clock usart/clock.c cgu/clock.c)
 add_peripheral_test(usart-autobaud usart/autobaud.c)
 add_peripheral_test(usart-host-rx usart/host-rx.c)

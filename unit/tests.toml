@@ -540,6 +540,9 @@ devices = ["generic-pmb8875", "generic-pmb8876"]
 [usart-dma]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
+[usart-dma-requests]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
 [usart-clock]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
