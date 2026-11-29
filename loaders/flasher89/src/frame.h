@@ -4,6 +4,8 @@
 #include <stdint.h>
 
 #define FRAME_MAX_PAYLOAD_SIZE	0x10100
+#define FRAME_HEADER_SIZE		8
+#define FRAME_HASH_SIZE			4
 
 enum frame_type {
 	FRAME_HELLO = 0x01,
@@ -35,4 +37,4 @@ struct frame_t {
 
 bool frame_receive(frame_t *frame, uint32_t timeout_ms);
 void frame_send(enum frame_type type, uint8_t seq, const void *payload, uint32_t size);
-void frame_send_async(enum frame_type type, uint8_t seq, const void *payload, uint32_t size);
+void frame_send_async(enum frame_type type, uint8_t seq, void *frame, uint32_t payload_size);

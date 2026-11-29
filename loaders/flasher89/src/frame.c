@@ -1,6 +1,7 @@
 #include "frame.h"
 
 #include <stddef.h>
+#include <string.h>
 
 #include <common/xxh32/xxh32.h>
 
@@ -26,11 +27,9 @@ struct frame_header_t {
 	uint32_t size;
 };
 
-_Static_assert(sizeof(frame_header_t) == 8, "frame header layout");
+_Static_assert(sizeof(frame_header_t) == FRAME_HEADER_SIZE, "frame header layout");
 
 static _Alignas(uint32_t) uint8_t frame_rx_payload[FRAME_MAX_PAYLOAD_SIZE];
-static frame_header_t frame_async_header;
-static uint32_t frame_async_hash;
 
 static void frame_discard_until_idle(void) {
 	uint8_t byte;
@@ -98,13 +97,15 @@ void frame_send(enum frame_type type, uint8_t seq, const void *payload, uint32_t
 	link_write(&hash, sizeof(hash));
 }
 
-void frame_send_async(enum frame_type type, uint8_t seq, const void *payload, uint32_t size) {
+void frame_send_async(enum frame_type type, uint8_t seq, void *frame, uint32_t payload_size) {
+	frame_header_t *header = frame;
+	uint8_t *payload = (uint8_t *) (header + 1);
+
 	link_flush();
-	frame_async_header = (frame_header_t) { .magic = FRAME_MAGIC, .type = type, .seq = seq, .size = size };
-	link_write_async(&frame_async_header, sizeof(frame_async_header));
+	*header = (frame_header_t) { .magic = FRAME_MAGIC, .type = type, .seq = seq, .size = payload_size };
+	link_write_async(frame, sizeof(*header) + payload_size);
 	watchdog_report_progress();
-	if (size != 0)
-		link_write_async(payload, size);
-	frame_async_hash = frame_get_hash(&frame_async_header, payload);
-	link_write_async(&frame_async_hash, sizeof(frame_async_hash));
+	uint32_t hash = frame_get_hash(header, payload);
+	memcpy(payload + payload_size, &hash, sizeof(hash));
+	link_write_async(payload + payload_size, sizeof(hash));
 }

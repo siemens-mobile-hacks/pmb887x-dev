@@ -17,13 +17,17 @@ set(FLASHER_SOURCES
 	src/commands/write.c
 	src/cache.c
 	src/clocks.c
+	src/dma-tx.c
 	src/flash-ebu.c
 	src/frame.c
+	src/link-usart.c
+	src/link-usb.c
 	src/link.c
 	src/main.c
 	src/md5.c
 	src/platform.c
 	src/protocol.c
+	src/tx-queue.c
 	src/watchdog.c
 )
 set(COMMON_SOURCES
