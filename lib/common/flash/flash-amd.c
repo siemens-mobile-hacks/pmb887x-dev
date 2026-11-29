@@ -132,8 +132,9 @@ static bool amd_is_protection_clear(uint32_t sector_address, enum amd_command en
 	return (status & AMD_PROTECTION_CLEAR) != 0;
 }
 
-static bool amd_block_unlock(const flash_chip_t *chip, uint32_t address) {
-	if (!chip->has_dyb)
+static bool amd_block_unlock(const flash_block_t *block) {
+	uint32_t address = block->address;
+	if (!block->chip->has_dyb)
 		return true;
 
 	amd_write_command(address, AMD_DYB_ENTRY);
@@ -143,28 +144,30 @@ static bool amd_block_unlock(const flash_chip_t *chip, uint32_t address) {
 	return amd_is_protection_clear(address, AMD_DYB_ENTRY) && amd_is_protection_clear(address, AMD_PPB_ENTRY);
 }
 
-static flash_result_t amd_block_erase(const flash_chip_t *chip, uint32_t address) {
-	amd_write_command(address, AMD_ERASE_SETUP);
-	amd_unlock(address);
-	flash_write_word(address, AMD_SECTOR_ERASE);
-	return amd_operation_wait(address, address, chip->erase_timeout_ms);
+static flash_result_t amd_block_erase(const flash_block_t *block) {
+	amd_write_command(block->address, AMD_ERASE_SETUP);
+	amd_unlock(block->address);
+	flash_write_word(block->address, AMD_SECTOR_ERASE);
+	return amd_operation_wait(block->address, block->address, block->chip->erase_timeout_ms);
 }
 
-static flash_result_t amd_buffer_program(
-	const flash_chip_t *chip,
-	uint32_t address,
+static flash_result_t amd_block_program(
+	const flash_block_t *block,
+	uint32_t offset,
 	const uint8_t *data,
 	uint32_t size
 ) {
-	amd_unlock(chip->address);
+	uint32_t address = block->address + offset;
+
+	amd_unlock(block->address);
 	flash_write_word(address, AMD_WRITE_BUFFER_LOAD);
 	flash_write_word(address, size / sizeof(uint16_t) - 1);
-	for (uint32_t offset = 0; offset < size; offset += sizeof(uint16_t))
-		flash_write_word(address + offset, data[offset] | (data[offset + 1] << 8));
+	for (uint32_t i = 0; i < size; i += sizeof(uint16_t))
+		flash_write_word(address + i, data[i] | (data[i + 1] << 8));
 	flash_write_word(address, AMD_WRITE_BUFFER_CONFIRM);
 
 	uint32_t last_word_address = address + size - sizeof(uint16_t);
-	flash_result_t result = amd_operation_wait(chip->address, last_word_address, chip->program_timeout_ms);
+	flash_result_t result = amd_operation_wait(block->address, last_word_address, block->chip->program_timeout_ms);
 	result.address = address;
 	return result;
 }
@@ -179,5 +182,5 @@ const flash_driver_t flash_amd_driver = {
 	.space_leave = amd_space_leave,
 	.block_unlock = amd_block_unlock,
 	.block_erase = amd_block_erase,
-	.buffer_program = amd_buffer_program,
+	.block_program = amd_block_program,
 };

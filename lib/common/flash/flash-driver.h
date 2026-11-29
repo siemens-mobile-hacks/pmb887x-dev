@@ -12,9 +12,9 @@ struct flash_driver_t {
 	void (*dump_cfi)(const flash_chip_t *chip, uint16_t *words);
 	void (*space_enter)(const flash_chip_t *chip, enum flash_space space);
 	void (*space_leave)(const flash_chip_t *chip, enum flash_space space);
-	bool (*block_unlock)(const flash_chip_t *chip, uint32_t address);
-	flash_result_t (*block_erase)(const flash_chip_t *chip, uint32_t address);
-	flash_result_t (*buffer_program)(const flash_chip_t *chip, uint32_t address, const uint8_t *data, uint32_t size);
+	bool (*block_unlock)(const flash_block_t *block);
+	flash_result_t (*block_erase)(const flash_block_t *block);
+	flash_result_t (*block_program)(const flash_block_t *block, uint32_t offset, const uint8_t *data, uint32_t size);
 };
 
 extern const flash_driver_t flash_intel_driver;

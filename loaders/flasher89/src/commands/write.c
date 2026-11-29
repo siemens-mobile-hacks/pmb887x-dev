@@ -12,6 +12,8 @@ typedef struct write_data_request_t write_data_request_t;
 struct write_begin_request_t {
 	uint32_t address;
 	uint32_t size;
+	uint8_t space;
+	uint8_t reserved[3];
 	uint8_t md5[MD5_DIGEST_SIZE];
 };
 
@@ -22,7 +24,7 @@ struct write_data_request_t {
 	uint32_t size;
 };
 
-_Static_assert(sizeof(write_begin_request_t) == 24, "write begin request layout");
+_Static_assert(sizeof(write_begin_request_t) == 28, "write begin request layout");
 _Static_assert(sizeof(write_data_request_t) == 12, "write data request layout");
 
 static bool is_session_open;
@@ -48,7 +50,7 @@ void command_write_begin(const frame_t *frame) {
 	memcpy(&request, frame->payload, sizeof(request));
 
 	flash_block_t block;
-	bool is_block = flash_get_block(request.address, &block) &&
+	bool is_block = flash_get_block(request.space, request.address, &block) &&
 		block.address == request.address && block.size == request.size;
 	if (!is_block) {
 		protocol_send_error(frame->seq, ERROR_INVALID_ARGUMENT);
@@ -57,7 +59,7 @@ void command_write_begin(const frame_t *frame) {
 
 	session_block = block;
 	memcpy(session_md5, request.md5, sizeof(session_md5));
-	flash_read(FLASH_SPACE_MAIN, block.address, session_data, block.size);
+	flash_read(block.space, block.address, session_data, block.size);
 	uint32_t is_unchanged = is_session_data_valid();
 	is_session_open = !is_unchanged;
 	frame_send(FRAME_OK, frame->seq, &is_unchanged, sizeof(is_unchanged));

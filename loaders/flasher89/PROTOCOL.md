@@ -53,7 +53,7 @@ Error record:
 | `0x10` | `READ` | range, at most `0x10000` bytes | encoding (u32), XXH32 of the data before encoding (u32), then data |
 | `0x11` | `HASH` | range | MD5, 16 bytes |
 | `0x12` | `BLANK_CHECK` | range | u32, non-zero when every byte is `0xFF` |
-| `0x21` | `WRITE_BEGIN` | block address (u32), block size (u32), MD5 of the new block content (16 bytes) | u32, non-zero when the block already has this content |
+| `0x21` | `WRITE_BEGIN` | write begin record | u32, non-zero when the block already has this content |
 | `0x22` | `WRITE_DATA` | write data record, then data | none |
 | `0x23` | `WRITE_END` | none | none |
 
@@ -61,7 +61,7 @@ Hello record:
 
 | Offset | Size | Field |
 |---|---|---|
-| 0 | 4 | protocol version, `3` |
+| 0 | 4 | protocol version, `4` |
 | 4 | 4 | `SCU_CHIPID` |
 | 8 | 4 | largest data chunk for `READ` and `WRITE_DATA`, `0x10000` |
 
@@ -73,6 +73,16 @@ Range:
 | 4 | 4 | `size` | bytes |
 | 8 | 1 | `space` | `0` main array, `1` EFA, `2` OTP |
 | 9 | 3 | reserved | zero |
+
+Write begin record:
+
+| Offset | Size | Field | Meaning |
+|---|---|---|---|
+| 0 | 4 | `address` | block address, as in a range |
+| 4 | 4 | `size` | block size |
+| 8 | 1 | `space` | `0` main array, `1` EFA |
+| 9 | 3 | reserved | zero |
+| 12 | 16 | `md5` | MD5 of the new block content |
 
 Write data record:
 
@@ -100,14 +110,15 @@ Each record is followed by its erase regions, 8 bytes each: block count (u32) an
 | 12 | 2 | vendor ID |
 | 14 | 6 | device ID, three words; Intel chips use the first one |
 | 20 | 4 | write buffer size |
-| 24 | 4 | EFA size |
-| 28 | 4 | OTP size |
+| 24 | 4 | EFA size, zero when the chip has no EFA |
+| 28 | 4 | EFA block size |
+| 32 | 4 | OTP size |
 
 ## Writing a block
 
 A block is written as a whole, in one session.
 
-1. `WRITE_BEGIN` names an erase block and the MD5 of its new content.
+1. `WRITE_BEGIN` names an erase block of the main array or of the EFA and the MD5 of its new content.
    The flasher copies the current block into a buffer.
    If the MD5 already matches, it answers non-zero and opens no session.
 2. `WRITE_DATA` patches the buffer; only the changed bytes need to be sent.
