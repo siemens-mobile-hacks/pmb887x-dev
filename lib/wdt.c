@@ -83,6 +83,11 @@ void cpu_wdt_disable(void) {
 	cpu_wdt_set_mode(cpu_wdt_get_reload(), SCU_WDTCON1_WDTDR);
 }
 
+void cpu_wdt_clear_endinit(void) {
+	cpu_wdt_password_access();
+	cpu_wdt_modify_access(cpu_wdt_get_reload(), false);
+}
+
 void wdt_init(void) {
 	wdt_init_custom(550);
 }

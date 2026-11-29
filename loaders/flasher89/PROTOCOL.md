@@ -141,5 +141,6 @@ A lost answer to `WRITE_END` is resolved by repeating `WRITE_BEGIN`: it then rep
 If no valid frame arrives at the new rate within 500 ms, the flasher returns to the old one.
 On USB the command changes nothing.
 
+`EXIT` is answered and then resets the CPU.
 The flasher stops by itself after 5 s without a valid frame.
-After `EXIT` or this timeout it no longer serves the watchdog.
+After this timeout it no longer serves the watchdog.

@@ -159,6 +159,19 @@ static __SRAM void clocks_select_phase2_ahb(void) {
 }
 #endif
 
+/* With ENDINIT left cleared the CPU watchdog stays in its time-out mode and resets the CPU. */
+__SRAM void clocks_reset_cpu(void) {
+	cpu_enable_irq(false);
+	cpu_enable_fiq(false);
+	cpu_wdt_clear_endinit();
+	CGU_CON1 = 0;
+	CGU_CON2 = 0;
+#if defined(PMB8876)
+	CGU_CON3 = 0;
+#endif
+	while (true);
+}
+
 void clocks_init(void) {
 	clocks_select_osc();
 	clocks_configure_pll_clk48m();
