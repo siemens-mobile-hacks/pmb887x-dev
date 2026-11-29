@@ -62,12 +62,6 @@ program.command("info")
 	.action(() => {
 		action = printInfo;
 	});
-program.command("ping")
-	.description("check that the flasher answers")
-	.argument("[count]", "request count", parseNumber, 16)
-	.action((count: number) => {
-		action = (flasher) => pingFlasher(flasher, count);
-	});
 addRangeOptions(program.command("read").description("read a flash range into a file"))
 	.argument("<address>", "address", parseNumber)
 	.argument("<size>", "size", parseNumber)
@@ -230,15 +224,6 @@ async function printInfo(flasher: Flasher89) {
 			console.log(`  EFA: ${chip.efaSize / chip.efaBlockSize} x 0x${formatHex(chip.efaBlockSize, 5)}`);
 		}
 	}
-}
-
-async function pingFlasher(flasher: Flasher89, count: number) {
-	const started = performance.now();
-	for (let i = 0; i < count; i++) {
-		if (!(await flasher.ping()))
-			throw new Error(`ping ${i} got a wrong answer`);
-	}
-	console.error(`${count} pings answered in ${((performance.now() - started) / 1000).toFixed(2)} s`);
 }
 
 async function printCfiDump(flasher: Flasher89, address: number) {
