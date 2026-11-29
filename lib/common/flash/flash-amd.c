@@ -2,7 +2,8 @@
 
 #define AMD_OTP_SIZE				0x200
 #define AMD_STATUS_TOGGLE			(1 << 6)
-#define AMD_STATUS_ERRORS			((1 << 1) | (1 << 5))
+#define AMD_STATUS_BUFFER_ABORT		(1 << 1)
+#define AMD_STATUS_TIME_EXCEEDED	(1 << 5)
 #define AMD_PROTECTION_CLEAR		(1 << 0)
 #define AMD_AUTOSELECT_WORDS		16
 #define AMD_CFI_DUMP_WORDS			256
@@ -99,7 +100,12 @@ static bool amd_is_toggling(uint32_t address, uint16_t *status) {
 	return ((previous ^ *status) & AMD_STATUS_TOGGLE) != 0;
 }
 
-static flash_result_t amd_operation_wait(uint32_t bank_address, uint32_t address, uint32_t timeout_ms) {
+static flash_result_t amd_operation_wait(
+	uint32_t bank_address,
+	uint32_t address,
+	uint16_t error_mask,
+	uint32_t timeout_ms
+) {
 	flash_result_t result = { .status = FLASH_STATUS_DONE, .address = address };
 	uint32_t start_ms = flash_host.get_time_ms();
 
@@ -108,7 +114,7 @@ static flash_result_t amd_operation_wait(uint32_t bank_address, uint32_t address
 		flash_host.idle();
 		if (!amd_is_toggling(address, &status))
 			return result;
-		if ((status & AMD_STATUS_ERRORS) == 0)
+		if ((status & error_mask) == 0)
 			continue;
 		if (!amd_is_toggling(address, &status))
 			return result;
@@ -148,7 +154,7 @@ static flash_result_t amd_block_erase(const flash_block_t *block) {
 	amd_write_command(block->address, AMD_ERASE_SETUP);
 	amd_unlock(block->address);
 	flash_write_word(block->address, AMD_SECTOR_ERASE);
-	return amd_operation_wait(block->address, block->address, block->chip->erase_timeout_ms);
+	return amd_operation_wait(block->address, block->address, AMD_STATUS_TIME_EXCEEDED, block->chip->erase_timeout_ms);
 }
 
 static flash_result_t amd_block_program(
@@ -167,7 +173,9 @@ static flash_result_t amd_block_program(
 	flash_write_word(address, AMD_WRITE_BUFFER_CONFIRM);
 
 	uint32_t last_word_address = address + size - sizeof(uint16_t);
-	flash_result_t result = amd_operation_wait(block->address, last_word_address, block->chip->program_timeout_ms);
+	uint16_t error_mask = AMD_STATUS_TIME_EXCEEDED | AMD_STATUS_BUFFER_ABORT;
+	uint32_t timeout_ms = block->chip->program_timeout_ms;
+	flash_result_t result = amd_operation_wait(block->address, last_word_address, error_mask, timeout_ms);
 	result.address = address;
 	return result;
 }
