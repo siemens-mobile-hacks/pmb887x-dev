@@ -14,6 +14,7 @@
 #define DTCM_REGION_ENABLE		BIT(0)
 #define MAX_PAYLOAD_SIZE		0x1000
 #define RECEIVE_TIMEOUT_MS		200
+#define MEMORY_CRC_CHUNK_SIZE	0x4000
 
 typedef void (*payload_entry_t)(void);
 
@@ -88,7 +89,6 @@ static void send_info(void) {
 }
 
 static void send_status(enum preloader_status status) {
-	USART_ICR(USART0) = USART_ICR_TX;
 	usart_putc(USART0, status);
 	usart_flush(USART0);
 }
@@ -107,7 +107,13 @@ static bool decode_payload(const preloader_request_t *request, const void *paylo
 }
 
 static bool is_memory_valid(const preloader_request_t *request) {
-	return request->memory_crc == crc32((const void *) request->address, request->memory_size);
+	const uint8_t *memory = (const uint8_t *) request->address;
+	uint32_t crc = CRC32_INITIAL_VALUE;
+	for (uint32_t offset = 0; offset < request->memory_size; offset += MEMORY_CRC_CHUNK_SIZE) {
+		crc = crc32_update(crc, memory + offset, MIN(request->memory_size - offset, MEMORY_CRC_CHUNK_SIZE));
+		wdt_serve();
+	}
+	return request->memory_crc == ~crc;
 }
 
 static void cmd_write(const preloader_request_t *request, const void *payload) {
