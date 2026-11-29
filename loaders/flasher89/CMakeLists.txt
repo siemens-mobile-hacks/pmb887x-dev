@@ -40,14 +40,15 @@ set(COMMON_SOURCES
 	${PMB887X_LIB_PATH}/common/xxh32/xxh32.c
 )
 
-function(add_flasher board)
-	set(target flasher89-${board})
+function(add_flasher platform)
+	set(target flasher89-${platform})
 	add_executable(${target} ${FLASHER_SOURCES} ${COMMON_SOURCES})
 	target_compile_options(${target} PRIVATE -Os -Wall -Wextra -Werror)
-	target_bsp_setup(${target} BOARD ${board} BOOT extram)
+	target_compile_definitions(${target} PUBLIC BOOT_HEADER_ANY_CPU)
+	target_bsp_setup(${target} BOARD ${platform}-pmb8876 BOOT extram)
 	target_link_libraries(${target} PRIVATE pmb887x)
 endfunction()
 
-foreach(board siemens-pmb8875 siemens-pmb8876 apoxi-pmb8875 apoxi-pmb8876)
-	add_flasher(${board})
+foreach(platform siemens apoxi)
+	add_flasher(${platform})
 endforeach()

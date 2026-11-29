@@ -7,7 +7,6 @@
 #define LINK_USART_CHARACTER_BITS		10
 #define LINK_USART_RX_RING_SIZE			1024
 #define LINK_USART_RX_TRIGGER_LEVEL		4
-#define LINK_USART_TX_TRIGGER_LEVEL		1
 #define LINK_USART_TX_DMA_TRIGGER_LEVEL	4
 
 static uint32_t link_usart_suspended_baud_rate;
@@ -26,7 +25,6 @@ static uint32_t link_usart_get_baud_rate(void) {
 	return (uint64_t) max_baud_rate * fractional_divider / LINK_USART_FDV_SCALE / divider;
 }
 
-#if defined(USART0_DMA_TX_REQUEST)
 static uint32_t link_usart_tx_dma_size;
 
 void link_usart_continue_tx(void) {
@@ -51,20 +49,6 @@ static void link_usart_handle_tx_dma_error(void) {
 	link_usart_tx_dma_size = 0;
 	tx_queue_reset();
 }
-#else
-void link_usart_continue_tx(void) {
-	USART_ICR(USART0) = USART_ICR_TB;
-	for (uint32_t free_size = USART_FIFO_SIZE - usart_get_tx_fifo_level(USART0); free_size != 0; free_size--) {
-		uint32_t size;
-		const uint8_t *data = tx_queue_get_data(&size);
-		if (size == 0)
-			return;
-		USART_TXB(USART0) = *data;
-		tx_queue_consume(sizeof(*data));
-	}
-}
-#endif
-
 static void link_usart_drain_rx_fifo(void) {
 	do {
 		USART_ICR(USART0) = USART_ICR_RX;
@@ -131,7 +115,6 @@ void link_usart_resume(void) {
 	irq_set_handler(VIC_USART0_RX_IRQ, link_usart_drain_rx_fifo);
 	VIC_CON(VIC_USART0_RX_IRQ) = 1;
 
-#if defined(USART0_DMA_TX_REQUEST)
 	USART_TXFCON(USART0) = USART_TXFCON_TXFEN | (LINK_USART_TX_DMA_TRIGGER_LEVEL << USART_TXFCON_TXFITL_SHIFT);
 	dma_tx_init(&(dma_tx_config_t) {
 		.request = USART0_DMA_TX_REQUEST,
@@ -143,12 +126,6 @@ void link_usart_resume(void) {
 	});
 	USART_DMAE(USART0) = USART_DMAE_TX;
 	USART_IMSC(USART0) = USART_IMSC_RX;
-#else
-	USART_TXFCON(USART0) = USART_TXFCON_TXFEN | (LINK_USART_TX_TRIGGER_LEVEL << USART_TXFCON_TXFITL_SHIFT);
-	irq_set_handler(VIC_USART0_TBUF_IRQ, link_usart_continue_tx);
-	VIC_CON(VIC_USART0_TBUF_IRQ) = 1;
-	USART_IMSC(USART0) = USART_IMSC_RX | USART_IMSC_TB;
-#endif
 }
 
 void link_usart_set_speed(uint32_t baud_rate) {

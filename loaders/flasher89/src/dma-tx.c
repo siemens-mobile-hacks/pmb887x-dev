@@ -3,6 +3,7 @@
 #include <dmac.h>
 
 #include "cache.h"
+#include "chip.h"
 
 #define DMA_TX_CHANNEL	1
 
@@ -27,7 +28,8 @@ void dma_tx_init(const dma_tx_config_t *config) {
 	DMAC_CH_CONFIG(DMA_TX_CHANNEL) = 0;
 	DMAC_TC_CLEAR = BIT(DMA_TX_CHANNEL);
 	DMAC_ERR_CLEAR = BIT(DMA_TX_CHANNEL);
-	dmac_request_select(config->request, config->request_select);
+	if (!chip_is_pmb8875())
+		dmac_request_select(config->request, config->request_select);
 
 	irq_set_handler(VIC_DMAC_CH0_IRQ + DMA_TX_CHANNEL, dma_tx_handle_done);
 	VIC_CON(VIC_DMAC_CH0_IRQ + DMA_TX_CHANNEL) = 1;

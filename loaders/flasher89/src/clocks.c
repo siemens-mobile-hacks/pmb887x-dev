@@ -2,6 +2,8 @@
 
 #include <pmb887x.h>
 
+#include "chip.h"
+
 #define EBUCLC2_EBU_PLL			(1 << SCU_EBUCLC2_FLAG1_SHIFT)
 #define EBUCLC2_EBU_PLL_READY	(1 << SCU_EBUCLC2_READY_SHIFT)
 #define PLL_NDIV				3
@@ -9,15 +11,12 @@
 #define STM_FPI2_DIVIDER		26
 
 /* PMB8876 has CGU_CON3 and divides the 96 MHz PHASE4 by two for CLK48M; PMB8875 has neither. */
-#if defined(PMB8876)
-#define PHASE4_K1				2
-#define PHASE4_K2				1
+#define PMB8875_PHASE4_K1		4
+#define PMB8875_PHASE4_K2		2
+#define PMB8876_PHASE4_K1		2
+#define PMB8876_PHASE4_K2		1
 #define PHASE2_208MHZ_K1		1
 #define PHASE2_208MHZ_K2		0
-#else
-#define PHASE4_K1				4
-#define PHASE4_K2				2
-#endif
 
 /* The EBU clock switch puts the SDRAM into self-refresh. */
 static __SRAM void clocks_select_osc(void) {
@@ -59,21 +58,21 @@ static __SRAM void clocks_select_osc(void) {
 	EBU_SDRMREF(0) |= EBU_SDRMREF_SELFREX;
 	EBU_SDRMREF(0) &= ~EBU_SDRMREF_SELFREX;
 
-#if defined(PMB8876)
-	uint32_t con3_mask = (
-		CGU_CON3_AHB_PER_CLKSEL |
-		CGU_CON3_AHB_PER_CLKDIV |
-		CGU_CON3_MMCI_CLKSEL |
-		CGU_CON3_MMCI_CLKDIV
-	);
-	uint32_t con3 = (
-		CGU_CON3_AHB_PER_CLKSEL_OSC |
-		CGU_CON3_AHB_PER_CLKDIV_DIV1 |
-		CGU_CON3_MMCI_CLKSEL_OSC |
-		CGU_CON3_MMCI_CLKDIV_DIV1
-	);
-	CGU_CON3 = (CGU_CON3 & ~con3_mask) | con3;
-#endif
+	if (!chip_is_pmb8875()) {
+		uint32_t con3_mask = (
+			CGU_CON3_AHB_PER_CLKSEL |
+			CGU_CON3_AHB_PER_CLKDIV |
+			CGU_CON3_MMCI_CLKSEL |
+			CGU_CON3_MMCI_CLKDIV
+		);
+		uint32_t con3 = (
+			CGU_CON3_AHB_PER_CLKSEL_OSC |
+			CGU_CON3_AHB_PER_CLKDIV_DIV1 |
+			CGU_CON3_MMCI_CLKSEL_OSC |
+			CGU_CON3_MMCI_CLKDIV_DIV1
+		);
+		CGU_CON3 = (CGU_CON3 & ~con3_mask) | con3;
+	}
 
 	uint32_t phases_1_3 = (
 		CGU_OSC_PHASE1_POWER_UP |
@@ -101,13 +100,15 @@ static __SRAM void clocks_configure_pll_clk48m(void) {
 		while ((CGU_STAT & CGU_STAT_LOCK) == 0);
 	}
 
-	uint32_t phase4 = (PHASE4_K1 << CGU_CON0_PHASE4_K1_SHIFT) | (PHASE4_K2 << CGU_CON0_PHASE4_K2_SHIFT);
+	bool is_pmb8875 = chip_is_pmb8875();
+	uint32_t phase4_k1 = is_pmb8875 ? PMB8875_PHASE4_K1 : PMB8876_PHASE4_K1;
+	uint32_t phase4_k2 = is_pmb8875 ? PMB8875_PHASE4_K2 : PMB8876_PHASE4_K2;
+	uint32_t phase4 = (phase4_k1 << CGU_CON0_PHASE4_K1_SHIFT) | (phase4_k2 << CGU_CON0_PHASE4_K2_SHIFT);
 	CGU_CON0 = (CGU_CON0 & ~CGU_CON0_PHASE4_CONFIG) | phase4;
 	CGU_OSC |= CGU_OSC_PHASE4_POWER_UP | CGU_OSC_PHASE4_BYPASS_N;
 	CGU_CON2 = (CGU_CON2 & ~CGU_CON2_CLK48M_CLKSEL) | CGU_CON2_CLK48M_CLKSEL_PHASE4;
-#if defined(PMB8876)
-	CGU_CON3 = (CGU_CON3 & ~CGU_CON3_CLK48M_CLKDIV) | CGU_CON3_CLK48M_CLKDIV_DIV2;
-#endif
+	if (!is_pmb8875)
+		CGU_CON3 = (CGU_CON3 & ~CGU_CON3_CLK48M_CLKDIV) | CGU_CON3_CLK48M_CLKDIV_DIV2;
 }
 
 /* The EBU clock switch puts the SDRAM into self-refresh. */
@@ -139,14 +140,13 @@ static __SRAM void clocks_select_pll(void) {
 	while ((SCU_EBUCLC2 & EBUCLC2_EBU_PLL_READY) == 0);
 	EBU_SDRMREF(0) |= EBU_SDRMREF_SELFREX;
 	EBU_SDRMREF(0) &= ~EBU_SDRMREF_SELFREX;
-#if defined(PMB8876)
-	uint32_t con3_mask = CGU_CON3_AHB_PER_CLKSEL | CGU_CON3_AHB_PER_CLKDIV;
-	CGU_CON3 = (CGU_CON3 & ~con3_mask) | CGU_CON3_AHB_PER_CLKSEL_PLL_DIV_2 | CGU_CON3_AHB_PER_CLKDIV_DIV1;
-#endif
+	if (!chip_is_pmb8875()) {
+		uint32_t con3_mask = CGU_CON3_AHB_PER_CLKSEL | CGU_CON3_AHB_PER_CLKDIV;
+		CGU_CON3 = (CGU_CON3 & ~con3_mask) | CGU_CON3_AHB_PER_CLKSEL_PLL_DIV_2 | CGU_CON3_AHB_PER_CLKDIV_DIV1;
+	}
 	STM_CLC = (STM_FPI2_DIVIDER << MOD_CLC_RMC_SHIFT) | (STM_FPI2_DIVIDER << STM_CLC_RMC2_SHIFT);
 }
 
-#if defined(PMB8876)
 /* The firmware's 208 MHz mode: only the AHB and the CPU move to PHASE2, the EBU stays on the 104 MHz PLL output. */
 static __SRAM void clocks_select_phase2_ahb(void) {
 	uint32_t phase2 = (
@@ -157,7 +157,6 @@ static __SRAM void clocks_select_phase2_ahb(void) {
 	CGU_OSC |= CGU_OSC_PHASE2_POWER_UP | CGU_OSC_PHASE2_BYPASS_N;
 	CGU_CON1 = (CGU_CON1 & ~CGU_CON1_AHB_CLKSEL) | CGU_CON1_AHB_CLKSEL_PHASE2;
 }
-#endif
 
 /* With ENDINIT left cleared the CPU watchdog stays in its time-out mode and resets the CPU. */
 __SRAM void clocks_reset_cpu(void) {
@@ -166,9 +165,8 @@ __SRAM void clocks_reset_cpu(void) {
 	cpu_wdt_clear_endinit();
 	CGU_CON1 = 0;
 	CGU_CON2 = 0;
-#if defined(PMB8876)
-	CGU_CON3 = 0;
-#endif
+	if (!chip_is_pmb8875())
+		CGU_CON3 = 0;
 	while (true);
 }
 
@@ -176,7 +174,6 @@ void clocks_init(void) {
 	clocks_select_osc();
 	clocks_configure_pll_clk48m();
 	clocks_select_pll();
-#if defined(PMB8876)
-	clocks_select_phase2_ahb();
-#endif
+	if (!chip_is_pmb8875())
+		clocks_select_phase2_ahb();
 }
