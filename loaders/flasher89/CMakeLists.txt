@@ -13,6 +13,7 @@ set(FLASHER_SOURCES
 	src/commands/hello.c
 	src/commands/ping.c
 	src/commands/read.c
+	src/commands/search.c
 	src/commands/set-speed.c
 	src/commands/write.c
 	src/cache.c

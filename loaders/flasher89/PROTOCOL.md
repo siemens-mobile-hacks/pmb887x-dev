@@ -53,6 +53,7 @@ Error record:
 | `0x10` | `READ` | range, at most `0x10000` bytes | encoding (u32), XXH32 of the data before encoding (u32), then data |
 | `0x11` | `HASH` | range | MD5, 16 bytes |
 | `0x12` | `BLANK_CHECK` | range | u32, non-zero when every byte is `0xFF` |
+| `0x13` | `SEARCH` | search record, pattern, mask | match count (u32), then at most 64 match addresses (u32 each) |
 | `0x21` | `WRITE_BEGIN` | write begin record | u32, non-zero when the block already has this content |
 | `0x22` | `WRITE_DATA` | write data record, then data | none |
 | `0x23` | `WRITE_END` | none | none |
@@ -61,7 +62,7 @@ Hello record:
 
 | Offset | Size | Field |
 |---|---|---|
-| 0 | 4 | protocol version, `4` |
+| 0 | 4 | protocol version, `5` |
 | 4 | 4 | `SCU_CHIPID` |
 | 8 | 4 | largest data chunk for `READ` and `WRITE_DATA`, `0x10000` |
 
@@ -73,6 +74,18 @@ Range:
 | 4 | 4 | `size` | bytes |
 | 8 | 1 | `space` | `0` main array, `1` EFA, `2` OTP |
 | 9 | 3 | reserved | zero |
+
+Search record:
+
+| Offset | Size | Field | Meaning |
+|---|---|---|---|
+| 0 | 12 | range | where to search |
+| 12 | 2 | `pattern_size` | pattern size in bytes, 1 to 512 |
+| 14 | 2 | `alignment` | match addresses are multiples of it; a power of two |
+
+The record is followed by `pattern_size` pattern bytes and `pattern_size` mask bytes.
+A byte matches when it equals the pattern byte in every bit that is set in the mask byte.
+The match count covers the whole range even when more than 64 matches exist.
 
 Write begin record:
 

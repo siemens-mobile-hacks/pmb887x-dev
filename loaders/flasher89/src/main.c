@@ -47,6 +47,9 @@ static void handle_frame(const frame_t *frame) {
 		case FRAME_BLANK_CHECK:
 			command_blank_check(frame);
 			break;
+		case FRAME_SEARCH:
+			command_search(frame);
+			break;
 		case FRAME_WRITE_BEGIN:
 			command_write_begin(frame);
 			break;
