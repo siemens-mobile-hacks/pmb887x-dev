@@ -43,7 +43,7 @@ static void cpu_wdt_password_access(void) {
 }
 
 // Modify access: relocks WDTCON0. Setting ENDINIT applies WDTCON1 and reloads the counter.
-static void cpu_wdt_modify_access(uint32_t reload, bool endinit) {
+static inline __attribute__((always_inline)) void cpu_wdt_modify_access(uint32_t reload, bool endinit) {
 	SCU_WDTCON0 = (
 		(reload << SCU_WDTCON0_WDTREL_SHIFT) |
 		(SCU_WDTCON0 & SCU_WDTCON0_WDTPW) |
