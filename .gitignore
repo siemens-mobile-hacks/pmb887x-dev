@@ -7,6 +7,7 @@ lib/data_eg/
 *.bin
 !boot/preloader-*.bin
 !boot/dwd-usb-preloader-*.bin
+!boot/flasher89-*.bin
 */bin/*
 # Original DSP User ROM containers are inputs for unit/dsp/build_images.pl.
 !rom/dsp/*/*/container.bin
