@@ -1,14 +1,40 @@
 .section .text
 .arm
-B	start
+.global _start
+
+_start:
+start:
+#ifdef SECURE_BOOT
 @ ---------------------------------------------------------------------------
+	# Secure boot header (64 bytes)
+	b	boot_entry
+	.ascii	"liHU"
+	.int	0x102					@ Unknown purpose, seems to not matter
+	.int	0x0F0F0F0F				@ Lock word, must not be 0 or 0xFFFFFFFF
+	.int	signature_end - start	@ Total signed size
+	.int	signature_data - start	@ Offset to metadata
+	.int	0						@ Entry point relative to image base (normal boot)
+	.int	0						@ Entry point relative to image base (bsl boot)
+	.int	signature_r2 - start	@ Offset to Montgomery R^2 constant
+	.int	0xFFFFFFFF				@ Unused
+	.int	signature_rsa - start	@ Offset to signature
+	.int	0xFFFFFFFF				@ Unused
+	.int	0x22000					@ Old BootROM payload validator address
+	.int	~0x22000				@ Checksum for the above
+	.int	0						@ Old BootROM entry point
+	.ascii	"CJKT"
+@ ---------------------------------------------------------------------------
+#else
+@ ---------------------------------------------------------------------------
+	b	boot_entry
 	.long 0, 0, 0, 0, 0, 0, 0, 0, 0
 	.ascii "SIEMENS_BOOTCODE"
 	.long 3, 0
 	.long 0, 0, 0, 0 @ bootkey
 	.long 0, 0, 0, 0
 @ ---------------------------------------------------------------------------
-start:
+#endif
+boot_entry:
 	@ disable interrupts
 	MRS	R0, CPSR
 	ORR	R0, R0,	#0xC0
@@ -848,4 +874,23 @@ switch_watchdog:
 swd_exit:
 	BX	LR
 @ ---------------------------------------------------------------------------
+
+#ifdef SECURE_BOOT
+	.section .signature,"a"
+signature_data:
+	.long 1
+	.long 0x1b  @ PMB8876
+	.long 0x801 @ CHIP_UID1 derived value
+	.long 0xa01 @ GPIO102+32+33 derived value
+	.long 2048  @ RSA bit length
+	.long 3     @ RSA exponent
+	.fill 256, 1, 0x67 @ signature hash padding
+	.fill 256, 1, 0x42 @ metadata signature
+signature_r2:
+	.fill 256, 1, 0x22 @ montomery r^2 constant
+signature_rsa:
+	.fill 256, 1, 0x69 @ signature
+signature_end:
+#endif
+
 .end

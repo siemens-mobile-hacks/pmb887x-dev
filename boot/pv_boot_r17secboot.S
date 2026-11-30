@@ -8,7 +8,9 @@
 
 .section .text
 .arm
+.global _start
 
+_start:
 start:
 		b  bootcode
 		.ascii "liHU"
@@ -1209,6 +1211,7 @@ cmd_addr:
 		mov  r0,r7,LSR#24
 		b    main_txb
 
+	.section .signature,"a"
 signature_data:
 	.long 1
 	.long 0x1b  @ PMB8876

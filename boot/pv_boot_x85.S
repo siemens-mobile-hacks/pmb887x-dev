@@ -8,7 +8,9 @@
 
 .section .text
 .arm
+.global _start
 
+_start:
 start:
 		adr SP, start
 		@ disable interrupts

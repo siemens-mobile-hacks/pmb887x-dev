@@ -33,8 +33,8 @@ start:
 	.int	0x0F0F0F0F				@ Lock word, must not be 0 or 0xFFFFFFFF
 	.int	signature_end - start	@ Total signed size
 	.int	signature_data - start	@ Offset to metadata
-	.int	0						@ Entry point relative to flash base
-	.int	0x400					@ Unknown purpose, seems to not matter
+	.int	0						@ Entry point relative to image base (normal boot)
+	.int	0						@ Entry point relative to image base (bsl boot)
 	.int	signature_r2 - start	@ Offset to Montgomery R^2 constant
 	.int	0xFFFFFFFF				@ Unused
 	.int	signature_rsa - start	@ Offset to signature
