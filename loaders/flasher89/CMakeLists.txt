@@ -25,7 +25,6 @@ set(FLASHER_SOURCES
 	src/link-usb.c
 	src/link.c
 	src/main.c
-	src/md5.c
 	src/platform.c
 	src/protocol.c
 	src/tx-queue.c
@@ -37,6 +36,7 @@ set(COMMON_SOURCES
 	${PMB887X_LIB_PATH}/common/flash/flash.c
 	${PMB887X_LIB_PATH}/common/lz4/lz4-compress.c
 	${PMB887X_LIB_PATH}/common/lz4/lz4-decompress.c
+	${PMB887X_LIB_PATH}/common/md5/md5.c
 	${PMB887X_LIB_PATH}/common/xxh32/xxh32.c
 )
 

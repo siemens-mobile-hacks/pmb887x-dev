@@ -1,10 +1,10 @@
 #include <string.h>
 
 #include <common/lz4/lz4.h>
+#include <common/md5/md5.h>
 
 #include "../commands.h"
 #include "../protocol.h"
-#include "../md5.h"
 
 typedef struct write_begin_request_t write_begin_request_t;
 typedef struct write_data_request_t write_data_request_t;

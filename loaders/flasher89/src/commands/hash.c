@@ -1,8 +1,9 @@
 #include <string.h>
 
+#include <common/md5/md5.h>
+
 #include "../commands.h"
 #include "../protocol.h"
-#include "../md5.h"
 
 void command_hash(const frame_t *frame) {
 	range_request_t range;
