@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { basename, join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 
 import {
@@ -10,6 +11,7 @@ import {
 	type Flasher89WritableSpace,
 	type IoReadWriteProgress,
 } from "@sie-js/serial";
+import { vkpDetectContent, vkpNormalize, vkpParse, type VkpParseResult, type VkpWrite } from "@sie-js/vkp";
 import { Command, InvalidArgumentError, Option } from "commander";
 
 import { DWD_USB_PATH, readPreloaderCode, waitForUsbDevice } from "./boot.ts";
@@ -35,10 +37,18 @@ const CFI_DUMP_LINE_WORDS = 32;
 const TERMINAL_PROGRESS_INTERVAL_MS = 200;
 const LOG_PROGRESS_INTERVAL_MS = 5000;
 const BLANK_BYTE = 0xFF;
+const PATCH_LOG_DIR = join(getConfigDir(), "flasher89", "patches");
+const INTEL_IMEI_OTP_OFFSET = 0x14;
+const AMD_IMEI_OTP_OFFSET = 0x100;
+const IMEI_OTP_SIZE = 8;
+const IMEI_OTP_END = 0xFF;
+const MISMATCH_PREVIEW_SIZE = 16;
 
 type Space = "main" | "efa" | "otp";
 
 type WritableSpace = "main" | "efa";
+
+type PatchAction = "apply" | "revert";
 
 type Options = {
 	platform?: Platform;
@@ -67,6 +77,18 @@ type Block = {
 	size: number;
 };
 
+type PatchOptions = {
+	in: string;
+	force?: boolean;
+	dryRun?: boolean;
+};
+
+type PatchRange = {
+	address: number;
+	original: Buffer;
+	data: Buffer;
+};
+
 type Task = {
 	warning?: string;
 	run: (flasher: Flasher89, chips: Flasher89Chip[]) => Promise<void>;
@@ -90,7 +112,7 @@ const program = new Command()
 program.command("info")
 	.description("print flash chips")
 	.action(() => {
-		task = { run: async (_flasher, chips) => printInfo(chips) };
+		task = { run: async (flasher, chips) => printInfo(chips, await readImei(flasher, chips)) };
 	});
 addRangeOptions(program.command("read").description("read a flash range into a file"))
 	.requiredOption("-o, --out <file>", "output file")
@@ -199,6 +221,8 @@ program.command("restore")
 			run: (flasher, chips) => restoreFlash(flasher, chips, options.dir),
 		};
 	});
+addPatchCommand(program.command("apply").description("apply a VKP patch"), false);
+addPatchCommand(program.command("revert").description("undo a VKP patch"), true);
 program.parse();
 const globalOptions = program.opts<Options>();
 
@@ -252,6 +276,24 @@ function addRangeOptions(command: Command) {
 		.addOption(new Option("--space <space>", "address space").choices(Object.keys(SPACES)).default("main"));
 }
 
+function addPatchCommand(command: Command, isRevert: boolean) {
+	command
+		.requiredOption("-i, --in <file>", "VKP patch")
+		.option("--force", "write even where the flash does not match the patch")
+		.option("--dry-run", "check the patch against the flash without writing")
+		.action((options: PatchOptions) => {
+			let patch: VkpParseResult;
+			try {
+				patch = readPatch(options.in);
+			} catch (error) {
+				command.error(error instanceof Error ? error.message : String(error));
+			}
+			const run: Task["run"] = (flasher, chips) => patchFlash(flasher, chips, patch, isRevert, options);
+			const warning = `${isRevert ? "Revert" : "Apply"} ${options.in} (${patch.writes.length} writes)?`;
+			task = options.dryRun ? { run } : { warning, run };
+		});
+}
+
 function parseAddress(text: string) {
 	if (!/^(0x)?[0-9a-f]+$/i.test(text))
 		throw new InvalidArgumentError("Not a hexadecimal address.");
@@ -296,6 +338,45 @@ function parsePattern(text: string) {
 function describeTarget(space: Space, address: number | undefined) {
 	const place = address === undefined ? "the start" : `0x${formatHex(address, 8)}`;
 	return space == "main" ? `the main array at ${place}` : `the ${space.toUpperCase()} at ${place}`;
+}
+
+function decodePatchText(raw: Buffer) {
+	try {
+		return new TextDecoder("utf-8", { fatal: true }).decode(raw).replace(/\r\n?/g, "\n");
+	} catch {
+		return vkpNormalize(raw);
+	}
+}
+
+function readPatch(file: string) {
+	const text = decodePatchText(readFileSync(file));
+	if (vkpDetectContent(text) == "RTF")
+		throw new Error(`${file} is an RTF document, save the patch as plain text`);
+
+	const patch = vkpParse(text, { allowEmptyOldData: true });
+	for (const warning of patch.warnings)
+		console.error(`${file}: warning: ${warning.message}`);
+	for (const error of patch.errors)
+		console.error(`${file}: error: ${error.message}`);
+	if (!patch.valid)
+		throw new Error(`${file} is not a valid patch`);
+	if (patch.writes.length == 0)
+		throw new Error(`${file} has no patch data`);
+	return patch;
+}
+
+function getConfigDir() {
+	if (process.platform == "win32")
+		return process.env.APPDATA || join(homedir(), "AppData", "Roaming");
+	if (process.platform == "darwin")
+		return join(homedir(), "Library", "Application Support");
+	return process.env.XDG_CONFIG_HOME || join(homedir(), ".config");
+}
+
+function formatLogTime(date: Date) {
+	const pad = (value: number) => String(value).padStart(2, "0");
+	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}_` +
+		`${pad(date.getHours())}-${pad(date.getMinutes())}-${pad(date.getSeconds())}`;
 }
 
 function readBoardPlatform(board: string): Platform {
@@ -392,6 +473,67 @@ function listBlocks(chips: Flasher89Chip[], range: Range) {
 	return blocks;
 }
 
+function mergeBlocks(blocks: Block[]) {
+	const merged: Block[] = [];
+	for (const block of blocks.toSorted((a, b) => a.address - b.address)) {
+		const last = merged.at(-1);
+		if (last !== undefined && block.address <= last.address + last.size) {
+			last.size = Math.max(last.size, block.address + block.size - last.address);
+		} else {
+			merged.push({ ...block });
+		}
+	}
+	return merged;
+}
+
+function listPatchBlocks(chips: Flasher89Chip[], patch: VkpParseResult, flashAddress: number) {
+	const blocks = patch.writes.flatMap((write) => {
+		const range = resolveRange(chips, { addr: flashAddress + write.addr, size: write.size, space: "main" });
+		return listBlocks(chips, range);
+	});
+	return mergeBlocks(blocks);
+}
+
+function getFlashData(ranges: PatchRange[], address: number, size: number) {
+	const range = ranges.find((candidate) => {
+		return address >= candidate.address && address < candidate.address + candidate.data.length;
+	});
+	if (range === undefined)
+		throw new Error(`0x${formatHex(address, 8)} is outside the read blocks`);
+	return range.data.subarray(address - range.address, address - range.address + size);
+}
+
+function listChangedRanges(chips: Flasher89Chip[], range: PatchRange): PatchRange[] {
+	const blocks = listBlocks(chips, { space: Flasher89Space.MAIN, address: range.address, size: range.data.length });
+	const changedBlocks = blocks.filter((block) => {
+		const offset = block.address - range.address;
+		const data = range.data.subarray(offset, offset + block.size);
+		return !data.equals(range.original.subarray(offset, offset + block.size));
+	});
+	return mergeBlocks(changedBlocks).map((block) => {
+		const offset = block.address - range.address;
+		return {
+			address: block.address,
+			original: range.original.subarray(offset, offset + block.size),
+			data: range.data.subarray(offset, offset + block.size),
+		};
+	});
+}
+
+function formatBytes(data: Buffer) {
+	return [...data].map((byte) => formatHex(byte, 2)).join(" ");
+}
+
+function printMismatch(write: VkpWrite, flashData: Buffer, expected: Buffer) {
+	let offset = 0;
+	while (flashData[offset] == expected[offset])
+		offset++;
+	const flashBytes = formatBytes(flashData.subarray(offset, offset + MISMATCH_PREVIEW_SIZE));
+	const patchBytes = formatBytes(expected.subarray(offset, offset + MISMATCH_PREVIEW_SIZE));
+	console.error(`0x${formatHex(write.addr + offset, 8)} (line ${write.loc.line}): the flash has ${flashBytes}, ` +
+		`the patch expects ${patchBytes}`);
+}
+
 function printProgress(verb: string, progress: IoReadWriteProgress) {
 	const speed = (progress.speed / 1024).toFixed(0);
 	const remaining = Number.isFinite(progress.remaining) ? `, ${progress.remaining.toFixed(0)} s left` : "";
@@ -429,11 +571,12 @@ function getMd5(data: Buffer) {
 	return createHash("md5").update(data).digest("hex");
 }
 
-function printInfo(chips: Flasher89Chip[]) {
+function printInfo(chips: Flasher89Chip[], imei: string | undefined) {
 	if (globalOptions.json) {
-		console.log(JSON.stringify(chips, null, "\t"));
+		console.log(JSON.stringify({ imei: imei ?? null, chips }, null, "\t"));
 		return;
 	}
+	console.log(`IMEI: ${imei ?? "unknown"}`);
 	for (const [index, chip] of chips.entries()) {
 		const pid = chip.commandSet == AMD_COMMAND_SET ? chip.pid : chip.pid.slice(0, 1);
 		const id = [chip.vid, ...pid].map((word) => formatHex(word, 4)).join(":");
@@ -474,6 +617,42 @@ async function writeData(flasher: Flasher89, space: Flasher89WritableSpace, addr
 	console.error(`written ${result.written} bytes in ${seconds.toFixed(1)} s, ${result.errors} errors`);
 }
 
+function saveBackup(dir: string, address: number, data: Buffer) {
+	mkdirSync(dir, { recursive: true });
+	const file = join(dir, `backup-${formatHex(address, 8)}-${formatHex(data.length, 8)}.bin`);
+	writeFileSync(file, data);
+	console.error(`saved ${data.length} bytes to ${file}`);
+}
+
+async function readImei(flasher: Flasher89, chips: Flasher89Chip[]) {
+	const chip = getFirstChip(chips);
+	const offset = chip.commandSet == AMD_COMMAND_SET ? AMD_IMEI_OTP_OFFSET : INTEL_IMEI_OTP_OFFSET;
+	if (chip.otpSize < offset + IMEI_OTP_SIZE)
+		return undefined;
+
+	const { buffer } = await flasher.readFlash(Flasher89Space.OTP, chip.address + offset, IMEI_OTP_SIZE);
+	const digits = [...buffer.subarray(0, IMEI_OTP_SIZE - 1)].map((byte) => `${byte & 0x0F}${byte >> 4}`).join("");
+	if (buffer[IMEI_OTP_SIZE - 1] != IMEI_OTP_END || !/^[0-9]{14}$/.test(digits))
+		return undefined;
+
+	let sum = 0;
+	for (const [index, digit] of [...digits].entries()) {
+		const value = Number(digit) * (index % 2 + 1);
+		sum += value > 9 ? value - 9 : value;
+	}
+	return `${digits}${(10 - (sum % 10)) % 10}`;
+}
+
+function createPatchLog(patchFile: string, action: PatchAction, changes: PatchRange[]) {
+	const name = `${formatLogTime(new Date())}_${action}_${basename(patchFile).replace(/\.vkp$/i, "")}`;
+	const dir = join(PATCH_LOG_DIR, name);
+	mkdirSync(dir, { recursive: true });
+	copyFileSync(patchFile, join(dir, basename(patchFile)));
+	for (const change of changes)
+		saveBackup(dir, change.address, change.original);
+	return dir;
+}
+
 async function backupBlocks(flasher: Flasher89, chips: Flasher89Chip[], range: Range, dir: string) {
 	const blocks = listBlocks(chips, range);
 	const first = blocks[0];
@@ -482,11 +661,7 @@ async function backupBlocks(flasher: Flasher89, chips: Flasher89Chip[], range: R
 		throw new Error("nothing to back up");
 
 	const size = last.address + last.size - first.address;
-	const data = await readData(flasher, { space: range.space, address: first.address, size });
-	mkdirSync(dir, { recursive: true });
-	const file = join(dir, `backup-${formatHex(first.address, 8)}-${formatHex(size, 8)}.bin`);
-	writeFileSync(file, data);
-	console.error(`saved ${size} bytes to ${file}`);
+	saveBackup(dir, first.address, await readData(flasher, { space: range.space, address: first.address, size }));
 }
 
 async function verifyRange(flasher: Flasher89, chips: Flasher89Chip[], range: Range, data: Buffer) {
@@ -554,5 +729,88 @@ async function restoreFlash(flasher: Flasher89, chips: Flasher89Chip[], dir: str
 			console.error(`chip ${index} ${name}:`);
 			await writeData(flasher, space, chip.address, readFileSync(file));
 		}
+	}
+}
+
+async function patchFlash(
+	flasher: Flasher89,
+	chips: Flasher89Chip[],
+	patch: VkpParseResult,
+	isRevert: boolean,
+	options: PatchOptions
+) {
+	const flashAddress = getFirstChip(chips).address;
+	const ranges: PatchRange[] = [];
+	for (const block of listPatchBlocks(chips, patch, flashAddress)) {
+		const original = await readData(flasher, { space: Flasher89Space.MAIN, ...block });
+		ranges.push({ address: block.address, original, data: Buffer.from(original) });
+	}
+
+	let changeCount = 0;
+	let noOldCount = 0;
+	let conflictCount = 0;
+	for (const write of patch.writes) {
+		if (isRevert && !write.pragmas.undo)
+			continue;
+
+		const old = write.old?.subarray(0, write.size);
+		const expected = isRevert ? write.new : old;
+		const replacement = isRevert ? old : write.new;
+		if (replacement === undefined) {
+			console.error(`0x${formatHex(write.addr, 8)} (line ${write.loc.line}): no old data to revert`);
+			conflictCount++;
+			continue;
+		}
+
+		const flashData = getFlashData(ranges, flashAddress + write.addr, write.size);
+		if (flashData.equals(replacement))
+			continue;
+		if (expected !== undefined && !flashData.equals(expected)) {
+			printMismatch(write, flashData, expected);
+			conflictCount++;
+			if (!options.force)
+				continue;
+		}
+		if (expected === undefined && write.pragmas.warn_no_old_on_apply && write.pragmas.undo)
+			noOldCount++;
+		flashData.set(replacement);
+		changeCount++;
+	}
+
+	if (noOldCount != 0)
+		console.error(`${noOldCount} writes have no old data, revert cannot undo them`);
+	if (conflictCount != 0 && !options.force)
+		throw new Error(`${conflictCount} writes do not match the flash, nothing written (--force writes anyway)`);
+	if (changeCount == 0) {
+		console.error(isRevert ? "the patch is not applied" : "the patch is already applied");
+		return;
+	}
+
+	const changes = ranges.flatMap((range) => listChangedRanges(chips, range));
+	const changedSize = changes.reduce((size, change) => size + change.data.length, 0);
+	console.error(`${changeCount} of ${patch.writes.length} writes change ${changedSize} bytes of flash blocks`);
+	if (options.dryRun)
+		return;
+
+	const action: PatchAction = isRevert ? "revert" : "apply";
+	const imei = await readImei(flasher, chips);
+	const logDir = createPatchLog(options.in, action, changes);
+	console.error(`log: ${logDir}`);
+	let status: "failed" | "done" = "failed";
+	try {
+		for (const change of changes)
+			await writeData(flasher, Flasher89Space.MAIN, change.address, change.data);
+		status = "done";
+	} finally {
+		const info = {
+			date: new Date().toISOString(),
+			action,
+			patch: resolve(options.in),
+			imei: imei ?? null,
+			cpuId: formatHex(flasher.getInfo().chipId, 8),
+			blocks: changes.map((change) => ({ address: formatHex(change.address, 8), size: change.data.length })),
+			status,
+		};
+		writeFileSync(join(logDir, "info.json"), JSON.stringify(info, null, "\t") + "\n");
 	}
 }
