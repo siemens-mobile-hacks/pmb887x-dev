@@ -103,7 +103,7 @@ async function selectAutomaticOperator(at: AtChannel) {
 	throw new Error(`operator selection is not accepted within ${OPERATOR_STACK_START_TIMEOUT_MS / 1000} s`);
 }
 
-export async function registerAndAttachGprs(at: AtChannel) {
+export async function registerInNetwork(at: AtChannel) {
 	await waitForSimReady(at);
 	await selectAutomaticOperator(at);
 	await waitForRegistration(at, "AT+CREG?", "+CREG:", "registration", REGISTRATION_TIMEOUT_MS);
@@ -114,6 +114,10 @@ export async function registerAndAttachGprs(at: AtChannel) {
 	console.log(`operator: ${operator.lines[0]}`);
 
 	await waitForSignal(at);
+}
+
+export async function registerAndAttachGprs(at: AtChannel) {
+	await registerInNetwork(at);
 	const attach = await at.sendCommandNoResponse("AT+CGATT=1", ATTACH_TIMEOUT_MS);
 	if (!attach.success)
 		throw new Error(`AT+CGATT=1: ${attach.status}`);
