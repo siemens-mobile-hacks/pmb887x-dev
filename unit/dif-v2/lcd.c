@@ -25,6 +25,15 @@
  * pixels is 0x00F800F8. An inverted byte order would emit 0x00F8 to the panel instead, i.e. blue.
  */
 #define LCD_BLIT_RED_PIXEL_PAIR 0x00F800F8U
+#define LCD_BLIT_GREEN_PIXEL_PAIR 0xE007E007U
+#define LCD_BLIT_BLUE_PIXEL_PAIR 0x1F001F00U
+#define LCD_RED_PIXEL 0xF800U
+#define LCD_GREEN_PIXEL 0x07E0U
+#define LCD_DMA_SOURCE_WORDS 2048U
+#define LCD_DMA_PATCH_WORDS 64U
+/* The bus sends this patch at 41-44% of the transfer, before the CPU writes it at 50% */
+#define LCD_DMA_SENT_PATCH_WORD (LCD_DMA_SOURCE_WORDS * 13U / 32U)
+#define LCD_DMA_CALIBRATION_LOOPS 100000U
 /* Both supported panels use the fast write profile; reads require a longer /RD cycle. */
 #define LCD_WRITE_TIM1 0x00000400U
 #define LCD_WRITE_TIM2 0x02000400U
@@ -568,16 +577,20 @@ static bool lcd_read_gram_bytes(uint16_t y, uint8_t *data, uint32_t size) {
 	return true;
 }
 
-static bool lcd_read_pixel_1x8(uint16_t y, uint16_t *pixel) {
+static bool lcd_read_pixel_1x8_at(uint16_t x, uint16_t y, uint16_t *pixel) {
 	uint8_t gram[5] = { 0 };
 	uint32_t dummy_size = lcd->rgb565_read_dummy_bytes;
 
 	lcd_command_bsconf = DIF_CSREG_BSCONF_1x8BIT;
-	if (!lcd_read_gram(DIF_CSREG_BSCONF_1x8BIT, y, gram, dummy_size + 2))
+	if (!lcd_read_gram_at(DIF_CSREG_BSCONF_1x8BIT, x, y, gram, dummy_size + 2))
 		return false;
 	*pixel = gram[dummy_size] << 8 | gram[dummy_size + 1];
 
 	return true;
+}
+
+static bool lcd_read_pixel_1x8(uint16_t y, uint16_t *pixel) {
+	return lcd_read_pixel_1x8_at(0, y, pixel);
 }
 
 
@@ -766,10 +779,10 @@ static int32_t find_pixel(const uint8_t *data, uint32_t size, uint16_t pixel) {
 
 static uint32_t lcd_blit_scanline[LCD_BLIT_SCANLINE_WORDS_MAX] __attribute__((aligned(16)));
 
-static bool lcd_blit_scanline_dma(uint32_t words) {
+static void lcd_dma_start(const uint32_t *source, uint32_t words) {
 	DMAC_TC_CLEAR = BIT(DMA_TX_CHANNEL);
 	DMAC_ERR_CLEAR = BIT(DMA_TX_CHANNEL);
-	DMAC_CH_SRC_ADDR(DMA_TX_CHANNEL) = (uint32_t) lcd_blit_scanline;
+	DMAC_CH_SRC_ADDR(DMA_TX_CHANNEL) = (uint32_t) source;
 	DMAC_CH_DST_ADDR(DMA_TX_CHANNEL) = (uint32_t) &DIF_TXD;
 	DMAC_CH_CONTROL(DMA_TX_CHANNEL) = (
 		words | DMAC_CH_CONTROL_SB_SIZE_SZ_4 | DMAC_CH_CONTROL_DB_SIZE_SZ_4 |
@@ -781,7 +794,9 @@ static bool lcd_blit_scanline_dma(uint32_t words) {
 		DMAC_CH_CONFIG_INT_MASK_ERR | DMAC_CH_CONFIG_INT_MASK_TC | DMAC_CH_CONFIG_ENABLE
 	);
 	DIF_ISR = DIF_ISR_TXBREQ;
+}
 
+static bool lcd_dma_wait(void) {
 	stopwatch_t start = stopwatch_get();
 	while ((DMAC_RAW_TC_STATUS & BIT(DMA_TX_CHANNEL)) == 0 &&
 		(DMAC_RAW_ERR_STATUS & BIT(DMA_TX_CHANNEL)) == 0 && stopwatch_elapsed_ms(start) < DIF_TIMEOUT_MS)
@@ -789,6 +804,11 @@ static bool lcd_blit_scanline_dma(uint32_t words) {
 
 	return (DMAC_RAW_TC_STATUS & BIT(DMA_TX_CHANNEL)) != 0 &&
 		(DMAC_RAW_ERR_STATUS & BIT(DMA_TX_CHANNEL)) == 0;
+}
+
+static bool lcd_blit_scanline_dma(uint32_t words) {
+	lcd_dma_start(lcd_blit_scanline, words);
+	return lcd_dma_wait();
 }
 
 static void test_continuous_dma_blit(void) {
@@ -860,6 +880,100 @@ static void test_continuous_dma_blit(void) {
 	test_eq_u32("DMA blit drains TX FIFO", 0, fifo_stages);
 	test_eq_u32("DMA blit does not use TPS_CTRL", 0, packet_size);
 	test_eq_u32("DMA blit has no TX FIFO overflow", 0, error_sources & DIF_ERRIRQSS_TXFOFL);
+}
+
+static uint32_t lcd_dma_source[LCD_DMA_SOURCE_WORDS] __attribute__((aligned(16)));
+
+static void cpu_delay_loops(uint32_t loops) {
+	for (volatile uint32_t i = 0; i < loops; i++) {
+	}
+}
+
+/* The DMA bursts match the DIF TX bursts, so one TX burst request moves one DMA burst */
+static bool lcd_dma_source_prepare(void) {
+	if (!lcd_reset_and_init_controller())
+		return false;
+	lcd_command_bsconf = DIF_CSREG_BSCONF_1x8BIT;
+	lcd_data_bsconf = DIF_CSREG_BSCONF_1x8BIT;
+	if (!lcd->set_window(0, lcd->width - 1, 0, lcd->height - 1))
+		return false;
+	if (lcd->set_cursor != NULL && !lcd->set_cursor(0, 0))
+		return false;
+	if (!lcd_write_gram_command() || !dif_wait_idle())
+		return false;
+
+	cpu_enable_irq(false);
+	DMAC_CH_CONFIG(DMA_TX_CHANNEL) = 0;
+	DMAC_CONFIG = DMAC_CONFIG_ENABLE;
+	dmac_request_select(DIF_DMA_TX_REQUEST, DIF_DMA_TX_SELECT);
+	DIF_IMSC = DIF_IMSC_TXBREQ;
+	DIF_DMAE = DIF_DMAE_TXBREQ;
+	DIF_RUNCTRL = 0;
+	DIF_TXFIFO_CFG = DIF_TXFIFO_CFG_TXBS_4_WORD | DIF_TXFIFO_CFG_TXFA_2;
+	DIF_CSREG = DIF_CSREG_CS1 | DIF_CSREG_BSCONF_2x8BIT;
+	DIF_RUNCTRL = DIF_RUNCTRL_RUN;
+	return true;
+}
+
+static bool lcd_dma_source_finish(void) {
+	bool is_done = lcd_dma_wait() && dif_wait_idle();
+
+	DIF_DMAE = 0;
+	DIF_IMSC = 0;
+	DMAC_CH_CONFIG(DMA_TX_CHANNEL) = 0;
+	DIF_RUNCTRL = 0;
+	DIF_TXFIFO_CFG = DIF_TXFIFO_CFG_TXBS_8_WORD | DIF_TXFIFO_CFG_TXFA_4 | DIF_TXFIFO_CFG_TXFC;
+	DIF_CSREG = DIF_CSREG_CS1 | DIF_CSREG_BSCONF_1x8BIT;
+	DIF_RUNCTRL = DIF_RUNCTRL_RUN;
+	return is_done;
+}
+
+static bool lcd_read_source_pixel(uint32_t word, uint16_t *pixel) {
+	uint32_t index = word * 2;
+	return lcd_read_pixel_1x8_at(index % lcd->width, index / lcd->width, pixel);
+}
+
+static void test_dma_source_write(void) {
+	test_category("DMA reads the source at the bus time of each burst");
+	for (uint32_t word = 0; word < LCD_DMA_SOURCE_WORDS; word++)
+		lcd_dma_source[word] = LCD_BLIT_RED_PIXEL_PAIR;
+
+	if (!test_check("reference DMA transfer starts", lcd_dma_source_prepare()))
+		return;
+	stopwatch_t start = stopwatch_get();
+	lcd_dma_start(lcd_dma_source, LCD_DMA_SOURCE_WORDS);
+	bool is_reference_done = lcd_dma_source_finish();
+	uint32_t transfer_us = stopwatch_elapsed_us(start);
+	if (!test_check("reference DMA transfer completes", is_reference_done))
+		return;
+
+	start = stopwatch_get();
+	cpu_delay_loops(LCD_DMA_CALIBRATION_LOOPS);
+	uint32_t calibration_us = MAX(stopwatch_elapsed_us(start), 1U);
+	uint32_t half_transfer_loops = (uint64_t) LCD_DMA_CALIBRATION_LOOPS * transfer_us / 2 / calibration_us;
+
+	/* No MMIO access between the start and the writes: the CPU sees no DMA progress in between */
+	if (!test_check("patched DMA transfer starts", lcd_dma_source_prepare()))
+		return;
+	lcd_dma_start(lcd_dma_source, LCD_DMA_SOURCE_WORDS);
+	cpu_delay_loops(half_transfer_loops);
+	for (uint32_t i = 0; i < LCD_DMA_PATCH_WORDS; i++) {
+		lcd_dma_source[LCD_DMA_SENT_PATCH_WORD + i] = LCD_BLIT_BLUE_PIXEL_PAIR;
+		lcd_dma_source[LCD_DMA_SOURCE_WORDS - LCD_DMA_PATCH_WORDS + i] = LCD_BLIT_GREEN_PIXEL_PAIR;
+	}
+	bool is_patched_done = lcd_dma_source_finish();
+	printf("# DMA transfer %u us, source patched after %u delay loops\n",
+		(unsigned int) transfer_us, (unsigned int) half_transfer_loops);
+	if (!test_check("patched DMA transfer completes", is_patched_done))
+		return;
+
+	uint16_t sent_pixel = 0;
+	uint16_t unsent_pixel = 0;
+	test_check("GRAM readback of the patched words completes",
+		lcd_read_source_pixel(LCD_DMA_SENT_PATCH_WORD + LCD_DMA_PATCH_WORDS / 2, &sent_pixel) &&
+		lcd_read_source_pixel(LCD_DMA_SOURCE_WORDS - LCD_DMA_PATCH_WORDS / 2, &unsent_pixel));
+	test_eq_u32("words sent before the CPU write keep the old data", LCD_RED_PIXEL, sent_pixel);
+	test_eq_u32("words sent after the CPU write carry the new data", LCD_GREEN_PIXEL, unsent_pixel);
 }
 
 #define INBAND_GRAM_BYTES 20
@@ -1111,6 +1225,7 @@ int main(void) {
 	test_check("controller initializes", lcd_reset_and_init_controller());
 
 	test_continuous_dma_blit();
+	test_dma_source_write();
 	test_inband_control();
 
 	uint16_t probe_pixel = 0;
