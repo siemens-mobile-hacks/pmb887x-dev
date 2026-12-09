@@ -105,6 +105,7 @@ add_peripheral_test(dsp-hle-runtime-notifications dsp/hle/runtime-notifications.
 add_peripheral_test(dsp-hle-runtime-semaphores dsp/hle/runtime-semaphores.c dsp/runtime.c dsp/hle/user-rom.c dsp/dsp-hw.c)
 add_peripheral_test(dsp-hle-runtime-idle dsp/hle/runtime-idle.c dsp/runtime.c dsp/hle/user-rom.c dsp/dsp-hw.c)
 add_peripheral_test(dsp-shared-memory-latency dsp/shared-memory-latency.c dsp/dsp-hw.c)
+add_peripheral_test(dsp-shared-memory-access dsp/shared-memory-access.c dsp/dsp-hw.c)
 set(DSP_AUDIO_BOARD_SOURCE)
 if(BOARD STREQUAL "siemens-cx75")
 	set(DSP_AUDIO_BOARD_SOURCE dsp/audio/board/siemens/cx75.c)

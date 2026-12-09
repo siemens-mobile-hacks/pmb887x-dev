@@ -145,6 +145,9 @@ devices = ["generic-pmb8875", "generic-pmb8876", "siemens-el71"]
 [dsp-shared-memory-latency]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
+[dsp-shared-memory-access]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
 [dsp-hle-i2s-playback]
 devices = ["siemens-cx75", "siemens-e71", "siemens-el71"]
 audio_capture = true
