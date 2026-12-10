@@ -189,6 +189,29 @@ static void test_timer_stop(void) {
 	SCCU_SLPCTRL = SCCU_SLPCTRL_HWACTDI;
 }
 
+static void test_wakeup_command_during_timer(void) {
+	sccu_reset_timer();
+	SCCU_NQTZ = SCCU_NQTZ_VALUE;
+	SCCU_TDMINI = 15;
+	SCCU_SLPCTRL = SCCU_SLPCTRL_HWACTDI | SCCU_SLPCTRL_SLPEN;
+	test_check("sleep counter starts before UCWUP", wait_mask(
+		&SCCU_TDMOUT,
+		SCCU_TDMOUT_TDMAOUT,
+		2,
+		SCCU_TIMER_TIMEOUT_MS
+	));
+	SCCU_SCCTRL = SCCU_SCCTRL_UCWUP;
+	test_check("UCWUP during sleep timer clears", wait_mask(&SCCU_SCCTRL, SCCU_SCCTRL_UCWUP, 0, SCCU_TIMER_TIMEOUT_MS));
+	uint32_t clksta = SCCU_SCCUCLKSTA;
+	uint32_t slpctrl = SCCU_SLPCTRL;
+	printf("# UCWUP during sleep timer: CLKSTA=%08X, SLPCTRL=%08X\n", (unsigned int) clksta, (unsigned int) slpctrl);
+	test_check("sleep timer still runs after UCWUP", (slpctrl & SCCU_SLPCTRL_SLPEN) != 0);
+	test_check("UCWUP keeps GSM clock stopped while sleep timer runs", (clksta & SCCU_SCCUCLKSTA_GSMCLK) == 0);
+	test_check("UCWUP keeps CPU clock active", (clksta & SCCU_SCCUCLKSTA_CPUCLK) != 0);
+	test_check("timer completes after UCWUP", wait_mask(&SCCU_SLPCTRL, SCCU_SLPCTRL_SLPEN, 0, SCCU_TIMER_TIMEOUT_MS));
+	test_check("completed timer after UCWUP restores GSM clock", (SCCU_SCCUCLKSTA & SCCU_SCCUCLKSTA_GSMCLK) != 0);
+}
+
 static void test_switch_control(void) {
 	SCCU_SCCTRL = SCCU_SCCTRL_UCWUP;
 	test_check("UCWUP command clears", wait_mask(&SCCU_SCCTRL, SCCU_SCCTRL_UCWUP, 0, SCCU_TIMER_TIMEOUT_MS));
@@ -320,6 +343,7 @@ int main(void) {
 	test_category("Sleep timer");
 	test_timer_duration();
 	test_timer_stop();
+	test_wakeup_command_during_timer();
 	test_switch_control();
 
 	test_category("Standby clock calibration");
