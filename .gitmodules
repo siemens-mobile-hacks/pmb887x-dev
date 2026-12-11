@@ -1,3 +1,6 @@
 [submodule "third_party/printf"]
 	path = third_party/printf
 	url = https://github.com/eyalroz/printf.git
+[submodule "third_party/fatfs"]
+	path = third_party/fatfs
+	url = https://github.com/abbrev/fatfs.git
