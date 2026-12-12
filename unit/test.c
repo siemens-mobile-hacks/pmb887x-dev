@@ -8,6 +8,8 @@
 #define PHONE_INFO_STRING_SIZE 16
 #define TEST_TIMEOUT_MS 3000
 #define TEST_HEARTBEAT_MS 100
+#define SERIAL_UNPLUG_TIMEOUT_MS 120000
+#define SERIAL_RECONNECT_TIMEOUT_MS 60000
 #define RTC_T14_RELOAD 61440
 #define RTC_SECOND_COUNTER 0x3FF
 #define RTC_CLOCK_CONTROL (RTC_CTRL_PU32K | RTC_CTRL_CLK32KEN)
@@ -434,6 +436,49 @@ int test_finish(void) {
 	sio_putc(0);
 
 	return state.failures ? 1 : 0;
+}
+
+static bool serial_probe(void) {
+	USART_WHBCON(USART0) = USART_WHBCON_CLRFE | USART_WHBCON_CLROE | USART_WHBCON_SETREN;
+	USART_RXFCON(USART0) |= USART_RXFCON_RXFFLU;
+	sio_putc('?');
+	stopwatch_msleep_wd(200);
+	uint32_t count = usart_get_rx_fifo_level(USART0);
+	for (uint32_t i = 0; i < count; i++) {
+		if (USART_RXB(USART0) == '!')
+			return true;
+	}
+	return false;
+}
+
+static bool wait_serial_connection(bool connected, uint32_t timeout_ms) {
+	stopwatch_t start = stopwatch_get();
+	uint32_t matches = 0;
+	while (stopwatch_elapsed_ms(start) < timeout_ms) {
+		matches = serial_probe() == connected ? matches + 1 : 0;
+		if (matches == 2)
+			return true;
+	}
+	return false;
+}
+
+bool test_wait_serial_disconnect(void) {
+	printf("# Unplug the serial cable from the phone for 5 seconds, then reconnect it\n");
+	printf("# HOST-CMD: BEGIN\n# HOST-CMD: WAIT_SERIAL %u\n# HOST-CMD: END\n",
+		SERIAL_UNPLUG_TIMEOUT_MS + SERIAL_RECONNECT_TIMEOUT_MS + 5000);
+	sio_flush();
+	stopwatch_msleep_wd(100);
+	if (wait_serial_connection(false, SERIAL_UNPLUG_TIMEOUT_MS))
+		return true;
+	printf("READY\n");
+	return false;
+}
+
+bool test_wait_serial_reconnect(void) {
+	if (!wait_serial_connection(true, SERIAL_RECONNECT_TIMEOUT_MS))
+		return false;
+	printf("READY\n");
+	return true;
 }
 
 void test_expect_reset(const char *name) {

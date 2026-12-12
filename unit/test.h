@@ -8,6 +8,8 @@ void test_prepare(void);
 void test_start(const char *name);
 void test_category(const char *name);
 int test_finish(void);
+bool test_wait_serial_disconnect(void);
+bool test_wait_serial_reconnect(void);
 void test_expect_reset(const char *name);
 void test_audio_expect_tone(uint32_t frequency_hz, uint32_t sample_rate_hz, uint32_t duration_ms);
 void test_skip(const char *name, const char *reason);
