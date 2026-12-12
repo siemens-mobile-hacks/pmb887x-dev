@@ -138,6 +138,32 @@ test("CDC_ACM continues the command block when the boot TTY disappears", async (
 	assert.equal(close.mock.callCount(), 1);
 });
 
+test("WAIT_SERIAL ignores cable noise and resumes TAP after the phone reconnects", async (t) => {
+	const port = new AsyncSerialPort({ path: "test", baudRate: 115200 });
+	const chunks = [
+		"# HOST-CMD: BEGIN\n# HOST-CMD: WAIT_SERIAL 1000\n# HOST-CMD: END\n",
+		"# HOST-CMD: BEGIN\n# HOST-CMD: SEND \"K\"\n# HOST-CMD: END\n\0",
+	];
+	const bytes = [0x3F, 0, 0xFF, ...Buffer.from("RE\0?READY\n")];
+	t.mock.method(port, "readNextChunk", async () => Buffer.from(chunks.shift()!));
+	t.mock.method(port, "readByte", async () => bytes.shift() ?? -1);
+	const write = t.mock.method(port, "write", async () => {});
+	t.mock.method(port, "drain", async () => {});
+
+	await forwardOutput(port, "test");
+	assert.deepEqual(write.mock.calls.map(call => call.arguments), [["!"], ["!"], [Buffer.from("K")]]);
+});
+
+test("WAIT_SERIAL rejects a partial marker on timeout", async (t) => {
+	const port = new AsyncSerialPort({ path: "test", baudRate: 115200 });
+	const bytes = [...Buffer.from("READ")];
+	t.mock.method(port, "readNextChunk", async () =>
+		Buffer.from("# HOST-CMD: BEGIN\n# HOST-CMD: WAIT_SERIAL 1000\n# HOST-CMD: END\n"));
+	t.mock.method(port, "readByte", async () => bytes.shift() ?? -1);
+
+	await assert.rejects(forwardOutput(port, "test"), /Timed out waiting for serial output/);
+});
+
 for (const { name, bytes, error } of [
 	{ name: "exact frame", bytes: "a5a3c49800ff" },
 	{ name: "extra byte", bytes: "a5a3c4984100ff", error: /end marker/ },

@@ -232,6 +232,20 @@ export async function forwardOutput(bootPort: AsyncSerialPort, path: string) {
 					throw new Error(`HOST-CMD ${name} missing end marker at byte ${expected.length}`);
 				break;
 			}
+			case "WAIT_SERIAL": {
+				const timeout = AbortSignal.timeout(parseHostNumber(name, argument, 1));
+				const marker = Buffer.from("READY\n");
+				let matched = 0;
+				while (matched < marker.length) {
+					const byte = await port.readByte(0, timeout);
+					if (byte < 0)
+						throw new Error("Timed out waiting for serial output to resume");
+					if (byte == "?".charCodeAt(0))
+						await port.write("!");
+					matched = byte == marker[matched] ? matched + 1 : Number(byte == marker[0]);
+				}
+				break;
+			}
 			case "WAIT":
 				await delay(parseHostNumber(name, argument, 0));
 				break;
