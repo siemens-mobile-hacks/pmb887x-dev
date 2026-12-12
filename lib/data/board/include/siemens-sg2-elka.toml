@@ -191,3 +191,7 @@ keys.HASH			= [4, 2]
 [startup.ONLINE]
 duration = 5
 keys = ["END_CALL"]
+
+[startup.EMERGENCY]
+duration = 5
+keys = ["END_CALL", "STAR", "HASH"]
