@@ -2,6 +2,7 @@ packages:
   - unit
   - e2e
   - host
+  - loaders/emergency/tests
 
 allowBuilds:
   usb: true
