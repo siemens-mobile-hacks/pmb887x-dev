@@ -1,0 +1,17 @@
+option(TEST_COLOR "Use ANSI colors in test output" OFF)
+
+add_library(test_support OBJECT "${CMAKE_CURRENT_LIST_DIR}/test.c")
+target_compile_options(test_support PUBLIC -Os -Wall -Wextra -Werror)
+target_include_directories(test_support PUBLIC "${CMAKE_CURRENT_LIST_DIR}")
+target_bsp_setup(test_support BOARD "${BOARD}" BOOT "${BOOT}")
+target_link_libraries(test_support PRIVATE pmb887x)
+if(TEST_COLOR)
+	target_compile_definitions(test_support PUBLIC TEST_COLOR=1)
+endif()
+
+function(add_peripheral_test name)
+	add_executable(${name} ${ARGN})
+	target_compile_options(${name} PUBLIC -Os -Wall -Wextra -Werror)
+	target_link_libraries(${name} PUBLIC test_support)
+	target_output_bin(${name})
+endfunction()
