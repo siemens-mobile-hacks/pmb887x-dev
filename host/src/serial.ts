@@ -1,3 +1,4 @@
+import { readlink } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 
 import { AsyncSerialPort } from "@sie-js/serial";
@@ -56,12 +57,27 @@ export async function findSerialAdapter() {
 }
 
 export async function openCdcAcm(usbId: string, baudRate: number, format: SerialFormat, timeoutMs: number) {
+	const virtualPort = process.env.PMB887X_USB_SERIAL;
+	if (virtualPort)
+		return { port: await openPort(virtualPort, baudRate, format), path: virtualPort };
+
+	const link = process.env.PMB887X_USB_TTY_LINK;
 	const deadline = performance.now() + timeoutMs;
 	let lastError: unknown;
 	while (performance.now() < deadline) {
-		for (const binding of [WebUSBBinding, SerialPort]) {
+		let path: string | undefined;
+		if (link) {
+			try {
+				path = await readlink(link);
+			} catch (error) {
+				lastError = error;
+				await delay(50);
+				continue;
+			}
+		}
+		for (const binding of path ? [SerialPort] : [WebUSBBinding, SerialPort]) {
 			const matches = (await binding.list()).filter(port =>
-				`${port.vendorId}:${port.productId}`.toUpperCase() == usbId);
+				(!path || path == port.path) && `${port.vendorId}:${port.productId}`.toUpperCase() == usbId);
 			if (matches.length > 1)
 				throw new Error(`Multiple CDC ACM ports found for ${usbId}`);
 			const device = matches[0];
