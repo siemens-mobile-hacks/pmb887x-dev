@@ -81,6 +81,10 @@
 #include "board_siemens_el71.h" // IWYU pragma: export
 #endif
 
+#ifdef BOARD_SIEMENS_EL71_32M
+#include "board_siemens_el71_32m.h" // IWYU pragma: export
+#endif
+
 #ifdef BOARD_SIEMENS_M65
 #include "board_siemens_m65.h" // IWYU pragma: export
 #endif

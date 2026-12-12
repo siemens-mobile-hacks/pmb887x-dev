@@ -1,0 +1,11 @@
+[board]
+vendor = "BenQ-Siemens"
+model = "EL71 (32 MiB RAM, 128 MiB flash)"
+extends = "siemens-el71.toml"
+aliases = []
+
+[peripheral.FLASH0]
+flash = { vid = 0x0089, pid = 0x88B0 }
+
+[peripheral.SDRAM]
+ram.size = 0x2000000 # 32 MiB
