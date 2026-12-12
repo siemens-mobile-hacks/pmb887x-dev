@@ -20,6 +20,7 @@ _Static_assert(offsetof(struct hci_acl, data) == 4, "ACL data offset");
 
 static stopwatch_t next_check;
 static bool asleep;
+static bool command_pending;
 static uint8_t pending_type;
 
 void h4_set_speed(uint32_t baud) {
@@ -30,6 +31,7 @@ void h4_set_speed(uint32_t baud) {
 
 void h4_init(uint32_t baud) {
 	next_check = stopwatch_get();
+	command_pending = false;
 	asleep = false;
 	pending_type = 0;
 	SCU_RST_REQ |= SCU_RST_REQ_USART1;
@@ -115,12 +117,16 @@ static bool hcill_handle(uint8_t type) {
 	return true;
 }
 
-bool h4_wait_sleep(void) {
+static bool hcill_read_sleep_ind(void) {
 	uint8_t type;
 	stopwatch_t deadline = stopwatch_get() + 200 * stopwatch_ticks_per_ms();
 	if (pending_type || asleep || !h4_read(&type, 1, deadline))
 		return false;
-	return type == HCILL_SLEEP_IND && hcill_handle(type);
+	return type == HCILL_SLEEP_IND;
+}
+
+bool h4_wait_sleep(void) {
+	return hcill_read_sleep_ind() && hcill_handle(HCILL_SLEEP_IND);
 }
 
 bool h4_wait_peer_wake(void) {
@@ -170,11 +176,53 @@ bool hci_send_acl(uint16_t handle_flags, const void *data, uint16_t length) {
 	return h4_write(&header, sizeof(header)) && h4_write(data, length);
 }
 
-bool hci_send(uint16_t opcode, const void *params, uint8_t length) {
-	if (!h4_wake())
-		return false;
+static bool h4_write_command(uint16_t opcode, const void *params, uint8_t length) {
 	struct h4_command header = { HCI_COMMAND_PKT, opcode, length };
-	return h4_write(&header, sizeof(header)) && h4_write(params, length);
+	if (!h4_write(&header, sizeof(header)) || !h4_write(params, length))
+		return false;
+	if (opcode != HCI_OP_HOST_NUM_COMPL_PKTS)
+		command_pending = true;
+	return true;
+}
+
+bool hci_send(uint16_t opcode, const void *params, uint8_t length) {
+	return h4_wake() && h4_write_command(opcode, params, length);
+}
+
+bool h4_send_before_sleep_ack(uint16_t opcode) {
+	if (!hcill_read_sleep_ind())
+		return false;
+	if (!h4_write_command(opcode, NULL, 0))
+		return false;
+	pending_type = HCILL_SLEEP_IND;
+	return true;
+}
+
+static bool hcill_resume_command(stopwatch_t deadline) {
+	/* BRF6150 on EL71 ignores an immediate WAKE_IND after Reset collides with SLEEP_IND.
+	 * After 10 ms it returns Command Complete without WAKE_ACK. */
+	stopwatch_t wake = stopwatch_get() + 10 * stopwatch_ticks_per_ms();
+	if (wake >= deadline)
+		return true;
+	uint8_t type;
+	if (!h4_read(&type, 1, wake)) {
+		stopwatch_t now = stopwatch_get();
+		if (now < wake || now >= deadline)
+			return false;
+		uint8_t request = HCILL_WAKE_IND;
+		if (!h4_write(&request, 1) || !h4_read(&type, 1, deadline))
+			return false;
+		if (type == HCILL_WAKE_ACK) {
+			asleep = false;
+			return true;
+		}
+	}
+	if (type == HCI_EVENT_PKT || type == HCI_ACLDATA_PKT) {
+		asleep = false;
+		pending_type = type;
+		return true;
+	}
+	return hcill_handle(type);
 }
 
 enum hci_packet_type hci_receive_packet(struct hci_event *event, struct hci_acl *acl, stopwatch_t deadline) {
@@ -188,6 +236,8 @@ enum hci_packet_type hci_receive_packet(struct hci_event *event, struct hci_acl 
 				return HCI_RX_ERROR;
 			if (!h4_read(event->data, event->length, deadline))
 				return HCI_RX_ERROR;
+			if (event->code == HCI_EV_CMD_COMPLETE || event->code == HCI_EV_CMD_STATUS)
+				command_pending = false;
 			return HCI_EVENT;
 		}
 		if (type == HCI_ACLDATA_PKT) {
@@ -198,6 +248,8 @@ enum hci_packet_type hci_receive_packet(struct hci_event *event, struct hci_acl 
 			return HCI_ACL;
 		}
 		if (!hcill_handle(type))
+			return HCI_RX_ERROR;
+		if (asleep && command_pending && !hcill_resume_command(deadline))
 			return HCI_RX_ERROR;
 	}
 	return HCI_RX_IDLE;

@@ -14,5 +14,6 @@ _Static_assert(sizeof(struct h4_command) == 4, "H4 command header");
 void h4_init(uint32_t baud);
 void h4_set_speed(uint32_t baud);
 bool h4_wait_sleep(void);
+bool h4_send_before_sleep_ack(uint16_t opcode);
 bool h4_request_wake(bool allow_peer_wake);
 bool h4_wait_peer_wake(void);

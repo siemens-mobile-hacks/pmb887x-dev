@@ -91,9 +91,19 @@ void bt_test(const struct bt_controller *controller) {
 	test_check("Disconnect the incoming ACL handle", acl_disconnect(&link, link.handle));
 #else
 	struct connection_decision reject = { peer, HCI_ERROR_REJ_BAD_ADDR };
-	test_check("Connection Complete reports rejection",
+	if (!test_check("Connection Complete reports rejection",
 		acl_execute(&link, HCI_OP_REJECT_CONN_REQ, &reject, sizeof(reject),
 			HCI_EV_CONN_COMPLETE, &reply, sizeof(reply)) &&
-		reply.status == HCI_ERROR_REJ_BAD_ADDR && !memcmp(&reply.peer, &peer, sizeof(peer)));
+		reply.status == HCI_ERROR_REJ_BAD_ADDR && !memcmp(&reply.peer, &peer, sizeof(peer)))) {
+		return;
+	}
+
+	if (!test_check("HCI Reset completes when sent before the sleep acknowledgment",
+		h4_send_before_sleep_ack(HCI_OP_RESET) && hci_expect_complete(HCI_OP_RESET, 0, NULL, 0, 500))) {
+		return;
+	}
+	test_check("Read the same address after the interrupted sleep transition",
+		hci_command(HCI_OP_READ_BD_ADDR, NULL, 0, &local, sizeof(local), 500) &&
+		!memcmp(&local, &controller->local, sizeof(local)));
 #endif
 }
