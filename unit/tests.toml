@@ -477,6 +477,10 @@ devices = ["generic-pmb8876"]
 devices = ["siemens-e71", "siemens-el71"]
 emulator_args = ["--sdcard", "bsp/unit/mmci/sdcard.img"]
 
+[mmci-mmc-capacity]
+devices = ["siemens-c81"]
+emulator_args = ["--sdcard", "bsp/unit/mmci/sdcard.img", "--sdcard-type", "mmc"]
+
 [usif]
 devices = ["generic-pmb8876"]
 

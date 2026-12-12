@@ -3,6 +3,10 @@
 #include "dmac.h"
 #include "test.h"
 
+#ifndef TEST_MMC_CAPACITY
+#define TEST_MMC_CAPACITY 0
+#endif
+
 #define MCI_WRITE_GAP_US 10
 #define MCI_COMMAND_WAIT_MS 100
 #define MCI_DATA_WAIT_MS 1000
@@ -62,6 +66,7 @@
 
 enum sd_command {
 	SD_GO_IDLE_STATE = 0,
+	MMC_SEND_OP_COND = 1,
 	SD_ALL_SEND_CID = 2,
 	SD_SEND_RELATIVE_ADDR = 3,
 	SD_SELECT_CARD = 7,
@@ -136,16 +141,20 @@ static uint32_t sd_register_get_bits(const uint8_t *reg, uint32_t lsb, uint32_t 
 	return value;
 }
 
+static uint64_t csd_get_byte_addressed_capacity(const uint8_t *csd) {
+	uint32_t read_bl_len = sd_register_get_bits(csd, 80, 4);
+	uint32_t c_size = sd_register_get_bits(csd, 62, 12);
+	uint32_t c_size_mult = sd_register_get_bits(csd, 47, 3);
+	return ((uint64_t) c_size + 1) << (c_size_mult + 2 + read_bl_len);
+}
+
 static uint64_t sd_csd_get_capacity(const uint8_t *csd) {
 	uint32_t structure = sd_register_get_bits(csd, 126, 2);
 	if (structure == 1) {
 		uint32_t c_size = sd_register_get_bits(csd, 48, 22);
 		return ((uint64_t) c_size + 1) * 512 * 1024;
 	}
-	uint32_t read_bl_len = sd_register_get_bits(csd, 80, 4);
-	uint32_t c_size = sd_register_get_bits(csd, 62, 12);
-	uint32_t c_size_mult = sd_register_get_bits(csd, 47, 3);
-	return ((uint64_t) c_size + 1) << (c_size_mult + 2 + read_bl_len);
+	return csd_get_byte_addressed_capacity(csd);
 }
 
 static void mci_set_clock(uint32_t clkdiv) {
@@ -330,6 +339,54 @@ static mci_block_read_t mci_read_block_pio(
 	return result;
 }
 
+static void test_mmc_capacity(void) {
+	mci_execute_command(SD_GO_IDLE_STATE, 0, SD_RESPONSE_NONE);
+	stopwatch_t start = stopwatch_get();
+	uint32_t status;
+	do {
+		status = mci_execute_command(MMC_SEND_OP_COND, SD_OCR_HCS | SD_OCR_VOLTAGE_WINDOW, SD_RESPONSE_SHORT);
+		test_watchdog_serve();
+	} while (!(MCI_RESPONSE0 & SD_OCR_BUSY) && stopwatch_elapsed_ms(start) < SD_READY_WAIT_MS);
+	if (!test_check("MMC answers CMD1 and reaches ready", status == MCI_STATUS_CMDCRCFAIL && (MCI_RESPONSE0 & SD_OCR_BUSY)))
+		return;
+	if (MCI_RESPONSE0 & SD_OCR_HCS) {
+		test_skip("CSD capacity", "sector-addressed MMC uses EXT_CSD");
+		return;
+	}
+
+	status = mci_execute_command(SD_ALL_SEND_CID, 0, SD_RESPONSE_LONG);
+	if (!test_check("CMD2 identifies the MMC", status == MCI_STATUS_CMDRESPEND))
+		return;
+	status = mci_execute_command(SD_SEND_RELATIVE_ADDR, 1 << 16, SD_RESPONSE_SHORT);
+	if (!test_check("CMD3 assigns RCA 1", status == MCI_STATUS_CMDRESPEND))
+		return;
+	status = mci_execute_command(SD_SEND_CSD, 1 << 16, SD_RESPONSE_LONG);
+	if (!test_check("CMD9 returns the MMC CSD", status == MCI_STATUS_CMDRESPEND))
+		return;
+	uint8_t csd[16];
+	mci_read_long_response(csd);
+	uint64_t capacity = csd_get_byte_addressed_capacity(csd);
+	printf("# CSD capacity: %lu KiB\n", (uint32_t) (capacity >> 10));
+	if (!test_check("CSD describes byte-addressable storage", capacity >= SD_BLOCK_SIZE && capacity <= (2ULL << 30)))
+		return;
+
+	status = mci_execute_command(SD_SELECT_CARD, 1 << 16, SD_RESPONSE_SHORT);
+	if (!test_check("CMD7 selects the MMC", status == MCI_STATUS_CMDRESPEND))
+		return;
+	status = mci_execute_command(SD_SET_BLOCKLEN, SD_BLOCK_SIZE, SD_RESPONSE_SHORT);
+	if (!test_check("CMD16 selects 512-byte blocks", status == MCI_STATUS_CMDRESPEND))
+		return;
+
+	mci_block_read_t read = mci_read_block_pio(capacity - SD_BLOCK_SIZE, fifo_block, &MCI_FIFO(0), 0);
+	test_eq_u32("the last block in the CSD transfers completely", SD_BLOCK_SIZE / 4, read.words);
+	test_eq_u32("the last block completes without data errors", MCI_STATUS_DATAEND,
+		read.data_status & (MCI_STATUS_DATAEND | MCI_DATA_ERRORS));
+	MCI_DATACTRL = 0;
+	status = mci_execute_command(SD_READ_SINGLE_BLOCK, capacity, SD_RESPONSE_SHORT);
+	test_eq_u32("CMD17 responds at the capacity boundary", MCI_STATUS_CMDRESPEND, status);
+	test_check("the first block beyond the CSD is out of range", MCI_RESPONSE0 & BIT(31));
+}
+
 static void test_block_read(void) {
 	test_category("Single block read");
 
@@ -466,13 +523,15 @@ static void test_multi_block_read(sd_card_t *card) {
 #endif
 
 int main(void) {
-	test_start("MMCI SD card test");
+	test_start(TEST_MMC_CAPACITY ? "MMC CSD capacity" : "MMCI SD card test");
 
 #if defined(PMB8876) && defined(GPIO_MMC_VCC_EN)
 	if (sd_is_card_present()) {
 		sd_card_t card = { 0 };
 		sd_power_on();
-		if (test_card_identification(&card) && test_card_selection(&card)) {
+		if (TEST_MMC_CAPACITY) {
+			test_mmc_capacity();
+		} else if (test_card_identification(&card) && test_card_selection(&card)) {
 			test_block_read();
 			test_dma_block_read("Single block read through DMA", (uint32_t) &MCI_FIFO(0), 0);
 			test_multi_block_read(&card);
