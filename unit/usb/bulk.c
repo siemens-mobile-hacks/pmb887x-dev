@@ -1,5 +1,6 @@
 #include <dmac.h>
 #include <string.h>
+#include <usb.h>
 
 #include "device.h"
 #include "test.h"
@@ -146,6 +147,49 @@ static void test_refill(void) {
 		usb_test_wait_host() && (USB_EP_DONE_INT_STATUS_LOW & BIT(1)));
 }
 
+static bool host_read_in_packet(size_t offset) {
+	printf("# HOST-CMD: BEGIN\n# HOST-CMD: USB_TRANSFER IN 1 %u %u\n# HOST-CMD: END\n", BULK_SIZE, offset);
+	return usb_flush() && usb_test_wait_host();
+}
+
+static void test_in_drain(bool rewrite) {
+	if (!usb_test_configure(1, 0x20, 5))
+		return;
+	usb_test_fill(1, bytes, 2 * BULK_SIZE);
+	for (size_t i = 0; i < 2 * BULK_SIZE; i++)
+		USB_EP_DATA(IN_SLOT) = bytes[i];
+	USB_EP_CONFIG(IN_SLOT) &= ~USB_EP_CONFIG_NAK;
+	uint32_t toggle = USB_EP_CONFIG(IN_SLOT) & USB_EP_CONFIG_TOGGLE;
+	if (!host_read_in_packet(0)) {
+		test_check("Host reads the first full packet", false);
+		return;
+	}
+	uint32_t first = USB_EP_COUNT(0);
+	bool ready = USB_EP_READY_INT_STATUS_LOW & BIT(1);
+	bool done = USB_EP_DONE_INT_STATUS_LOW & BIT(1);
+	bool changed = (USB_EP_CONFIG(IN_SLOT) & USB_EP_CONFIG_TOGGLE) != toggle;
+	USB_EP_READY_INT_STATUS_LOW = BIT(1);
+	if (rewrite) {
+		USB_EP_CONTROL(IN_SLOT) &= ~USB_EP_CONTROL_COMMIT;
+		USB_EP_CONFIG(IN_SLOT) &= ~(USB_EP_CONFIG_ZLP | USB_EP_CONFIG_NAK);
+	}
+	if (!host_read_in_packet(BULK_SIZE)) {
+		test_check("Host reads the second full packet", false);
+		return;
+	}
+	uint32_t last = USB_EP_COUNT(0);
+	bool ready_last = USB_EP_READY_INT_STATUS_LOW & BIT(1);
+	bool done_last = USB_EP_DONE_INT_STATUS_LOW & BIT(1);
+	bool restored = (USB_EP_CONFIG(IN_SLOT) & USB_EP_CONFIG_TOGGLE) == toggle;
+	test_category(rewrite ? "IN with endpoint control and configuration writes" : "Continuous IN");
+	test_check("First packet advances the toggle with one packet pending",
+		changed && !ready && !done && !(first & (USB_EP_COUNT_HIGH_EMPTY << 8)) &&
+		(first & GENMASK(10, 0)) == FIFO_SIZE - BULK_SIZE);
+	test_check("Last full packet empties the FIFO and raises READY without DONE",
+		restored && ready_last && !done_last && (last & (USB_EP_COUNT_HIGH_EMPTY << 8)) &&
+		(last & GENMASK(10, 0)) == FIFO_SIZE);
+}
+
 static void test_dma_thresholds(void) {
 	test_category("DMA request thresholds");
 	if (!usb_test_configure(1, 0x10, 2))
@@ -222,6 +266,8 @@ int main(void) {
 			return test_finish();
 	}
 	test_refill();
+	test_in_drain(false);
+	test_in_drain(true);
 	test_dma_thresholds();
 	return test_finish();
 }

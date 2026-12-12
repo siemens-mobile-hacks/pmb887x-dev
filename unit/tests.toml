@@ -508,6 +508,15 @@ devices = ["generic-pmb8875", "generic-pmb8876"]
 [usb-bus]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
+[usb-bulk]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
+[usb-dma-in]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
+[usb-dma-out]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
 [i2c-v1]
 devices = ["siemens-cx75"]
 

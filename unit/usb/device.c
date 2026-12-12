@@ -27,6 +27,9 @@ static const char *const OPERATIONS[] = {
 	[USB_TEST_CLEAR_HALT] = "CLEAR_HALT",
 	[USB_TEST_RESET] = "RESET",
 	[USB_TEST_DESCRIPTOR] = "DESCRIPTOR",
+	[USB_TEST_DMA_IN] = "DMA_IN",
+	[USB_TEST_DMA_IN_PAUSED] = "DMA_IN_PAUSED",
+	[USB_TEST_DMA_OUT] = "DMA_OUT",
 	[USB_TEST_DUPLEX] = "DUPLEX",
 	[USB_TEST_IN_PADDED] = "IN_PADDED",
 };
@@ -62,7 +65,7 @@ static struct test_configuration configuration = {
 
 void usb_test_fill(uint32_t ep, uint8_t *bytes, size_t size) {
 	for (size_t i = 0; i < size; i++)
-		bytes[i] = i * 37 + (i >> 8) + 0x53 + ep;
+		bytes[i] = i * 37 + (i >> 8) + (i >> 16) + 0x53 + ep;
 }
 
 bool usb_test_start_transfer(enum usb_test_operation operation, uint32_t endpoint, size_t size) {
