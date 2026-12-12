@@ -2,10 +2,7 @@
 #include "h4.h"
 #include "test.h"
 
-enum h4_packet {
-	H4_COMMAND = 0x01,
-	H4_ACL = 0x02,
-	H4_EVENT = 0x04,
+enum hcill_packet {
 	HCILL_SLEEP_IND = 0x30,
 	HCILL_SLEEP_ACK = 0x31,
 	HCILL_WAKE_IND = 0x32,
@@ -156,7 +153,7 @@ static bool h4_wake(void) {
 		uint8_t type;
 		if (stopwatch_get() >= deadline || !h4_read(&type, 1, deadline))
 			return false;
-		if (type == H4_EVENT || type == H4_ACL) {
+		if (type == HCI_EVENT_PKT || type == HCI_ACLDATA_PKT) {
 			pending_type = type;
 			return !asleep;
 		}
@@ -169,14 +166,14 @@ static bool h4_wake(void) {
 bool hci_send_acl(uint16_t handle_flags, const void *data, uint16_t length) {
 	if (!h4_wake())
 		return false;
-	struct h4_acl_header header = { H4_ACL, handle_flags, length };
+	struct h4_acl_header header = { HCI_ACLDATA_PKT, handle_flags, length };
 	return h4_write(&header, sizeof(header)) && h4_write(data, length);
 }
 
 bool hci_send(uint16_t opcode, const void *params, uint8_t length) {
 	if (!h4_wake())
 		return false;
-	struct h4_command header = { H4_COMMAND, opcode, length };
+	struct h4_command header = { HCI_COMMAND_PKT, opcode, length };
 	return h4_write(&header, sizeof(header)) && h4_write(params, length);
 }
 
@@ -186,14 +183,14 @@ enum hci_packet_type hci_receive_packet(struct hci_event *event, struct hci_acl 
 		pending_type = 0;
 		if (!type && !h4_read(&type, 1, deadline))
 			return stopwatch_get() >= deadline ? HCI_RX_IDLE : HCI_RX_ERROR;
-		if (type == H4_EVENT) {
+		if (type == HCI_EVENT_PKT) {
 			if (!h4_read(&event->code, 1, deadline) || !h4_read(&event->length, 1, deadline))
 				return HCI_RX_ERROR;
 			if (!h4_read(event->data, event->length, deadline))
 				return HCI_RX_ERROR;
 			return HCI_EVENT;
 		}
-		if (type == H4_ACL) {
+		if (type == HCI_ACLDATA_PKT) {
 			if (!acl || !h4_read((uint8_t *) acl, offsetof(struct hci_acl, data), deadline))
 				return HCI_RX_ERROR;
 			if (acl->length > sizeof(acl->data) || !h4_read(acl->data, acl->length, deadline))

@@ -14,7 +14,7 @@ static bool bt_boot_rom(const struct hci_version *expected) {
 	if (!test_wait_for_flag(&USART_FCSTAT(USART1), USART_FCSTAT_CTS, 200))
 		return false;
 	struct hci_version version;
-	if (!hci_command(HCI_READ_LOCAL_VERSION, NULL, 0, &version, sizeof(version), 500))
+	if (!hci_command(HCI_OP_READ_LOCAL_VERSION, NULL, 0, &version, sizeof(version), 500))
 		return false;
 	return memcmp(expected, &version, sizeof(version)) == 0;
 }
@@ -30,7 +30,7 @@ void bt_test(const struct bt_controller *controller) {
 		return;
 	struct hci_version version;
 	if (!test_check("Controller responds with VRF3_EN clear",
-		hci_command(HCI_READ_LOCAL_VERSION, NULL, 0, &version, sizeof(version), 200))) {
+		hci_command(HCI_OP_READ_LOCAL_VERSION, NULL, 0, &version, sizeof(version), 200))) {
 		return;
 	}
 	if (!test_eq_memory("Controller version is unchanged", &controller->version, &version, sizeof(version)))
@@ -41,7 +41,7 @@ void bt_test(const struct bt_controller *controller) {
 		return;
 	struct bt_address local;
 	if (test_check("Read controller address after reset",
-		hci_command(HCI_READ_BD_ADDR, NULL, 0, &local, sizeof(local), 500))) {
+		hci_command(HCI_OP_READ_BD_ADDR, NULL, 0, &local, sizeof(local), 500))) {
 		test_eq_memory("Address survives reset", &controller->local, &local, sizeof(local));
 	}
 }

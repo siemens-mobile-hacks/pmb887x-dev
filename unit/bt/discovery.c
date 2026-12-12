@@ -30,7 +30,7 @@ _Static_assert(sizeof(struct inquiry_result) == 14, "HCI Inquiry Result");
 static bool inquiry_check_filter(const struct bt_address *local) {
 	if (!test_check("Start inquiry before cancellation", inquiry_start(local, INQUIRY_LENGTH)))
 		return false;
-	if (!test_check("Cancel active inquiry", hci_command(HCI_INQUIRY_CANCEL, NULL, 0, NULL, 0, 500)))
+	if (!test_check("Cancel active inquiry", hci_command(HCI_OP_INQUIRY_CANCEL, NULL, 0, NULL, 0, 500)))
 		return false;
 	if (!test_check("Restart inquiry with a nonmatching address", inquiry_start(local, 1)))
 		return false;
@@ -41,7 +41,7 @@ static bool inquiry_check_filter(const struct bt_address *local) {
 		return test_check("Filtered inquiry completes before the deadline", false);
 	uint32_t elapsed_ms = stopwatch_elapsed_ms(start);
 	printf("# Filtered inquiry duration %lu ms\n", elapsed_ms);
-	if (event.code != HCI_INQUIRY_COMPLETE || event.length != 1 || event.data[0])
+	if (event.code != HCI_EV_INQUIRY_COMPLETE || event.length != 1 || event.data[0])
 		return test_check("Inquiry excludes the visible host", false);
 	return test_check("Unmatched inquiry lasts 1.28 s", elapsed_ms >= 1260 && elapsed_ms <= 1300);
 }
@@ -57,8 +57,8 @@ void bt_test(const struct bt_controller *controller) {
 		return;
 	if (!inquiry_check_filter(local))
 		return;
-	uint8_t mode = 1;
-	if (!test_check("Select inquiry with RSSI", hci_command(HCI_WRITE_INQUIRY_MODE, &mode, 1, NULL, 0, 500)))
+	uint8_t mode = HCI_INQUIRY_RSSI;
+	if (!test_check("Select inquiry with RSSI", hci_command(HCI_OP_WRITE_INQUIRY_MODE, &mode, 1, NULL, 0, 500)))
 		return;
 	const struct bt_address *host = &address;
 #else
@@ -71,7 +71,7 @@ void bt_test(const struct bt_controller *controller) {
 	struct hci_event event;
 	bool found = false;
 	while (hci_receive(&event, deadline)) {
-		if (event.code == HCI_INQUIRY_COMPLETE) {
+		if (event.code == HCI_EV_INQUIRY_COMPLETE) {
 			if (!test_check("Inquiry completes successfully", event.length == 1 && event.data[0] == 0))
 				return;
 			if (!found)
@@ -79,8 +79,8 @@ void bt_test(const struct bt_controller *controller) {
 			return;
 		}
 
-		bool rssi = event.code == HCI_INQUIRY_RESULT_RSSI;
-		uint8_t expected = host ? HCI_INQUIRY_RESULT_RSSI : HCI_INQUIRY_RESULT;
+		bool rssi = event.code == HCI_EV_INQUIRY_RESULT_WITH_RSSI;
+		uint8_t expected = host ? HCI_EV_INQUIRY_RESULT_WITH_RSSI : HCI_EV_INQUIRY_RESULT;
 		if (event.code != expected) {
 			printf("# Unexpected event %02X during inquiry\n", event.code);
 			test_check("Inquiry result format matches the selected mode", false);

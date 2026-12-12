@@ -1,8 +1,0 @@
-#pragma once
-
-enum brf6150_opcode {
-	BRF6150_WRITE_BD_ADDR = 0xFC06,
-	BRF6150_FE1F = 0xFE1F,
-	BRF6150_FE2F = 0xFE2F,
-	BRF6150_FF22 = 0xFF22,
-};

@@ -25,7 +25,7 @@ bool hci_receive(struct hci_event *event, stopwatch_t deadline) {
 
 bool hci_check_status(const struct hci_event *event, uint16_t opcode, uint8_t expected) {
 	const struct command_status *status = (const void *) event->data;
-	if (event->code != HCI_COMMAND_STATUS || event->length != sizeof(*status))
+	if (event->code != HCI_EV_CMD_STATUS || event->length != sizeof(*status))
 		return false;
 	if (status->opcode != opcode || status->status != expected || status->credits != 1) {
 		printf("# Command %04X received opcode %04X, status %02X, credits %u\n",
@@ -48,7 +48,7 @@ bool hci_expect_complete(uint16_t opcode, uint8_t status, void *reply, size_t si
 
 bool hci_check_complete(const struct hci_event *event, uint16_t opcode, uint8_t status, void *reply, size_t size) {
 	const struct command_complete *complete = (const void *) event->data;
-	if (event->code != HCI_COMMAND_COMPLETE || event->length < sizeof(*complete)) {
+	if (event->code != HCI_EV_CMD_COMPLETE || event->length < sizeof(*complete)) {
 		printf("# Expected Command Complete for %04X, got event %02X (%u bytes)\n", opcode, event->code, event->length);
 		return false;
 	}

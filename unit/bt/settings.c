@@ -1,6 +1,6 @@
+#include <bt/BRF6150.h>
 #include <string.h>
 
-#include "brf6150.h"
 #include "bt.h"
 #include "test.h"
 
@@ -21,25 +21,31 @@ static bool bt_read_setting(const struct bt_setting *setting) {
 
 void bt_test(const struct bt_controller *controller) {
 	static const struct bt_setting PATCH[] = {
-		{ "Device class from the patch", HCI_READ_CLASS, 0, 3, { 0x04, 0x02, 0x52 } },
-		{ "Page timeout from the patch", HCI_READ_PAGE_TIMEOUT, 0, 2, { 0x80, 0x3E } },
-		{ "Page scan interval and window", HCI_READ_PAGE_ACTIVITY, 0, 4, { 0x00, 0x08, 0x12, 0x00 } },
-		{ "Voice setting from the patch", HCI_READ_VOICE_SETTING, 0, 2, { 0x60, 0x00 } },
+		{ "Device class from the patch", HCI_OP_READ_CLASS_OF_DEV, 0, 3, { 0x04, 0x02, 0x52 } },
+		{ "Page timeout from the patch", HCI_OP_READ_PAGE_TIMEOUT, 0, 2, { 0x80, 0x3E } },
+		{ "Page scan interval and window", HCI_OP_READ_PAGE_SCAN_ACTIVITY, 0, 4, { 0x00, 0x08, 0x12, 0x00 } },
+		{ "Voice setting from the patch", HCI_OP_READ_VOICE_SETTING, 0, 2, { 0x60, 0x00 } },
 	};
 	static const struct bt_setting SETTINGS[] = {
-		{ "Set page scan timing", HCI_READ_PAGE_ACTIVITY, HCI_WRITE_PAGE_ACTIVITY, 4, { 0, 4, 0x12, 0 } },
-		{ "Set inquiry scan timing", HCI_READ_INQUIRY_ACTIVITY, HCI_WRITE_INQUIRY_ACTIVITY, 4, { 0, 4, 0x12, 0 } },
-		{ "Interlaced inquiry scan", HCI_READ_INQUIRY_SCAN_TYPE, HCI_WRITE_INQUIRY_SCAN_TYPE, 1, { 1 } },
-		{ "Interlaced page scan", HCI_READ_PAGE_SCAN_TYPE, HCI_WRITE_PAGE_SCAN_TYPE, 1, { 1 } },
-		{ "Enable authentication", HCI_READ_AUTH_ENABLE, HCI_WRITE_AUTH_ENABLE, 1, { 1 } },
-		{ "Enable encryption", HCI_READ_ENCRYPTION_MODE, HCI_WRITE_ENCRYPTION_MODE, 1, { 1 } },
-		{ "Disable encryption", HCI_READ_ENCRYPTION_MODE, HCI_WRITE_ENCRYPTION_MODE, 1, { 0 } },
-		{ "Disable authentication", HCI_READ_AUTH_ENABLE, HCI_WRITE_AUTH_ENABLE, 1, { 0 } },
-		{ "Change device class", HCI_READ_CLASS, HCI_WRITE_CLASS, 3, { 0x04, 0x02, 0x10 } },
-		{ "Select limited inquiry access code", HCI_READ_IAC, HCI_WRITE_IAC, 4, { 1, 0x00, 0x8B, 0x9E } },
-		{ "Select general inquiry access code", HCI_READ_IAC, HCI_WRITE_IAC, 4, { 1, 0x33, 0x8B, 0x9E } },
-		{ "Enable inquiry and page scan", HCI_READ_SCAN_ENABLE, HCI_WRITE_SCAN_ENABLE, 1, { 3 } },
-		{ "Disable both scans", HCI_READ_SCAN_ENABLE, HCI_WRITE_SCAN_ENABLE, 1, { 0 } },
+		{ "Set page scan timing", HCI_OP_READ_PAGE_SCAN_ACTIVITY, HCI_OP_WRITE_PAGE_SCAN_ACTIVITY, 4,
+			{ 0, 4, 0x12, 0 } },
+		{ "Set inquiry scan timing", HCI_OP_READ_INQUIRY_SCAN_ACTIVITY, HCI_OP_WRITE_INQUIRY_SCAN_ACTIVITY, 4,
+			{ 0, 4, 0x12, 0 } },
+		{ "Interlaced inquiry scan", HCI_OP_READ_INQUIRY_SCAN_TYPE, HCI_OP_WRITE_INQUIRY_SCAN_TYPE, 1,
+			{ HCI_SCAN_INTERLACED } },
+		{ "Interlaced page scan", HCI_OP_READ_PAGE_SCAN_TYPE, HCI_OP_WRITE_PAGE_SCAN_TYPE, 1, { HCI_SCAN_INTERLACED } },
+		{ "Enable authentication", HCI_OP_READ_AUTH_ENABLE, HCI_OP_WRITE_AUTH_ENABLE, 1, { HCI_AUTH_ENABLED } },
+		{ "Enable encryption", HCI_OP_READ_ENCRYPT_MODE, HCI_OP_WRITE_ENCRYPT_MODE, 1, { HCI_ENCRYPT_P2P } },
+		{ "Disable encryption", HCI_OP_READ_ENCRYPT_MODE, HCI_OP_WRITE_ENCRYPT_MODE, 1, { HCI_ENCRYPT_DISABLED } },
+		{ "Disable authentication", HCI_OP_READ_AUTH_ENABLE, HCI_OP_WRITE_AUTH_ENABLE, 1, { HCI_AUTH_DISABLED } },
+		{ "Change device class", HCI_OP_READ_CLASS_OF_DEV, HCI_OP_WRITE_CLASS_OF_DEV, 3, { 0x04, 0x02, 0x10 } },
+		{ "Select limited inquiry access code", HCI_OP_READ_CURRENT_IAC_LAP, HCI_OP_WRITE_CURRENT_IAC_LAP, 4,
+			{ 1, 0x00, 0x8B, 0x9E } },
+		{ "Select general inquiry access code", HCI_OP_READ_CURRENT_IAC_LAP, HCI_OP_WRITE_CURRENT_IAC_LAP, 4,
+			{ 1, 0x33, 0x8B, 0x9E } },
+		{ "Enable inquiry and page scan", HCI_OP_READ_SCAN_ENABLE, HCI_OP_WRITE_SCAN_ENABLE, 1,
+			{ HCI_SCAN_INQUIRY | HCI_SCAN_PAGE } },
+		{ "Disable both scans", HCI_OP_READ_SCAN_ENABLE, HCI_OP_WRITE_SCAN_ENABLE, 1, { HCI_SCAN_DISABLED } },
 	};
 	for (size_t i = 0; i < ARRAY_SIZE(PATCH); i++)
 		bt_read_setting(&PATCH[i]);
@@ -55,10 +61,10 @@ void bt_test(const struct bt_controller *controller) {
 	}
 
 	static const char NAME[27] = "PMB887x Bluetooth";
-	char name[248];
-	if (!test_check("Set local name", hci_command(HCI_WRITE_LOCAL_NAME, NAME, sizeof(NAME), NULL, 0, 500)))
+	char name[HCI_MAX_NAME_LENGTH];
+	if (!test_check("Set local name", hci_command(HCI_OP_WRITE_LOCAL_NAME, NAME, sizeof(NAME), NULL, 0, 500)))
 		return;
-	if (!test_check("Read local name", hci_command(HCI_READ_LOCAL_NAME, NULL, 0, name, sizeof(name), 500)))
+	if (!test_check("Read local name", hci_command(HCI_OP_READ_LOCAL_NAME, NULL, 0, name, sizeof(name), 500)))
 		return;
 	test_eq_memory("Read back local name", NAME, name, strlen(NAME) + 1);
 
@@ -70,12 +76,12 @@ void bt_test(const struct bt_controller *controller) {
 		return;
 	}
 	struct bt_address local;
-	if (test_check("Read the temporary address", hci_command(HCI_READ_BD_ADDR, NULL, 0, &local, sizeof(local), 500)))
+	if (test_check("Read the temporary address", hci_command(HCI_OP_READ_BD_ADDR, NULL, 0, &local, sizeof(local), 500)))
 		test_eq_memory("TI and HCI use opposite address byte orders", &reversed, &local, sizeof(local));
 	if (!test_check("Restore the controller address",
 		hci_command(BRF6150_WRITE_BD_ADDR, &reversed, sizeof(reversed), NULL, 0, 50))) {
 		return;
 	}
-	if (test_check("Read restored address", hci_command(HCI_READ_BD_ADDR, NULL, 0, &local, sizeof(local), 500)))
+	if (test_check("Read restored address", hci_command(HCI_OP_READ_BD_ADDR, NULL, 0, &local, sizeof(local), 500)))
 		test_eq_memory("Original address restored", &controller->local, &local, sizeof(local));
 }

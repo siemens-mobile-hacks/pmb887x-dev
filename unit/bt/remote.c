@@ -13,7 +13,7 @@ struct remote_name_request {
 struct remote_name_complete {
 	uint8_t status;
 	struct bt_address peer;
-	uint8_t name[248];
+	uint8_t name[HCI_MAX_NAME_LENGTH];
 };
 
 struct remote_features {
@@ -51,8 +51,8 @@ _Static_assert(sizeof(struct afh_map) == 13, "Read AFH Channel Map");
 static void bt_remote(struct acl_link *link) {
 	struct remote_version version;
 	if (!test_check("Read remote LMP version",
-		acl_execute(link, HCI_READ_REMOTE_VERSION, &link->handle, sizeof(link->handle),
-			HCI_REMOTE_VERSION_COMPLETE, &version, sizeof(version)) &&
+		acl_execute(link, HCI_OP_READ_REMOTE_VERSION, &link->handle, sizeof(link->handle),
+			HCI_EV_REMOTE_VERSION, &version, sizeof(version)) &&
 		!version.status && version.handle == link->handle)) {
 		return;
 	}
@@ -61,17 +61,17 @@ static void bt_remote(struct acl_link *link) {
 
 	struct remote_features features;
 	if (!test_check("Read remote LMP features",
-		acl_execute(link, HCI_READ_REMOTE_FEATURES, &link->handle, sizeof(link->handle),
-			HCI_REMOTE_FEATURES_COMPLETE, &features, sizeof(features)) &&
+		acl_execute(link, HCI_OP_READ_REMOTE_FEATURES, &link->handle, sizeof(link->handle),
+			HCI_EV_REMOTE_FEATURES, &features, sizeof(features)) &&
 		!features.status && features.handle == link->handle)) {
 		return;
 	}
 
-	struct remote_name_request request = { .peer = link->peer, .repetition = 1 };
+	struct remote_name_request request = { .peer = link->peer, .repetition = HCI_PAGE_SCAN_R1 };
 	struct remote_name_complete reply;
 	if (!test_check("Remote name request completes for the connected host",
-		acl_execute(link, HCI_REMOTE_NAME_REQUEST, &request, sizeof(request),
-			HCI_REMOTE_NAME_COMPLETE, &reply, sizeof(reply)) &&
+		acl_execute(link, HCI_OP_REMOTE_NAME_REQ, &request, sizeof(request),
+			HCI_EV_REMOTE_NAME, &reply, sizeof(reply)) &&
 		!reply.status && !memcmp(&reply.peer, &link->peer, sizeof(reply.peer)))) {
 		return;
 	}
@@ -89,8 +89,8 @@ static void bt_remote(struct acl_link *link) {
 
 	struct link_rssi signal;
 	if (!test_check("Read RSSI for the connected handle",
-		acl_execute(link, HCI_READ_RSSI, &link->handle, sizeof(link->handle),
-			HCI_COMMAND_COMPLETE, &signal, sizeof(signal)) &&
+		acl_execute(link, HCI_OP_READ_RSSI, &link->handle, sizeof(link->handle),
+			HCI_EV_CMD_COMPLETE, &signal, sizeof(signal)) &&
 		signal.handle == link->handle)) {
 		return;
 	}
@@ -99,17 +99,17 @@ static void bt_remote(struct acl_link *link) {
 	uint16_t unused = 0x0EFF;
 	struct hci_event event;
 	if (!test_check("Reject RSSI for an unused handle",
-		hci_send(HCI_READ_RSSI, &unused, sizeof(unused)) &&
-		acl_wait_event(link, HCI_COMMAND_COMPLETE, &event, 500) &&
-		hci_check_complete(&event, HCI_READ_RSSI, HCI_UNKNOWN_CONNECTION, &signal, sizeof(signal)))) {
+		hci_send(HCI_OP_READ_RSSI, &unused, sizeof(unused)) &&
+		acl_wait_event(link, HCI_EV_CMD_COMPLETE, &event, 500) &&
+		hci_check_complete(&event, HCI_OP_READ_RSSI, HCI_ERROR_UNKNOWN_CONN_ID, &signal, sizeof(signal)))) {
 		return;
 	}
 
 	struct afh_map map;
 	if (!test_check("AFH is enabled on the connected handle",
-		acl_execute(link, HCI_READ_AFH_MAP, &link->handle, sizeof(link->handle),
-			HCI_COMMAND_COMPLETE, &map, sizeof(map)) &&
-		map.handle == link->handle && map.mode == 1)) {
+		acl_execute(link, HCI_OP_READ_AFH_CHANNEL_MAP, &link->handle, sizeof(link->handle),
+			HCI_EV_CMD_COMPLETE, &map, sizeof(map)) &&
+		map.handle == link->handle && map.mode == HCI_AFH_ENABLED)) {
 		return;
 	}
 	size_t used = 0;

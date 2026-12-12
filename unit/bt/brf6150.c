@@ -1,4 +1,5 @@
-#include "brf6150.h"
+#include <bt/BRF6150.h>
+
 #include "bt.h"
 #include "h4.h"
 #include "test.h"
@@ -149,29 +150,29 @@ static bool brf6150_load_patch(const uint8_t *script) {
 }
 
 static bool brf6150_check_empty_keys(void) {
-	static const struct link_key_request ALL = { .all = 1 };
+	static const struct link_key_request ALL = { .all = HCI_ALL_KEYS };
 	struct link_key_count count;
-	if (!hci_command(HCI_READ_STORED_LINK_KEY, &ALL, sizeof(ALL), &count, sizeof(count), 500))
+	if (!hci_command(HCI_OP_READ_STORED_LINK_KEY, &ALL, sizeof(ALL), &count, sizeof(count), 500))
 		return false;
 	if (count.stored)
 		return false;
 
 	uint16_t deleted;
-	if (!hci_command(HCI_DELETE_STORED_LINK_KEY, &ALL, sizeof(ALL), &deleted, sizeof(deleted), 500))
+	if (!hci_command(HCI_OP_DELETE_STORED_LINK_KEY, &ALL, sizeof(ALL), &deleted, sizeof(deleted), 500))
 		return false;
 	return deleted == 0;
 }
 
 bool bt_controller_init(struct bt_controller *controller) {
 	static const struct buffer_size HOST = { .acl_size = HOST_ACL_SIZE, .acl_count = HOST_ACL_COUNT };
-	static const uint8_t FE1F_PREFIX[] = {
+	static const uint8_t SYSTEM_STATUS_PREFIX[] = {
 		0x04, 0x1B, 0x04, 0x05, 0x90, 0x65, 0x01, 0x01, 0x02, 0x00,
 		0x01, 0x01, 0x00, 0x3B, 0x2B, 0x0E, 0x00, 0x03,
 	};
-	static const uint8_t FF22[] = { 0xFF, 0x00, 0x04, 0x1B, 0x22, 0x04 };
-	static const uint8_t ACL_FLOW_CONTROL = 1;
-	static const uint8_t FE2F = 1;
-	static const uint8_t AFH = 1;
+	static const uint8_t PATCH_VERSION[] = { 0xFF, 0x00, 0x04, 0x1B, 0x22, 0x04 };
+	static const uint8_t ACL_FLOW_CONTROL = HCI_FLOW_ACL;
+	static const uint8_t MAX_VOICE_CONNECTIONS = 1;
+	static const uint8_t AFH = HCI_AFH_ENABLED;
 
 	const uint8_t *script = brf6150_find_script();
 	if (!test_check("BRF6150 patch v007 matches its CRC", script != NULL))
@@ -180,33 +181,33 @@ bool bt_controller_init(struct bt_controller *controller) {
 	if (!test_check("BRF6150 boots and executes the patch", brf6150_load_patch(script)))
 		return false;
 
-	if (!hci_command(HCI_READ_LOCAL_VERSION, NULL, 0, &controller->version, sizeof(controller->version), 500))
+	if (!hci_command(HCI_OP_READ_LOCAL_VERSION, NULL, 0, &controller->version, sizeof(controller->version), 500))
 		return false;
-	if (!hci_command(HCI_HOST_BUFFER_SIZE, &HOST, sizeof(HOST), NULL, 0, 500))
+	if (!hci_command(HCI_OP_HOST_BUFFER_SIZE, &HOST, sizeof(HOST), NULL, 0, 500))
 		return false;
-	if (!hci_command(HCI_SET_CONTROLLER_TO_HOST_FLOW_CONTROL, &ACL_FLOW_CONTROL, 1, NULL, 0, 500))
+	if (!hci_command(HCI_OP_HC2H_FLOW_CONTROL, &ACL_FLOW_CONTROL, 1, NULL, 0, 500))
 		return false;
-	if (!hci_command(HCI_READ_BUFFER_SIZE, NULL, 0, &controller->buffers, sizeof(controller->buffers), 500))
+	if (!hci_command(HCI_OP_READ_BUFFER_SIZE, NULL, 0, &controller->buffers, sizeof(controller->buffers), 500))
 		return false;
 	if (!brf6150_check_empty_keys())
 		return false;
-	if (!hci_command(BRF6150_FE2F, &FE2F, 1, NULL, 0, 500))
+	if (!hci_command(BRF6150_SET_MAX_VOICE_CONNECTIONS, &MAX_VOICE_CONNECTIONS, 1, NULL, 0, 500))
 		return false;
-	if (!hci_command(HCI_READ_LOCAL_FEATURES, NULL, 0, controller->features, sizeof(controller->features), 500))
+	if (!hci_command(HCI_OP_READ_LOCAL_FEATURES, NULL, 0, controller->features, sizeof(controller->features), 500))
 		return false;
-	if (!hci_command(HCI_WRITE_AFH_ASSESSMENT, &AFH, 1, NULL, 0, 500))
+	if (!hci_command(HCI_OP_WRITE_AFH_ASSESSMENT, &AFH, 1, NULL, 0, 500))
 		return false;
 
 	uint8_t reply[20];
-	if (!hci_command(BRF6150_FE1F, NULL, 0, reply, sizeof(reply), 500))
+	if (!hci_command(BRF6150_GET_SYSTEM_STATUS, NULL, 0, reply, sizeof(reply), 500))
 		return false;
-	if (!test_eq_memory("BRF6150 FE1F parameters", FE1F_PREFIX, reply, sizeof(FE1F_PREFIX)))
+	if (!test_eq_memory("BRF6150 system status", SYSTEM_STATUS_PREFIX, reply, sizeof(SYSTEM_STATUS_PREFIX)))
 		return false;
-	if (!hci_command(BRF6150_FF22, NULL, 0, reply, sizeof(FF22), 500))
+	if (!hci_command(BRF6150_READ_PATCH_VERSION, NULL, 0, reply, sizeof(PATCH_VERSION), 500))
 		return false;
-	if (!test_eq_memory("BRF6150 FF22 version", FF22, reply, sizeof(FF22)))
+	if (!test_eq_memory("BRF6150 patch version", PATCH_VERSION, reply, sizeof(PATCH_VERSION)))
 		return false;
-	return hci_command(HCI_READ_BD_ADDR, NULL, 0, &controller->local, sizeof(controller->local), 500);
+	return hci_command(HCI_OP_READ_BD_ADDR, NULL, 0, &controller->local, sizeof(controller->local), 500);
 }
 
 void bt_controller_check(const struct bt_controller *controller) {

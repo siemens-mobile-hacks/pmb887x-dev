@@ -1,13 +1,6 @@
 #include "link.h"
 #include "test.h"
 
-#define LINK_POLICY_SNIFF (1 << 2)
-
-enum link_mode {
-	MODE_ACTIVE = 0,
-	MODE_SNIFF = 2,
-};
-
 struct link_setting {
 	uint16_t handle;
 	uint16_t value;
@@ -35,42 +28,42 @@ _Static_assert(sizeof(struct mode_change) == 6, "Mode Change");
 static bool set_link_parameter(struct acl_link *link, uint16_t write, uint16_t read, uint16_t value) {
 	struct link_setting setting = { link->handle, value };
 	uint16_t handle;
-	if (!acl_execute(link, write, &setting, sizeof(setting), HCI_COMMAND_COMPLETE, &handle, sizeof(handle)))
+	if (!acl_execute(link, write, &setting, sizeof(setting), HCI_EV_CMD_COMPLETE, &handle, sizeof(handle)))
 		return false;
 	if (handle != link->handle)
 		return false;
 	struct link_setting reply;
-	if (!acl_execute(link, read, &handle, sizeof(handle), HCI_COMMAND_COMPLETE, &reply, sizeof(reply)))
+	if (!acl_execute(link, read, &handle, sizeof(handle), HCI_EV_CMD_COMPLETE, &reply, sizeof(reply)))
 		return false;
 	return reply.handle == handle && reply.value == value;
 }
 
 static void bt_policy(struct acl_link *link) {
 	if (!test_check("Set and read a ten-second link supervision timeout",
-		set_link_parameter(link, HCI_WRITE_SUPERVISION_TIMEOUT, HCI_READ_SUPERVISION_TIMEOUT, 16000))) {
+		set_link_parameter(link, HCI_OP_WRITE_LINK_SUPERVISION_TIMEOUT, HCI_OP_READ_LINK_SUPERVISION_TIMEOUT, 16000))) {
 		return;
 	}
 	if (!test_check("Allow sniff mode for this ACL handle",
-		set_link_parameter(link, HCI_WRITE_LINK_POLICY, HCI_READ_LINK_POLICY, LINK_POLICY_SNIFF))) {
+		set_link_parameter(link, HCI_OP_WRITE_LINK_POLICY, HCI_OP_READ_LINK_POLICY, HCI_LP_SNIFF))) {
 		return;
 	}
 
 	struct sniff_request request = { link->handle, 160, 80, 4, 1 };
 	struct mode_change mode;
 	if (!test_check("Sniff request produces a mode change",
-		acl_execute(link, HCI_SNIFF_MODE, &request, sizeof(request), HCI_MODE_CHANGE, &mode, sizeof(mode)))) {
+		acl_execute(link, HCI_OP_SNIFF_MODE, &request, sizeof(request), HCI_EV_MODE_CHANGE, &mode, sizeof(mode)))) {
 		return;
 	}
 	printf("# Sniff status %02X, mode %u, interval %u slots\n", mode.status, mode.mode, mode.interval);
 	if (!test_check("Sniff interval is within the requested range",
-		!mode.status && mode.handle == link->handle && mode.mode == MODE_SNIFF &&
+		!mode.status && mode.handle == link->handle && mode.mode == HCI_CM_SNIFF &&
 		mode.interval >= request.min_interval && mode.interval <= request.max_interval && !(mode.interval & 1))) {
 		return;
 	}
 	test_check("Return to active mode on the same handle",
-		acl_execute(link, HCI_EXIT_SNIFF_MODE, &link->handle, sizeof(link->handle),
-			HCI_MODE_CHANGE, &mode, sizeof(mode)) &&
-		!mode.status && mode.handle == link->handle && mode.mode == MODE_ACTIVE);
+		acl_execute(link, HCI_OP_EXIT_SNIFF_MODE, &link->handle, sizeof(link->handle),
+			HCI_EV_MODE_CHANGE, &mode, sizeof(mode)) &&
+		!mode.status && mode.handle == link->handle && mode.mode == HCI_CM_ACTIVE);
 }
 
 void bt_test(const struct bt_controller *controller) {

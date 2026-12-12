@@ -35,13 +35,13 @@ void bt_test(const struct bt_controller *controller) {
 		return;
 	struct bt_address local;
 	if (!test_check("Read controller address after host wake",
-		hci_command(HCI_READ_BD_ADDR, NULL, 0, &local, sizeof(local), 500))) {
+		hci_command(HCI_OP_READ_BD_ADDR, NULL, 0, &local, sizeof(local), 500))) {
 		return;
 	}
 	if (!test_eq_memory("Address survives HCILL sleep", &controller->local, &local, sizeof(local)))
 		return;
-	uint8_t page_scan = 2;
-	if (!test_check("Enable page scan", hci_command(HCI_WRITE_SCAN_ENABLE, &page_scan, 1, NULL, 0, 500)))
+	uint8_t page_scan = HCI_SCAN_PAGE;
+	if (!test_check("Enable page scan", hci_command(HCI_OP_WRITE_SCAN_ENABLE, &page_scan, 1, NULL, 0, 500)))
 		return;
 	if (!test_check("Controller requests HCILL sleep during page scan", h4_wait_sleep()))
 		return;
@@ -65,7 +65,7 @@ void bt_test(const struct bt_controller *controller) {
 		return;
 	const struct connection_request *request = (const void *) event.data;
 	if (!test_check("Receive ACL connection request",
-		event.code == HCI_CONNECTION_REQUEST && event.length == sizeof(*request) && request->type == 1)) {
+		event.code == HCI_EV_CONN_REQUEST && event.length == sizeof(*request) && request->type == ACL_LINK)) {
 		return;
 	}
 	if (!test_eq_memory("Incoming address matches the paging host", &peer, &request->peer, sizeof(peer)))
@@ -74,25 +74,26 @@ void bt_test(const struct bt_controller *controller) {
 	static struct acl_link link;
 	struct connection_complete reply;
 #ifdef BT_INCOMING
-	struct connection_decision accept = { peer, HCI_ROLE_PERIPHERAL };
+	struct connection_decision accept = { peer, HCI_ROLE_SLAVE };
 	if (!test_check("Accept the incoming ACL link without a role switch",
-		acl_execute(&link, HCI_ACCEPT_CONNECTION_REQUEST, &accept, sizeof(accept),
-			HCI_CONNECTION_COMPLETE, &reply, sizeof(reply)) &&
-		!reply.status && reply.type == 1 && !reply.encryption && !memcmp(&reply.peer, &peer, sizeof(peer)))) {
+		acl_execute(&link, HCI_OP_ACCEPT_CONN_REQ, &accept, sizeof(accept),
+			HCI_EV_CONN_COMPLETE, &reply, sizeof(reply)) &&
+		!reply.status && reply.type == ACL_LINK && reply.encryption == HCI_ENCRYPTION_OFF &&
+		!memcmp(&reply.peer, &peer, sizeof(peer)))) {
 		return;
 	}
 	link.handle = reply.handle;
 	struct role_discovery role;
 	test_check("Controller remains the peripheral on the incoming link",
-		acl_execute(&link, HCI_ROLE_DISCOVERY, &link.handle, sizeof(link.handle),
-			HCI_COMMAND_COMPLETE, &role, sizeof(role)) &&
-		role.handle == link.handle && role.role == HCI_ROLE_PERIPHERAL);
+		acl_execute(&link, HCI_OP_ROLE_DISCOVERY, &link.handle, sizeof(link.handle),
+			HCI_EV_CMD_COMPLETE, &role, sizeof(role)) &&
+		role.handle == link.handle && role.role == HCI_ROLE_SLAVE);
 	test_check("Disconnect the incoming ACL handle", acl_disconnect(&link, link.handle));
 #else
-	struct connection_decision reject = { peer, HCI_REJECTED_ADDRESS };
+	struct connection_decision reject = { peer, HCI_ERROR_REJ_BAD_ADDR };
 	test_check("Connection Complete reports rejection",
-		acl_execute(&link, HCI_REJECT_CONNECTION_REQUEST, &reject, sizeof(reject),
-			HCI_CONNECTION_COMPLETE, &reply, sizeof(reply)) &&
-		reply.status == HCI_REJECTED_ADDRESS && !memcmp(&reply.peer, &peer, sizeof(peer)));
+		acl_execute(&link, HCI_OP_REJECT_CONN_REQ, &reject, sizeof(reject),
+			HCI_EV_CONN_COMPLETE, &reply, sizeof(reply)) &&
+		reply.status == HCI_ERROR_REJ_BAD_ADDR && !memcmp(&reply.peer, &peer, sizeof(peer)));
 #endif
 }

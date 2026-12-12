@@ -21,11 +21,6 @@ enum l2cap_code {
 	INFO_RESPONSE = 11,
 };
 
-enum acl_boundary {
-	ACL_START = 0x2000,
-	ACL_CONTINUATION = 0x1000,
-};
-
 struct signal_header {
 	uint8_t code;
 	uint8_t id;
@@ -101,12 +96,12 @@ static bool l2cap_write(struct acl_link *link, uint16_t cid, size_t size) {
 	outgoing.length = size;
 	const uint8_t *bytes = (const void *) &outgoing;
 	size_t left = L2CAP_HEADER_SIZE + size;
-	uint16_t flags = ACL_START;
+	uint16_t flags = HCI_ACL_START;
 	while (left) {
 		uint16_t count = MIN(link->mtu, left);
 		if (!acl_send(link, flags, bytes, count))
 			return false;
-		flags = ACL_CONTINUATION;
+		flags = HCI_ACL_CONTINUATION;
 		bytes += count;
 		left -= count;
 	}
@@ -126,8 +121,8 @@ static bool l2cap_read(struct acl_link *link, struct l2cap_frame *frame, stopwat
 	while (received < total) {
 		if (!acl_receive(link, &packet, deadline))
 			return false;
-		uint16_t boundary = packet.handle_flags & 0x3000;
-		if (boundary != (received ? ACL_CONTINUATION : ACL_START))
+		uint16_t boundary = packet.handle_flags & HCI_ACL_BOUNDARY_MASK;
+		if (boundary != (received ? HCI_ACL_CONTINUATION : HCI_ACL_START))
 			return false;
 		if (!received && packet.length < L2CAP_HEADER_SIZE)
 			return false;

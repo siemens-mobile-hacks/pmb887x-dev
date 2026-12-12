@@ -43,7 +43,7 @@ _Static_assert(sizeof(struct disconnection_complete) == 4, "Disconnection Comple
 
 static bool acl_handle_event(struct acl_link *link, const struct hci_event *event) {
 	switch (event->code) {
-		case HCI_PACKETS_COMPLETED: {
+		case HCI_EV_NUM_COMP_PKTS: {
 			const struct completed_packets *done = (const void *) event->data;
 			if (event->length != sizeof(*done) || done->count != 1 || done->handle != link->handle)
 				return false;
@@ -52,19 +52,19 @@ static bool acl_handle_event(struct acl_link *link, const struct hci_event *even
 			link->credits += done->packets;
 			return true;
 		}
-		case HCI_MAX_SLOTS_CHANGE: {
+		case HCI_EV_MAX_SLOT_CHANGE: {
 			const struct max_slots_change *change = (const void *) event->data;
 			if (event->length != sizeof(*change) || change->handle != link->handle)
 				return false;
 			return change->slots == 1 || change->slots == 3 || change->slots == 5;
 		}
-		case HCI_DISCONNECTION_COMPLETE:
+		case HCI_EV_DISCONN_COMPLETE:
 			if (event->length == sizeof(struct disconnection_complete)) {
 				const struct disconnection_complete *end = (const void *) event->data;
 				printf("# Unexpected ACL disconnect, reason %02X\n", end->reason);
 			}
 			return false;
-		case HCI_HARDWARE_ERROR:
+		case HCI_EV_HARDWARE_ERROR:
 			printf("# Controller hardware error\n");
 			return false;
 		default:
@@ -77,7 +77,7 @@ static enum hci_packet_type acl_read(struct acl_link *link, struct hci_event *ev
 	struct hci_acl packet;
 	enum hci_packet_type type = hci_receive_packet(event, &packet, deadline);
 	if (type == HCI_ACL) {
-		if ((packet.handle_flags & 0xFFF) != link->handle)
+		if ((packet.handle_flags & HCI_ACL_HANDLE_MASK) != link->handle)
 			return HCI_RX_ERROR;
 		if (link->queued == HOST_ACL_COUNT) {
 			printf("# Controller exceeded the host ACL window\n");
@@ -127,12 +127,12 @@ bool acl_execute(
 		return false;
 
 	struct hci_event event;
-	if (expected == HCI_COMMAND_COMPLETE) {
-		if (!acl_wait_event(link, HCI_COMMAND_COMPLETE, &event, 500))
+	if (expected == HCI_EV_CMD_COMPLETE) {
+		if (!acl_wait_event(link, HCI_EV_CMD_COMPLETE, &event, 500))
 			return false;
 		return hci_check_complete(&event, opcode, 0, result, size);
 	}
-	if (!acl_wait_event(link, HCI_COMMAND_STATUS, &event, 500) || !hci_check_status(&event, opcode, 0))
+	if (!acl_wait_event(link, HCI_EV_CMD_STATUS, &event, 500) || !hci_check_status(&event, opcode, 0))
 		return false;
 	if (!acl_wait_event(link, expected, &event, 8000) || event.length != size)
 		return false;
@@ -141,17 +141,23 @@ bool acl_execute(
 }
 
 bool acl_connect(struct acl_link *link, const struct bt_address *peer) {
-	struct create_connection request = { .peer = *peer, .packet_types = 0xCC18, .repetition = 2 };
+	struct create_connection request = {
+		.peer = *peer,
+		.packet_types = HCI_DM1 | HCI_DH1 | HCI_DM3 | HCI_DH3 | HCI_DM5 | HCI_DH5,
+		.repetition = HCI_PAGE_SCAN_R2,
+	};
 	struct connection_complete result;
-	if (!acl_execute(link, HCI_CREATE_CONNECTION, &request, sizeof(request),
-		HCI_CONNECTION_COMPLETE, &result, sizeof(result))) {
+	if (!acl_execute(link, HCI_OP_CREATE_CONN, &request, sizeof(request),
+		HCI_EV_CONN_COMPLETE, &result, sizeof(result))) {
 		return false;
 	}
 	if (result.status) {
 		printf("# ACL connection failed with status %02X\n", result.status);
 		return false;
 	}
-	if (result.type != 1 || result.encryption || memcmp(&result.peer, peer, sizeof(*peer)))
+	if (result.type != ACL_LINK || result.encryption != HCI_ENCRYPTION_OFF)
+		return false;
+	if (memcmp(&result.peer, peer, sizeof(*peer)))
 		return false;
 	link->peer = *peer;
 	link->handle = result.handle;
@@ -160,24 +166,24 @@ bool acl_connect(struct acl_link *link, const struct bt_address *peer) {
 }
 
 bool acl_disconnect(struct acl_link *link, uint16_t handle) {
-	struct disconnect_request request = { handle, HCI_REMOTE_USER_TERMINATED };
+	struct disconnect_request request = { handle, HCI_ERROR_REMOTE_USER_TERM };
 	struct disconnection_complete result;
-	if (!acl_execute(link, HCI_DISCONNECT, &request, sizeof(request),
-		HCI_DISCONNECTION_COMPLETE, &result, sizeof(result))) {
+	if (!acl_execute(link, HCI_OP_DISCONNECT, &request, sizeof(request),
+		HCI_EV_DISCONN_COMPLETE, &result, sizeof(result))) {
 		return false;
 	}
 	printf("# Disconnect reason %02X\n", result.reason);
-	return !result.status && result.handle == handle && result.reason == HCI_LOCAL_HOST_TERMINATED;
+	return !result.status && result.handle == handle && result.reason == HCI_ERROR_LOCAL_HOST_TERM;
 }
 
 bool acl_check_released(const struct acl_link *link) {
-	struct disconnect_request request = { link->handle, HCI_REMOTE_USER_TERMINATED };
-	if (!hci_send(HCI_DISCONNECT, &request, sizeof(request)))
+	struct disconnect_request request = { link->handle, HCI_ERROR_REMOTE_USER_TERM };
+	if (!hci_send(HCI_OP_DISCONNECT, &request, sizeof(request)))
 		return false;
 	struct hci_event event;
 	if (!hci_receive(&event, stopwatch_get() + 500 * stopwatch_ticks_per_ms()))
 		return false;
-	return hci_check_status(&event, HCI_DISCONNECT, HCI_UNKNOWN_CONNECTION);
+	return hci_check_status(&event, HCI_OP_DISCONNECT, HCI_ERROR_UNKNOWN_CONN_ID);
 }
 
 static bool acl_wait_credits(struct acl_link *link, uint16_t minimum) {
@@ -212,7 +218,7 @@ bool acl_receive(struct acl_link *link, struct hci_acl *packet, stopwatch_t dead
 	link->queued--;
 
 	struct completed_packets done = { .count = 1, .handle = link->handle, .packets = 1 };
-	return hci_send(HCI_HOST_COMPLETED_PACKETS, &done, sizeof(done));
+	return hci_send(HCI_OP_HOST_NUM_COMPL_PKTS, &done, sizeof(done));
 }
 
 bool acl_wait_complete(struct acl_link *link) {
