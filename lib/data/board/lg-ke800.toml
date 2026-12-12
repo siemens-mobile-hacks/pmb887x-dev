@@ -44,6 +44,7 @@ ram.size = 0x2000000 # 32 MiB
 
 [peripheral.PMIC]
 type = "pmb6812"
+out = { LUSB = "USB_PORT:power", PULLUP = "USB_PORT:pullup", INTOUT = "SCU:PM_INT" }
 bus = "I2C"
 addr = 0x08
 
@@ -67,6 +68,9 @@ in = { select = "HSO_SEL" }
 [peripheral.HEADSET]
 type = "speaker"
 
+[peripheral.USB_PORT]
+type = "usb-slave-port"
+
 [peripheral.IO_CONNECTOR]
 type = "accessory-connector"
 default = "data-cable"
@@ -77,6 +81,10 @@ accessories = {
 	},
 	data-cable = {
 		gpio = { JACK_DETECT = 1, CTS_0 = 0 },
+	},
+	usb-cable = {
+		gpio = { JACK_DETECT = 1, CTS_0 = 1, "PMIC:VBUS" = 1 },
+		port = { "USB_PORT:device" = "USB:USB" },
 	},
 	headset-stereo = {
 		gpio = { JACK_DETECT = 0, CTS_0 = 1 },

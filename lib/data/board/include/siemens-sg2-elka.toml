@@ -22,6 +22,8 @@ ebu.cs = 1
 ram.size = 0x1000000 # 16 Mb
 
 [peripheral.PMIC]
+out.VREGUSB = "USB_PORT:power"
+out.PM_INT = "SCU:PM_INT"
 out.ON_OFF_OUT = "KP_IN0"
 
 [peripheral.SD_SLOT]
@@ -110,6 +112,9 @@ HW_DET_MOB_TYPE4 = 1
 HW_DET_BLUETOOTH = 0
 HW_DET_BAND_SEL = 0
 
+[peripheral.USB_PORT]
+type = "usb-slave-port"
+
 [peripheral.IO_CONNECTOR]
 type = "accessory-connector"
 default = "data-cable"
@@ -122,7 +127,8 @@ accessories = {
 		gpio = { AC_RX = 1, AC_CTS = 0, AC_RTS = 0, AC_DCD = 0 },
 	},
 	usb-cable = {
-		gpio = { AC_RX = "AC_TX", AC_CTS = 0, AC_RTS = 0, AC_DCD = 0 },
+		gpio = { "PMIC:VBUS" = 1, AC_RX = "AC_TX", AC_CTS = 0, AC_RTS = 0, AC_DCD = 0 },
+		port = { "USB_PORT:device" = "USB:USB" },
 	},
 	usb-cable-nc = {
 		gpio = { AC_RX = "AC_TX", AC_CTS = 0, AC_RTS = 1, AC_DCD = 0 },

@@ -8,6 +8,7 @@
 #define BOARD_PLATFORM_SIEMENS 1
 
 // Peripherals
+#define	BOARD_HAS_USB_PORT_USB_SLAVE_PORT	1
 
 // GPIO numbers
 #define	GPIO_PM_WADOG	GPIO_DSPOUT1

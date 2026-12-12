@@ -8,5 +8,6 @@
 #define BOARD_PLATFORM_APOXI 1
 
 // Peripherals
+#define	BOARD_HAS_USB_PORT_USB_SLAVE_PORT	1
 
 // GPIO numbers

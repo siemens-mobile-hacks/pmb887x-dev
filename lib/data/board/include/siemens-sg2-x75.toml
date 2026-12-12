@@ -33,6 +33,8 @@ bus = "DIF"
 in = { ssi-gpio-cs = "DIF_CS1", CD = "DIF_CD", WR = "DIF_WR", RD = "DIF_RD", RESET = "DIF_RESET1" }
 
 [peripheral.PMIC]
+out.VREGUSB = "USB_PORT:power"
+out.PM_INT = "SCU:PM_INT"
 type = "d1094xx"
 port = { I2C = "I2C", I2S_RX = "DSP:I2S2_TX", I2S_TX = "DSP:I2S2_RX", LINE = "DSP:AFE_EPPA" }
 out.ON_OFF_OUT = "KP_IN0"
@@ -138,6 +140,9 @@ I2S1_WA0 = "BT_PCM_SYNC"
 KP_IN6 = "BT_WAKEUP_GSM"
 KP_IN5 = "KP_IN5_OUT6"
 
+[peripheral.USB_PORT]
+type = "usb-slave-port"
+
 [peripheral.IO_CONNECTOR]
 type = "accessory-connector"
 default = "data-cable"
@@ -150,7 +155,8 @@ accessories = {
 		gpio = { AC_RX = 1, AC_CTS = 0, AC_RTS = 0, AC_DCD = 0 },
 	},
 	usb-cable = {
-		gpio = { AC_RX = 0, AC_CTS = 0, AC_RTS = 0, AC_DCD = 0 },
+		gpio = { "PMIC:VBUS" = 1, AC_RX = 0, AC_CTS = 0, AC_RTS = 0, AC_DCD = 0 },
+		port = { "USB_PORT:device" = "USB:USB" },
 	},
 	boot-box = {
 		gpio = { AC_RX = 1, AC_CTS = 1, AC_RTS = 1, AC_DCD = 1 },

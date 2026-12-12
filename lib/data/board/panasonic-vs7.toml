@@ -32,8 +32,13 @@ bus = "EBU"
 ebu.cs = 1
 ram.size = 0x1000000 # 16 Mb
 
+[peripheral.USB_PORT]
+type = "usb-slave-port"
+port = { device = "USB:USB" }
+
 [peripheral.PMIC]
 type = "pmb6812"
+out = { LUSB = "USB_PORT:power", PULLUP = "USB_PORT:pullup" }
 bus = "I2C"
 addr = 0x08
 

@@ -4,6 +4,10 @@ vendor = "Generic"
 model = "Siemens PMB8875"
 platform = "siemens"
 
+[peripheral.USB_PORT]
+type = "usb-slave-port"
+port = { device = "USB:USB" }
+
 [dsp]
 rom_version = 0x0602
 

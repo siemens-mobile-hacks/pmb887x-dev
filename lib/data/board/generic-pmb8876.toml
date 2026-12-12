@@ -4,6 +4,10 @@ vendor = "Generic"
 model = "PMB8876"
 platform = "apoxi"
 
+[peripheral.USB_PORT]
+type = "usb-slave-port"
+port = { device = "USB:USB" }
+
 [peripheral.SIM_SLOT]
 type = "iso7816-slot"
 bus = "SIM"

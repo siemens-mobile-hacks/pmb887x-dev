@@ -36,6 +36,10 @@ width = 132
 height = 176
 in = { ssi-gpio-cs = "DISPLAY_CS", CD = "DISPLAY_RS", RESET = "DISPLAY_RESET" }
 
+[peripheral.USB_PORT]
+type = "usb-slave-port"
+port = { device = "USB:USB" }
+
 [peripheral.PMIC]
 type = "d1094xx"
 port = { I2C = "I2C", I2S_RX = "DSP:I2S2_TX", I2S_TX = "DSP:I2S2_RX" }

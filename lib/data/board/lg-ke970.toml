@@ -72,6 +72,10 @@ port = { in = "SPEAKER_SWITCH:out" }
 [peripheral.HEADSET]
 type = "speaker"
 
+[peripheral.USB_PORT]
+type = "usb-slave-port"
+port = { device = "USB:USB" }
+
 [peripheral.IO_CONNECTOR]
 type = "accessory-connector"
 default = "none"

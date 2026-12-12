@@ -41,6 +41,10 @@ ebu.cs = 1
 ram.size = 0x2000000 # 32 Mb
 
 # No schematic: the wiring follows the firmware audio routes.
+[peripheral.USB_PORT]
+type = "usb-slave-port"
+port = { device = "USB:USB" }
+
 [peripheral.PMIC]
 type = "pmb6812"
 bus = "I2C"

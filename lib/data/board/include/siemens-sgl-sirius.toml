@@ -37,6 +37,7 @@ in = { ssi-gpio-cs = "AAC_CS", RESET = "AAC_RESET" }
 out = { INT = "AAC_INT" }
 
 [peripheral.PMIC]
+out.VREGUSB = "USB_PORT:power"
 type = "d1094xx"
 port = { I2C = "I2C", I2S_RX = "DSP:I2S2_TX", I2S_TX = "DSP:I2S2_RX" }
 out.ON_OFF_OUT = "KP_IN1"
@@ -115,6 +116,9 @@ AAC_RESET = 1
 AC_RTS = 0
 AC_RX = 1
 
+[peripheral.USB_PORT]
+type = "usb-slave-port"
+
 [peripheral.IO_CONNECTOR]
 type = "accessory-connector"
 default = "data-cable"
@@ -128,6 +132,7 @@ accessories = {
 	},
 	usb-cable = {
 		gpio = { AC_RX = 0, AC_CTS = 0, AC_RTS = 0, AC_DCD = 0 },
+		port = { "USB_PORT:device" = "USB:USB" },
 	},
 	boot-box = {
 		gpio = { AC_RX = 1, AC_CTS = 1, AC_RTS = 1, AC_DCD = 1 },
