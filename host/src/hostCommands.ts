@@ -1,17 +1,30 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { crc32 } from "node:zlib";
 
+import type { Device } from "usb";
 import type { AsyncSerialPort } from "@sie-js/serial";
 
-import { DEFAULT_FORMAT, openPort, sendBreak, transmit, type SerialFormat } from "./serial.ts";
+import {
+	closeForUsbSwitch,
+	DEFAULT_FORMAT,
+	openCdcAcm,
+	openPort,
+	sendBreak,
+	transmit,
+	type SerialFormat,
+} from "./serial.ts";
+import { openUsbTest, readUsbTestOutput, usbTestTransfer } from "./usbTest.ts";
 import { formatHex, parseInteger } from "./utils.ts";
 
 const OUTPUT_TIMEOUT_MS = 1000;
+const USB_RECONNECT_TIMEOUT_MS = 5000;
+const USB_CABLE_TIMEOUT_MS = 65000;
 const HOST_COMMAND_PREFIX = "# HOST-CMD: ";
 const EXECUTION_CONTINUED = "# ERROR: execution continued";
 const EXPECTED_RESET_OBSERVATION_MS = 1000;
 const EXPECTED_RESET_RELEASE = Buffer.from("R");
 const XORSHIFT32_MAX_LENGTH = 1024 * 1024;
+const XORSHIFT32_END = Buffer.from([0x00, 0xFF]);
 const NEWLINE = 0x0A;
 
 const SERIAL_FORMATS = new Map<string, SerialFormat>([
@@ -72,24 +85,24 @@ function generateXorshift32(length: number, seed: number) {
 	return data;
 }
 
-function generateHostXorshift32(argument: string) {
+function generateHostXorshift32(command: string, argument: string) {
 	const fields = argument.trim().split(/\s+/);
 	if (fields.length != 3)
-		throw new Error("HOST-CMD SEND_XORSHIFT32 requires length, seed, and CRC32");
+		throw new Error(`HOST-CMD ${command} requires length, seed, and CRC32`);
 	const [length, seed, expectedCrc] = fields.map(parseInteger);
 	if (length === undefined || seed === undefined || expectedCrc === undefined)
-		throw new Error("HOST-CMD SEND_XORSHIFT32 length, seed, and CRC32 must be numbers");
+		throw new Error(`HOST-CMD ${command} length, seed, and CRC32 must be numbers`);
 	if (length <= 0 || length > XORSHIFT32_MAX_LENGTH)
-		throw new Error(`HOST-CMD SEND_XORSHIFT32 length must be between 1 and ${XORSHIFT32_MAX_LENGTH}`);
+		throw new Error(`HOST-CMD ${command} length must be between 1 and ${XORSHIFT32_MAX_LENGTH}`);
 	if (seed <= 0 || seed > 0xFFFFFFFF)
-		throw new Error("HOST-CMD SEND_XORSHIFT32 seed must be a nonzero 32-bit value");
+		throw new Error(`HOST-CMD ${command} seed must be a nonzero 32-bit value`);
 	if (expectedCrc < 0 || expectedCrc > 0xFFFFFFFF)
-		throw new Error("HOST-CMD SEND_XORSHIFT32 CRC32 must be a 32-bit value");
+		throw new Error(`HOST-CMD ${command} CRC32 must be a 32-bit value`);
 
 	const data = generateXorshift32(length, seed);
 	const actualCrc = crc32(data);
 	if (actualCrc != expectedCrc) {
-		throw new Error(`HOST-CMD SEND_XORSHIFT32 CRC32 is 0x${formatHex(actualCrc, 8)}, ` +
+		throw new Error(`HOST-CMD ${command} CRC32 is 0x${formatHex(actualCrc, 8)}, ` +
 			`expected 0x${formatHex(expectedCrc, 8)}`);
 	}
 	return data;
@@ -128,7 +141,10 @@ async function handleExpectedReset(port: AsyncSerialPort, format: SerialFormat, 
 }
 
 export async function forwardOutput(bootPort: AsyncSerialPort, path: string) {
+	const usbTimeoutMs = path.startsWith("webusb:") ? USB_RECONNECT_TIMEOUT_MS : USB_CABLE_TIMEOUT_MS;
 	let port = bootPort;
+	let usbDevice: Device | undefined;
+	let isCdcAcm = false;
 	let format = DEFAULT_FORMAT;
 	let pending = Buffer.alloc(0);
 	let queued: HostCommand[] | undefined;
@@ -146,7 +162,28 @@ export async function forwardOutput(bootPort: AsyncSerialPort, path: string) {
 	}
 
 	async function execute({ name, argument }: HostCommand) {
+		if (usbDevice !== undefined) {
+			if (name != "USB_TRANSFER")
+				throw new Error(`Unexpected USB test command: ${name}`);
+			await usbTestTransfer(usbDevice, argument);
+			return;
+		}
 		switch (name) {
+			case "USB_TEST":
+				if (argument != "")
+					throw new Error("HOST-CMD USB_TEST takes no argument");
+				await closeForUsbSwitch(port, path);
+				usbDevice = await openUsbTest(usbTimeoutMs);
+				break;
+			case "CDC_ACM": {
+				if (!/^[0-9a-f]{4}:[0-9a-f]{4}$/i.test(argument))
+					throw new Error("HOST-CMD CDC_ACM requires a hexadecimal VID:PID");
+				const baudRate = port.baudRate;
+				await closeForUsbSwitch(port, path);
+				({ port, path } = await openCdcAcm(argument.toUpperCase(), baudRate, format, usbTimeoutMs));
+				isCdcAcm = true;
+				break;
+			}
 			case "BAUDRATE":
 				await configure({ baudRate: parseHostNumber(name, argument, 1), format });
 				break;
@@ -158,8 +195,15 @@ export async function forwardOutput(bootPort: AsyncSerialPort, path: string) {
 				break;
 			}
 			case "SEND":
-				await transmit(port, format, parseHostString(name, argument));
+			case "SEND_XORSHIFT32": {
+				const data = name == "SEND" ? parseHostString(name, argument) : generateHostXorshift32(name, argument);
+				if (isCdcAcm) {
+					await port.write(data);
+				} else {
+					await transmit(port, format, data);
+				}
 				break;
+			}
 			case "EXPECT": {
 				const expected = parseHostString(name, argument);
 				const actual = await port.read(expected.length, OUTPUT_TIMEOUT_MS);
@@ -171,9 +215,23 @@ export async function forwardOutput(bootPort: AsyncSerialPort, path: string) {
 				}
 				break;
 			}
-			case "SEND_XORSHIFT32":
-				await transmit(port, format, generateHostXorshift32(argument));
+			case "EXPECT_XORSHIFT32": {
+				const expected = generateHostXorshift32(name, argument);
+				const frame = Buffer.alloc(expected.length + XORSHIFT32_END.length);
+				const count = await port.readInto(frame, 0, frame.length, 2500);
+				if (count != frame.length)
+					throw new Error(`HOST-CMD ${name} timeout after ${count} of ${frame.length} frame bytes`);
+
+				const actual = frame.subarray(0, expected.length);
+				if (!actual.equals(expected)) {
+					const mismatch = actual.findIndex((byte, i) => byte != expected[i]);
+					throw new Error(`HOST-CMD ${name} mismatch at byte ${mismatch} of ${expected.length}, ` +
+						`expected ${expected[mismatch]}, received ${actual[mismatch]}`);
+				}
+				if (!frame.subarray(expected.length).equals(XORSHIFT32_END))
+					throw new Error(`HOST-CMD ${name} missing end marker at byte ${expected.length}`);
 				break;
+			}
 			case "WAIT":
 				await delay(parseHostNumber(name, argument, 0));
 				break;
@@ -194,7 +252,9 @@ export async function forwardOutput(bootPort: AsyncSerialPort, path: string) {
 
 	try {
 		while (true) {
-			let data = await port.readNextChunk(AbortSignal.timeout(OUTPUT_TIMEOUT_MS));
+			let data = usbDevice === undefined
+				? await port.readNextChunk(AbortSignal.timeout(OUTPUT_TIMEOUT_MS))
+				: await readUsbTestOutput(usbDevice);
 			if (data === undefined)
 				continue;
 
@@ -202,6 +262,7 @@ export async function forwardOutput(bootPort: AsyncSerialPort, path: string) {
 			if (terminator >= 0)
 				data = data.subarray(0, terminator);
 
+			process.stdout.write(data);
 			let text = Buffer.concat([pending, data]);
 			let expectedReset: string | undefined;
 			for (let end = text.indexOf(NEWLINE); end >= 0; end = text.indexOf(NEWLINE)) {
@@ -241,7 +302,6 @@ export async function forwardOutput(bootPort: AsyncSerialPort, path: string) {
 				throw new Error("unexpected completion byte inside test output");
 			if (terminator >= 0 && queued !== undefined)
 				throw new Error("unfinished HOST-CMD block");
-			process.stdout.write(data);
 			if (terminator >= 0)
 				return;
 			if (expectedReset !== undefined) {
@@ -250,7 +310,14 @@ export async function forwardOutput(bootPort: AsyncSerialPort, path: string) {
 			}
 		}
 	} finally {
-		if (port !== bootPort)
+		if (usbDevice !== undefined) {
+			try {
+				await usbDevice.interface(0).releaseAsync();
+			} finally {
+				usbDevice.close();
+			}
+		} else if (port !== bootPort) {
 			await port.close();
+		}
 	}
 }

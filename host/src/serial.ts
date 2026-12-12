@@ -5,6 +5,8 @@ import { SocketBinding } from "serialport-bindings-socket";
 import { WebUSBBinding } from "serialport-bindings-webusb";
 import { SerialPort } from "serialport-rs";
 
+import { isUsbTestDevice } from "./usbTest.ts";
+
 const START_BITS = 1;
 const STOP_BITS = 1;
 const IDLE_SIGNALS = { dtr: false, rts: false, brk: false };
@@ -53,14 +55,50 @@ export async function findSerialAdapter() {
 	return adapter;
 }
 
-export async function isUsbDeviceConnected(path: string) {
-	const selector = [...new URL(path).searchParams];
-	const matches = (portPath: string) => {
-		const params = new URL(portPath).searchParams;
-		return selector.every(([name, value]) => params.get(name)?.toLowerCase() == value.toLowerCase());
-	};
+export async function openCdcAcm(usbId: string, baudRate: number, format: SerialFormat, timeoutMs: number) {
+	const deadline = performance.now() + timeoutMs;
+	let lastError: unknown;
+	while (performance.now() < deadline) {
+		for (const binding of [WebUSBBinding, SerialPort]) {
+			const matches = (await binding.list()).filter(port =>
+				`${port.vendorId}:${port.productId}`.toUpperCase() == usbId);
+			if (matches.length > 1)
+				throw new Error(`Multiple CDC ACM ports found for ${usbId}`);
+			const device = matches[0];
+			if (!device)
+				continue;
+			try {
+				const port = await openPort(device.path, baudRate, format);
+				return { port, path: device.path };
+			} catch (error) {
+				lastError = error;
+			}
+		}
+		await delay(50);
+	}
+	throw new Error(`Timed out opening CDC ACM ${usbId}` + (lastError ? `: ${lastError}` : ""));
+}
 
-	return (await WebUSBBinding.list()).some((port) => matches(port.path));
+export async function findUsbPort(path: string) {
+	const selector = new URL(path);
+	if (selector.host != "device" || !selector.searchParams.has("vid") || !selector.searchParams.has("pid"))
+		throw new Error(`Invalid WebUSB serial port: ${path}`);
+
+	return (await WebUSBBinding.list()).find(({ path, nativeDevice: device }) => {
+		const params = new URL(path).searchParams;
+		for (const [name, value] of selector.searchParams) {
+			const actual = params.get(name);
+			if (name == "vid" || name == "pid") {
+				if (actual?.toUpperCase() != value.toUpperCase())
+					return false;
+			} else if (actual != value) {
+				return false;
+			}
+		}
+		const version = (device.deviceVersionMajor << 8) |
+			(device.deviceVersionMinor << 4) | device.deviceVersionSubminor;
+		return !isUsbTestDevice(device.vendorId, device.productId, version);
+	});
 }
 
 export async function openPort(path: string, baudRate: number, format: SerialFormat) {
@@ -69,13 +107,39 @@ export async function openPort(path: string, baudRate: number, format: SerialFor
 	if (/^(tcp|unix)[a-z-]*:/.test(path)) {
 		port = new AsyncSerialPort({ ...options, binding: SocketBinding });
 	} else if (path.startsWith("webusb:")) {
-		port = new AsyncSerialPort({ ...options, binding: WebUSBBinding });
+		const device = await findUsbPort(path);
+		if (!device)
+			throw new Error(`USB serial port disappeared: ${path}`);
+		port = new AsyncSerialPort({
+			...options,
+			binding: WebUSBBinding,
+			usbDevice: device.nativeDevice,
+			usbInterfaceNumber: device.interfaceNumber,
+			hupcl: false,
+		});
 	} else {
 		port = new AsyncSerialPort({ ...options, hupcl: false });
 	}
 	await port.open();
-	await port.setSignals(IDLE_SIGNALS);
-	return port;
+	try {
+		await port.setSignals(IDLE_SIGNALS);
+		return port;
+	} catch (error) {
+		await port.close();
+		throw error;
+	}
+}
+
+export async function closeForUsbSwitch(port: AsyncSerialPort, path: string) {
+	try {
+		await port.close();
+	} catch (error) {
+		const connected = path.startsWith("webusb:")
+			? await findUsbPort(path)
+			: (await SerialPort.list()).some(device => device.path == path);
+		if (connected)
+			throw error;
+	}
 }
 
 export async function transmit(port: AsyncSerialPort, format: SerialFormat, data: Buffer) {

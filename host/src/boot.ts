@@ -7,7 +7,7 @@ import { Preloader89, type AsyncSerialPort, type Preloader89CodeInfo } from "@si
 import { findDwdPhonePort, resetPhoneViaDwd } from "./dwd.ts";
 import { decodeHeader, type Platform } from "./header.ts";
 import { forwardOutput } from "./hostCommands.ts";
-import { DEFAULT_FORMAT, isUsbDeviceConnected, openPort } from "./serial.ts";
+import { DEFAULT_FORMAT, findUsbPort, openPort } from "./serial.ts";
 import { formatHex } from "./utils.ts";
 
 export const DWD_USB_PATH = "webusb://device?vid=058B&pid=0015";
@@ -120,7 +120,7 @@ export async function waitForUsbDevice(path: string, resetDwdPhones: boolean) {
 	let resetSent = false;
 	let previousPath: string | undefined;
 	let nextDwdPoll = 0;
-	while (!(await isUsbDeviceConnected(path))) {
+	while (!(await findUsbPort(path))) {
 		if (resetDwdPhones && performance.now() >= nextDwdPoll) {
 			const phone = await findDwdPhonePort();
 			if (phone?.path != previousPath) {
