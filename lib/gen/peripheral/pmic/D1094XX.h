@@ -27,6 +27,7 @@
 #define	D1094XX_IRQ_STATUS_2_UV_SIM_REGA					BIT(0)			 // SIM regulator A undervoltage
 #define	D1094XX_IRQ_STATUS_2_SUPPLY_SHORT					BIT(1)			 // Supply short circuit
 #define	D1094XX_IRQ_STATUS_2_UNEXP_CHARGE					BIT(2)			 // Unexpected charging
+#define	D1094XX_IRQ_STATUS_2_USB_PRESENT					BIT(4)			 // USB supply present
 #define	D1094XX_IRQ_STATUS_2_VBATT_OV						BIT(5)			 // Battery overvoltage
 
 /* First interrupt-mask byte */
