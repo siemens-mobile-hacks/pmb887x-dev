@@ -1,6 +1,8 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { crc32 } from "node:zlib";
 
+import { checkBluetoothRemote, makeBluetoothDiscoverable, type BluetoothHost } from "./bluetooth.ts";
+import { BluetoothPeer } from "./BluetoothPeer.ts";
 import { UsbIpClient } from "./UsbIpClient.ts";
 import type { AsyncSerialPort } from "@sie-js/serial";
 
@@ -143,12 +145,34 @@ async function handleExpectedReset(port: AsyncSerialPort, format: SerialFormat, 
 export async function forwardOutput(bootPort: AsyncSerialPort, path: string) {
 	const usbTimeoutMs = path.startsWith("webusb:") ? USB_RECONNECT_TIMEOUT_MS : USB_CABLE_TIMEOUT_MS;
 	let port = bootPort;
+	let bluetooth: BluetoothHost | undefined;
+	let btPeer: BluetoothPeer | undefined;
+	let btError: Error | undefined;
+	let btAbort: AbortController | undefined;
 	let usbDevice: Awaited<ReturnType<typeof openUsbTest>> | undefined;
 	let isCdcAcm = false;
 	let format = DEFAULT_FORMAT;
 	let pending = Buffer.alloc(0);
 	let queued: HostCommand[] | undefined;
 	let saved: LineSettings | undefined;
+
+	function interruptBluetooth(signal: NodeJS.Signals) {
+		btAbort?.abort(new Error(`Bluetooth test interrupted by ${signal}`));
+	}
+
+	async function closeTransport() {
+		if (usbDevice instanceof UsbIpClient) {
+			usbDevice.close();
+		} else if (usbDevice !== undefined) {
+			try {
+				await usbDevice.interface(0).releaseAsync();
+			} finally {
+				usbDevice.close();
+			}
+		} else if (port !== bootPort) {
+			await port.close();
+		}
+	}
 
 	async function configure({ baudRate, format: newFormat }: LineSettings) {
 		if (newFormat.dataBits == format.dataBits && newFormat.parity == format.parity) {
@@ -169,6 +193,82 @@ export async function forwardOutput(bootPort: AsyncSerialPort, path: string) {
 			return;
 		}
 		switch (name) {
+			case "BT_DISCOVERABLE":
+			case "BT_LISTEN":
+			case "BT_PAGE": {
+				if (name == "BT_DISCOVERABLE" && argument != "")
+					throw new Error("HOST-CMD BT_DISCOVERABLE takes no argument");
+				if (btPeer)
+					throw new Error("Bluetooth peer already active");
+				if (!btAbort) {
+					btAbort = new AbortController();
+					process.on("SIGINT", interruptBluetooth);
+					process.on("SIGTERM", interruptBluetooth);
+				}
+				try {
+					bluetooth ??= await makeBluetoothDiscoverable();
+					btAbort.signal.throwIfAborted();
+					if (name != "BT_DISCOVERABLE")
+						btPeer = await BluetoothPeer.open(bluetooth.address, name, argument);
+				} catch (error) {
+					btError = error instanceof Error ? error : new Error(String(error));
+				}
+				await transmit(port, format, btError || !bluetooth ? Buffer.alloc(6) : bluetooth.hci);
+				break;
+			}
+			case "BT_PAIR":
+			case "BT_PIN": {
+				if (!bluetooth || argument)
+					throw new Error(`${name} requires BT_DISCOVERABLE and no arguments`);
+				let data: Buffer;
+				try {
+					if (name == "BT_PAIR") {
+						if (btPeer)
+							throw new Error("Bluetooth peer already active");
+						const pairing = await BluetoothPeer.pairing(bluetooth.address);
+						btPeer = pairing.peer;
+						data = pairing.address;
+					} else {
+						if (!btPeer)
+							throw new Error("BT_PIN requires BT_PAIR");
+						data = await btPeer.startPairing();
+					}
+				} catch (error) {
+					btError = error instanceof Error ? error : new Error(String(error));
+					data = Buffer.alloc(6);
+				}
+				await transmit(port, format, data);
+				break;
+			}
+			case "BT_REMOTE":
+			case "BT_SCO":
+			case "BT_EXCHANGE": {
+				try {
+					if (name == "BT_REMOTE") {
+						if (!bluetooth)
+							throw new Error("BT_REMOTE requires BT_DISCOVERABLE");
+						await checkBluetoothRemote(bluetooth.address, argument);
+					} else if (!btPeer) {
+						throw new Error(`${name} requires a listener`);
+					} else if (name == "BT_SCO") {
+						await btPeer.checkSco();
+					} else {
+						const [sizeText, countText, ...extra] = argument.split(" ");
+						const size = parseHostNumber(name, sizeText ?? "", 1);
+						const count = parseHostNumber(name, countText ?? "", 1);
+						const length = size * count;
+						if (extra.length || length > 8192)
+							throw new Error("BT_EXCHANGE requires size and count up to 8192 bytes total");
+						const data = generateXorshift32(length, 0xD321CAFE ^ length);
+						const expected = generateXorshift32(length, 0x4739ABCD ^ length);
+						await btPeer.exchange(data, size, expected);
+					}
+				} catch (error) {
+					btError = error instanceof Error ? error : new Error(String(error));
+				}
+				await transmit(port, format, Buffer.from(btError ? "N" : "K"));
+				break;
+			}
 			case "USB_TEST":
 				if (argument != "")
 					throw new Error("HOST-CMD USB_TEST takes no argument");
@@ -266,11 +366,20 @@ export async function forwardOutput(bootPort: AsyncSerialPort, path: string) {
 
 	try {
 		while (true) {
-			let data = usbDevice === undefined
-				? await port.readNextChunk(AbortSignal.timeout(OUTPUT_TIMEOUT_MS))
-				: await readUsbTestOutput(usbDevice);
-			if (data === undefined)
+			btAbort?.signal.throwIfAborted();
+			let data: Buffer | undefined;
+			if (usbDevice === undefined) {
+				const timeout = AbortSignal.timeout(btError ? 5000 : OUTPUT_TIMEOUT_MS);
+				data = await port.readNextChunk(btAbort ? AbortSignal.any([btAbort.signal, timeout]) : timeout);
+			} else {
+				data = await readUsbTestOutput(usbDevice);
+			}
+			btAbort?.signal.throwIfAborted();
+			if (data === undefined) {
+				if (btError)
+					throw btError;
 				continue;
+			}
 
 			const terminator = data.indexOf(0);
 			if (terminator >= 0)
@@ -316,6 +425,8 @@ export async function forwardOutput(bootPort: AsyncSerialPort, path: string) {
 				throw new Error("unexpected completion byte inside test output");
 			if (terminator >= 0 && queued !== undefined)
 				throw new Error("unfinished HOST-CMD block");
+			if (terminator >= 0 && btError)
+				throw btError;
 			if (terminator >= 0)
 				return;
 			if (expectedReset !== undefined) {
@@ -324,16 +435,13 @@ export async function forwardOutput(bootPort: AsyncSerialPort, path: string) {
 			}
 		}
 	} finally {
-		if (usbDevice instanceof UsbIpClient) {
-			usbDevice.close();
-		} else if (usbDevice !== undefined) {
-			try {
-				await usbDevice.interface(0).releaseAsync();
-			} finally {
-				usbDevice.close();
-			}
-		} else if (port !== bootPort) {
-			await port.close();
+		const results = await Promise.allSettled([closeTransport(), btPeer?.close(), bluetooth?.restore?.()]);
+		process.off("SIGINT", interruptBluetooth);
+		process.off("SIGTERM", interruptBluetooth);
+		for (const result of results) {
+			if (result.status == "rejected")
+				throw result.reason;
 		}
+		btAbort?.signal.throwIfAborted();
 	}
 }
