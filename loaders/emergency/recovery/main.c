@@ -1,10 +1,15 @@
 #include <pmb887x.h>
+#include <pmic/D1094XX.h>
+#include <usb-cdc-acm.h>
 #include <stdarg.h>
 #include <string.h>
 
 #include "board.h"
 #include "boot.h"
 #include "cache.h"
+#include "chaos.h"
+#include "ffs-disk.h"
+#include "flash-disk.h"
 #include "flashing.h"
 #include "fullflash.h"
 #include "keypad.h"
@@ -17,7 +22,9 @@
 #include "sd.h"
 #include "storage.h"
 #include "ui.h"
+#include "usb-link.h"
 #include "vkp.h"
+#include "workspace.h"
 #include "watchdog.h"
 
 #define EMERGENCY_MAX_FILES		128
@@ -36,6 +43,9 @@ enum emergency_menu_item {
 	EMERGENCY_MENU_APPLY,
 	EMERGENCY_MENU_BACKUP,
 	EMERGENCY_MENU_PATCH,
+	EMERGENCY_MENU_CHAOS,
+	EMERGENCY_MENU_FULLFLASH,
+	EMERGENCY_MENU_STORAGE,
 	EMERGENCY_MENU_INFO,
 	EMERGENCY_MENU_POWER_OFF,
 };
@@ -53,6 +63,9 @@ static const char *const EMERGENCY_MENU_ITEMS[] = {
 	[EMERGENCY_MENU_APPLY] = "Restore from SD card",
 	[EMERGENCY_MENU_BACKUP] = "Backup to SD card",
 	[EMERGENCY_MENU_PATCH] = "Apply patch (VKP)",
+	[EMERGENCY_MENU_CHAOS] = "Start V-Klay via USB",
+	[EMERGENCY_MENU_FULLFLASH] = "Mount Fullflash via USB",
+	[EMERGENCY_MENU_STORAGE] = "Mount SD & FFS via USB",
 	[EMERGENCY_MENU_INFO] = "Phone info",
 	[EMERGENCY_MENU_POWER_OFF] = "Power off",
 };
@@ -63,7 +76,7 @@ static bool emergency_has_pasic;
 static uint32_t emergency_boot_addrsel0;
 static storage_entry_t emergency_entries[EMERGENCY_MAX_FILES];
 static storage_file_t emergency_file;
-static vkp_patch_t emergency_patch;
+union recovery_workspace workspace;
 static region_t emergency_regions[REGION_MAX_COUNT];
 static uint32_t emergency_region_count;
 static region_t emergency_image_regions[REGION_MAX_COUNT];
@@ -710,11 +723,11 @@ static void emergency_backup_to_card(void) {
 static bool emergency_load_patch(storage_file_t *file) {
 	vkp_reader_t reader = { .read = emergency_read_file, .context = file, .length = storage_get_size(file) };
 	ui_show_spinner();
-	if (vkp_parse(&reader, &emergency_patch))
+	if (vkp_parse(&reader, &workspace.patch))
 		return true;
 
 	char line[UI_LINE_SIZE];
-	snprintf(line, sizeof(line), "Line %lu: %s.", emergency_patch.error_line, vkp_get_error_name(emergency_patch.error));
+	snprintf(line, sizeof(line), "Line %lu: %s.", workspace.patch.error_line, vkp_get_error_name(workspace.patch.error));
 	emergency_show_message(file->name, line, NULL);
 	return false;
 }
@@ -742,10 +755,10 @@ static bool emergency_choose_patch_direction(
 	}
 
 	uint32_t bytes = 0;
-	for (uint32_t i = 0; i < emergency_patch.count; i++)
-		bytes += emergency_patch.writes[i].size;
+	for (uint32_t i = 0; i < workspace.patch.count; i++)
+		bytes += workspace.patch.writes[i].size;
 	emergency_add_line(&lines, "");
-	emergency_add_line(&lines, "Writes\t%lu, %lu bytes", emergency_patch.count, bytes);
+	emergency_add_line(&lines, "Writes\t%lu, %lu bytes", workspace.patch.count, bytes);
 	if (apply->is_bootcore_changed || revert->is_bootcore_changed)
 		emergency_add_line(&lines, UI_MARK_BAD "The patch changes the bootcore!");
 	return ui_choose(name, lines.pointers, lines.count, action, NULL) == UI_CHOICE_LEFT;
@@ -773,8 +786,8 @@ static void emergency_apply_patch(void) {
 
 	patching_check_t apply;
 	patching_check_t revert;
-	patching_check(&emergency_patch, PATCHING_APPLY, &apply);
-	patching_check(&emergency_patch, PATCHING_REVERT, &revert);
+	patching_check(&workspace.patch, PATCHING_APPLY, &apply);
+	patching_check(&workspace.patch, PATCHING_REVERT, &revert);
 
 	enum patching_direction direction;
 	if (!emergency_choose_patch_direction(file->name, &apply, &revert, &direction))
@@ -784,7 +797,7 @@ static void emergency_apply_patch(void) {
 		return;
 
 	ui_progress_start(direction == PATCHING_APPLY ? "Apply patch" : "Revert patch", file->name, true);
-	flashing_result_t result = patching_execute(&emergency_patch, direction, emergency_show_progress,
+	flashing_result_t result = patching_execute(&workspace.patch, direction, emergency_show_progress,
 		emergency_start_flash_verification);
 	emergency_show_flashing_result(direction == PATCHING_APPLY ? "Apply patch" : "Revert patch", &result);
 }
@@ -796,6 +809,182 @@ static void emergency_power_off(void) {
 	emergency_show_message("Power off", "PMIC did not power off.", NULL);
 }
 
+
+static void emergency_chaos_progress(void) {
+	static stopwatch_t updated;
+	ui_animate_spinner();
+	if (stopwatch_elapsed_ms(updated) < 200)
+		return;
+	updated = stopwatch_get();
+	const char *operation = "Waiting for BSL (AT)";
+	switch (chaos_progress.command) {
+		case CHAOS_BSL:
+			operation = "Receiving BSL loader";
+			break;
+		case CHAOS_HELLO:
+			operation = "Waiting for Chaos";
+			break;
+		case CHAOS_PING:
+			operation = "Connected";
+			break;
+		case CHAOS_INFO:
+			operation = "Phone information";
+			break;
+		case CHAOS_READ:
+			operation = "Reading";
+			break;
+		case CHAOS_CRC:
+			operation = "Calculating CRC";
+			break;
+		case CHAOS_TEST:
+			operation = "Checking empty range";
+			break;
+		case CHAOS_FLASH:
+			operation = "Writing";
+			break;
+	}
+	emergency_lines_t lines = { 0 };
+	bool connected = usb_link_configured;
+	emergency_add_line(&lines, "%s", connected ? operation : "Waiting for connection");
+	if (connected && chaos_progress.length) {
+		if (chaos_progress.command != CHAOS_BSL && chaos_progress.command != CHAOS_HELLO)
+			emergency_add_line(&lines, "Address  %08lX", chaos_progress.address);
+		const char *bytes = lcd_get_width() < UI_LARGE_SCREEN_WIDTH ? "%lu / %lu B" : "Bytes  %lu / %lu";
+		emergency_add_line(&lines, bytes, chaos_progress.transferred, chaos_progress.length);
+		if (chaos_progress.elapsed_ms) {
+			uint32_t rate = (uint64_t) chaos_progress.transferred * 1000 / chaos_progress.elapsed_ms;
+			emergency_add_line(&lines, "Speed  %lu KiB/s", rate / 1024);
+		}
+	}
+	ui_activity_update(lines.pointers, lines.count);
+}
+
+static void emergency_usb(enum emergency_menu_item item) {
+	const char *title = EMERGENCY_MENU_ITEMS[item];
+	bool write_bootcore = false;
+	if (item == EMERGENCY_MENU_FULLFLASH) {
+		const char *options[] = { "Enable write to Bootcore" };
+		if (!ui_checklist(title, options, &write_bootcore, ARRAY_SIZE(options)))
+			return;
+	}
+	ui_softkeys_t keys = { .right = "Back" };
+	const char *waiting[] = { "Connecting to USB..." };
+	ui_activity_start(title, &keys, waiting, ARRAY_SIZE(waiting));
+	uint32_t clock_source = CGU_CON2 & CGU_CON2_CLK48M_CLKSEL;
+	uint32_t divider = CGU_CON3 & CGU_CON3_CLK48M_CLKDIV;
+	emergency_enable_card_clock();
+	if (cpu_get_phase_freq(4) != 96000000) {
+		emergency_show_message(title, "USB requires a 48 MHz clock.", NULL);
+		return;
+	}
+	CGU_CON2 = (CGU_CON2 & ~CGU_CON2_CLK48M_CLKSEL) | CGU_CON2_CLK48M_CLKSEL_PHASE4;
+	CGU_CON3 = (CGU_CON3 & ~CGU_CON3_CLK48M_CLKDIV) | CGU_CON3_CLK48M_CLKDIV_DIV2;
+
+	const flash_chip_t *chip = flashing_mount();
+	fullflash_info_t phone;
+	emergency_read_phone_info(false, &phone);
+	const char *model = emergency_get_model();
+	const char *function = "V-Klay";
+	char product[32];
+	char sd_name[17];
+	char ffs_name[12];
+	struct msc_disk disks[2];
+	uint8_t count = 0;
+	if (item == EMERGENCY_MENU_STORAGE) {
+		function = "SD & FFS";
+		f_mount(NULL, "0:", 0);
+		uint32_t sectors = sd_init() == SD_STATUS_OK ? sd_get_sector_count() : 0;
+		snprintf(sd_name, sizeof(sd_name), "%s SDCARD", model);
+		snprintf(ffs_name, sizeof(ffs_name), "%s FFS", model);
+		disks[count++] = (struct msc_disk) {
+			.name = sd_name, .sectors = sectors, .read = sd_read_blocks, .write = sd_write_blocks,
+		};
+		disks[count++] = ffs_disk_init(SIEFFS_LAYOUT_ELKA, flash_block_write, ffs_name);
+	} else if (item == EMERGENCY_MENU_FULLFLASH) {
+		function = "Fullflash";
+		fullflash_reader_t reader = { .read = emergency_read_phone, .size = chip ? chip->size : 0 };
+		workspace.flash.program = flash_block_write;
+		struct flash_disk_config config = {
+			.label = model,
+			.regions = emergency_regions,
+			.region_count = chip ? regions_scan(chip, &reader, emergency_regions) : 0,
+			.writer = &workspace.flash,
+			.write_bootcore = write_bootcore,
+		};
+		disks[count++] = flash_disk_init(&config);
+	} else {
+		workspace.flash.program = flash_block_write;
+		chaos_start(emergency_chaos_progress, &workspace.flash);
+		usb_cdc_set_status(&chaos_progress, sizeof(chaos_progress));
+	}
+	snprintf(product, sizeof(product), "%s %s", model, function);
+	struct usb_identity identity = {
+		.manufacturer = "BenQ-Siemens",
+		.product = product,
+		.serial = phone.imei[0] ? phone.imei : NULL,
+	};
+	usb_set_identity(&identity);
+	if (item == EMERGENCY_MENU_FULLFLASH)
+		disks[0].name = product;
+	if (count)
+		msc_start(disks, count);
+	uint8_t supply;
+	bool saved_supply = i2c_smbus_read_byte(D1094XX_I2C_ADDR, D1094XX_SUPPLY_ENABLE_2, &supply);
+	uint32_t serial_pin = GPIO_PIN(GPIO_SERIAL_EN);
+	bool connected = usb_link_start(count, ui_animate_spinner);
+	if (connected && count) {
+		emergency_lines_t lines = { 0 };
+		for (uint32_t i = 0; i < count; i++) {
+			const char *status = disks[i].write ? "Read/write" : "Read only";
+			emergency_add_line(&lines, "%s  %s", disks[i].name, disks[i].sectors ? status : "No media");
+		}
+		if (item == EMERGENCY_MENU_FULLFLASH)
+			emergency_add_line(&lines, "%s", write_bootcore ? UI_MARK_BAD "Bootcore writable" : "Bootcore protected");
+		emergency_add_line(&lines, "Eject before leaving.");
+		ui_activity_update(lines.pointers, lines.count);
+	}
+	stopwatch_t scan = stopwatch_get();
+	while (connected) {
+		if (count) {
+			msc_poll();
+		} else if (!chaos_poll()) {
+			break;
+		}
+		if (stopwatch_elapsed_ms(scan) >= 20) {
+			if (ui_is_cancel_pressed()) {
+				bool synced = true;
+				for (uint32_t i = 0; i < count; i++) {
+					if (disks[i].sync && !disks[i].sync())
+						synced = false;
+				}
+				if (synced)
+					break;
+				const char *error[] = { "Sync failed.", "Discard pending changes?" };
+				if (ui_confirm(title, error, ARRAY_SIZE(error), "Discard"))
+					break;
+				const char *retry[] = { "Check the disk on the host.", "Press Back to retry." };
+				ui_activity_start(title, &keys, retry, ARRAY_SIZE(retry));
+			}
+			if (count) {
+				ui_animate_spinner();
+			} else {
+				emergency_chaos_progress();
+			}
+			scan = stopwatch_get();
+		}
+	}
+	usb_link_stop();
+	usb_set_identity(NULL);
+	GPIO_PIN(GPIO_SERIAL_EN) = serial_pin;
+	if (saved_supply)
+		i2c_smbus_write_byte(D1094XX_I2C_ADDR, D1094XX_SUPPLY_ENABLE_2, supply);
+	CGU_CON2 = (CGU_CON2 & ~CGU_CON2_CLK48M_CLKSEL) | clock_source;
+	CGU_CON3 = (CGU_CON3 & ~CGU_CON3_CLK48M_CLKDIV) | divider;
+	if (item == EMERGENCY_MENU_STORAGE)
+		sd_power_off();
+	if (!connected)
+		emergency_show_message(title, "USB connection failed.", NULL);
+}
 
 int main(void) {
 	if ((STM_CLC & MOD_CLC_RMC) == 0)
@@ -837,6 +1026,11 @@ int main(void) {
 				break;
 			case EMERGENCY_MENU_PATCH:
 				emergency_apply_patch();
+				break;
+			case EMERGENCY_MENU_CHAOS:
+			case EMERGENCY_MENU_FULLFLASH:
+			case EMERGENCY_MENU_STORAGE:
+				emergency_usb(item);
 				break;
 			case EMERGENCY_MENU_INFO:
 				emergency_show_info();

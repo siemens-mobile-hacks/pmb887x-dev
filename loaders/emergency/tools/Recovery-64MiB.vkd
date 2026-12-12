@@ -1,0 +1,47 @@
+[PhoneCommonInfo]
+Version=1.0
+Name=Recovery USB 64 MiB
+Comments=Connect to a running Emergency Recovery CDC ACM session
+MCUMemGeometry=0
+optCmdAddrAndSizeLen=4
+optWriteCmdVersion=2
+optBaudCmdDisable=1
+optTestEmptyCmdEnable=1
+optKeepAliveCmdEnableAndSetInterval=250
+Boots=Connect, GoBoot.bin, Boot.bin, Test.bin
+Type=Password Boot
+
+[Phone01]
+Name=Recovery USB 64 MiB
+MCUMemFuBu=fullflash, 0xA0000000, 0x04000000
+
+[Boot01]
+Name=Connect
+UseIgnition=1
+TryCount=-1
+NoSendLen=1
+Data=0sAT
+NoSendCheckSum=1
+Answer=C0
+AnswerTimeout=100
+
+[Boot02]
+Name=GoBoot.bin
+NoSendLen=1
+Data=30
+NoSendCheckSum=1
+
+[Boot03]
+Name=Boot.bin
+SizeLen=2
+Data=5245434F56455259
+Answer=C1A5
+
+[Boot04]
+Name=Test.bin
+DelayBefore=200
+NoSendLen=1
+Data=41
+NoSendCheckSum=1
+Answer=52
+AnswerTimeout=500

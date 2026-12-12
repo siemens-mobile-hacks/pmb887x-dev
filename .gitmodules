@@ -4,3 +4,6 @@
 [submodule "third_party/fatfs"]
 	path = third_party/fatfs
 	url = https://github.com/abbrev/fatfs.git
+[submodule "third_party/sieffs"]
+	path = third_party/sieffs
+	url = https://github.com/siemens-mobile-hacks/sieffs.git

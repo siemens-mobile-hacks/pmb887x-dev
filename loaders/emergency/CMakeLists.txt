@@ -7,7 +7,19 @@ project(emergency LANGUAGES C ASM)
 set(EMERGENCY_BOARD siemens-el71)
 set(SHARED_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src")
 
+set(SIEFFS "${PMB887X_LIB_PATH}/../third_party/sieffs")
 add_executable(recovery
+	recovery/chaos.c
+	recovery/usb-link.c
+	recovery/msc.c
+	recovery/flash-disk.c
+	${PMB887X_LIB_PATH}/usb-cdc-acm.c
+	recovery/ffs-disk.c
+	${SIEFFS}/src/name_tables.c
+	${SIEFFS}/src/sieffs_api.c
+	${SIEFFS}/src/sieffs_name.c
+	${SIEFFS}/src/sieffs_object.c
+	${SIEFFS}/src/sieffs_store.c
 	recovery/board.c
 	recovery/cache.c
 	recovery/dif.c
@@ -44,7 +56,10 @@ add_executable(recovery
 	${PMB887X_LIB_PATH}/common/md5/md5.c
 	${PMB887X_LIB_PATH}/dmac.c
 )
-target_include_directories(recovery PRIVATE "${SHARED_DIR}" "${PMB887X_LIB_PATH}/../third_party/fatfs/source")
+target_compile_definitions(recovery PRIVATE USB_CDC_CONSOLE_ENDPOINTS)
+target_include_directories(recovery PRIVATE
+	"${SIEFFS}/include" "${SHARED_DIR}" "${PMB887X_LIB_PATH}/../third_party/fatfs/source"
+)
 target_compile_options(recovery PRIVATE -Os -Wall -Wextra -Werror
 	"SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/recovery/ffconf.h")
 set_source_files_properties(

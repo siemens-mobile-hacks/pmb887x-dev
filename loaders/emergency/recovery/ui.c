@@ -7,7 +7,6 @@
 #include "lcd.h"
 #include "sprite.h"
 
-#define UI_LARGE_SCREEN_WIDTH	240
 #define UI_MAX_WIDTH			240
 #define UI_MAX_BAND_HEIGHT		24
 #define UI_MAX_LINES			48
@@ -64,6 +63,7 @@ struct ui_layout_t {
 	uint32_t title_y;
 	uint32_t content_y;
 	uint32_t content_lines;
+	int32_t list_right;
 	uint32_t softkey_y;
 };
 
@@ -98,6 +98,7 @@ static uint32_t ui_sprite_y;
 static uint32_t ui_sprite_size;
 static stopwatch_t ui_sprite_drawn;
 static uint32_t ui_progress_line;
+static uint32_t ui_activity_lines;
 
 void ui_set_status(const char *left, const char *right) {
 	snprintf(ui_status_left, sizeof(ui_status_left), "%s", left);
@@ -417,7 +418,7 @@ static void ui_draw_checkbox(uint32_t line, bool is_checked, uint16_t color) {
 
 static void ui_get_item_layout(const char *item, const bool *checked, ui_item_layout_t *layout) {
 	const char *tab = strchr(item, '\t');
-	int32_t right = (int32_t) ui_get_text_right();
+	int32_t right = ui.list_right;
 
 	snprintf(layout->label, sizeof(layout->label), "%.*s", tab ? (int) (tab - item) : (int) strlen(item), item);
 	layout->value = tab ? tab + 1 : "";
@@ -469,6 +470,7 @@ static uint32_t ui_list(
 	int32_t scroll = 0;
 	stopwatch_t scroll_paused = 0;
 
+	ui.list_right = count > visible ? ui_get_text_right() : ui.width - ui.margin;
 	ui_draw_frame(title, softkeys);
 
 	while (true) {
@@ -482,7 +484,8 @@ static uint32_t ui_list(
 					ui_draw_text_line(line, "", ui_content_text);
 				}
 			}
-			ui_draw_scrollbar(first, count);
+			if (count > visible)
+				ui_draw_scrollbar(first, count);
 		} else if (selected != drawn_selected) {
 			ui_draw_item(drawn_selected - first, items[drawn_selected], false,
 				checked ? &checked[drawn_selected] : NULL, 0);
@@ -540,11 +543,6 @@ uint32_t ui_menu(const char *title, const char *const *items, uint32_t count, ui
 bool ui_checklist(const char *title, const char *const *items, bool *checked, uint32_t count) {
 	static const ui_softkeys_t SOFTKEYS = { .left = "Start", .ok = "Mark", .right = "Back" };
 	return ui_list(title, &SOFTKEYS, items, count, 0, checked) == UI_LIST_START;
-}
-
-void ui_draw_text(const char *title, const ui_softkeys_t *softkeys, const char *const *lines, uint32_t count) {
-	ui_draw_frame(title, softkeys);
-	ui_draw_wrapped(0, ui_wrap_lines(lines, count));
 }
 
 static enum ui_choice ui_view_text(
@@ -641,8 +639,8 @@ static void ui_draw_sprite(uint32_t step) {
 	ui_sprite_drawn = stopwatch_get();
 }
 
-static void ui_place_sprite(void) {
-	uint32_t top = ui_get_line_y(ui_progress_line + 3);
+static void ui_place_sprite(uint32_t first_line) {
+	uint32_t top = ui_get_line_y(first_line);
 	uint32_t room = ui.softkey_y > top ? ui.softkey_y - top : 0;
 	uint32_t scale = MIN(room / SPRITE_SIZE, UI_SPRITE_MAX_SCALE);
 	ui_sprite_size = scale * SPRITE_SIZE;
@@ -671,6 +669,32 @@ void ui_show_spinner(void) {
 	ui_draw_sprite(0);
 }
 
+void ui_activity_update(const char *const *lines, uint32_t count) {
+	uint32_t total = ui_wrap_lines(lines, count);
+	if (total > ui.content_lines)
+		total = ui.content_lines;
+	if (total != ui_activity_lines) {
+		if (ui_sprite_size)
+			lcd_fill_rect(ui_sprite_x, ui_sprite_y, ui_sprite_size, ui_sprite_size, ui_content_background);
+		for (uint32_t i = total; i < ui_activity_lines; i++)
+			ui_draw_text_line(i, "", ui_content_text);
+		ui_activity_lines = total;
+		ui_place_sprite(total);
+		if (ui_sprite_size)
+			ui_draw_sprite(stopwatch_elapsed_ms(ui_progress_started) * UI_SPRITE_STEPS / UI_SPRITE_TURN_MS);
+	}
+	for (uint32_t i = 0; i < total; i++)
+		ui_draw_text_line(i, ui_lines[i], ui_line_colors[i]);
+}
+
+void ui_activity_start(const char *title, const ui_softkeys_t *softkeys, const char *const *lines, uint32_t count) {
+	ui_draw_frame(title, softkeys);
+	ui_sprite_background = ui_content_background;
+	ui_progress_started = stopwatch_get();
+	ui_activity_lines = 0;
+	ui_activity_update(lines, count);
+}
+
 void ui_progress_start(const char *title, const char *operation, bool is_danger) {
 	static const ui_softkeys_t SOFTKEYS = { .left = NULL, .ok = NULL, .right = "Cancel" };
 	const char *lines[] = { operation };
@@ -686,7 +710,7 @@ void ui_progress_start(const char *title, const char *operation, bool is_danger)
 	ui_progress_started = stopwatch_get();
 	ui_progress_drawn = ui_progress_started;
 	ui_progress_is_drawn = false;
-	ui_place_sprite();
+	ui_place_sprite(ui_progress_line + 3);
 	if (ui_sprite_size != 0)
 		ui_draw_sprite(0);
 }

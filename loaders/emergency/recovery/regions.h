@@ -9,6 +9,7 @@
 
 #define REGION_NAME_MAX		16
 #define REGION_MAX_COUNT	16
+#define REGION_BOOTCORE_SIZE	0x40000
 
 enum region_index {
 	REGION_INDEX_FULL,

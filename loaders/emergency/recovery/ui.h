@@ -5,6 +5,7 @@
 
 #include "keypad.h"
 
+#define UI_LARGE_SCREEN_WIDTH	240
 #define UI_MENU_CANCELLED	UINT32_MAX
 #define UI_LINE_SIZE		64
 #define UI_MARK_GOOD		"\x01"
@@ -32,7 +33,8 @@ uint32_t ui_menu(const char *title, const char *const *items, uint32_t count, ui
 bool ui_checklist(const char *title, const char *const *items, bool *checked, uint32_t count);
 bool ui_confirm(const char *title, const char *const *lines, uint32_t count, const char *action);
 enum ui_choice ui_choose(const char *title, const char *const *lines, uint32_t count, const char *left, const char *ok);
-void ui_draw_text(const char *title, const ui_softkeys_t *softkeys, const char *const *lines, uint32_t count);
+void ui_activity_update(const char *const *lines, uint32_t count);
+void ui_activity_start(const char *title, const ui_softkeys_t *softkeys, const char *const *lines, uint32_t count);
 void ui_show_text(const char *title, const char *const *lines, uint32_t count);
 void ui_show_spinner(void);
 void ui_animate_spinner(void);

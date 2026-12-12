@@ -3,6 +3,7 @@
 #include <pmb887x.h>
 #include <string.h>
 
+#include "ffs-disk.h"
 #include "rtc.h"
 #include "sd.h"
 #include "ui.h"
@@ -33,7 +34,11 @@ static bool diskio_write(uint32_t sector, uint32_t count, const void *buffer) {
 	return sd_write_blocks(sector, count, buffer);
 }
 
-DRESULT disk_read(__attribute__((unused)) BYTE _pdrv, BYTE *buffer, LBA_t sector, UINT count) {
+DRESULT disk_read(BYTE drive, BYTE *buffer, LBA_t sector, UINT count) {
+	if (drive == 1) {
+		ui_animate_spinner();
+		return ffs_disk_read(sector, count, buffer) ? RES_OK : RES_ERROR;
+	}
 	if (diskio_is_aligned(buffer))
 		return diskio_read(sector, count, buffer) ? RES_OK : RES_ERROR;
 
@@ -45,7 +50,11 @@ DRESULT disk_read(__attribute__((unused)) BYTE _pdrv, BYTE *buffer, LBA_t sector
 	return RES_OK;
 }
 
-DRESULT disk_write(__attribute__((unused)) BYTE _pdrv, const BYTE *buffer, LBA_t sector, UINT count) {
+DRESULT disk_write(BYTE drive, const BYTE *buffer, LBA_t sector, UINT count) {
+	if (drive == 1) {
+		ui_animate_spinner();
+		return ffs_disk_write(sector, count, buffer) ? RES_OK : RES_ERROR;
+	}
 	if (diskio_is_aligned(buffer))
 		return diskio_write(sector, count, buffer) ? RES_OK : RES_ERROR;
 
@@ -57,7 +66,11 @@ DRESULT disk_write(__attribute__((unused)) BYTE _pdrv, const BYTE *buffer, LBA_t
 	return RES_OK;
 }
 
-DRESULT disk_ioctl(__attribute__((unused)) BYTE _pdrv, BYTE command, __attribute__((unused)) void *_buffer) {
+DRESULT disk_ioctl(BYTE drive, BYTE command, void *buffer) {
+	if (drive == 1 && command == GET_SECTOR_COUNT) {
+		*(LBA_t *) buffer = ffs_sector_count;
+		return RES_OK;
+	}
 	return command == CTRL_SYNC ? RES_OK : RES_PARERR;
 }
 
