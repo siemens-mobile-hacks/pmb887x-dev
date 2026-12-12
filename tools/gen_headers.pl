@@ -267,7 +267,7 @@ sub getIrqsHeader {
 
 sub getDmaHeader {
 	my ($modules) = @_;
-	my %control_side = (TX => "D", RX => "S");
+	my %control_side = (TX => "D", RX => "S", EP1 => "D", EP2 => "S", EP3 => "D", EP4 => "S");
 
 	my @header = (
 		["#define", "DMAC_HAS_REQUEST_SELECTOR", dmaHasRequestSelector($modules)],

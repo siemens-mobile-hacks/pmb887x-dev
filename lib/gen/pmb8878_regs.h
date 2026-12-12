@@ -407,6 +407,29 @@
 #define	USB_EP_FIFO_SIZE_SIZE									GENMASK(6, 4)							 // FIFO size 16 << SIZE bytes; 0 = no FIFO
 #define	USB_EP_FIFO_SIZE_SIZE_SHIFT								4
 
+/* DMA request thresholds in FIFO bytes for EP1/EP2 and EP3/EP4 */
+#define	USB_DMA_THRESHOLD(n)									MMIO32(USB_BASE + 0x3C4 + ((n) * 0x4))
+#define	USB_DMA_THRESHOLD_IN									GENMASK(2, 0)							 // Min free
+#define	USB_DMA_THRESHOLD_IN_SHIFT								0
+#define	USB_DMA_THRESHOLD_IN_DISABLED							0x0
+#define	USB_DMA_THRESHOLD_IN_BYTES_1							0x1
+#define	USB_DMA_THRESHOLD_IN_BYTES_2							0x2
+#define	USB_DMA_THRESHOLD_IN_BYTES_4							0x3
+#define	USB_DMA_THRESHOLD_IN_BYTES_8							0x4
+#define	USB_DMA_THRESHOLD_IN_BYTES_16							0x5
+#define	USB_DMA_THRESHOLD_IN_BYTES_32							0x6
+#define	USB_DMA_THRESHOLD_IN_BYTES_64							0x7
+#define	USB_DMA_THRESHOLD_OUT									GENMASK(6, 4)							 // Min used
+#define	USB_DMA_THRESHOLD_OUT_SHIFT								4
+#define	USB_DMA_THRESHOLD_OUT_DISABLED							0x0
+#define	USB_DMA_THRESHOLD_OUT_BYTES_1							0x10
+#define	USB_DMA_THRESHOLD_OUT_BYTES_2							0x20
+#define	USB_DMA_THRESHOLD_OUT_BYTES_4							0x30
+#define	USB_DMA_THRESHOLD_OUT_BYTES_8							0x40
+#define	USB_DMA_THRESHOLD_OUT_BYTES_16							0x50
+#define	USB_DMA_THRESHOLD_OUT_BYTES_32							0x60
+#define	USB_DMA_THRESHOLD_OUT_BYTES_64							0x70
+
 /* USB Frame Number Register */
 #define	USB_FRAME_NUMBER										MMIO32(USB_BASE + 0x400)
 #define	USB_FRAME_NUMBER_LOW_BITS								GENMASK(6, 0)							 // Frame number bits 6:0
