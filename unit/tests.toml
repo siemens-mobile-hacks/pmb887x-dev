@@ -496,6 +496,18 @@ devices = ["generic-pmb8875", "generic-pmb8876"]
 [usb-clock]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
+[usb-ep0-32]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
+[usb-ep0]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
+[usb-enumeration]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
+[usb-bus]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
 [i2c-v1]
 devices = ["siemens-cx75"]
 

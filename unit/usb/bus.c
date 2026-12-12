@@ -42,6 +42,23 @@ static void test_frames(void) {
 	test_check("Each SOF sets a new W1C interrupt", sof);
 }
 
+struct ep0_state {
+	uint32_t in;
+	uint32_t out;
+	bool armed;
+	bool commit;
+};
+
+static struct ep0_state ep0_snapshot(void) {
+	uint32_t mask = USB_EP_CONFIG_NAK | USB_EP_CONFIG_TOGGLE;
+	return (struct ep0_state) {
+		.in = USB_EP_CONFIG(EP0_IN_SLOT) & mask,
+		.out = USB_EP_CONFIG(EP0_OUT_SLOT) & mask,
+		.armed = USB_EP_COUNT_HIGH(EP0_IN_SLOT) & USB_EP_COUNT_HIGH_ARMED,
+		.commit = USB_EP_CONTROL(EP0_IN_SLOT) & USB_EP_CONTROL_COMMIT,
+	};
+}
+
 static void test_reset(void) {
 	uint8_t bytes[7];
 	if (!usb_test_configure(2, 0x20, 2))
@@ -51,6 +68,9 @@ static void test_reset(void) {
 	if (!test_check("Host fills the shared FIFO", usb_test_transfer(USB_TEST_OUT, 2, sizeof(bytes))))
 		return;
 	USB_EP_DATA(IN_SLOT) = 0xA5;
+	USB_EP_CONFIG(EP0_IN_SLOT) &= ~USB_EP_CONFIG_ZLP;
+	USB_EP_CONTROL(EP0_IN_SLOT) = USB_EP_CONTROL_IN_ENABLE | USB_EP_CONTROL_ARM | USB_EP_CONTROL_COMMIT;
+	struct ep0_state before = ep0_snapshot();
 
 	USB_EVENT_INT_STATUS = UINT8_MAX;
 	USB_GLOBAL_INT_STATUS = USB_GLOBAL_INT_STATUS_EP0_OUT;
@@ -62,23 +82,44 @@ static void test_reset(void) {
 		test_check("USB detects the bus reset", false);
 		return;
 	}
+	struct ep0_state reset = ep0_snapshot();
 	uint32_t address = USB_DEVICE_ADDRESS;
 	uint32_t enable = USB_EP_ENABLE_LOW;
 	if (!usb_test_wait_setup()) {
 		test_check("EP0 receives the first SETUP after bus reset", false);
 		return;
 	}
+	struct ep0_state setup = ep0_snapshot();
 	uint32_t free_bytes = USB_EP_COUNT_LOW(IN_SLOT);
 	uint32_t used_bytes = USB_EP_COUNT_LOW(OUT_SLOT);
 	if (used_bytes == sizeof(bytes)) {
 		for (size_t i = 0; i < sizeof(bytes); i++)
 			bytes[i] = USB_EP_DATA(OUT_SLOT);
 	}
-	if (!usb_test_enumerate()) {
+	stopwatch_t start = stopwatch_get();
+	struct usb_setup request;
+	bool addressed = false;
+	while (usb_test_next_request(&request, start)) {
+		if (!usb_test_handle_request(&request))
+			break;
+		if (request.bRequest == USB_REQ_SET_ADDRESS) {
+			addressed = true;
+			break;
+		}
+	}
+	uint32_t free_after_address = USB_EP_COUNT_LOW(IN_SLOT);
+	USB_EP_FIFO_START(3) = 0;
+	uint32_t free_after_start = USB_EP_COUNT_LOW(IN_SLOT);
+	if (!addressed || !usb_test_enumerate(start)) {
 		test_check("Host re-enumerates the device", false);
 		return;
 	}
 
+	test_check("Bus reset preserves EP0 handshake state and pending IN",
+		reset.in == before.in && reset.out == before.out && reset.armed && reset.commit);
+	test_check("First SETUP disarms EP0 IN, cancels COMMIT and selects DATA1",
+		!setup.armed && !setup.commit && setup.in == (USB_EP_CONFIG_NAK | USB_EP_CONFIG_TOGGLE) &&
+		setup.out == USB_EP_CONFIG_NAK);
 	uint8_t expected[sizeof(bytes)];
 	usb_test_fill(2, expected, sizeof(expected));
 	expected[0] = 0xA5;
@@ -90,7 +131,8 @@ static void test_reset(void) {
 	}
 	test_eq_memory("Shared RAM retains the IN marker and OUT data across reset", expected, bytes, sizeof(bytes));
 	test_check("Device enumerates again and accepts OUT traffic", USB_DEVICE_ADDRESS & USB_DEVICE_ADDRESS_ADDRESS);
-	test_eq_u32("IN FIFO is empty after re-enumeration", BULK_SIZE, USB_EP_COUNT_LOW(IN_SLOT));
+	test_eq_u32("SET_ADDRESS retains the disabled EP1 FIFO count", BULK_SIZE - 1, free_after_address);
+	test_eq_u32("Writing EP3 FIFO_START clears the disabled EP1 FIFO count", BULK_SIZE, free_after_start);
 
 	USB_EP_ENABLE_LOW |= BIT(1);
 	USB_EP_CONTROL(IN_SLOT) |= USB_EP_CONTROL_ARM;
