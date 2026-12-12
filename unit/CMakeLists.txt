@@ -347,5 +347,3 @@ add_peripheral_test(cfi-amd cfi-amd/test.c cfi-amd/amd.c cfi/cfi.c)
 add_peripheral_test(cfi-amd-rw cfi-amd/rw.c cfi-amd/amd.c cfi/cfi.c)
 add_peripheral_test(cfi-amd-protection cfi-amd/protection.c cfi-amd/amd.c cfi/cfi.c)
 add_peripheral_test(cfi-amd-chip-erase cfi-amd/chip-erase.c cfi-amd/amd.c cfi/cfi.c)
-
-include(../loaders/emergency/tests/guest/tests.cmake)

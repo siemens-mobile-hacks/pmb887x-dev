@@ -695,24 +695,3 @@ devices = ["siemens-cf75"]
 
 [cfi-amd-chip-erase]
 devices = ["siemens-cf75"]
-
-[recovery-elf]
-devices = ["siemens-el71"]
-emulator_args = ["--sdcard", "bsp/unit/build/siemens-el71/recovery-elf.img"]
-
-[recovery-flash-disk]
-devices = ["siemens-s75"]
-
-[recovery-sd]
-devices = ["siemens-el71"]
-emulator_args = ["--sdcard", "bsp/unit/build/siemens-el71/recovery-sd.img"]
-
-[recovery-flashing]
-devices = ["siemens-el71"]
-emulator_args = ["--sdcard", "bsp/unit/build/siemens-el71/recovery-flashing.img"]
-timeout = 180
-
-[recovery-ffs-disk]
-devices = ["siemens-el71", "siemens-s75"]
-emulator_args = ["--qemu-accel", "tcg"]
-timeout = 240

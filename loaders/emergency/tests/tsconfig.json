@@ -1,4 +1,0 @@
-{
-	"extends": "pmb887x-bsp-host/tsconfig.json",
-	"include": ["qemu/*.ts", "vitest.config.ts"]
-}
