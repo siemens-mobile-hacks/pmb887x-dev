@@ -124,6 +124,8 @@ static void test_reset_values(void) {
 	test_eq_u32("endpoint transfer done high status reset value", 0, USB_EP_DONE_INT_STATUS_HIGH);
 	test_eq_u32("endpoint transfer done high enable reset value", 0, USB_EP_DONE_INT_ENABLE_HIGH);
 	test_eq_u32("PHY control reset value", 0, USB_PHY_CONTROL);
+	test_eq_u32("EP1/EP2 DMA threshold reset value", 0, USB_DMA_THRESHOLD(0));
+	test_eq_u32("EP3/EP4 DMA threshold reset value", 0, USB_DMA_THRESHOLD(1));
 	test_eq_u32("frame number reset value", 0, USB_FRAME_NUMBER);
 	test_eq_u32(
 		"packed global and event status reset value",
