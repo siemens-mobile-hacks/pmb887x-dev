@@ -87,6 +87,11 @@ success.
 | `i2c-v1` | I2Cv1 registers, hardware bits, IRQ transfers, and PMIC SMBus reads |
 | `i2c-v2` | I2Cv2 registers, IRQ transfers, SMBus, FIFO modes, and bus scan |
 | `i2c-v2-dma` | I2Cv2 SMBus transfers through DMA |
+| `bt-init` | BRF6150 patch, startup commands, features, buffer sizes and HCI Reset |
+| `bt-power` | Hardware reset, CTS and HCI startup with VRF3_EN set and clear |
+| `bt-settings` | Device class, scan settings, inquiry access codes, name and temporary address |
+| `bt` | Classic Bluetooth inquiry for a discoverable peer advertising Object Transfer |
+| `bt-host` | Inquiry cancellation, address filtering and inquiry results with RSSI |
 | `i2c-fm-radio` | E71 TEA5761UK identification, direct register transfer, and readback |
 | `cfi-intel-buffer-abort` | Destructive Intel/ST E8/E9 cross-block buffered-program abort and recovery |
 | `ssc` | SSC loopback, serial formats, FIFO modes, interrupts, and errors |

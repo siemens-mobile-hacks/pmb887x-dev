@@ -502,6 +502,15 @@ void test_skip(const char *name, const char *reason) {
 	reset_timeout();
 }
 
+bool test_check_invariant(const char *name, bool condition) {
+	if (!condition) {
+		test_heartbeat_end();
+		return test_check(name, false);
+	}
+	reset_timeout();
+	return true;
+}
+
 bool test_check(const char *name, bool condition) {
 	bool passed = report(name, condition);
 	reset_timeout();

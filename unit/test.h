@@ -13,6 +13,7 @@ bool test_wait_serial_reconnect(void);
 void test_expect_reset(const char *name);
 void test_audio_expect_tone(uint32_t frequency_hz, uint32_t sample_rate_hz, uint32_t duration_ms);
 void test_skip(const char *name, const char *reason);
+bool test_check_invariant(const char *name, bool condition);
 bool test_check(const char *name, bool condition);
 bool test_eq_u32(const char *name, uint32_t expected, uint32_t actual);
 bool test_id_u32(const char *name, uint32_t expected, uint32_t actual);
