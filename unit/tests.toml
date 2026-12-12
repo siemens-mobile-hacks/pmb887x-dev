@@ -511,10 +511,28 @@ devices = ["generic-pmb8875", "generic-pmb8876"]
 [usb-bulk]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
+[usb-fifo]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
+[usb-stall]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
+[usb-endpoints]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
+[usb-irq]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
 [usb-dma-in]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
 [usb-dma-out]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
+[usb-dma-irq]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
+[usb-cdc-acm]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
 [i2c-v1]
