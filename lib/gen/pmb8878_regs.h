@@ -219,12 +219,12 @@
 
 /* USB Frame Number High Register */
 #define	USB_FRAME_NUMBER_HIGH									MMIO32(USB_BASE + 0x0C)
-#define	USB_FRAME_NUMBER_HIGH_VALUE								GENMASK(2, 0)							 // Frame number bits 10:8
+#define	USB_FRAME_NUMBER_HIGH_VALUE								GENMASK(3, 0)							 // Frame number bits 10:7
 #define	USB_FRAME_NUMBER_HIGH_VALUE_SHIFT						0
 
 /* USB Frame Number Low Register */
 #define	USB_FRAME_NUMBER_LOW									MMIO32(USB_BASE + 0x10)
-#define	USB_FRAME_NUMBER_LOW_VALUE								GENMASK(7, 0)							 // Frame number bits 7:0
+#define	USB_FRAME_NUMBER_LOW_VALUE								GENMASK(6, 0)							 // Frame number bits 6:0
 #define	USB_FRAME_NUMBER_LOW_VALUE_SHIFT						0
 
 /* USB Core Control Register */
@@ -242,8 +242,10 @@
 #define	USB_EP_CONFIG_ISO										BIT(1)									 // Isochronous endpoint (EP1-EP10); bits 5:4 read as zero while set
 #define	USB_EP_CONFIG_CONTROL									BIT(2)									 // Control endpoint (read-only)
 #define	USB_EP_CONFIG_IN										BIT(3)									 // IN endpoint (read-only)
+#define	USB_EP_CONFIG_TOGGLE									BIT(4)									 // Data toggle of a non-isochronous endpoint
 #define	USB_EP_CONFIG_NAK										BIT(5)									 // Slot not armed; set when a transfer completes
 #define	USB_EP_CONFIG_STALL										BIT(6)									 // Answer tokens with STALL
+#define	USB_EP_CONFIG_SETUP										BIT(7)									 // EP0 OUT received a SETUP packet
 
 /* Endpoint Maximum Packet Size High Register, endpoints 0-10 */
 #define	USB_EP_MAX_PACKET_HIGH(n)								MMIO32(USB_BASE + 0x80 + ((n) * 0x10))
@@ -257,8 +259,11 @@
 
 /* Global Interrupt Status Register (write one to clear) */
 #define	USB_GLOBAL_INT_STATUS									MMIO32(USB_BASE + 0x180)
+#define	USB_GLOBAL_INT_STATUS_SOF								BIT(0)									 // Start of frame received
 #define	USB_GLOBAL_INT_STATUS_EP0_OUT							BIT(1)									 // EP0 OUT or SETUP packet received
 #define	USB_GLOBAL_INT_STATUS_EP0_IN							BIT(2)									 // EP0 IN packet sent
+#define	USB_GLOBAL_INT_STATUS_DMA0								BIT(3)									 // Enabled DMA event of endpoints 1-8
+#define	USB_GLOBAL_INT_STATUS_DMA1								BIT(4)									 // Enabled DMA event of endpoints 9-10
 #define	USB_GLOBAL_INT_STATUS_EVENT								BIT(5)									 // Enabled USB event latched
 #define	USB_GLOBAL_INT_STATUS_EP_READY_LOW						BIT(6)									 // Enabled FIFO ready event of endpoints 0-7
 #define	USB_GLOBAL_INT_STATUS_EP_READY_HIGH						BIT(7)									 // Enabled FIFO ready event of endpoints 8-10
@@ -404,8 +409,10 @@
 
 /* USB Frame Number Register */
 #define	USB_FRAME_NUMBER										MMIO32(USB_BASE + 0x400)
-#define	USB_FRAME_NUMBER_VALUE									GENMASK(10, 0)							 // Frame number
-#define	USB_FRAME_NUMBER_VALUE_SHIFT							0
+#define	USB_FRAME_NUMBER_LOW_BITS								GENMASK(6, 0)							 // Frame number bits 6:0
+#define	USB_FRAME_NUMBER_LOW_BITS_SHIFT							0
+#define	USB_FRAME_NUMBER_HIGH_BITS								GENMASK(11, 8)							 // Frame number bits 10:7
+#define	USB_FRAME_NUMBER_HIGH_BITS_SHIFT						8
 
 /* Packed GLOBAL and EVENT Interrupt Status Register (write one to clear) */
 #define	USB_GLOBAL_EVENT_INT_STATUS								MMIO32(USB_BASE + 0x40C)
@@ -416,6 +423,10 @@
 
 /* Packed DMA and Endpoint FIFO Ready Status Register */
 #define	USB_DMA_EP_READY_INT_STATUS								MMIO32(USB_BASE + 0x410)
+#define	USB_DMA_EP_READY_INT_STATUS_DMA0						GENMASK(7, 0)							 // DMA0_INT_STATUS
+#define	USB_DMA_EP_READY_INT_STATUS_DMA0_SHIFT					0
+#define	USB_DMA_EP_READY_INT_STATUS_DMA1						GENMASK(9, 8)							 // DMA1_INT_STATUS
+#define	USB_DMA_EP_READY_INT_STATUS_DMA1_SHIFT					8
 #define	USB_DMA_EP_READY_INT_STATUS_EP_READY_LOW				GENMASK(23, 16)							 // EP_READY_INT_STATUS_LOW
 #define	USB_DMA_EP_READY_INT_STATUS_EP_READY_LOW_SHIFT			16
 
