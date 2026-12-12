@@ -517,6 +517,9 @@ devices = ["generic-pmb8875", "generic-pmb8876"]
 [usb-stall]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
+[usb-toggle]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
 [usb-endpoints]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
