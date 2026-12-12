@@ -16,7 +16,7 @@ const PRELOADER_DIR = join(import.meta.dirname, "..", "..", "boot");
 const DWD_PRELOADER_NAME = "dwd-usb-preloader-apoxi-pmb8876.bin";
 
 const USB_WAIT_INTERVAL_MS = 100;
-const DWD_POLL_INTERVAL_MS = 500;
+const DWD_POLL_INTERVAL_MS = 1000;
 
 export type BootOptions = {
 	payloadPath: string;
@@ -117,28 +117,31 @@ function describeBootLoader(preloader: Preloader89) {
 }
 
 export async function waitForUsbDevice(path: string, resetDwdPhones: boolean) {
-	let resetPath: string | undefined;
+	let resetSent = false;
+	let previousPath: string | undefined;
 	let nextDwdPoll = 0;
 	while (!(await isUsbDeviceConnected(path))) {
 		if (resetDwdPhones && performance.now() >= nextDwdPoll) {
-			resetPath = await resetNewDwdPhone(resetPath);
+			const phone = await findDwdPhonePort();
+			if (phone?.path != previousPath) {
+				previousPath = phone?.path;
+				resetSent = false;
+			} else if (phone && !resetSent) {
+				resetSent = await resetNewDwdPhone(phone);
+			}
 			nextDwdPoll = performance.now() + DWD_POLL_INTERVAL_MS;
 		}
 		await delay(USB_WAIT_INTERVAL_MS);
 	}
 }
 
-async function resetNewDwdPhone(resetPath: string | undefined) {
-	const phone = await findDwdPhonePort();
-	if (phone === undefined || phone.path == resetPath)
-		return phone?.path;
-
+async function resetNewDwdPhone(phone: { path: string, description: string }) {
 	console.error(`Resetting phone via DWD: ${phone.description}`);
 	try {
 		await resetPhoneViaDwd(phone.path);
-		return phone.path;
+		return true;
 	} catch (error) {
 		console.error(`DWD reset failed: ${error instanceof Error ? error.message : String(error)}`);
-		return undefined;
+		return false;
 	}
 }

@@ -7,11 +7,21 @@ const DWD_PHONES = new Map([
 ]);
 
 export async function findDwdPhonePort() {
-	for (const port of await SerialPort.list()) {
+	const ports = await SerialPort.list();
+	for (const port of ports) {
 		const usbId = `${port.vendorId ?? ""}:${port.productId ?? ""}`.toUpperCase();
 		for (const [pattern, name] of DWD_PHONES) {
-			if (matchesUsbId(pattern, usbId))
-				return { path: port.path, description: `${port.path} (${usbId}, ${name})` };
+			if (!matchesUsbId(pattern, usbId))
+				continue;
+
+			const modem = ports.findLast(other => {
+				if (other.vendorId != port.vendorId || other.productId != port.productId)
+					return false;
+				if (port.serialNumber || other.serialNumber)
+					return other.serialNumber == port.serialNumber;
+				return other.locationId == port.locationId;
+			})!;
+			return { path: modem.path, description: `${modem.path} (${usbId}, ${name})` };
 		}
 	}
 	return undefined;
