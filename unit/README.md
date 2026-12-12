@@ -92,6 +92,14 @@ success.
 | `bt-settings` | Device class, scan settings, inquiry access codes, name and temporary address |
 | `bt` | Classic Bluetooth inquiry for a discoverable peer advertising Object Transfer |
 | `bt-host` | Inquiry cancellation, address filtering and inquiry results with RSSI |
+| `bt-hcill` | Sleep, host and controller wake, and rejection of an incoming connection |
+| `bt-incoming` | Incoming ACL connection, role discovery and disconnect |
+| `bt-acl` | Outgoing ACL connection, disconnect and rejection of the released handle |
+| `bt-remote` | Remote version, features, name, RSSI and AFH channel map |
+| `bt-policy` | Link supervision timeout, sniff interval and return to active mode |
+| `bt-auth` | Link key and PIN requests, pairing refusal and authentication status |
+| `bt-pair` | Temporary BlueZ pairing, link key reuse and encryption after reconnecting |
+| `bt-sco` | Separate SCO handle, audio packets on the host and independent disconnect |
 | `i2c-fm-radio` | E71 TEA5761UK identification, direct register transfer, and readback |
 | `cfi-intel-buffer-abort` | Destructive Intel/ST E8/E9 cross-block buffered-program abort and recovery |
 | `ssc` | SSC loopback, serial formats, FIFO modes, interrupts, and errors |
