@@ -1,7 +1,7 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { crc32 } from "node:zlib";
 
-import type { Device } from "usb";
+import { UsbIpClient } from "./UsbIpClient.ts";
 import type { AsyncSerialPort } from "@sie-js/serial";
 
 import {
@@ -143,7 +143,7 @@ async function handleExpectedReset(port: AsyncSerialPort, format: SerialFormat, 
 export async function forwardOutput(bootPort: AsyncSerialPort, path: string) {
 	const usbTimeoutMs = path.startsWith("webusb:") ? USB_RECONNECT_TIMEOUT_MS : USB_CABLE_TIMEOUT_MS;
 	let port = bootPort;
-	let usbDevice: Device | undefined;
+	let usbDevice: Awaited<ReturnType<typeof openUsbTest>> | undefined;
 	let isCdcAcm = false;
 	let format = DEFAULT_FORMAT;
 	let pending = Buffer.alloc(0);
@@ -165,7 +165,7 @@ export async function forwardOutput(bootPort: AsyncSerialPort, path: string) {
 		if (usbDevice !== undefined) {
 			if (name != "USB_TRANSFER")
 				throw new Error(`Unexpected USB test command: ${name}`);
-			await usbTestTransfer(usbDevice, argument);
+			usbDevice = await usbTestTransfer(usbDevice, argument);
 			return;
 		}
 		switch (name) {
@@ -310,7 +310,9 @@ export async function forwardOutput(bootPort: AsyncSerialPort, path: string) {
 			}
 		}
 	} finally {
-		if (usbDevice !== undefined) {
+		if (usbDevice instanceof UsbIpClient) {
+			usbDevice.close();
+		} else if (usbDevice !== undefined) {
 			try {
 				await usbDevice.interface(0).releaseAsync();
 			} finally {
