@@ -75,6 +75,14 @@ static void ep1_write(uint32_t count) {
 }
 
 static void test_reset_values(void) {
+#ifdef PMB8876
+	USB_CLC = MOD_CLC_DISR;
+	if (!test_wait_for_flag(&USB_CLC, MOD_CLC_DISS, USB_EVENT_TIMEOUT_MS)) {
+		test_check("Disable USB before testing reset with the clock stopped", false);
+		return;
+	}
+#endif
+	pulse_usb_reset();
 	test_eq_u32("clock control reset value", MOD_CLC_DISR | MOD_CLC_DISS, USB_CLC);
 	USB_CLC = 1 << MOD_CLC_RMC_SHIFT;
 	test_module_clock("module clock is enabled", USB_CLC);

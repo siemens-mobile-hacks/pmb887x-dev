@@ -75,6 +75,15 @@ success.
 | `tpu-rf-ssc` | TPU RF SSC direct transfers, formats, clocks, strobe selection, and completion interrupt |
 | `tcm` | ITCM and DTCM region registers, memory access, remap, and overlay behavior |
 | `usb` | sci-worx USB core and wrapper reset values, BROM start sequence, and interrupt enable masks |
+| `usb-ep0` | SETUP, data and status stages, 32-byte packet boundaries and recovery from control STALL |
+| `usb-bulk` | IN and OUT from 0 to 513 bytes, FIFO refill, READY, DONE, ARM, COMMIT and terminating ZLP |
+| `usb-irq` | Separate READY and DONE masks in both banks, VIC routing and both W1C orders |
+| `usb-bus` | SOF, 11-bit frame wrap, host reset, FIFO retention and re-enumeration |
+| `usb-stall` | Short IN retries, STALL, CLEAR_FEATURE and restart with DATA0 |
+| `usb-fifo` | Shared buffer RAM, FIFO start units, alignment and aliasing |
+| `usb-endpoints` | Concurrent EP7 IN and EP8 OUT, independent payloads and DONE acknowledgement |
+| `usb-dma-irq` | DMA interrupt groups, EP3 and EP4 masks, packed status and selective W1C across banks |
+| `usb-cdc-acm` | CDC ACM port switching and bidirectional bulk DMA |
 | `i2c-v1` | I2Cv1 registers, hardware bits, IRQ transfers, and PMIC SMBus reads |
 | `i2c-v2` | I2Cv2 registers, IRQ transfers, SMBus, FIFO modes, and bus scan |
 | `i2c-v2-dma` | I2Cv2 SMBus transfers through DMA |

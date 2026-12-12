@@ -396,14 +396,22 @@ static __SRAM void test_clocks_configure_pll_clk48m(void) {
 #endif
 }
 
-void test_start(const char *name) {
+void test_prepare(void) {
+	static bool prepared;
+	if (prepared)
+		return;
+
 	test_clocks_select_osc();
 	test_clocks_configure_pll_clk48m();
-	state = (struct test_state) {0};
 	wdt_init();
-	reset_timeout();
-
 	printf("TAP version 13\n");
+	prepared = true;
+}
+
+void test_start(const char *name) {
+	test_prepare();
+	state = (struct test_state) { 0 };
+	reset_timeout();
 	printf("# %s%s%s\n", COLOR_CYAN, name, COLOR_RESET);
 	print_hardware();
 }

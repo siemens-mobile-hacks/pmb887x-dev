@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+void test_prepare(void);
 void test_start(const char *name);
 void test_category(const char *name);
 int test_finish(void);
