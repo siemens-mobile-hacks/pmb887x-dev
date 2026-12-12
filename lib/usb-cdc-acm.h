@@ -31,11 +31,21 @@ enum cdc_endpoint {
 
 #define CDC_FIFO_SIZE (16U << CDC_FIFO_SIZE_CODE)
 
+struct usb_identity {
+	const char *manufacturer;
+	const char *product;
+	const char *serial;
+};
+
 struct usb_cdc_status {
 	bool configured;
+	uint32_t generation;
 	bool dtr;
 	uint32_t baud_rate;
 };
 
+void usb_set_identity(const struct usb_identity *identity);
+void usb_cdc_set_status(const void *data, uint8_t size);
 bool usb_cdc_start(void);
+bool usb_msc_start(uint8_t max_lun);
 struct usb_cdc_status usb_cdc_poll(void);

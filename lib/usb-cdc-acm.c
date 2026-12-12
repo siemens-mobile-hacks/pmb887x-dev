@@ -24,6 +24,12 @@
 enum usb_request_type {
 	USB_TYPE_STANDARD = 0x00,
 	USB_TYPE_CLASS = 0x20,
+	USB_TYPE_VENDOR = 0x40,
+};
+
+enum msc_request {
+	MSC_REQ_GET_MAX_LUN = 0xFE,
+	MSC_REQ_RESET = 0xFF,
 };
 
 enum cdc_request {
@@ -35,6 +41,7 @@ enum cdc_request {
 
 enum usb_class {
 	USB_CLASS_CDC = 0x02,
+	USB_CLASS_STORAGE = 0x08,
 	USB_CLASS_CDC_DATA = 0x0A,
 };
 
@@ -57,6 +64,7 @@ enum usb_string_index {
 	USB_STRING_LANGID,
 	USB_STRING_MANUFACTURER,
 	USB_STRING_PRODUCT,
+	USB_STRING_SERIAL,
 };
 
 enum cdc_interface {
@@ -126,7 +134,23 @@ struct usb_string_descriptor {
 	uint16_t wData[USB_STRING_MAX_CHARS];
 } __attribute__((packed));
 
-struct usb_cdc {
+struct msc_configuration {
+	struct usb_configuration_descriptor configuration;
+	struct usb_interface_descriptor interface;
+	struct usb_endpoint_descriptor out;
+	struct usb_endpoint_descriptor in;
+} __attribute__((packed));
+_Static_assert(sizeof(struct msc_configuration) == 32, "MSC configuration size");
+
+struct usb_control {
+	const struct usb_identity *identity;
+	const char *strings[USB_STRING_SERIAL + 1];
+	const void *vendor_status;
+	uint8_t vendor_size;
+	bool storage;
+	uint8_t max_lun;
+	uint32_t generation;
+	struct usb_device_descriptor device;
 	const uint8_t *ep0_tx_data;
 	size_t ep0_tx_left;
 	bool ep0_tx_active;
@@ -227,12 +251,41 @@ static const struct cdc_configuration CONFIGURATION = {
 	},
 };
 
-static const char *const STRINGS[] = {
-	[USB_STRING_MANUFACTURER] = "pmb887x",
-	[USB_STRING_PRODUCT] = "USB CDC ACM",
+static const struct msc_configuration STORAGE = {
+	.configuration = {
+		.bLength = sizeof(struct usb_configuration_descriptor),
+		.bDescriptorType = USB_DT_CONFIGURATION,
+		.wTotalLength = sizeof(struct msc_configuration),
+		.bNumInterfaces = 1,
+		.bConfigurationValue = 1,
+		.bmAttributes = USB_CONFIG_SELF_POWERED,
+		.bMaxPower = 50,
+	},
+	.interface = {
+		.bLength = sizeof(struct usb_interface_descriptor),
+		.bDescriptorType = USB_DT_INTERFACE,
+		.bNumEndpoints = 2,
+		.bInterfaceClass = USB_CLASS_STORAGE,
+		.bInterfaceSubClass = 0x06,
+		.bInterfaceProtocol = 0x50,
+	},
+	.out = {
+		.bLength = sizeof(struct usb_endpoint_descriptor),
+		.bDescriptorType = USB_DT_ENDPOINT,
+		.bEndpointAddress = CDC_DATA_OUT_EP,
+		.bmAttributes = USB_ENDPOINT_BULK,
+		.wMaxPacketSize = CDC_DATA_SIZE,
+	},
+	.in = {
+		.bLength = sizeof(struct usb_endpoint_descriptor),
+		.bDescriptorType = USB_DT_ENDPOINT,
+		.bEndpointAddress = USB_ENDPOINT_IN | CDC_DATA_IN_EP,
+		.bmAttributes = USB_ENDPOINT_BULK,
+		.wMaxPacketSize = CDC_DATA_SIZE,
+	},
 };
 
-static struct usb_cdc usb = {
+static struct usb_control usb = {
 	.line_coding = { .dwDTERate = 115200, .bDataBits = 8 },
 };
 
@@ -247,7 +300,17 @@ static void usb_endpoint_set_fifo(uint32_t endpoint, uint32_t start, uint32_t si
 	USB_EP_MAX_PACKET_HIGH(endpoint) = max_packet >> 8;
 }
 
+static void usb_ep0_ack(void) {
+	USB_EP_CONFIG(EP0_IN_SLOT) |= USB_EP_CONFIG_ZLP;
+	USB_EP_CONFIG(EP0_IN_SLOT) &= ~(USB_EP_CONFIG_NAK | USB_EP_CONFIG_STALL);
+}
+
 static void usb_ep0_write_chunk(void) {
+	if (!usb.ep0_tx_left) {
+		usb.ep0_tx_active = false;
+		usb_ep0_ack();
+		return;
+	}
 	uint32_t free_bytes = usb_slot_get_count(EP0_IN_SLOT);
 	size_t size = MIN(usb.ep0_tx_left, free_bytes);
 
@@ -260,10 +323,8 @@ static void usb_ep0_write_chunk(void) {
 	if (usb.ep0_tx_left != 0)
 		return;
 
-	if (size == EP0_SIZE && usb.ep0_tx_zlp) {
-		usb.ep0_tx_zlp = false;
+	if (size == EP0_SIZE && usb.ep0_tx_zlp)
 		return;
-	}
 	USB_EP_CONTROL(EP0_IN_SLOT) |= USB_EP_CONTROL_COMMIT;
 	usb.ep0_tx_active = false;
 }
@@ -274,11 +335,6 @@ static void usb_ep0_send(const void *data, size_t length, uint16_t requested) {
 	usb.ep0_tx_zlp = length < requested;
 	usb.ep0_tx_active = true;
 	usb_ep0_write_chunk();
-}
-
-static void usb_ep0_ack(void) {
-	USB_EP_CONFIG(EP0_IN_SLOT) |= USB_EP_CONFIG_ZLP;
-	USB_EP_CONFIG(EP0_IN_SLOT) &= ~(USB_EP_CONFIG_NAK | USB_EP_CONFIG_STALL);
 }
 
 static void usb_ep0_stall(void) {
@@ -312,13 +368,17 @@ static void usb_configure_out_endpoint(uint32_t endpoint) {
 }
 
 static void usb_set_configuration(void) {
-	USB_EP_ENABLE_LOW |= BIT(CDC_DATA_IN_EP) | BIT(CDC_DATA_OUT_EP) | BIT(CDC_NOTIFY_EP);
+	USB_EP_ENABLE_LOW = BIT(0) | BIT(CDC_DATA_IN_EP) | BIT(CDC_DATA_OUT_EP);
 	usb_endpoint_set_fifo(CDC_DATA_IN_EP, CDC_DATA_IN_FIFO_START, CDC_FIFO_SIZE_CODE, CDC_DATA_SIZE);
 	usb_endpoint_set_fifo(CDC_DATA_OUT_EP, CDC_DATA_OUT_FIFO_START, CDC_FIFO_SIZE_CODE, CDC_DATA_SIZE);
-	usb_endpoint_set_fifo(CDC_NOTIFY_EP, CDC_NOTIFY_FIFO_START, 1, CDC_NOTIFY_SIZE);
 	usb_configure_in_endpoint(CDC_DATA_IN_EP);
 	usb_configure_out_endpoint(CDC_DATA_OUT_EP);
-	usb_configure_in_endpoint(CDC_NOTIFY_EP);
+	if (!usb.storage) {
+		USB_EP_ENABLE_LOW |= BIT(CDC_NOTIFY_EP);
+		usb_endpoint_set_fifo(CDC_NOTIFY_EP, CDC_NOTIFY_FIFO_START, 1, CDC_NOTIFY_SIZE);
+		usb_configure_in_endpoint(CDC_NOTIFY_EP);
+	}
+	usb.generation++;
 	usb.configured = true;
 }
 
@@ -326,10 +386,11 @@ static void usb_send_string(uint32_t index, uint16_t requested) {
 	if (index == USB_STRING_LANGID) {
 		usb.string.bLength = 4;
 		usb.string.wData[0] = USB_LANGID_EN_US;
-	} else if (index < ARRAY_SIZE(STRINGS)) {
-		size_t length = MIN(strlen(STRINGS[index]), USB_STRING_MAX_CHARS);
+	} else if (index < ARRAY_SIZE(usb.strings) && usb.strings[index]) {
+		const char *name = usb.strings[index];
+		size_t length = MIN(strlen(name), USB_STRING_MAX_CHARS);
 		for (size_t i = 0; i < length; i++)
-			usb.string.wData[i] = STRINGS[index][i];
+			usb.string.wData[i] = name[i];
 		usb.string.bLength = 2 + length * 2;
 	} else {
 		usb_ep0_stall();
@@ -342,11 +403,15 @@ static void usb_send_string(uint32_t index, uint16_t requested) {
 static void usb_handle_get_descriptor(const struct usb_setup *setup) {
 	switch (setup->wValue >> 8) {
 		case USB_DT_DEVICE:
-			usb_ep0_send(&DEVICE_DESCRIPTOR, sizeof(DEVICE_DESCRIPTOR), setup->wLength);
+			usb_ep0_send(&usb.device, sizeof(usb.device), setup->wLength);
 			break;
 
 		case USB_DT_CONFIGURATION:
-			usb_ep0_send(&CONFIGURATION, sizeof(CONFIGURATION), setup->wLength);
+			if (usb.storage) {
+				usb_ep0_send(&STORAGE, sizeof(STORAGE), setup->wLength);
+			} else {
+				usb_ep0_send(&CONFIGURATION, sizeof(CONFIGURATION), setup->wLength);
+			}
 			break;
 
 		case USB_DT_STRING:
@@ -360,7 +425,10 @@ static void usb_handle_get_descriptor(const struct usb_setup *setup) {
 }
 
 static void usb_handle_standard_request(const struct usb_setup *setup) {
-	static const uint8_t ZERO_STATUS[2] = { 0, 0 };
+	static const uint8_t STATUS[2][2] = { { 0, 0 }, { 1, 0 } };
+	bool bulk_in = setup->wIndex == (USB_ENDPOINT_IN | CDC_DATA_IN_EP);
+	bool bulk_out = setup->wIndex == CDC_DATA_OUT_EP;
+	uint32_t slot = (bulk_in ? CDC_DATA_IN_EP : CDC_DATA_OUT_EP) + 1;
 	static const uint8_t CONFIGURATION_VALUES[2] = { 0, 1 };
 
 	switch (setup->bRequest) {
@@ -377,6 +445,7 @@ static void usb_handle_standard_request(const struct usb_setup *setup) {
 				usb_set_configuration();
 			} else if (setup->wValue == 0) {
 				USB_EP_ENABLE_LOW = BIT(0);
+				usb.generation++;
 				usb.configured = false;
 				usb.dtr = false;
 			} else {
@@ -390,13 +459,34 @@ static void usb_handle_standard_request(const struct usb_setup *setup) {
 			usb_ep0_send(&CONFIGURATION_VALUES[usb.configured], 1, setup->wLength);
 			break;
 
-		case USB_REQ_GET_STATUS:
+		case USB_REQ_GET_STATUS: {
+			bool active = setup->bmRequestType == 0x80;
+			if (setup->bmRequestType == 0x82 && (bulk_in || bulk_out))
+				active = (USB_EP_CONFIG(slot) & USB_EP_CONFIG_STALL) != 0;
+			usb_ep0_send(STATUS[active], 2, setup->wLength);
+			break;
+		}
+
 		case USB_REQ_GET_INTERFACE:
-			usb_ep0_send(ZERO_STATUS, setup->bRequest == USB_REQ_GET_STATUS ? 2 : 1, setup->wLength);
+			usb_ep0_send(STATUS[0], 1, setup->wLength);
 			break;
 
 		case USB_REQ_CLEAR_FEATURE:
 		case USB_REQ_SET_FEATURE:
+			if (setup->bmRequestType != 2 || setup->wValue || (!bulk_in && !bulk_out)) {
+				usb_ep0_stall();
+				return;
+			}
+			if (setup->bRequest == USB_REQ_SET_FEATURE) {
+				USB_EP_CONFIG(slot) |= USB_EP_CONFIG_STALL;
+			} else {
+				USB_EP_CONFIG(slot) = USB_EP_CONFIG_NAK | (bulk_out ? USB_EP_CONFIG_TOGGLE : 0);
+				USB_EP_CONTROL(slot) &= ~USB_EP_CONTROL_COMMIT;
+				USB_EP_CONTROL(slot) |= USB_EP_CONTROL_FLUSH | USB_EP_CONTROL_ARM;
+			}
+			usb_ep0_ack();
+			break;
+
 		case USB_REQ_SET_INTERFACE:
 			usb_ep0_ack();
 			break;
@@ -404,6 +494,24 @@ static void usb_handle_standard_request(const struct usb_setup *setup) {
 		default:
 			usb_ep0_stall();
 			break;
+	}
+}
+
+static void usb_handle_storage_request(const struct usb_setup *setup) {
+	if (setup->wIndex || setup->wValue || !usb.configured) {
+		usb_ep0_stall();
+		return;
+	}
+	if (setup->bRequest == MSC_REQ_GET_MAX_LUN && setup->bmRequestType == 0xA1 && setup->wLength == 1) {
+		usb_ep0_send(&usb.max_lun, 1, 1);
+	} else if (setup->bRequest == MSC_REQ_RESET && setup->bmRequestType == 0x21 && !setup->wLength) {
+		USB_EP_ENABLE_LOW = BIT(0);
+		USB_EP_CONTROL(CDC_DATA_IN_EP + 1) = USB_EP_CONTROL_FLUSH;
+		USB_EP_CONTROL(CDC_DATA_OUT_EP + 1) = USB_EP_CONTROL_FLUSH;
+		usb_set_configuration();
+		usb_ep0_ack();
+	} else {
+		usb_ep0_stall();
 	}
 }
 
@@ -455,8 +563,20 @@ static void usb_handle_setup(void) {
 			usb_handle_standard_request(&setup);
 			break;
 
+		case USB_TYPE_VENDOR:
+			if (setup.bmRequestType == 0xC0 && setup.bRequest == 1 && usb.vendor_status && !usb.storage) {
+				usb_ep0_send(usb.vendor_status, usb.vendor_size, setup.wLength);
+			} else {
+				usb_ep0_stall();
+			}
+			break;
+
 		case USB_TYPE_CLASS:
-			usb_handle_class_request(&setup);
+			if (usb.storage) {
+				usb_handle_storage_request(&setup);
+			} else {
+				usb_handle_class_request(&setup);
+			}
 			break;
 
 		default:
@@ -498,6 +618,7 @@ static void usb_handle_ep0_out(void) {
 }
 
 static void usb_bus_reset(void) {
+	usb.generation++;
 	usb.configured = false;
 	usb.dtr = false;
 	usb.ep0_tx_active = false;
@@ -529,12 +650,25 @@ struct usb_cdc_status usb_cdc_poll(void) {
 
 	return (struct usb_cdc_status) {
 		.configured = usb.configured,
+		.generation = usb.generation,
 		.dtr = usb.dtr,
 		.baud_rate = usb.line_coding.dwDTERate,
 	};
 }
 
-bool usb_cdc_start(void) {
+void usb_set_identity(const struct usb_identity *identity) {
+	usb.identity = identity;
+}
+
+static bool usb_control_start(void) {
+	const struct usb_identity *identity = usb.identity;
+	const char *product = usb.storage ? "Recovery Storage" : "USB CDC ACM";
+	usb.strings[USB_STRING_MANUFACTURER] = identity ? identity->manufacturer : "pmb887x";
+	usb.strings[USB_STRING_PRODUCT] = identity ? identity->product : product;
+	usb.strings[USB_STRING_SERIAL] = identity ? identity->serial : NULL;
+	if (usb.strings[USB_STRING_SERIAL])
+		usb.device.iSerialNumber = USB_STRING_SERIAL;
+
 	if (!usb_device_init())
 		return false;
 	usb_bus_reset();
@@ -554,4 +688,24 @@ bool usb_cdc_start(void) {
 	USB_DEVICE_ADDRESS = USB_DEVICE_ADDRESS_ENABLE;
 
 	return usb_device_attach();
+}
+
+void usb_cdc_set_status(const void *data, uint8_t size) {
+	usb.vendor_status = data;
+	usb.vendor_size = size;
+}
+
+bool usb_cdc_start(void) {
+	usb.storage = false;
+	usb.device = DEVICE_DESCRIPTOR;
+	return usb_control_start();
+}
+
+bool usb_msc_start(uint8_t max_lun) {
+	usb.storage = true;
+	usb.max_lun = max_lun;
+	usb.device = DEVICE_DESCRIPTOR;
+	usb.device.bDeviceClass = 0;
+	usb.device.bcdDevice = 0x0200;
+	return usb_control_start();
 }
