@@ -130,18 +130,28 @@ void wdt_set_max_execution_time(uint32_t ms) {
 	wdt_timeout = ms;
 }
 
-void wdt_serve(void) {
-	if (wdt_off)
-		return;
-	if (stopwatch_elapsed_ms(last_wdt_serve) < wdt_interval)
-		return;
-	if (wdt_timeout != 0 && stopwatch_elapsed_ms(start_execution) >= wdt_timeout)
-		return;
+uint32_t wdt_get_elapsed_us(void) {
+	return stopwatch_elapsed_us(last_wdt_serve);
+}
 
+static bool wdt_is_serve_due(void) {
+	if (wdt_off)
+		return false;
+	if (stopwatch_elapsed_ms(last_wdt_serve) < wdt_interval)
+		return false;
+	return wdt_timeout == 0 || stopwatch_elapsed_ms(start_execution) < wdt_timeout;
+}
+
+// An IRQ handler may serve the watchdog too: two serves must not both pass the interval check.
+void wdt_serve(void) {
+	bool irq_was_disabled = cpu_enable_irq(false);
+	if (wdt_is_serve_due()) {
 #ifdef GPIO_PM_WADOG
-	gpio_toggle(GPIO_PM_WADOG);
+		gpio_toggle(GPIO_PM_WADOG);
 #else
-	cpu_wdt_reload();
+		cpu_wdt_reload();
 #endif
-	last_wdt_serve = stopwatch_get();
+		last_wdt_serve = stopwatch_get();
+	}
+	cpu_enable_irq(!irq_was_disabled);
 }
