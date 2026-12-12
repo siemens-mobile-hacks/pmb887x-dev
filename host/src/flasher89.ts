@@ -448,7 +448,15 @@ function resolveRange(chips: Flasher89Chip[], options: RangeOptions): Range {
 	if (chip === undefined)
 		throw new Error(`0x${formatHex(address, 8)} is outside the ${options.space} space`);
 
-	const availableSize = chip.address + getSpaceSize(chip, space) - address;
+	let end = chip.address + getSpaceSize(chip, space);
+	if (space == Flasher89Space.MAIN) {
+		for (const next of chips) {
+			if (next.address == end)
+				end += next.size;
+		}
+	}
+
+	const availableSize = end - address;
 	if (options.size !== undefined && options.size > availableSize)
 		throw new Error(`${options.size} bytes do not fit: ${availableSize} bytes left in the ${options.space} space`);
 	return { space, address, size: options.size ?? availableSize };
