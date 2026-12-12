@@ -619,6 +619,9 @@ devices = ["generic-pmb8876"]
 [dif-v2-dma]
 devices = ["generic-pmb8876"]
 
+[dif-v2-txbreq]
+devices = ["generic-pmb8876"]
+
 [dif-v2-timings]
 devices = ["generic-pmb8876"]
 
