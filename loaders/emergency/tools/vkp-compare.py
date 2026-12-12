@@ -1,59 +1,73 @@
 #!/usr/bin/env python3
 import argparse
+import hashlib
+import struct
 import subprocess
-import sys
-from concurrent.futures import ThreadPoolExecutor
+import tempfile
 from pathlib import Path
 
-TOOLS_DIR = Path(__file__).resolve().parent
-LOADER_DIR = TOOLS_DIR.parent
-BSP_DIR = LOADER_DIR.parents[1]
+TOOLS = Path(__file__).resolve().parent
+REPO = TOOLS.parents[3]
+FLASH_SIZE = 64 << 20
+OFFSET = 1 << 20
 
 
-def build(work_dir):
-	binary = work_dir / "vkp-dump"
-	subprocess.run(["cc", "-O2", "-Wall", "-Wextra", "-Werror", "-I", str(TOOLS_DIR / "host"),
-		"-I", str(LOADER_DIR / "recovery"), "-o", str(binary), str(TOOLS_DIR / "vkp-dump.c"),
-		str(LOADER_DIR / "recovery" / "vkp.c")], check=True)
-	return binary
+def fixture(path, directory):
+	source = path.read_bytes()
+	name = path.relative_to(directory).as_posix().encode()
+	if len(name) >= 512 or any(byte < 32 for byte in name):
+		raise ValueError(f"Invalid TAP name: {path}")
+	lines = subprocess.check_output(["node", TOOLS / "vkp-dump.mjs", path], text=True).splitlines()
+	if not lines:
+		raise RuntimeError(f"No reference output for {path}")
+	valid = not lines[0].startswith("error ")
+	digest = hashlib.md5()
+	if valid:
+		for line in lines:
+			address, undo, old, new = line.split()
+			data = bytes.fromhex(new)
+			digest.update(struct.pack("<IIBB", int(address, 16), len(data), int(undo), old != "-"))
+			if old != "-":
+				digest.update(bytes.fromhex(old))
+			digest.update(data)
+	header = struct.pack("<III16s", len(name), len(source), valid, digest.digest())
+	return header + name + source
 
 
-def dump(command, path):
-	result = subprocess.run(command + [str(path)], capture_output=True, text=True, cwd=BSP_DIR)
-	return result.stdout.splitlines()
+def run_batch(image, count):
+	image.seek(OFFSET)
+	image.write(struct.pack("<4sI", b"VKP1", count))
+	image.truncate(FLASH_SIZE)
+	image.flush()
+	subprocess.run([REPO / "tools/unit.py", "-d", "siemens-el71", "-u", "recovery-vkp", "-f", image.name,
+		"--no-build", "-t", str(120 + count * 5)], cwd=REPO, check=True)
 
 
-def compare(binary, path):
-	ours = dump([str(binary)], path)
-	reference = dump(["node", str(TOOLS_DIR / "vkp-dump.mjs")], path)
-	ours_valid = not (ours and ours[0].startswith("error"))
-	reference_valid = not (reference and reference[0].startswith("error"))
-	if ours_valid != reference_valid:
-		return f"{path}: validity ours={ours_valid} reference={reference_valid} ({ours[:1]} {reference[:1]})"
-	if ours_valid and ours != reference:
-		for index, (a, b) in enumerate(zip(ours, reference)):
-			if a != b:
-				return f"{path}: write {index}: ours={a[:80]} reference={b[:80]}"
-		return f"{path}: write count ours={len(ours)} reference={len(reference)}"
-	return None
-
-
-parser = argparse.ArgumentParser(description="Compare the recovery VKP parser with @sie-js/vkp")
-parser.add_argument("--work-dir", default="/tmp/codex/vkp-compare")
+parser = argparse.ArgumentParser(description="Run the ARM VKP parser against @sie-js/vkp fixtures in QEMU")
+parser.add_argument("--work-dir", type=Path)
 parser.add_argument("--limit", type=int, default=0)
-parser.add_argument("corpus")
+parser.add_argument("corpus", type=Path)
 args = parser.parse_args()
-
-work_dir = Path(args.work_dir)
-work_dir.mkdir(parents=True, exist_ok=True)
-binary = build(work_dir)
-files = sorted(Path(args.corpus).rglob("*.vkp"))
-if args.limit:
-	files = files[:args.limit]
-
-with ThreadPoolExecutor(max_workers=8) as pool:
-	problems = [problem for problem in pool.map(lambda path: compare(binary, path), files) if problem]
-for problem in problems[:40]:
-	print(problem)
-print(f"{len(files) - len(problems)} of {len(files)} patches match")
-sys.exit(1 if problems else 0)
+directory = args.corpus.resolve()
+files = sorted(directory.rglob("*.vkp"))
+if not files:
+	parser.error(f"No .vkp files in {directory}")
+if args.limit < 0:
+	parser.error("--limit must be non-negative")
+if args.work_dir:
+	args.work_dir.mkdir(parents=True, exist_ok=True)
+with tempfile.NamedTemporaryFile(dir=args.work_dir, suffix=".bin") as image:
+	image.write(b"\xFF" * OFFSET)
+	image.seek(OFFSET + 8)
+	count = 0
+	for path in files[:args.limit or None]:
+		record = fixture(path, directory)
+		if len(record) > FLASH_SIZE - OFFSET - 8:
+			parser.error(f"Patch does not fit in the fixture image: {path}")
+		if image.tell() + len(record) > FLASH_SIZE:
+			run_batch(image, count)
+			image.seek(OFFSET + 8)
+			count = 0
+		image.write(record)
+		count += 1
+	run_batch(image, count)
