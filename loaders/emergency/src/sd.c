@@ -21,6 +21,8 @@
 #define SD_OCR_VOLTAGE_WINDOW		0x00FF8000
 #define SD_OCR_HCS					BIT(30)
 #define SD_OCR_BUSY					BIT(31)
+#define SD_R1_TRANSFER_ERRORS		GENMASK(31, 19)
+#define SD_R1_OUT_OF_RANGE			BIT(31)
 #define SD_R1_APP_CMD				BIT(5)
 #define SD_R1_CURRENT_STATE			GENMASK(12, 9)
 #define SD_R1_CURRENT_STATE_SHIFT	9
@@ -80,6 +82,8 @@ enum sd_card_state {
 static bool sd_is_high_capacity;
 static bool sd_is_mmc;
 static uint32_t sd_rca;
+static uint32_t sd_csd_high;
+static uint32_t sd_csd_low;
 
 static uint32_t sd_fast_clock_select = CGU_CON3_MMCI_CLKSEL_OSC;
 static uint32_t sd_fast_clock_hz = CPU_OSC_FREQ;
@@ -148,7 +152,7 @@ static uint32_t mci_execute_command(enum sd_command command, uint32_t argument, 
 	return status;
 }
 
-static bool sd_execute_r1_command(enum sd_command command, uint32_t argument) {
+static bool sd_execute_short_command(enum sd_command command, uint32_t argument) {
 	return mci_execute_command(command, argument, SD_RESPONSE_SHORT) == MCI_STATUS_CMDRESPEND;
 }
 
@@ -185,6 +189,8 @@ static void sd_power_on(void) {
 }
 
 void sd_power_off(void) {
+	sd_csd_high = 0;
+	sd_csd_low = 0;
 	if ((MMCI_CLC & MOD_CLC_RMC) != 0)
 		MCI_POWER = MCI_POWER_CTRL_POWER_OFF;
 	gpio_set(GPIO_MMC_VCC_EN, false);
@@ -230,14 +236,33 @@ static enum sd_status sd_identify_mmc(void) {
 	return result;
 }
 
+uint32_t sd_get_sector_count(void) {
+	uint32_t high = sd_csd_high;
+	uint32_t low = sd_csd_low;
+	if (!high && !low)
+		return 0;
+	if (sd_is_high_capacity) {
+		if (sd_is_mmc)
+			return 0;
+		uint32_t size = ((high & 0x3F) << 16) | (low >> 16);
+		return (size + 1) << 10;
+	}
+	uint32_t size = ((high & 0x3FF) << 2) | (low >> 30);
+	uint32_t multiplier = (low >> 15) & 7;
+	uint32_t length = (high >> 16) & 15;
+	if (length < SD_BLOCK_SIZE_LOG2 || length > 11)
+		return 0;
+	return (size + 1) << (multiplier + 2 + length - SD_BLOCK_SIZE_LOG2);
+}
+
 static bool sd_assign_address(void) {
 	if (mci_execute_command(SD_ALL_SEND_CID, 0, SD_RESPONSE_LONG) != MCI_STATUS_CMDRESPEND)
 		return false;
 	if (sd_is_mmc) {
 		sd_rca = MMC_RCA;
-		return sd_execute_r1_command(SD_SEND_RELATIVE_ADDR, sd_rca << 16);
+		return sd_execute_short_command(SD_SEND_RELATIVE_ADDR, sd_rca << 16);
 	}
-	if (!sd_execute_r1_command(SD_SEND_RELATIVE_ADDR, 0))
+	if (!sd_execute_short_command(SD_SEND_RELATIVE_ADDR, 0))
 		return false;
 	sd_rca = MCI_RESPONSE0 >> 16;
 	return true;
@@ -282,13 +307,15 @@ static enum sd_status sd_identify(void) {
 	MCI_POWER &= ~MCI_POWER_OPENDRAIN;
 	if (!is_addressed || mci_execute_command(SD_SEND_CSD, sd_rca << 16, SD_RESPONSE_LONG) != MCI_STATUS_CMDRESPEND)
 		return SD_STATUS_IO_ERROR;
+	sd_csd_high = MCI_RESPONSE1;
+	sd_csd_low = MCI_RESPONSE2;
 	uint32_t card_max_hz = sd_decode_tran_speed(MCI_RESPONSE0 & 0xFF);
-	if (!sd_execute_r1_command(SD_SELECT_CARD, sd_rca << 16))
+	if (!sd_execute_short_command(SD_SELECT_CARD, sd_rca << 16))
 		return SD_STATUS_IO_ERROR;
 
 	uint32_t transfer_hz = MIN(card_max_hz != 0 ? card_max_hz : MCI_TRANSFER_HZ, MCI_TRANSFER_HZ);
 	mci_set_clock(transfer_hz);
-	if (!sd_is_high_capacity && !sd_execute_r1_command(SD_SET_BLOCKLEN, SD_BLOCK_SIZE))
+	if (!sd_is_high_capacity && !sd_execute_short_command(SD_SET_BLOCKLEN, SD_BLOCK_SIZE))
 		return SD_STATUS_IO_ERROR;
 	if (sd_fast_clock_select != CGU_CON3_MMCI_CLKSEL_OSC)
 		sd_select_fast_clock(transfer_hz);
@@ -303,28 +330,34 @@ enum sd_status sd_init(void) {
 	return status;
 }
 
-static bool sd_wait_transfer_state(void) {
-	stopwatch_t start = stopwatch_get();
-	do {
-		bool is_answered = sd_execute_r1_command(SD_SEND_STATUS, sd_rca << 16);
-		uint32_t state = (MCI_RESPONSE0 & SD_R1_CURRENT_STATE) >> SD_R1_CURRENT_STATE_SHIFT;
-		if (is_answered && state == SD_STATE_TRAN)
-			return true;
-	} while (stopwatch_elapsed_ms(start) < SD_TRANSFER_WAIT_MS);
-	return false;
-}
-
-static bool sd_finish_transfer(bool is_data_moved, bool needs_stop) {
+static bool sd_finish_transfer(enum sd_command command, uint32_t end_block, bool moved) {
 	stopwatch_t start = stopwatch_get();
 	while ((MCI_STATUS & (MCI_STATUS_DATAEND | MCI_DATA_ERRORS)) == 0 && stopwatch_elapsed_ms(start) < MCI_DATA_WAIT_MS)
 		wdt_serve();
-	bool is_complete = is_data_moved && (MCI_STATUS & MCI_DATA_ERRORS) == 0;
-
+	bool complete = moved && (MCI_STATUS & (MCI_STATUS_DATAEND | MCI_DATA_ERRORS)) == MCI_STATUS_DATAEND;
 	MCI_DATACTRL = 0;
 	stopwatch_usleep_wd(MCI_WRITE_GAP_US);
-	if (needs_stop)
-		sd_execute_r1_command(SD_STOP_TRANSMISSION, 0);
-	return sd_wait_transfer_state() && is_complete;
+
+	uint32_t errors = SD_R1_TRANSFER_ERRORS;
+	/* SD Physical Layer 3.01, section 4.3.3 allows CMD18 to overrun the final sector before CMD12. */
+	if (command == SD_READ_MULTIPLE_BLOCK && !sd_is_mmc && end_block == sd_get_sector_count())
+		errors &= ~SD_R1_OUT_OF_RANGE;
+	if (command == SD_READ_MULTIPLE_BLOCK || command == SD_WRITE_MULTIPLE_BLOCK) {
+		if (!sd_execute_short_command(SD_STOP_TRANSMISSION, 0) || (MCI_RESPONSE0 & errors))
+			complete = false;
+	}
+
+	start = stopwatch_get();
+	do {
+		if (!sd_execute_short_command(SD_SEND_STATUS, sd_rca << 16))
+			continue;
+		uint32_t status = MCI_RESPONSE0;
+		if (status & errors)
+			complete = false;
+		if (((status & SD_R1_CURRENT_STATE) >> SD_R1_CURRENT_STATE_SHIFT) == SD_STATE_TRAN)
+			return complete;
+	} while (stopwatch_elapsed_ms(start) < SD_TRANSFER_WAIT_MS);
+	return false;
 }
 
 static bool sd_read_transfer(uint32_t block, uint32_t count, uint32_t *words) {
@@ -340,8 +373,13 @@ static bool sd_read_transfer(uint32_t block, uint32_t count, uint32_t *words) {
 		(SD_BLOCK_SIZE_LOG2 << MCI_DATACTRL_BLOCKSIZE_SHIFT) | transport_control;
 	stopwatch_usleep_wd(MCI_WRITE_GAP_US);
 
-	bool is_moved = sd_execute_r1_command(command, address) && sd_transport_move(words, total_words, false);
-	return sd_finish_transfer(is_moved, command == SD_READ_MULTIPLE_BLOCK);
+	if (!sd_execute_short_command(command, address) || (MCI_RESPONSE0 & SD_R1_TRANSFER_ERRORS)) {
+		sd_transport_abort();
+		stopwatch_usleep_wd(MCI_WRITE_GAP_US);
+		return false;
+	}
+	bool is_moved = sd_transport_move(words, total_words, false);
+	return sd_finish_transfer(command, block + count, is_moved);
 }
 
 static bool sd_write_transfer(uint32_t block, uint32_t count, const uint32_t *words) {
@@ -352,14 +390,14 @@ static bool sd_write_transfer(uint32_t block, uint32_t count, const uint32_t *wo
 	MCI_CLEAR = MCI_DATA_CLEAR;
 	MCI_DATATIMER = MCI_DATA_TIMEOUT_CYCLES;
 	MCI_DATALENGTH = count * SD_BLOCK_SIZE;
-	if (!sd_execute_r1_command(command, address))
+	if (!sd_execute_short_command(command, address) || (MCI_RESPONSE0 & SD_R1_TRANSFER_ERRORS))
 		return false;
 	uint32_t transport_control = sd_transport_start((uint32_t *) words, total_words, true);
 	MCI_DATACTRL = MCI_DATACTRL_ENABLE | MCI_DATACTRL_MODE_BLOCK | (SD_BLOCK_SIZE_LOG2 << MCI_DATACTRL_BLOCKSIZE_SHIFT) |
 		transport_control;
 
 	bool is_moved = sd_transport_move((uint32_t *) words, total_words, true);
-	return sd_finish_transfer(is_moved, command == SD_WRITE_MULTIPLE_BLOCK);
+	return sd_finish_transfer(command, block + count, is_moved);
 }
 
 bool sd_write_blocks(uint32_t block, uint32_t count, const void *buffer) {

@@ -59,6 +59,12 @@ uint32_t sd_transport_start(uint32_t *words, uint32_t total_words, bool is_write
 	return MCI_DATACTRL_DMAENABLE;
 }
 
+void sd_transport_abort(void) {
+	MCI_MASK0 = 0;
+	MCI_DATACTRL = 0;
+	DMAC_CH_CONFIG(SD_DMA_CHANNEL) = 0;
+}
+
 static bool sd_dma_wait_data_end(stopwatch_t start) {
 	while (true) {
 		bool irq_was_disabled = cpu_enable_irq(false);

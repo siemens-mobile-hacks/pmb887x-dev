@@ -21,6 +21,7 @@ enum sd_status {
 
 void sd_set_module_clock(uint32_t clock_select, uint32_t hz);
 uint32_t sd_get_bus_clock(void);
+uint32_t sd_get_sector_count(void);
 enum sd_card_type sd_get_card_type(void);
 enum sd_status sd_init(void);
 bool sd_read_blocks(uint32_t block, uint32_t count, void *buffer);

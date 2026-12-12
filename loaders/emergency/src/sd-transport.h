@@ -12,4 +12,5 @@
 )
 
 uint32_t sd_transport_start(uint32_t *words, uint32_t total_words, bool is_write);
+void sd_transport_abort(void);
 bool sd_transport_move(uint32_t *words, uint32_t total_words, bool is_write);

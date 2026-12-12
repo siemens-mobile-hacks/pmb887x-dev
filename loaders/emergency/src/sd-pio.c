@@ -8,6 +8,10 @@ uint32_t sd_transport_start(__attribute__((unused)) uint32_t *_words, __attribut
 	return 0;
 }
 
+void sd_transport_abort(void) {
+	MCI_DATACTRL = 0;
+}
+
 static bool sd_transport_is_stuck(stopwatch_t start) {
 	return (MCI_STATUS & MCI_DATA_ERRORS) != 0 || stopwatch_elapsed_ms(start) >= MCI_DATA_WAIT_MS;
 }
