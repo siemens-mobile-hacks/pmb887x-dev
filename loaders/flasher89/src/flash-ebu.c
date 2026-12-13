@@ -9,7 +9,7 @@
 #define FLASH_EBU_MASK0_SIZE_LOG2	27
 #define FLASH_BUSAP_MAX_DELAYS		0xFFFFFFFF
 
-static const uint8_t FLASH_CHIP_SELECTS[FLASH_MAX_CHIPS] = { 0, 2, 3 };
+static const uint8_t FLASH_CHIP_SELECTS[] = { 0, 2, 3 };
 
 static void flash_cs_mount(uint32_t cs, uint32_t address, uint32_t size_log2) {
 	EBU_ADDRSEL(cs) = EBU_ADDRSEL_REGENAB | ((FLASH_EBU_MASK0_SIZE_LOG2 - size_log2) << EBU_ADDRSEL_MASK_SHIFT) |
@@ -25,14 +25,14 @@ static void flash_cs_unmount(uint32_t cs) {
 }
 
 void flash_ebu_mount_chips(void) {
-	for (uint32_t i = 0; i < FLASH_MAX_CHIPS; i++)
+	for (uint32_t i = 0; i < ARRAY_SIZE(FLASH_CHIP_SELECTS); i++)
 		flash_cs_unmount(FLASH_CHIP_SELECTS[i]);
 
 	uint32_t max_window_size = 1 << FLASH_MAX_WINDOW_SIZE_LOG2;
 	uint32_t next_address = FLASH_BASE;
 	const flash_chip_t *previous = NULL;
 	uint32_t previous_die_offset = 0;
-	for (uint32_t i = 0; i < FLASH_MAX_CHIPS; i++) {
+	for (uint32_t i = 0; i < ARRAY_SIZE(FLASH_CHIP_SELECTS); i++) {
 		flash_chip_t chip = {
 			.cs = FLASH_CHIP_SELECTS[i],
 			.address = (next_address + max_window_size - 1) & ~(max_window_size - 1),
