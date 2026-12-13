@@ -157,3 +157,25 @@ keys.VOLUME_DOWN	= [3, 3]	# KB_DOWN
 [startup.PTEST]
 duration = 5
 keys = ["STAR", "END_CALL"] # unusually, LG phones don't care about HASH
+
+[pins]
+unused = [
+	"KP_IN6", "I2S2_CLK0", "I2S2_CLK1", "T_OUT5", "T_OUT11",
+]
+tp = {
+	SSC1_SCLK = "TP106",
+	FCDP_RB = "TP114",
+	EBU_A13 = "TP109",
+	EBU_A14 = "TP110",
+	EBU_AD0 = "TP104",
+	EBU_ADV = "TP102",
+	EBU_CAS = "TP112",
+	EBU_CKE = "TP108",
+	EBU_CS1 = "TP113",
+	EBU_RAS = "TP111",
+	EBU_RD = "TP103",
+	EBU_WR = "TP105",
+	T_OUT11 = "TP107",
+	MON1 = "TP115",
+	MON2 = "TP116"
+}

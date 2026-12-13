@@ -22,3 +22,8 @@ RF_STR0 = "RF_STR"
 
 I2S2_CLK1 = "I2S2_CLK0_TX"
 I2S2_WA1 = "I2S2_WA0_TX"
+
+[pins]
+unused = [
+	"DIF_CS2", "CIF_RESET", "T_OUT12",
+]

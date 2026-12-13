@@ -1,7 +1,7 @@
 [board]
 vendor = "Siemens"
 model = "CF75"
-extends = "include/siemens-sgl-r65-bt.toml"
+extends = ["include/siemens-sgl-r65-bt.toml", "include/siemens-sgl-ebu-pins.toml"]
 
 # Schematic p. 8: D1203 is Intel JZ48F4000L0YTQ0 (V1) or AMD (V2); this is the AMD variant.
 [peripheral.FLASH0]
@@ -32,3 +32,34 @@ HW_DET_EXT_STEPUP = 0
 [peripheral.KEYPAD_MATRIX]
 keys.VOLUME_UP		= [4, 10]
 keys.VOLUME_DOWN	= [3, 10]
+
+[pins]
+unused = [
+	"KP_IN6", "I2S1_CLK0", "I2S1_RX", "I2S1_TX", "I2S1_WA0",
+	"I2S3_WA", "T_OUT4", "CLKOUT0", "TRACEPKT4",
+]
+tp = {
+	KP_IN6 = "SW_TP1007",
+	I2S1_CLK0 = "SW_N_TP1004",
+	I2S1_RX = "SW_N_TP1003",
+	I2S1_TX = "SW_N_TP1002",
+	I2S1_WA0 = "SW_N_TP1001",
+	I2S3_WA = "SW_TP1002",
+	EBU_SDCLKI = "SW_TP1267",
+	EBU_SDCLKO = "SW_TP1266",
+	EBU_WAIT = "SW_TP1265",
+	DSPIN0 = "SW_N_TP1005",
+	T_OUT1 = "SW_TP1003",
+	T_OUT4 = "SW_TP1098",
+	T_OUT7 = "SW_TP1037",
+	M_8 = "SW_TP1004",
+	CLKOUT0 = "SW_TP1038",
+	RTCK = "TP1021",
+	TCK = "TP1019",
+	TDI = "TP1016",
+	TDO = "TP1017",
+	TMS = "TP1018",
+	TRST = "TP1020",
+	MON2 = "SW_TP1080",
+	VDDP_EBU = "TP1310" # 1.8V_MEM1
+}

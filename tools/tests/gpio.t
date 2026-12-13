@@ -138,15 +138,35 @@ for my $board (qw(lg-ke260 lg-ke600 lg-ke770 lg-ke820 lg-ke850)) {
 		"$board PMIC controls USB power and pull-up");
 }
 
+my $e71 = $metadata->{boards}->{"siemens-e71"}->{pins};
+is_deeply($e71->{I2S1_CLK1}, {unused => JSON::PP::true, test_points => ["SW_TP1094"]},
+	"E71 exposes a test-only signal under its CPU name");
+is_deeply($e71->{MMCI_DAT3}, {unused => JSON::PP::true}, "E71 keeps unused pins inherited from the base");
+is_deeply($e71->{VDD_BB}, {test_points => ["SW_TP1092", "TP1309"]}, "E71 shares two test points on VDD_BB");
+is_deeply($e71->{EP_PA1}, {test_points => ["SW_TP1045"], unused => JSON::PP::true},
+	"E71 combines the open ball and the test-only ball of EP_PA1");
+my $c65 = $metadata->{boards}->{"siemens-c65"}->{pins};
+is_deeply([map { $c65->{$_}->{test_points} } qw(USART0_CTS USART0_CTS2)], [["SW_TP1502"], ["SW_TP1502"]],
+	"C65 shares a test point across both CPU CTS inputs");
+ok(!exists $metadata->{boards}->{"lg-ke260"}->{pins}->{EP_N1}, "A single open ball does not make EP_N1 unused");
+
+my @invalid_pins;
 my @collisions;
 for my $board (sort keys %{$metadata->{boards}}) {
-	my $gpios = $metadata->{boards}->{$board}->{gpios};
+	my $config = $metadata->{boards}->{$board};
+	my $pinouts = $metadata->{cpus}->{$config->{cpu}}->{pinouts};
+	for my $name (keys %{$config->{pins}}) {
+		my $known = grep { exists $_->{$name} } values %$pinouts;
+		push @invalid_pins, "$board $name" if !$known || $name eq "NC" || $name eq "RESERVED";
+	}
+	my $gpios = $config->{gpios};
 	my %names = map { $_->{orig_name} => 1 } @$gpios;
 	for my $gpio (@$gpios) {
 		my $alias = $gpio->{alias} or next;
 		push @collisions, "$board $alias" if $names{$alias}++;
 	}
 }
+is_deeply(\@invalid_pins, [], "Board pins refer to named CPU signals");
 is_deeply(\@collisions, [], "Board aliases resolve unambiguously alongside CPU names");
 
 my @warnings;

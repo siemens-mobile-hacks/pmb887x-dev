@@ -1,7 +1,7 @@
 [board]
 vendor = "Siemens"
 model = "C72"
-extends = "include/siemens-sgl-r65-gpio.toml"
+extends = ["include/siemens-sgl-r65-gpio.toml", "include/siemens-c65-c72-pins.toml"]
 
 [peripheral.LOUDSPEAKER]
 gain = -550
@@ -22,3 +22,8 @@ HW_DET_MOB_TYPE4 = 1
 HW_DET_MOB_TYPE5 = 0
 HW_DET_RF_TYPE = 1
 HW_DET_BAND_SEL = 0
+
+[pins]
+tp = {
+	F26M = "TP4004" # RF_SIN26M via capacitor
+}

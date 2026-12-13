@@ -9,6 +9,7 @@ use List::Util qw(min max);
 use Sie::CpuMetadata;
 use Sie::Utils;
 use TOML::Tiny;
+use JSON::PP ();
 use File::Slurp;
 use Cwd qw(realpath);
 
@@ -156,6 +157,7 @@ sub loadBoard {
 	};
 
 	my $cfg = {};
+	$self->{pins} = {};
 	my $load_config;
 	$load_config = sub {
 		my ($config_file, $depth) = @_;
@@ -166,6 +168,15 @@ sub loadBoard {
 		for my $base (ref($bases) eq "ARRAY" ? @$bases : ($bases)) {
 			die "$config_file: expected a board path\n" if ref($base);
 			$load_config->(dirname(realpath($config_file))."/".$base, $depth + 1);
+		}
+
+		my $pins = delete $config->{pins} // {};
+		for my $name (@{$pins->{unused} // []}) {
+			$self->{pins}->{$name}->{unused} = JSON::PP::true;
+		}
+		for my $name (keys %{$pins->{tp} // {}}) {
+			my $tp = $pins->{tp}->{$name};
+			$self->{pins}->{$name}->{test_points} = ref($tp) eq "ARRAY" ? $tp : [$tp];
 		}
 		$toml_merge->($cfg, $config);
 	};

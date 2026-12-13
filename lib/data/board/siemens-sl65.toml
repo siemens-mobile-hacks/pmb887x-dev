@@ -1,7 +1,7 @@
 [board]
 vendor = "Siemens"
 model = "SL65"
-extends = "include/siemens-sgl-r65-gpio.toml"
+extends = ["include/siemens-sgl-r65-gpio.toml", "include/siemens-sgl-pins.toml"]
 
 [peripheral.LOUDSPEAKER]
 gain = -1150
@@ -52,3 +52,35 @@ keys.SOFT_RIGHT		= [4, 10]
 keys.VOLUME_UP		= [4, 0]
 keys.VOLUME_DOWN	= [4, 1]
 keys.PTT			= [4, 2]
+
+[pins]
+unused = [
+	"USART1_CTS", "I2S1_CLK0", "I2S1_TX", "I2S1_WA0", "I2S3_WA",
+	"DIF_CS", "EBU_CS3", "M_10", "TRACEPKT4", "TRIG_IN",
+]
+tp = {
+	USART0_RTS = "SW_TP1501",
+	I2S1_CLK0 = "SW_TP1014",
+	I2S1_TX = "SW_TP1013",
+	I2S1_WA0 = "SW_TP1011",
+	T_OUT0 = "TP3980",
+	F26M = "TP3920", # SIN26M via capacitor
+	RESET = "TP1334",
+	RTCK = "TP1021",
+	TCK = "TP1019",
+	TDI = "TP1016",
+	TDO = "TP1017",
+	TMS = "TP1018",
+	TRST = "TP1020",
+	TRACEPKT4 = "SW_TP10496",
+	TRACEPKT5 = "SW_TP10493",
+	TRACEPKT6 = "SW_TP10494",
+	TRACEPKT7 = "SW_TP10495",
+	TRACECLK = "SW_TP10492",
+	TRACESYNC = "SW_TP10491",
+	MON1 = "SW_TP1048",
+	MON2 = "SW_TP1049",
+	TRIG_IN = "SW_TP1081",
+	VDDP_EBU = "TP1310", # 1.8V_MEM1
+	VDDP_SIM = "TP1306" # 2.9V
+}

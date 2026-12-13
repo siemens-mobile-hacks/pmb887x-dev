@@ -7,3 +7,11 @@ CLKOUT0 = "SLIDE_OPEN"
 [gpio.inputs]
 RPWRON = 1 # remote power on (skips power button hold requirement)
 SLIDE_OPEN = 1
+
+[pins]
+unused = [
+	"SSC1_MRST", "EBU_CS3", "MON1",
+]
+tp = {
+	EBU_A0 = "TP101"
+}

@@ -42,6 +42,7 @@ if ($raw) {
 		
 		$json->{boards}->{$board} = {
 			cpu		=> $board_meta->cpu()->{name},
+			pins	=> $board_meta->{pins},
 			memory	=> $board_meta->{memory},
 			vendor	=> $board_meta->{vendor},
 			model	=> $board_meta->{model},
@@ -154,6 +155,7 @@ if ($raw) {
 		
 		$json->{boards}->{$board} = {
 			cpu		=> $board_meta->cpu()->{name},
+			pins	=> $board_meta->{pins},
 			gpios	=> \@gpios
 		};
 	}

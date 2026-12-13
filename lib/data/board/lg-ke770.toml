@@ -32,3 +32,28 @@ DIF_VD = "DIF_VSYNC"
 I2S2_CLK1 = "WP"
 USIF_SCLK = "LGF_EN"
 IRDA_RX = "SPK_RCV_SEL"
+
+[pins]
+unused = [
+	"KP_IN0", "USART1_RTS", "USART1_CTS", "I2S2_RX", "I2S2_TX",
+	"I2S2_WA0", "EBU_CS3", "DSPOUT1", "T_OUT12", "CLKOUT0",
+]
+tp = {
+	SSC1_SCLK = "TP106",
+	EBU_AD0 = "TP104",
+	EBU_ADV = "TP102",
+	EBU_CAS = "TP109",
+	EBU_CKE = "TP107",
+	EBU_CS0 = "TP110",
+	EBU_CS1 = "TP111",
+	EBU_CS2 = "TP113",
+	EBU_RAS = "TP108",
+	EBU_RD = "TP103",
+	EBU_WR = "TP105",
+	DSPIN0 = "TP309",
+	CLKOUT0 = "TP112",
+	PM_INT = "TP202",
+	RESET = "TP203",
+	MON1 = "TP114", # MON1 also reaches R126 marked NA
+	MON2 = "TP115"
+}

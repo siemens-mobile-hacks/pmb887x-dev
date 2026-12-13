@@ -145,3 +145,22 @@ keys.VOLUME_DOWN	= [0, 1]	# KB_DOWN
 [startup.PTEST]
 duration = 5
 keys = ["STAR", "HASH", "END_CALL"]
+
+[pins]
+unused = [
+	"I2S2_WA1",
+]
+tp = {
+	SSC1_SCLK = "TP105",
+	SSC1_MTSR = "TP608",
+	EBU_AD0 = "TP103",
+	EBU_CS0 = "TP106",
+	EBU_CS1 = "TP107",
+	EBU_CS2 = "TP108",
+	EBU_RD = "TP102",
+	EBU_WR = "TP104",
+	DSPOUT0 = "TP403",
+	DSPIN0 = "TP612",
+	MON1 = "TP111",
+	MON2 = "TP112"
+}

@@ -1,7 +1,7 @@
 [board]
 vendor = "Siemens"
 model = "C65"
-extends = "include/siemens-sgl-r65-gpio.toml"
+extends = ["include/siemens-sgl-r65-gpio.toml", "include/siemens-c65-c72-pins.toml"]
 
 [peripheral.LCD0]
 type = "lh15kah2"
@@ -23,3 +23,8 @@ HW_DET_EXT_STEPUP = 0
 
 # LCD detect
 DISPLAY_CS1 = 1
+
+[pins]
+tp = {
+	F26M = "TP3920" # SIN26M via capacitor
+}
