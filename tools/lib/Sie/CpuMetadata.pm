@@ -237,7 +237,8 @@ sub loadPinout {
 			next;
 		}
 
-		my ($name, $ball, $row, $column) = $line =~ /^\.ball\s+(\w+)\s+(([A-Z]+)([1-9][0-9]*))\s*$/;
+		my ($name, $ball, $row, $column, $gpio_optional) =
+			$line =~ /^\.ball\s+([\w:\[\]-]+)\s+(([A-Z]+)([1-9][0-9]*))(?:\s+(-))?\s*$/;
 		die "$file:$.: invalid pinout entry: $line" unless defined $ball;
 		die "$file:$.: invalid ball $ball for $name" unless exists $rows{$row}
 			&& $column <= length($rows{$row}) && substr($rows{$row}, $column - 1, 1) eq "X";
@@ -247,7 +248,7 @@ sub loadPinout {
 		$pinout{$name} = $ball;
 		if (exists $self->{gpios}->{$name}) {
 			$self->{gpios}->{$name}->{balls}->{$package} = $ball;
-		} elsif (!$warned_unmapped_balls{$file}{$name}++) {
+		} elsif (!$gpio_optional && !$warned_unmapped_balls{$file}{$name}++) {
 			warn "$file:$.: warning: no matching GPIO for $name ($ball)\n";
 		}
 	}

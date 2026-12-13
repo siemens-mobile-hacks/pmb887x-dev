@@ -42,6 +42,17 @@ is_deeply([@{$lite->{pinouts}->{bga345}}{qw(USART0_CTS USART0_CTS2)}], [qw(AD18 
 is_deeply($gpio->{I2S3_TX}->{balls}, {bga297 => "C12", bga345 => "A14"},
 	"Pins without ALT functions also have package coordinates");
 
+for my $case (
+	["pmb8875", "bga297", 297, [qw(EBU_A[0] VDD_MAIN_1 VSSP_DIG_CENTRE-H9 PAD_AGND_SENSE:O)], [qw(C1 H14 H9 M20)]],
+	["pmb8875", "bga345", 264, [qw(EBU_AD15 VDD_MAIN1 VSS_MAIN1 NC_13)], [qw(AD6 B20 A21 AE25)]],
+	["pmb8876", "bga293", 293, [qw(EBU_A0 VDDP_MMC VSSP_EBU_4 NC9)], [qw(H2 A13 R8 H5)]],
+) {
+	my ($cpu, $package, $count, $signals, $balls) = @$case;
+	my $pins = $metadata->{cpus}->{$cpu}->{pinouts}->{$package};
+	is(scalar keys %$pins, $count, "$package exports all individually labelled balls");
+	is_deeply([@{$pins}{@$signals}], $balls, "$package preserves bus, supply and package pin labels");
+}
+
 my $gold2 = $metadata->{cpus}->{pmb8876}->{gpios};
 is_deeply([map { $gold2->{$_}->{balls}->{bga293} } qw(DIF_D5 DIF_D7 MMCI_DAT0 MMCI_DAT1 MMCI_DAT2 MMCI_DAT3)],
 	[qw(A5 C6 C12 D12 B12 A12)], "PMB8876 BGA293 data bus balls");
@@ -59,8 +70,9 @@ my @warnings;
 	Sie::CpuMetadata->new("pmb8875");
 	Sie::CpuMetadata->new("pmb8875");
 }
-my @cts_warnings = grep { /pmb8875-bga345[.]cfg:\d+: warning: no matching GPIO for USART0_CTS2 \(AD19\)/ } @warnings;
-is(scalar @cts_warnings, 1, "Repeated CPU loads report the unmapped CTS2 ball once");
+is(scalar @warnings, 1, "Dedicated package pins do not cause GPIO warnings on repeated loads");
+like($warnings[0], qr/pmb8875-bga345[.]cfg:\d+: warning: no matching GPIO for USART0_CTS2 \(AD19\)/,
+	"Unmapped CTS2 still reports its coordinate");
 
 my $dir = tempdir(CLEANUP => 1);
 mkdir "$dir/pinout" or die $!;
