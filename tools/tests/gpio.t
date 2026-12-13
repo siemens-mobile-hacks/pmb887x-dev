@@ -94,6 +94,19 @@ for my $case (["USART1_RXD", "USART", "USART1:RXD"], ["I2S2_RX", "I2S", "DSP:I2S
 		"$name and its primary ALT share a function group and retain their full names");
 }
 
+for my $case (
+	["lg-ke970", 39, "TF_DAT1"],
+	["lg-ke970", 99, "USB_CHG_EN"],
+	["lg-ke800", 111, "EL_KEY_BACKLIGHT"],
+	["siemens-s75", 17, "IR_TX"],
+	["siemens-el71", 39, "OPEN_CLOSE_SW2"],
+	["siemens-el71", 99, "OPEN_CLOSE_SW1"],
+) {
+	my ($board, $id, $alias) = @$case;
+	my @ids = map { $_->{id} } grep { ($_->{alias} // "") eq $alias } @{$metadata->{boards}->{$board}->{gpios}};
+	is_deeply(\@ids, [$id], "$board $alias resolves only to GPIO$id");
+}
+
 my @warnings;
 {
 	local $SIG{__WARN__} = sub { push @warnings, @_ };

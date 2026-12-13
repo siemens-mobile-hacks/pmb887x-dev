@@ -126,7 +126,7 @@ I2C_SDA = 1
 
 [gpio.aliases]
 IRDA_TX = "RPWRON" # remote poweron
-IRDA_RX = "SPK_RCV_SEL"
+IRDA_RX = "EL_KEY_BACKLIGHT"
 T_OUT8 = "JACK_DETECT"
 USART0_CTS = "CTS_0"
 USART0_RTS = "RTS_0"

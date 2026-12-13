@@ -3,6 +3,9 @@ vendor = "Siemens"
 model = "S75"
 extends = "include/siemens-sg2-x75.toml"
 
+[gpio.aliases]
+USART1_TXD = "IR_TX"
+
 [gpio.inputs]
 # HWID 400
 HW_DET_MOB_TYPE1 = 0
