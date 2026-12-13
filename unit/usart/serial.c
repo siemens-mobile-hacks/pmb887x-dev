@@ -5,6 +5,7 @@
 #include "test.h"
 
 #define TX_BYTES 32768
+#define TX_CRC32 0x217726B2UL
 #define USART_BAUD 921600
 #define TX_TIMEOUT_MS 1500
 #define TIMEOUT_POLL_INTERVAL 256
@@ -44,5 +45,10 @@ static void test_usart_tx(void) {
 int main(void) {
 	test_start("USART1 serial transmission");
 	test_usart_tx();
+	if (test_is_qemu()) {
+		printf("# HOST-CMD: BEGIN\n");
+		printf("# HOST-CMD: EXPECT_SERIAL USART1 %u 0x%08lX\n", TX_BYTES, TX_CRC32);
+		printf("# HOST-CMD: END\n");
+	}
 	return test_finish();
 }

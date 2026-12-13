@@ -6,6 +6,7 @@
 #include "test.h"
 
 #define TX_BYTES 32768
+#define TX_CRC32 0xB4676D1EUL
 #define USIF_PACKET_BYTES 8192
 #define USIF_FIFO_STAGES 8
 #define TX_TIMEOUT_MS 1500
@@ -99,5 +100,11 @@ int main(void) {
 	test_start("USIF serial transmission");
 	test_independent_clocks();
 	test_usif_tx();
+	if (test_is_qemu()) {
+		printf("# HOST-CMD: BEGIN\n");
+		printf("# HOST-CMD: EXPECT_SERIAL USIF %u 0x%08lX\n", TX_BYTES, TX_CRC32);
+		printf("# HOST-CMD: EXPECT_SERIAL USART1 0 0\n");
+		printf("# HOST-CMD: END\n");
+	}
 	return test_finish();
 }

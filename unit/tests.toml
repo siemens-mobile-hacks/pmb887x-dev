@@ -489,12 +489,14 @@ devices = ["generic-pmb8876"]
 
 [uart-serial]
 devices = ["generic-pmb8875", "generic-pmb8876"]
+emulator_args = ["--serial", "USART1={pty}"]
 
 [usif-serial]
 devices = ["generic-pmb8876"]
 
 [usif-clock]
 devices = ["generic-pmb8876"]
+emulator_args = ["--serial", "USIF={pty}", "--serial", "USART1={pty}"]
 
 [usb]
 devices = ["generic-pmb8875", "generic-pmb8876"]
