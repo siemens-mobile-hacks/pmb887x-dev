@@ -20,24 +20,22 @@ for my $cpu_name (sort keys %{$metadata->{cpus}}) {
 	my $cpu = $metadata->{cpus}->{$cpu_name};
 	for my $package (sort keys %{$cpu->{pinouts}}) {
 		my $pins = $cpu->{pinouts}->{$package};
-		my @names = sort grep { !/^PIN\d+$/ } keys %{$cpu->{gpios}};
-		my %coordinates = map { $_ => $cpu->{gpios}->{$_}->{balls}->{$package} } @names;
-		my %expected = map { $_ => $pins->{$_} } grep { exists $pins->{$_} } @names;
-		is_deeply(\%coordinates, \%expected, "$cpu_name $package maps all named GPIOs");
+		my @names = grep { !/^PIN\d+$/ } keys %{$cpu->{gpios}};
+		my %groups = map { $_ => $cpu->{gpios}->{$_}->{group} } @names;
+		my %expected = map { $_ => $pins->{$_}->{group} } grep { exists $pins->{$_} } @names;
+		is_deeply(\%groups, \%expected, "$cpu_name $package maps all named GPIOs to their pin groups");
 	}
 }
 
 my $lite = $metadata->{cpus}->{pmb8875};
 my $gpio = $lite->{gpios};
-is_deeply([sort keys %{$gpio->{USART0_RXD}}], [qw(alt balls id name)], "CPU GPIOs omit board state");
-is_deeply($gpio->{USART0_RXD}->{balls}, {bga297 => "Y13", bga345 => "AC16"},
-	"USART0_RXD exposes both PMB8875 packages");
-is_deeply([@{$gpio->{USART0_CTS}}{qw(id balls)}], [14, {bga297 => "Y15", bga345 => "AD18"}],
-	"GPIO14 uses the canonical USART0_CTS name on both packages");
-is_deeply([@{$lite->{pinouts}->{bga345}}{qw(USART0_CTS USART0_CTS2)}], [qw(AD18 AD19)],
+is_deeply([sort keys %{$gpio->{USART0_RXD}}], [qw(alt group id name)], "CPU GPIOs omit board and package data");
+is($gpio->{USART0_CTS}->{id}, 14, "GPIO14 uses the canonical USART0_CTS name");
+is_deeply($lite->{pinouts}->{bga297}->{USART0_CTS}, {group => "USART", balls => ["Y15"]}, "BGA297 CTS ball");
+my $large = $lite->{pinouts}->{bga345};
+is_deeply([map { $large->{$_}->{balls} } qw(USART0_CTS USART0_CTS2)], [["AD18"], ["AD19"]],
 	"BGA345 keeps USART0_CTS2 separate from USART0_CTS");
-is_deeply($gpio->{I2S3_TX}->{balls}, {bga297 => "C12", bga345 => "A14"},
-	"Pins without ALT functions also have package coordinates");
+is($gpio->{I2S3_TX}->{group}, "I2S", "Pins without ALT functions inherit their package group");
 
 for my $case (
 	["pmb8875", "bga297", 297, [qw(J7 J8 M7 N8 P7)]],
@@ -46,34 +44,55 @@ for my $case (
 ) {
 	my ($cpu, $package, $count, $ebu) = @$case;
 	my $pins = $metadata->{cpus}->{$cpu}->{pinouts}->{$package};
-	my %balls = map { $_ => 1 } map { ref $_ ? @$_ : $_ } values %$pins;
+	my %balls = map { $_ => 1 } map { @{$_->{balls}} } values %$pins;
 	is(scalar keys %balls, $count, "$package exports all individually labelled balls");
-	is_deeply($pins->{VDDP_EBU}, $ebu, "$package groups the EBU supply balls");
+	is_deeply($pins->{VDDP_EBU}, {group => "POWER", balls => $ebu}, "$package groups the EBU supply balls");
 }
 
 my $pan = $lite->{pinouts}->{bga297};
-is_deeply([@$pan{qw(EBU_A[0] AGND_SENSE)}], [qw(C1 M20)], "Single ball coordinates remain strings");
-is_deeply($pan->{VSSP_DIG_CENTRE}, [qw(
+is_deeply([map { $pan->{$_}->{balls} } qw(EBU_A0 EBU_A21 EBU_AD15 TRACEPKT7 AGND_SENSE)],
+	[["C1"], ["M2"], ["W7"], ["W10"], ["M20"]],
+	"BGA297 uses canonical bus names and single ball coordinates");
+is_deeply($pan->{VSSP_DIG_CENTRE}->{balls}, [qw(
 	G8 H9 H10 H11 J9 J10 J11 J12 J13 J14 K8 K9 K10 K11 K12 K13 L8 L9 L10 L11 L12 L13 L14
 	M9 M10 M11 M12 M13 N9 N10 N11 N12 N13 N14 N15 P11 P12 P13 R13
 )], "BGA297 groups the central digital ground balls");
-is_deeply($pan->{RESERVED}, [qw(A1 A21 AA1 AA20 AA21 G7 G15 R7 R15 V19 W19 Y20)], "BGA297 reserved balls");
+is_deeply($pan->{RESERVED}->{balls}, [qw(A1 A21 AA1 AA20 AA21 G7 G15 R7 R15 V19 W19 Y20)], "BGA297 reserved balls");
 
 my $pins = $metadata->{cpus}->{pmb8876}->{pinouts}->{bga293};
-is_deeply($pins->{RESERVED}, [qw(A1 A19 W1 W14 W19)], "BGA293 groups the BALL labels as RESERVED");
-is_deeply($pins->{NC}, [qw(U15 R11 L5 H5)], "BGA293 keeps NC separate from RESERVED");
-is_deeply([@$pins{qw(PAOUT1 PAOUT2)}], [[qw(L12 M11)], [qw(J12 K12)]], "PA output channels stay distinct");
+is_deeply($pins->{RESERVED}->{balls}, [qw(A1 A19 W1 W14 W19)], "BGA293 groups the BALL labels as RESERVED");
+is_deeply($pins->{NC}->{balls}, [qw(U15 R11 L5 H5)], "BGA293 keeps NC separate from RESERVED");
+is_deeply([map { $pins->{$_}->{balls} } qw(PAOUT1 PAOUT2)], [[qw(L12 M11)], [qw(J12 K12)]],
+	"PA output channels stay distinct");
+
+my @mmci = sort grep { $pins->{$_}->{group} eq "MMCI" } keys %$pins;
+is_deeply(\@mmci, [qw(MMCI_CLK MMCI_CMD MMCI_DAT0 MMCI_DAT1 MMCI_DAT2 MMCI_DAT3)],
+	"MMCI contains the six dedicated bus signals");
+is_deeply([map { $pins->{$_}->{group} } qw(EBU_A21 MICN1 VDDP_MMC VSSP_EBU)], [qw(EBU ANALOG POWER GROUND)],
+	"Pin groups distinguish peripheral signals from supplies");
 
 my $gold2 = $metadata->{cpus}->{pmb8876}->{gpios};
-is_deeply([map { $gold2->{$_}->{balls}->{bga293} } qw(DIF_D5 DIF_D7 MMCI_DAT0 MMCI_DAT1 MMCI_DAT2 MMCI_DAT3)],
+is_deeply([map { $pins->{$_}->{balls}->[0] } qw(DIF_D5 DIF_D7 MMCI_DAT0 MMCI_DAT1 MMCI_DAT2 MMCI_DAT3)],
 	[qw(A5 C6 C12 D12 B12 A12)], "PMB8876 BGA293 data bus balls");
-is_deeply($gold2->{PIN42}->{balls}, {}, "Unknown pins have no coordinates");
+is($gold2->{PIN42}->{group}, "GPIO", "An unidentified pin retains the generic GPIO group");
 my ($rx) = grep { $_->{alias} && $_->{alias} eq "AC_RX" } @{$metadata->{boards}->{"siemens-e71"}->{gpios}};
 my $signal = $gold2->{$rx->{orig_name}};
-is_deeply([@$signal{qw(id name)}, $signal->{balls}->{bga293}], [11, "USART0_RXD", "G1"],
+is_deeply([@$signal{qw(id name group)}, $pins->{$signal->{name}}->{balls}], [11, "USART0_RXD", "USART", ["G1"]],
 	"E71 AC_RX resolves to the CPU pin by canonical name");
-is_deeply($signal->{alt}->[-1], {id => 5, name => "MMCI:CLK", flags => "O"},
-	"USART0_RXD retains its ALT4 MMCI clock output");
+is_deeply($signal->{alt}, [
+	{id => 0, group => "GPIO", name => "GPIO", flags => "IO"},
+	{id => 1, group => "USART", name => "USART0:RXD", flags => "I"},
+	{id => 4, group => "EXTI", name => "SCU:EXTI2", flags => "I"},
+	{id => 5, group => "MMCI", name => "MMCI:CLK", flags => "O"},
+], "USART0_RXD preserves full ALT names and groups them by function");
+
+for my $case (["USART1_RXD", "USART", "USART1:RXD"], ["I2S2_RX", "I2S", "DSP:I2S2_RX"]) {
+	my ($name, $group, $function) = @$case;
+	my $pin = $gold2->{$name};
+	my $alt = $pin->{alt}->[1];
+	is_deeply([@$pin{qw(group name)}, @$alt{qw(group name)}], [$group, $name, $group, $function],
+		"$name and its primary ALT share a function group and retain their full names");
+}
 
 my @warnings;
 {
@@ -92,11 +111,17 @@ mkdir "$dir/pinout" or die $!;
 	local *Sie::CpuMetadata::getDataDir = sub { $dir };
 	for my $ball (qw(ZZ999 A4 A2)) {
 		open my $cfg, ">", "$dir/pinout/generic-test.cfg" or die $!;
-		print $cfg ".row\tA\tX.X\n.ball\tSIGNAL\t$ball\n";
+		print $cfg ".row\tA\tX.X\n.group\tTEST\n.ball\tSIGNAL\t$ball\n";
 		close $cfg or die $!;
 		eval { $cpu->loadPinout("test") };
 		like($@, qr/invalid ball $ball for SIGNAL/, "Reject unpopulated or out-of-range ball $ball");
 	}
+
+	open my $cfg, ">", "$dir/pinout/generic-test.cfg" or die $!;
+	print $cfg ".row A XX\n.group POWER\n.ball VDD A1 -\n.group GROUND\n.ball VDD A2 -\n";
+	close $cfg or die $!;
+	eval { $cpu->loadPinout("test") };
+	like($@, qr/conflicting groups for VDD/, "All balls of a signal must share one group");
 }
 
 done_testing();

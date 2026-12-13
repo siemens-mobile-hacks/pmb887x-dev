@@ -123,7 +123,7 @@ if ($raw) {
 		my %gpios;
 		for my $name (keys %{$cpu_meta->gpios()}) {
 			my $gpio = $cpu_meta->gpios()->{$name};
-			$gpios{$name} = {map { $_ => $gpio->{$_} } qw(id name alt balls)};
+			$gpios{$name} = {map { $_ => $gpio->{$_} } qw(id name group alt)};
 		}
 
 		$json->{cpus}->{$cpu} = {

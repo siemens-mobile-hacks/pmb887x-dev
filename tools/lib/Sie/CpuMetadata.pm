@@ -229,11 +229,17 @@ sub loadPinout {
 	my %rows;
 	my %balls;
 	my %pinout;
+	my $group;
 	while (my $line = <$fp>) {
 		next if $line =~ /^\s*(?:\/\/|#|$)/;
 		if ($line =~ /^\.row\s+([A-Z]+)\s+([X.]+)\s*$/) {
 			die "$file:$.: duplicate row $1" if exists $rows{$1};
 			$rows{$1} = $2;
+			next;
+		}
+
+		if ($line =~ /^\.group\s+([A-Z][A-Z0-9_]*)\s*$/) {
+			$group = $1;
 			next;
 		}
 
@@ -243,20 +249,34 @@ sub loadPinout {
 		die "$file:$.: invalid ball $ball for $name" unless exists $rows{$row}
 			&& $column <= length($rows{$row}) && substr($rows{$row}, $column - 1, 1) eq "X";
 		die "$file:$.: duplicate ball $ball for $balls{$ball} and $name" if exists $balls{$ball};
+		die "$file:$.: missing group for $name" unless defined $group;
+		my $pin = $pinout{$name} //= {group => $group, balls => []};
+		die "$file:$.: conflicting groups for $name: $pin->{group} and $group" if $pin->{group} ne $group;
 		$balls{$ball} = $name;
-		push @{$pinout{$name}}, $ball;
-		if (!$gpio_optional && !exists $self->{gpios}->{$name} && !$warned_unmapped_balls{$file}{$name}++) {
+		push @{$pin->{balls}}, $ball;
+
+		my $gpio = $self->{gpios}->{$name};
+		if ($gpio) {
+			$gpio->{group} //= $group;
+			die "$file:$.: conflicting GPIO groups for $name" if $gpio->{group} ne $group;
+		} elsif (!$gpio_optional && !$warned_unmapped_balls{$file}{$name}++) {
 			warn "$file:$.: warning: no matching GPIO for $name ($ball)\n";
 		}
 	}
 	close $fp;
-
-	for my $name (keys %pinout) {
-		my $coordinates = $pinout{$name};
-		$pinout{$name} = $coordinates->[0] if @$coordinates == 1;
-		$self->{gpios}->{$name}->{balls}->{$package} = $pinout{$name} if exists $self->{gpios}->{$name};
-	}
 	$self->{pinouts}->{$package} = \%pinout;
+}
+
+sub gpioAltGroup {
+	my ($module, $signal) = @_;
+	return "USART" if $module =~ /^USART\d+$/;
+	return "CAPCOM" if $module =~ /^CAPCOM\d+$/;
+	return "I2S" if $module eq "DSP" && $signal =~ /^I2S\d+_/;
+	return "CLOCK" if $module eq "CGU" && $signal =~ /^CLK/;
+	return "DEBUG" if $module eq "GPIO" && $signal =~ /^MON/;
+	return "RF" if $module eq "TPU" && $signal =~ /^RF/;
+	return "EXTI" if $module eq "SCU" && $signal =~ /^EXTI/;
+	return $module;
 }
 
 sub loadCPU {
@@ -343,19 +363,20 @@ sub loadCPU {
 			$self->{gpios}->{$name} = {
 				id		=> parseAnyInt($id),
 				name	=> $name,
-				balls	=> {},
+				group	=> undef,
 				alias	=> undef,
 				mode	=> "none",
 				value	=> undef,
-				alt		=> [{id => 0, name => "GPIO", flags => "IO"}]
+				alt		=> [{id => 0, group => "GPIO", name => "GPIO", flags => "IO"}]
 			};
 			
 			if ($alt_list) {
 				for my $alt (split(/\s*,\s*/, $alt_list)) {
-					if ($alt =~ /^ALT(\d+)_(I|O|IO)S=(.*?)$/i) {
+					if ($alt =~ /^ALT(\d+)_(I|O|IO)S=(\w+):(\w+)$/i) {
 						push @{$self->{gpios}->{$name}->{alt}}, {
 							id		=> int($1) + 1,
-							name	=> $3,
+							group	=> gpioAltGroup($3, $4),
+							name	=> "$3:$4",
 							flags	=> $2
 						};
 					} else {
@@ -380,6 +401,7 @@ sub loadCPU {
 	close $fp;
 	
 	$self->loadPinout($_) for @packages;
+	$_->{group} //= "GPIO" for values %{$self->{gpios}};
 	$self->loadModules();
 	$self->loadDspModules();
 }
