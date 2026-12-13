@@ -40,9 +40,10 @@ export class UsbIpClient {
 		matches: (vid: number, pid: number, rev: number) => boolean
 	) {
 		const url = new URL("tcp://" + address);
+		const host = url.hostname.startsWith("[") ? url.hostname.slice(1, -1) : url.hostname;
 		const deadline = performance.now() + timeoutMs;
 		while (performance.now() < deadline) {
-			const socket = createConnection({ host: url.hostname, port: Number(url.port), noDelay: true });
+			const socket = createConnection({ host, port: Number(url.port), noDelay: true });
 			const client = new UsbIpClient(socket);
 			const importTimer = setTimeout(() => socket.destroy(new Error("USB/IP import timeout")), 3000);
 			try {
