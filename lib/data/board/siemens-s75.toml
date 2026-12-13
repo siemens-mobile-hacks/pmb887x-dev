@@ -1,10 +1,11 @@
 [board]
 vendor = "Siemens"
 model = "S75"
-extends = "include/siemens-sg2-x75.toml"
+extends = "include/siemens-sg2-x75-gpio.toml"
 
 [gpio.aliases]
 USART1_TXD = "IR_TX"
+TRACEPKT4 = "DB_TRACEPKT4"
 
 [gpio.inputs]
 # HWID 400

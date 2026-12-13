@@ -1,7 +1,7 @@
 [board]
 vendor = "BenQ-Siemens"
 model = "EL71"
-extends = "include/siemens-sg2-elka.toml"
+extends = "include/siemens-sg2-elka-camera.toml"
 aliases = ["siemens-c1f0"]
 
 [peripheral.LCD0]
@@ -34,10 +34,9 @@ port = { RFSSC = "TPU:RFSSC0", IQ_TX = "DSP:IQ_RX" }
 [gpio.aliases]
 MMCI_DAT1 = "OPEN_CLOSE_SW2"
 DIF_HD = "OPEN_CLOSE_SW1"
-I2S2_CLK0 = "I2S_CLK"
-I2S2_RX = "PM_I2S_ADC"
-I2S2_TX = "I2S_DAC"
-I2S2_WA0 = "I2S_WA0"
+
+I2S2_CLK1 = "I2S2_TXCLO"
+I2S2_WA1 = "I2S2_TXWAO"
 
 [gpio.inputs]
 # HWID 407

@@ -1,7 +1,7 @@
 [board]
 vendor = "Siemens"
 model = "SL65"
-extends = "include/siemens-sgl-r65.toml"
+extends = "include/siemens-sgl-r65-gpio.toml"
 
 [peripheral.LOUDSPEAKER]
 gain = -1150
@@ -21,6 +21,8 @@ CLKOUT0 = "DISPLAY_CS1"
 # Slider open/close hall sensors
 USART1_RTS = "HALL_1"
 KP_IN6 = "HALL_2"
+
+I2S1_RX = "LIGHT_PWM3"
 
 [gpio.inputs]
 # HWID 324

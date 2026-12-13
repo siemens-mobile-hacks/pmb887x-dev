@@ -1,7 +1,7 @@
 [board]
 vendor = "Siemens"
 model = "SL75"
-extends = "include/siemens-sg2-x75.toml"
+extends = "include/siemens-sg2-x75-gpio.toml"
 
 [peripheral.LOUDSPEAKER]
 gain = -850
@@ -32,6 +32,10 @@ type = "cfi-flash"
 bus = "EBU"
 ebu.cs = 3
 flash = { vid = 0x0089, pid = 0x881C }
+
+[gpio.aliases]
+MMCI_DAT1 = "OPEN_CLOSE_SW2"
+DIF_HD = "OPEN_CLOSE_SW1"
 
 [gpio.inputs]
 # HWID 411

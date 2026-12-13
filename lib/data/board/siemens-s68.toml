@@ -1,7 +1,7 @@
 [board]
 vendor = "BenQ-Siemens"
 model = "S68"
-extends = "include/siemens-sg2-elka.toml"
+extends = "include/siemens-sg2-elka-gpio.toml"
 
 [peripheral.LCD0]
 type = "l2f50333t"
@@ -30,6 +30,19 @@ port = { in = "DSP:AFE_EP" }
 [peripheral.RF]
 type = "hd155165bp"
 port = { RFSSC = "TPU:RFSSC0", IQ_TX = "DSP:IQ_RX" }
+
+[gpio.aliases]
+KP_IN6 = "BT_WAKEUP_GSM"
+SSC1_SCLK = "PM_SSC_SCLK"
+SSC1_MTSR = "PM_SSC_MTSR"
+SSC1_MRST = "PM_SSC_MRST"
+I2S2_CLK0 = "I2S2_CLK1_RX"
+I2S2_WA0 = "I2S2_WA1_RX"
+T_OUT4 = "RF_TXONPA"
+T_OUT6 = "PM_SSC_CS"
+TRACEPKT2 = "DB_TRACEPKT2"
+TRACEPKT4 = "DB_TRACEPKT4"
+DIF_VD = "DISP_VD"
 
 [gpio.inputs]
 # HWID 404

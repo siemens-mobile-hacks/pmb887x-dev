@@ -1,7 +1,7 @@
 [board]
 vendor = "Siemens"
 model = "C75"
-extends = "include/siemens-sgl-r65.toml"
+extends = "include/siemens-sgl-r65-gpio.toml"
 
 [peripheral.PMIC]
 type = "d1094xx"
@@ -10,6 +10,9 @@ revision = 0xDB
 [peripheral.RF]
 type = "hd155165bp"
 port = { RFSSC = "TPU:RFSSC0", IQ_TX = "DSP:IQ_RX" }
+
+[gpio.aliases]
+RF_STR1 = "IR_AC_SEL"
 
 [gpio.inputs]
 # HWID 341

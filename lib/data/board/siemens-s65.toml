@@ -1,7 +1,7 @@
 [board]
 vendor = "Siemens"
 model = "S65"
-extends = "include/siemens-sgl-r65.toml"
+extends = "include/siemens-sgl-r65-bt.toml"
 
 [peripheral.LCD0]
 type = "lr38826"
@@ -11,6 +11,16 @@ height = 176
 [peripheral.RF]
 type = "hd155155npeb"
 port = { RFSSC = "TPU:RFSSC0", IQ_TX = "DSP:IQ_RX" }
+
+[gpio.aliases]
+KP_IN6 = "BT_WAKEUP_GSM"
+USART1_RTS = "BT_RTS"
+USART1_CTS = "BT_CTS"
+I2S1_CLK0 = "BT_PCM_CLK"
+I2S1_RX = "BT_PCM_OUT"
+I2S1_TX = "BT_PCM_IN"
+I2S1_WA0 = "BT_PCM_SYNC"
+CLKOUT0 = "DISP_CS_18"
 
 [gpio.inputs]
 # HWID 323

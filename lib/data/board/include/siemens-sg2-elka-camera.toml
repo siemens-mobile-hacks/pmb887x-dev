@@ -1,0 +1,20 @@
+[board]
+extends = "siemens-sg2-elka-gpio.toml"
+
+[gpio.aliases]
+I2S2_CLK0 = "I2S_CLK"
+I2S2_RX = "PM_I2S_ADC"
+I2S2_TX = "I2S_DAC"
+I2S2_WA0 = "I2S_WA0"
+CIF_D0 = "CAM_DAT0"
+CIF_D1 = "CAM_DAT1"
+CIF_D2 = "CAM_DAT2"
+CIF_D3 = "CAM_DAT3"
+CIF_D4 = "CAM_DAT4"
+CIF_D5 = "CAM_DAT5"
+CIF_D6 = "CAM_DAT6"
+CIF_D7 = "CAM_DAT7"
+CIF_PCLK = "CAM_PCLK"
+CIF_HSYNC = "CAM_HSYNC"
+CIF_VSYNC = "CAM_VSYNC"
+CLKOUT2 = "CAM_CLKOUT"

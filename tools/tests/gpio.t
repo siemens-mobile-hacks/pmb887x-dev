@@ -97,7 +97,14 @@ for my $case (["USART1_RXD", "USART", "USART1:RXD"], ["I2S2_RX", "I2S", "DSP:I2S
 for my $case (
 	["lg-ke970", 39, "TF_DAT1"],
 	["lg-ke970", 99, "USB_CHG_EN"],
+	["lg-ke800", 33, "TOUCH_EN"],
+	["lg-ke800", 109, "TOUCH_CLK"],
 	["lg-ke800", 111, "EL_KEY_BACKLIGHT"],
+	["siemens-c65", 16, "IR_AC_RX"],
+	["siemens-cf75", 16, "IR_BT_RX"],
+	["siemens-m75", 35, "BT_PCM_CLK"],
+	["siemens-e71", 101, "DISP_VD"],
+	["siemens-s68", 100, "DISP_VD"],
 	["siemens-s75", 17, "IR_TX"],
 	["siemens-el71", 39, "OPEN_CLOSE_SW2"],
 	["siemens-el71", 99, "OPEN_CLOSE_SW1"],
@@ -106,6 +113,17 @@ for my $case (
 	my @ids = map { $_->{id} } grep { ($_->{alias} // "") eq $alias } @{$metadata->{boards}->{$board}->{gpios}};
 	is_deeply(\@ids, [$id], "$board $alias resolves only to GPIO$id");
 }
+
+my @collisions;
+for my $board (sort keys %{$metadata->{boards}}) {
+	my $gpios = $metadata->{boards}->{$board}->{gpios};
+	my %names = map { $_->{orig_name} => 1 } @$gpios;
+	for my $gpio (@$gpios) {
+		my $alias = $gpio->{alias} or next;
+		push @collisions, "$board $alias" if $names{$alias}++;
+	}
+}
+is_deeply(\@collisions, [], "Board aliases resolve unambiguously alongside CPU names");
 
 my @warnings;
 {

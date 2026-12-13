@@ -1,4 +1,5 @@
 [board]
+extends = "include/lg-ke800-ke970.toml"
 vendor = "LG"
 model = "KE970"
 platform = "apoxi"
@@ -135,27 +136,26 @@ I2C_SCL = 1
 I2C_SDA = 1
 
 [gpio.aliases]
-MMCI_DAT1 = "TF_DAT1"
 DIF_HD = "USB_CHG_EN"
-T_OUT7 = "KP_OUT4"
 T_OUT9 = "LCD_BACKLIGHT"
 I2S2_RX = "SCROLL_EN"
 I2S2_TX = "HALL_EN"
 I2S2_WA1 = "SLIDE_KEY_BACKLIGHT"
 DSPOUT0 = "SCROLL_KEY_A"
 DSPOUT1 = "SCROLL_KEY_B"
-DSPIN0 = "BT_RESET"
-DSPIN1 = "SIM_EN"
-IRDA_TX = "RPWRON" # remote poweron
 IRDA_RX = "SPK_RCV_SEL"
 DIF_CS2 = "LCD_IF_MODE"
-DIF_RD = "HOOK_DETECT"
 USART1_RTS = "HSO_SEL"
 USART1_CTS = "AUDIO_AMP_EN"
 T_OUT12 = "AF_PWR_EN"
-T_OUT8 = "JACK_DETECT"
-CLKOUT0 = "SLIDE_OPEN"
 USIF_SCLK = "USB_EOC"
+
+I2S2_WA0 = "TF_PWR_EN"
+T_OUT1 = "VIBRATOR_EN"
+T_OUT10 = "LCD_ID"
+FCDP_RB = "FCDP"
+DIF_VD = "LCD_VSYNC"
+I2S1_CLK1 = "FLASH_EN"
 
 [gpio.inputs]
 RPWRON = 1 # remote power on (skips power button hold requirement)

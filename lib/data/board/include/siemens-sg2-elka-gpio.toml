@@ -1,0 +1,24 @@
+[board]
+extends = "siemens-sg2-elka.toml"
+
+[gpio.aliases]
+DIF_D0 = "DISP_D0"
+DIF_D1 = "DISP_D1"
+DIF_D2 = "DISP_D2"
+DIF_D3 = "DISP_D3"
+DIF_D4 = "DISP_D4"
+DIF_D5 = "DISP_D5"
+DIF_D6 = "DISP_D6"
+DIF_D7 = "DISP_D7"
+DIF_CD = "DISP_CD"
+DIF_CS1 = "DISP_CS1"
+DIF_RESET1 = "DISP_RESET1"
+DIF_WR = "DISP_WR"
+DIF_RD = "DISP_RD"
+
+I2C_SCL = "I2C_CLK"
+I2C_SDA = "I2C_DAT"
+RF_STR0 = "RF_STR"
+
+I2S2_CLK1 = "I2S2_CLK0_TX"
+I2S2_WA1 = "I2S2_WA0_TX"

@@ -1,7 +1,7 @@
 [board]
 vendor = "Siemens"
 model = "M65"
-extends = "include/siemens-sgl-r65.toml"
+extends = "include/siemens-sgl-r65-clipit.toml"
 
 # Same board as the CX70, so the same Sharp LS020 panel.
 [peripheral.LCD0]
@@ -12,9 +12,6 @@ height = 176
 [peripheral.RF]
 type = "hd155155npeb"
 port = { RFSSC = "TPU:RFSSC0", IQ_TX = "DSP:IQ_RX" }
-
-[gpio.aliases]
-KP_IN6 = "AC_CLIPIT_DIR"
 
 [gpio.inputs]
 # HWID 321

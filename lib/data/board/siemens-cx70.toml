@@ -1,7 +1,7 @@
 [board]
 vendor = "Siemens"
 model = "CX70"
-extends = "include/siemens-sgl-r65.toml"
+extends = "include/siemens-sgl-r65-clipit.toml"
 
 [peripheral.LCD0]
 type = "lr38826"

@@ -1,0 +1,7 @@
+[board]
+extends = "siemens-sgl-r65-gpio.toml"
+
+[gpio.aliases]
+KP_IN6 = "AC_CLIPIT_DIR"
+I2S1_RX = "LIGHT_PWM3"
+RF_STR1 = "IR_AC_SEL"

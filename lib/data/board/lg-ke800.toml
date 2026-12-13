@@ -1,4 +1,5 @@
 [board]
+extends = "include/lg-ke800-ke970.toml"
 vendor = "LG"
 model = "KE800"
 platform = "apoxi"
@@ -125,19 +126,34 @@ I2C_SCL = 1
 I2C_SDA = 1
 
 [gpio.aliases]
-IRDA_TX = "RPWRON" # remote poweron
 IRDA_RX = "EL_KEY_BACKLIGHT"
-T_OUT8 = "JACK_DETECT"
-USART0_CTS = "CTS_0"
-USART0_RTS = "RTS_0"
 DIF_VD = "HSO_SEL"
-CLKOUT0 = "SLIDE_OPEN"
-USIF_SCLK = "SCROLL_EN"
+USIF_SCLK = "TOUCH_CLK"
+
+KP_IN6 = "KP_OUT5"
+DSPOUT0 = "FM_INT"
+USART1_RTS = "TF_PWR_EN"
+USART1_CTS = "LCD_ID"
+I2S2_CLK0 = "CHG_EOC"
+I2S2_RX = "TOUCH_LED_EN"
+I2S2_TX = "TOUCH_EN"
+I2S2_WA0 = "VIBRATOR_EN"
+T_OUT1 = "TOUCH_INT"
+T_OUT5 = "ANT_SW3"
+T_OUT9 = "LCD_DIM_CTRL"
+T_OUT10 = "TOUCH_DAT"
+T_OUT11 = "FM_RESET"
+T_OUT12 = "CAM_PWR_EN"
+DSPOUT1 = "MIC_PATH_SEL"
+DIF_CS2 = "FM_BBP_SEL"
+DIF_HD = "CHG_EN"
+I2S2_CLK1 = "WP"
+I2S1_CLK1 = "C_FLASH"
 
 [gpio.inputs]
 RPWRON = 1 # remote power on (skips power button hold requirement)
 SLIDE_OPEN = 1
-SCROLL_EN = 1
+TOUCH_CLK = 1
 
 [peripheral.END_KEY]
 type = "key-switch"

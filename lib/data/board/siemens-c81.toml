@@ -1,12 +1,11 @@
 [board]
 vendor = "BenQ-Siemens"
 model = "C81"
-extends = "include/siemens-sg2-x75.toml"
+extends = "include/siemens-sg2-x75-gpio.toml"
 
 [gpio.aliases]
-CIF_HSYNC = "DIF_BYPASS"
-CLKOUT2 = "DIF_RESET"
 DIF_RESET1 = "LCD_RESET"
+TRACEPKT4 = "DB_TRACEPKT4"
 
 [gpio.inputs]
 # HWID 412

@@ -1,7 +1,7 @@
 [board]
 vendor = "BenQ-Siemens"
 model = "E71"
-extends = "include/siemens-sg2-elka.toml"
+extends = "include/siemens-sg2-elka-camera.toml"
 
 [peripheral.LCD0]
 type = "jbt6k71"
@@ -34,10 +34,13 @@ port = { in0 = "DSP:AFE_EP", in1 = "FM:OUT" }
 [gpio.aliases]
 DIF_HD = "HW_DET_FM_RADIO"
 USIF_TXD_MTSR = "A_FM_STANDBY"
-I2S2_CLK0 = "I2S_CLK"
-I2S2_RX = "PM_I2S_ADC"
-I2S2_TX = "I2S_DAC"
-I2S2_WA0 = "I2S_WA0"
+
+KP_IN6 = "BT_WAKEUP_GSM"
+T_OUT4 = "RF_TPA_DIG"
+TRACEPKT2 = "DB_TRACEPKT2"
+TRACEPKT4 = "DB_TRACEPKT4"
+DIF_RESET2 = "DISP_VD"
+USIF_RXD_MRST = "FM_DATA_EXIST"
 
 [gpio.inputs]
 # HWID 413
