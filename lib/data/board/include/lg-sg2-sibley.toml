@@ -1,25 +1,6 @@
 [board]
 extends = "lg-sg2.toml"
 
-[peripheral.PMIC]
-out = { LUSB = "USB_PORT:power", PULLUP = "USB_PORT:pullup", INTOUT = "SCU:PM_INT" }
-
-[peripheral.USB_PORT]
-type = "usb-slave-port"
-
-[peripheral.IO_CONNECTOR]
-type = "accessory-connector"
-default = "data-cable"
-unplugged = "none"
-accessories = {
-	none = { gpio = { CTS_0 = 1 } },
-	data-cable = { gpio = { CTS_0 = 0 } },
-	usb-cable = {
-		gpio = { CTS_0 = 1, "PMIC:VBUS" = 1 },
-		port = { "USB_PORT:device" = "USB:USB" },
-	},
-}
-
 # PF38F5060M0Y0B0 (KE260 U302 and KE820 U101).
 [peripheral.FLASH0]
 type = "cfi-flash"

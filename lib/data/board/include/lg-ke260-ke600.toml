@@ -1,0 +1,10 @@
+[board]
+extends = "lg-sg2-usb.toml"
+
+[gpio.pull-resistors]
+TXD_0 = 1
+RTS_0 = 1
+
+[gpio.aliases]
+T_OUT8 = "HEADSET_DETECT"
+CLKOUT0 = "SLIDE_DETECT"

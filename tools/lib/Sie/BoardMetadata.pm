@@ -155,19 +155,21 @@ sub loadBoard {
 		return $r1;
 	};
 
+	my $cfg = {};
 	my $load_config;
 	$load_config = sub {
 		my ($config_file, $depth) = @_;
 		die "$config_file: too many nested extends\n" if $depth > 8;
 
 		my $config = parseToml($config_file);
-		return $config if !exists $config->{board}->{extends};
-
-		my $base_config_file = dirname(realpath($config_file))."/".$config->{board}->{extends};
-		return $toml_merge->($load_config->($base_config_file, $depth + 1), $config);
+		my $bases = $config->{board}->{extends} // [];
+		for my $base (ref($bases) eq "ARRAY" ? @$bases : ($bases)) {
+			die "$config_file: expected a board path\n" if ref($base);
+			$load_config->(dirname(realpath($config_file))."/".$base, $depth + 1);
+		}
+		$toml_merge->($cfg, $config);
 	};
-
-	my $cfg = $load_config->($file, 0);
+	$load_config->($file, 0);
 
 	$self->{model} = $cfg->{board}->{model};
 	$self->{vendor} = $cfg->{board}->{vendor};

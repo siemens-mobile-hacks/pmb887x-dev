@@ -1,0 +1,22 @@
+[peripheral.PMIC]
+out = { LUSB = "USB_PORT:power", PULLUP = "USB_PORT:pullup", INTOUT = "SCU:PM_INT" }
+
+[peripheral.USB_PORT]
+type = "usb-slave-port"
+
+[peripheral.IO_CONNECTOR]
+type = "accessory-connector"
+default = "data-cable"
+unplugged = "none"
+accessories = {
+	none = { gpio = { CTS_0 = 1 } },
+	data-cable = { gpio = { CTS_0 = 0 } },
+	usb-cable = {
+		gpio = { CTS_0 = 1, "PMIC:VBUS" = 1 },
+		port = { "USB_PORT:device" = "USB:USB" },
+	},
+}
+
+[gpio.pull-resistors]
+RXD_0 = 1
+CTS_0 = 1

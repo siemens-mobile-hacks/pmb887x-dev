@@ -1,0 +1,5 @@
+[board]
+extends = "lg-sg2-usb.toml"
+
+[gpio.pull-resistors]
+JACK_DETECT = 1

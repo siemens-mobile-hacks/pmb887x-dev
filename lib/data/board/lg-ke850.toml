@@ -1,7 +1,7 @@
 [board]
 vendor = "LG"
 model = "KE850"
-extends = "include/lg-sg2-sibley-dual.toml"
+extends = ["include/lg-sg2-sibley-dual.toml", "include/lg-sg2-multiport.toml"]
 
 [peripheral.SD_SLOT]
 out.cd = "TF_DETECT"

@@ -1,26 +1,7 @@
 [board]
 vendor = "LG"
 model = "KE770"
-extends = "include/lg-sg2-capulet.toml"
-
-[peripheral.PMIC]
-out = { LUSB = "USB_PORT:power", PULLUP = "USB_PORT:pullup", INTOUT = "SCU:PM_INT" }
-
-[peripheral.USB_PORT]
-type = "usb-slave-port"
-
-[peripheral.IO_CONNECTOR]
-type = "accessory-connector"
-default = "data-cable"
-unplugged = "none"
-accessories = {
-	none = { gpio = { CTS_0 = 1 } },
-	data-cable = { gpio = { CTS_0 = 0 } },
-	usb-cable = {
-		gpio = { CTS_0 = 1, "PMIC:VBUS" = 1 },
-		port = { "USB_PORT:device" = "USB:USB" },
-	},
-}
+extends = ["include/lg-sg2-capulet.toml", "include/lg-sg2-multiport.toml"]
 
 # DAT3 and TF_DETECT share the card pull-up and a 470 kOhm pull-down.
 [peripheral.SD_SLOT]
