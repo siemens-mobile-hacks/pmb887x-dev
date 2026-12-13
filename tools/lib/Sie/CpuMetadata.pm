@@ -242,17 +242,20 @@ sub loadPinout {
 		die "$file:$.: invalid pinout entry: $line" unless defined $ball;
 		die "$file:$.: invalid ball $ball for $name" unless exists $rows{$row}
 			&& $column <= length($rows{$row}) && substr($rows{$row}, $column - 1, 1) eq "X";
-		die "$file:$.: duplicate signal $name" if exists $pinout{$name};
 		die "$file:$.: duplicate ball $ball for $balls{$ball} and $name" if exists $balls{$ball};
 		$balls{$ball} = $name;
-		$pinout{$name} = $ball;
-		if (exists $self->{gpios}->{$name}) {
-			$self->{gpios}->{$name}->{balls}->{$package} = $ball;
-		} elsif (!$gpio_optional && !$warned_unmapped_balls{$file}{$name}++) {
+		push @{$pinout{$name}}, $ball;
+		if (!$gpio_optional && !exists $self->{gpios}->{$name} && !$warned_unmapped_balls{$file}{$name}++) {
 			warn "$file:$.: warning: no matching GPIO for $name ($ball)\n";
 		}
 	}
 	close $fp;
+
+	for my $name (keys %pinout) {
+		my $coordinates = $pinout{$name};
+		$pinout{$name} = $coordinates->[0] if @$coordinates == 1;
+		$self->{gpios}->{$name}->{balls}->{$package} = $pinout{$name} if exists $self->{gpios}->{$name};
+	}
 	$self->{pinouts}->{$package} = \%pinout;
 }
 

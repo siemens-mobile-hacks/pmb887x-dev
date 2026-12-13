@@ -20,13 +20,10 @@ for my $cpu_name (sort keys %{$metadata->{cpus}}) {
 	my $cpu = $metadata->{cpus}->{$cpu_name};
 	for my $package (sort keys %{$cpu->{pinouts}}) {
 		my $pins = $cpu->{pinouts}->{$package};
-		my @missing;
-		for my $name (sort keys %{$cpu->{gpios}}) {
-			next if $name =~ /^PIN\d+$/;
-			my $ball = $cpu->{gpios}->{$name}->{balls}->{$package};
-			push @missing, $name unless defined $ball && defined $pins->{$name} && $pins->{$name} eq $ball;
-		}
-		is_deeply(\@missing, [], "$cpu_name $package maps all named GPIOs");
+		my @names = sort grep { !/^PIN\d+$/ } keys %{$cpu->{gpios}};
+		my %coordinates = map { $_ => $cpu->{gpios}->{$_}->{balls}->{$package} } @names;
+		my %expected = map { $_ => $pins->{$_} } grep { exists $pins->{$_} } @names;
+		is_deeply(\%coordinates, \%expected, "$cpu_name $package maps all named GPIOs");
 	}
 }
 
@@ -43,15 +40,29 @@ is_deeply($gpio->{I2S3_TX}->{balls}, {bga297 => "C12", bga345 => "A14"},
 	"Pins without ALT functions also have package coordinates");
 
 for my $case (
-	["pmb8875", "bga297", 297, [qw(EBU_A[0] VDD_MAIN_1 VSSP_DIG_CENTRE-H9 PAD_AGND_SENSE:O)], [qw(C1 H14 H9 M20)]],
-	["pmb8875", "bga345", 264, [qw(EBU_AD15 VDD_MAIN1 VSS_MAIN1 NC_13)], [qw(AD6 B20 A21 AE25)]],
-	["pmb8876", "bga293", 293, [qw(EBU_A0 VDDP_MMC VSSP_EBU_4 NC9)], [qw(H2 A13 R8 H5)]],
+	["pmb8875", "bga297", 297, [qw(J7 J8 M7 N8 P7)]],
+	["pmb8875", "bga345", 264, [qw(J3 P3 V3 Y3 AC7)]],
+	["pmb8876", "bga293", 293, [qw(J1 W2 W7)]],
 ) {
-	my ($cpu, $package, $count, $signals, $balls) = @$case;
+	my ($cpu, $package, $count, $ebu) = @$case;
 	my $pins = $metadata->{cpus}->{$cpu}->{pinouts}->{$package};
-	is(scalar keys %$pins, $count, "$package exports all individually labelled balls");
-	is_deeply([@{$pins}{@$signals}], $balls, "$package preserves bus, supply and package pin labels");
+	my %balls = map { $_ => 1 } map { ref $_ ? @$_ : $_ } values %$pins;
+	is(scalar keys %balls, $count, "$package exports all individually labelled balls");
+	is_deeply($pins->{VDDP_EBU}, $ebu, "$package groups the EBU supply balls");
 }
+
+my $pan = $lite->{pinouts}->{bga297};
+is_deeply([@$pan{qw(EBU_A[0] AGND_SENSE)}], [qw(C1 M20)], "Single ball coordinates remain strings");
+is_deeply($pan->{VSSP_DIG_CENTRE}, [qw(
+	G8 H9 H10 H11 J9 J10 J11 J12 J13 J14 K8 K9 K10 K11 K12 K13 L8 L9 L10 L11 L12 L13 L14
+	M9 M10 M11 M12 M13 N9 N10 N11 N12 N13 N14 N15 P11 P12 P13 R13
+)], "BGA297 groups the central digital ground balls");
+is_deeply($pan->{RESERVED}, [qw(A1 A21 AA1 AA20 AA21 G7 G15 R7 R15 V19 W19 Y20)], "BGA297 reserved balls");
+
+my $pins = $metadata->{cpus}->{pmb8876}->{pinouts}->{bga293};
+is_deeply($pins->{RESERVED}, [qw(A1 A19 W1 W14 W19)], "BGA293 groups the BALL labels as RESERVED");
+is_deeply($pins->{NC}, [qw(U15 R11 L5 H5)], "BGA293 keeps NC separate from RESERVED");
+is_deeply([@$pins{qw(PAOUT1 PAOUT2)}], [[qw(L12 M11)], [qw(J12 K12)]], "PA output channels stay distinct");
 
 my $gold2 = $metadata->{cpus}->{pmb8876}->{gpios};
 is_deeply([map { $gold2->{$_}->{balls}->{bga293} } qw(DIF_D5 DIF_D7 MMCI_DAT0 MMCI_DAT1 MMCI_DAT2 MMCI_DAT3)],
