@@ -47,23 +47,7 @@ static bool inquiry_check_filter(const struct bt_address *local) {
 }
 #endif
 
-void bt_test(const struct bt_controller *controller) {
-	const struct bt_address *local = &controller->local;
-#ifdef BT_HOST
-	struct bt_address address;
-	USART_RXFCON(USART0) |= USART_RXFCON_RXFFLU;
-	printf("# HOST-CMD: BEGIN\n# HOST-CMD: BT_DISCOVERABLE\n# HOST-CMD: END\n");
-	if (!test_check("Host reports its discoverable Bluetooth address", bt_read_host_address(&address)))
-		return;
-	if (!inquiry_check_filter(local))
-		return;
-	uint8_t mode = HCI_INQUIRY_RSSI;
-	if (!test_check("Select inquiry with RSSI", hci_command(HCI_OP_WRITE_INQUIRY_MODE, &mode, 1, NULL, 0, 500)))
-		return;
-	const struct bt_address *host = &address;
-#else
-	const struct bt_address *host = NULL;
-#endif
+static void inquiry_check_result(const struct bt_address *local, const struct bt_address *host, uint8_t expected) {
 	if (!test_check("Start filtered general inquiry", inquiry_start(host, INQUIRY_LENGTH)))
 		return;
 
@@ -80,7 +64,6 @@ void bt_test(const struct bt_controller *controller) {
 		}
 
 		bool rssi = event.code == HCI_EV_INQUIRY_RESULT_WITH_RSSI;
-		uint8_t expected = host ? HCI_EV_INQUIRY_RESULT_WITH_RSSI : HCI_EV_INQUIRY_RESULT;
 		if (event.code != expected) {
 			printf("# Unexpected event %02X during inquiry\n", event.code);
 			test_check("Inquiry result format matches the selected mode", false);
@@ -109,4 +92,24 @@ void bt_test(const struct bt_controller *controller) {
 		found = true;
 	}
 	test_check("Inquiry completes before the deadline", false);
+}
+
+void bt_test(const struct bt_controller *controller) {
+	const struct bt_address *local = &controller->local;
+#ifdef BT_HOST
+	struct bt_address address;
+	USART_RXFCON(USART0) |= USART_RXFCON_RXFFLU;
+	printf("# HOST-CMD: BEGIN\n# HOST-CMD: BT_DISCOVERABLE\n# HOST-CMD: END\n");
+	if (!test_check("Host reports its discoverable Bluetooth address", bt_read_host_address(&address)))
+		return;
+	if (!inquiry_check_filter(local))
+		return;
+	inquiry_check_result(local, &address, HCI_EV_INQUIRY_RESULT);
+	uint8_t mode = HCI_INQUIRY_RSSI;
+	if (!test_check("Select inquiry with RSSI", hci_command(HCI_OP_WRITE_INQUIRY_MODE, &mode, 1, NULL, 0, 500)))
+		return;
+	inquiry_check_result(local, &address, HCI_EV_INQUIRY_RESULT_WITH_RSSI);
+#else
+	inquiry_check_result(local, NULL, HCI_EV_INQUIRY_RESULT);
+#endif
 }

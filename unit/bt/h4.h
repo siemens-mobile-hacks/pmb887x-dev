@@ -2,6 +2,13 @@
 
 #include <pmb887x.h>
 
+enum hcill_packet {
+	HCILL_SLEEP_IND = 0x30,
+	HCILL_SLEEP_ACK = 0x31,
+	HCILL_WAKE_IND = 0x32,
+	HCILL_WAKE_ACK = 0x33,
+};
+
 struct h4_command {
 	uint8_t type;
 	uint16_t opcode;

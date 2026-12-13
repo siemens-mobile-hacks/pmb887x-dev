@@ -2,13 +2,6 @@
 #include "h4.h"
 #include "test.h"
 
-enum hcill_packet {
-	HCILL_SLEEP_IND = 0x30,
-	HCILL_SLEEP_ACK = 0x31,
-	HCILL_WAKE_IND = 0x32,
-	HCILL_WAKE_ACK = 0x33,
-};
-
 struct h4_acl_header {
 	uint8_t type;
 	uint16_t handle_flags;
