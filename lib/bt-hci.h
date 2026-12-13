@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
 #pragma once
 
 enum hci_opcode {
@@ -147,6 +148,7 @@ enum hci_status {
 	HCI_ERROR_REJ_BAD_ADDR = 0x0F,
 	HCI_ERROR_INVALID_PARAMETERS = 0x12,
 	HCI_ERROR_REMOTE_USER_TERM = 0x13,
+	HCI_ERROR_REMOTE_POWER_OFF = 0x15,
 	HCI_ERROR_LOCAL_HOST_TERM = 0x16,
 	HCI_ERROR_PAIRING_NOT_ALLOWED = 0x18,
 };

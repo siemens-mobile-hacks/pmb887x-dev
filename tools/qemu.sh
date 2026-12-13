@@ -1,5 +1,6 @@
 #!/bin/bash
 cd $(dirname $0)
+expand -t 4 ../lib/bt-hci.h > ../../qemu/include/hw/bluetooth/bt-hci.h
 ./gen_headers_qemu.pl > ../../qemu/hw/arm/pmb887x/gen/cpu_regs.h
 ./gen_headers_qemu.pl --peripherals ../../qemu/hw/arm/pmb887x/gen/peripheral ../../qemu
 ./gen_decoder.pl --peripherals ../../qemu
