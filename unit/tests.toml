@@ -10,6 +10,9 @@ devices = ["generic-pmb8875", "generic-pmb8876"]
 [dmac]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
+[dmac-sdram]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
 [dmac-clock]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
