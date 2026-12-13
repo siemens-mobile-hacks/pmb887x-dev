@@ -11,7 +11,9 @@ tp = {
 	USART0_TXD = "SW_TP1504",
 	USART0_CTS = "SW_TP1502",
 	USART0_CTS2 = "SW_TP1502",
-	DSPOUT1 = "TP1302", # PM_WADOG at PMIC, check series link
+	# PM_WADOG via R1308 on C75 (18K), SK65 (100K) and SL65 (10K).
+	# CF75, CX75, M75 and S65 use XG1308. C65, C72, CX65, CX70 and M65 connect directly.
+	DSPOUT1 = "TP1302",
 	M_0 = "TP1013",
 	M_2 = "TP1022",
 	M_9 = "TP1014",

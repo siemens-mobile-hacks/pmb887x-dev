@@ -225,8 +225,8 @@ keys = ["END_CALL"]
 [pins]
 unused = [
 	"KP_IN0", "KP_IN2", "KP_IN4", "KP_OUT1", "KP_OUT2",
-	"KP_OUT3", "DIF_RESET", "DSPIN1", "T_OUT11", "T_OUT12",
-	"TRIG_IN",
+	"KP_OUT3", "I2S3_CLK", "DIF_RESET", "DSPIN1", "T_OUT11",
+	"T_OUT12", "TRIG_IN",
 ]
 tp = {
 	KP_IN0 = "SW_TP1045",
@@ -239,7 +239,7 @@ tp = {
 	SSC2_SCLK = "SW_TP1090",
 	SSC2_MTSR = "SW_TP1089",
 	SSC2_MRST = "SW_TP1088",
-	I2S3_CLK = "SW_TP1000", # Via R1098 (0 ohm)
+	I2S3_CLK = "SW_TP1000",
 	DIF_RESET = "SW_TP1047",
 	EBU_A0 = "SW_TP1240",
 	EBU_A1 = "SW_TP1239",

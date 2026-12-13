@@ -42,7 +42,8 @@ tp = {
 	EBU_RD = "SW_TP1272",
 	EBU_WR = "SW_TP1271",
 	DSPIN0 = "SW_TP1095",
-	DSPOUT1 = "TP1302", # PM_WADOG at PMIC, check series link
+	# PM_WADOG via R1308 on E71 and S75 (22K) or S68 (0R). C81 uses RG1308 (value unspecified).
+	DSPOUT1 = "TP1302",
 	T_OUT11 = "SW_TP1085",
 	VCXO_EN = "SW_TP1331",
 	PM_INT = "SW_TP1012",

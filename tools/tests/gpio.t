@@ -150,6 +150,11 @@ is_deeply([map { $c65->{$_}->{test_points} } qw(USART0_CTS USART0_CTS2)], [["SW_
 	"C65 shares a test point across both CPU CTS inputs");
 ok(!exists $metadata->{boards}->{"lg-ke260"}->{pins}->{EP_N1}, "A single open ball does not make EP_N1 unused");
 
+is_deeply($metadata->{boards}->{"siemens-sk65"}->{pins}->{I2S3_CLK},
+	{unused => JSON::PP::true, test_points => ["SW_TP1000"]}, "SK65 B15 ends at the test pad next to R1098");
+is_deeply($metadata->{boards}->{"panasonic-vs7"}->{pins}->{I2S2_RX},
+	{unused => JSON::PP::true, test_points => ["TP502"]}, "VS3 DAI_RX only reaches TP502 through R550");
+
 my @invalid_pins;
 my @collisions;
 for my $board (sort keys %{$metadata->{boards}}) {
