@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 import { crc32 } from "node:zlib";
 
@@ -45,6 +46,12 @@ const SERIAL_FORMATS = new Map<string, SerialFormat>([
 type HostCommand = {
 	name: string;
 	argument: string;
+};
+
+type SerialExpectation = {
+	port: string;
+	fd: number;
+	length: number;
 };
 
 type LineSettings = {
@@ -115,6 +122,60 @@ function generateHostXorshift32(command: string, argument: string) {
 	return data;
 }
 
+function readSerial(expected: SerialExpectation, buffer: Buffer, received: number) {
+	const { port, fd, length } = expected;
+	let count: number;
+	try {
+		count = fs.readSync(fd, buffer);
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code == "EAGAIN")
+			return 0;
+		throw error;
+	}
+	if (!count)
+		throw new Error(`Serial port ${port} closed after ${received} bytes`);
+	if (received + count > length)
+		throw new Error(`Serial port ${port} received more than ${length} bytes`);
+	return count;
+}
+
+async function expectSerial(argument: string) {
+	const [port, size = "", crc = "", extra] = argument.trim().split(/\s+/);
+	const length = parseInteger(size);
+	const expectedCrc = parseInteger(crc);
+	if (!port || extra !== undefined || length === undefined || expectedCrc === undefined)
+		throw new Error("HOST-CMD EXPECT_SERIAL requires port, length and CRC32");
+
+	const ports = JSON.parse(process.env.PMB887X_SERIAL_FDS ?? "{}");
+	const fd = ports[port];
+	if (!Number.isInteger(fd))
+		throw new Error(`HOST-CMD EXPECT_SERIAL port ${port} is not connected`);
+
+	const expected = { port, fd, length };
+	const buffer = Buffer.alloc(4096);
+	const deadline = performance.now() + OUTPUT_TIMEOUT_MS;
+	let received = 0;
+	let actualCrc = 0;
+	while (true) {
+		const count = readSerial(expected, buffer, received);
+		if (!count) {
+			if (received == length)
+				break;
+			if (performance.now() >= deadline)
+				throw new Error(`Serial port ${port} timed out after ${received} of ${length} bytes`);
+			await delay(1);
+			continue;
+		}
+		received += count;
+		actualCrc = crc32(buffer.subarray(0, count), actualCrc);
+	}
+	if (actualCrc != expectedCrc) {
+		throw new Error(`Serial port ${port} CRC32 is 0x${formatHex(actualCrc, 8)}, ` +
+			`expected 0x${formatHex(expectedCrc, 8)}`);
+	}
+	return expected;
+}
+
 async function handleExpectedReset(port: AsyncSerialPort, format: SerialFormat, argument: string) {
 	const [assertionText = "", failuresText = "", ...nameWords] = argument.split(" ");
 	const name = nameWords.join(" ");
@@ -157,6 +218,7 @@ export async function forwardOutput(bootPort: AsyncSerialPort, path: string, hci
 	let usbDevice: Awaited<ReturnType<typeof openUsbTest>> | undefined;
 	let isCdcAcm = false;
 	let format = DEFAULT_FORMAT;
+	const checkedPorts = new Map<string, SerialExpectation>();
 	let pending = Buffer.alloc(0);
 	let queued: HostCommand[] | undefined;
 	let saved: LineSettings | undefined;
@@ -323,6 +385,11 @@ export async function forwardOutput(bootPort: AsyncSerialPort, path: string, hci
 				}
 				break;
 			}
+			case "EXPECT_SERIAL": {
+				const checked = await expectSerial(argument);
+				checkedPorts.set(checked.port, checked);
+				break;
+			}
 			case "EXPECT": {
 				const expected = parseHostString(name, argument);
 				const actual = await port.read(expected.length, OUTPUT_TIMEOUT_MS);
@@ -447,12 +514,14 @@ export async function forwardOutput(bootPort: AsyncSerialPort, path: string, hci
 			if (terminator >= 0 && btError)
 				throw btError;
 			if (terminator >= 0)
-				return;
+				break;
 			if (expectedReset !== undefined) {
 				await handleExpectedReset(port, format, expectedReset);
-				return;
+				break;
 			}
 		}
+		for (const expected of checkedPorts.values())
+			readSerial(expected, Buffer.alloc(1), expected.length);
 	} finally {
 		const results = await Promise.allSettled([
 			closeTransport(),

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { test } from "node:test";
 
 import { AsyncSerialPort, DWD } from "@sie-js/serial";
@@ -190,6 +191,47 @@ for (const { name, bytes, error } of [
 		} else {
 			await forwardOutput(port, "test");
 			assert.deepEqual(write.mock.calls.map((call) => call.arguments), [[Buffer.from("K")]]);
+		}
+	});
+}
+
+for (const { name, chunks, leak, error } of [
+	{ name: "fragmented stream", chunks: ["123", "456789"] },
+	{ name: "corrupt stream", chunks: ["123456788"], error: /CRC32/ },
+	{ name: "trailing byte", chunks: ["123456789", "!"], error: /more than 9 bytes/ },
+	{ name: "loopback leak", chunks: ["123456789"], leak: ["!"], error: /more than 0 bytes/ },
+	{ name: "late trailing byte", chunks: ["123456789", "", "!"], error: /more than 9 bytes/ },
+	{ name: "late loopback leak", chunks: ["123456789"], leak: ["", "!"], error: /more than 0 bytes/ },
+]) {
+	test(`EXPECT_SERIAL checks ${name}`, async (t) => {
+		const port = new AsyncSerialPort({ path: "test", baudRate: 115200 });
+		const commands = [
+			"# HOST-CMD: BEGIN",
+			"# HOST-CMD: EXPECT_SERIAL USIF 9 0xCBF43926",
+			"# HOST-CMD: EXPECT_SERIAL USART1 0 0",
+			"# HOST-CMD: END",
+			"\0",
+		];
+		t.mock.method(port, "readNextChunk", async () => Buffer.from(commands.join("\n")));
+		const saved = process.env.PMB887X_SERIAL_FDS;
+		process.env.PMB887X_SERIAL_FDS = JSON.stringify({ USIF: 23, USART1: 17 });
+		t.after(() => {
+			if (saved === undefined) {
+				delete process.env.PMB887X_SERIAL_FDS;
+			} else {
+				process.env.PMB887X_SERIAL_FDS = saved;
+			}
+		});
+		t.mock.method(fs, "readSync", (fd: number, buffer: Buffer) => {
+			const data = fd == 23 ? chunks.shift() : leak?.shift();
+			if (!data)
+				throw Object.assign(new Error(), { code: "EAGAIN" });
+			return buffer.write(data);
+		});
+		if (error) {
+			await assert.rejects(forwardOutput(port, "test"), error);
+		} else {
+			await forwardOutput(port, "test");
 		}
 	});
 }
