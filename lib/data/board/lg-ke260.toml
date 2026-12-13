@@ -3,7 +3,10 @@ vendor = "LG"
 model = "KE260"
 extends = "include/lg-sg2-sibley.toml"
 
-# Card detection samples DAT3 through a zero-ohm link.
+# DAT3 and TF_DETECT share the card pull-up and a 470 kOhm pull-down.
+[peripheral.SD_SLOT]
+out.present = ["TF_DAT3", "TF_DETECT"]
+
 [gpio.aliases]
 DSPOUT0 = "CAM_CTRL_ON"
 SSC1_MRST = "TF_EN"

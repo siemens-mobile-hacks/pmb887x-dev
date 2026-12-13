@@ -73,3 +73,10 @@ USIF_TXD_MTSR = "USIF_TXD"
 USIF_RXD_MRST = "USIF_RXD"
 IRDA_TX = "RPWRON"
 I2S1_CLK1 = "FLASH_EN"
+
+[startup.ONLINE]
+duration = 5
+keys = ["END_CALL"]
+
+[startup.OFFLINE]
+keys = []

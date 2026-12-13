@@ -4,13 +4,31 @@ model = "KE770"
 extends = "include/lg-sg2-capulet.toml"
 
 [peripheral.PMIC]
-out.INTOUT = "SCU:PM_INT"
+out = { LUSB = "USB_PORT:power", PULLUP = "USB_PORT:pullup", INTOUT = "SCU:PM_INT" }
 
 [peripheral.USB_PORT]
 type = "usb-slave-port"
-port = { device = "USB:USB" }
 
-# Card detection samples DAT3 through a zero-ohm link.
+[peripheral.IO_CONNECTOR]
+type = "accessory-connector"
+default = "data-cable"
+unplugged = "none"
+accessories = {
+	none = { gpio = { CTS_0 = 1 } },
+	data-cable = { gpio = { CTS_0 = 0 } },
+	usb-cable = {
+		gpio = { CTS_0 = 1, "PMIC:VBUS" = 1 },
+		port = { "USB_PORT:device" = "USB:USB" },
+	},
+}
+
+# DAT3 and TF_DETECT share the card pull-up and a 470 kOhm pull-down.
+[peripheral.SD_SLOT]
+out.present = ["TF_DAT3", "TF_DETECT"]
+
+[gpio.pull-resistors]
+RPWRON = 0
+
 [gpio.aliases]
 KP_IN6 = "KP_OUT5"
 DSPOUT0 = "CAM_IO_EN"

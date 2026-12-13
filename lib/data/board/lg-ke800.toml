@@ -142,13 +142,6 @@ keys.CAMERA			= [0, 2]	# KB_CAM (side / shutter)
 keys.VOLUME_UP		= [0, 0]	# KB_UP
 keys.VOLUME_DOWN	= [0, 1]	# KB_DOWN
 
-[startup.ONLINE]
-duration = 5
-keys = ["END_CALL"]
-
 [startup.PTEST]
 duration = 5
 keys = ["STAR", "HASH", "END_CALL"]
-
-[startup.OFFLINE]
-keys = []

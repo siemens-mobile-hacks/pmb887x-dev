@@ -154,14 +154,6 @@ keys.CAMERA			= [5, 4]	# KB_CAM SHUTTER
 keys.VOLUME_UP		= [2, 3]	# KB_UP
 keys.VOLUME_DOWN	= [3, 3]	# KB_DOWN
 
-
-[startup.ONLINE]
-duration = 5
-keys = ["END_CALL"]
-
 [startup.PTEST]
 duration = 5
 keys = ["STAR", "END_CALL"] # unusually, LG phones don't care about HASH
-
-[startup.OFFLINE]
-keys = []

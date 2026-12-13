@@ -6,6 +6,9 @@ extends = "include/lg-sg2-sibley-dual.toml"
 [peripheral.SD_SLOT]
 out.cd = "TF_DETECT"
 
+[gpio.pull-resistors]
+C_RPWRON = 0
+
 [gpio.aliases]
 KP_IN6 = "FM_SND_SEL"
 USART1_RTS = "TF_PWR_EN"

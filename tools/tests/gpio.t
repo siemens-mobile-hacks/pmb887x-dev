@@ -3,6 +3,7 @@ use warnings;
 use FindBin;
 use File::Temp qw(tempdir);
 use lib "$FindBin::Bin/../lib";
+use Sie::BoardMetadata;
 use Sie::CpuMetadata;
 use JSON::PP;
 use Test::More;
@@ -120,6 +121,21 @@ for my $case (
 	my ($board, $id, $alias) = @$case;
 	my @ids = map { $_->{id} } grep { ($_->{alias} // "") eq $alias } @{$metadata->{boards}->{$board}->{gpios}};
 	is_deeply(\@ids, [$id], "$board $alias resolves only to GPIO$id");
+}
+
+for my $board (qw(lg-ke260 lg-ke600 lg-ke770 lg-ke820 lg-ke850)) {
+	my $devices = Sie::BoardMetadata->new($board)->{peripherals};
+	my $detect = $board eq "lg-ke820" || $board eq "lg-ke850"
+		? { cd => "TF_DETECT" }
+		: { present => ["TF_DAT3", "TF_DETECT"] };
+	is_deeply($devices->{SD_SLOT}->{out}, $detect, "$board uses the correct card detect polarity");
+
+	my $cables = $devices->{IO_CONNECTOR}->{accessories};
+	my @vbus = sort grep { $cables->{$_}->{gpio}->{"PMIC:VBUS"} } keys %$cables;
+	is_deeply(\@vbus, ["usb-cable"], "$board only supplies VBUS over USB");
+	is($cables->{"usb-cable"}->{port}->{"USB_PORT:device"}, "USB:USB", "$board routes USB through the cable");
+	is_deeply([@{$devices->{PMIC}->{out}}{qw(LUSB PULLUP)}], ["USB_PORT:power", "USB_PORT:pullup"],
+		"$board PMIC controls USB power and pull-up");
 }
 
 my @collisions;
