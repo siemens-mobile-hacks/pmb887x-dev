@@ -1,7 +1,12 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { crc32 } from "node:zlib";
 
-import { checkBluetoothRemote, makeBluetoothDiscoverable, type BluetoothHost } from "./bluetooth.ts";
+import {
+	checkBluetoothRemote,
+	makeBluetoothDiscoverable,
+	waitBluetoothAcl,
+	type BluetoothHost,
+} from "./bluetooth.ts";
 import { BluetoothPeer } from "./BluetoothPeer.ts";
 import { UsbIpClient } from "./UsbIpClient.ts";
 import type { AsyncSerialPort } from "@sie-js/serial";
@@ -142,7 +147,7 @@ async function handleExpectedReset(port: AsyncSerialPort, format: SerialFormat, 
 	process.stdout.write(`ok ${assertion} - ${name}\n1..${assertion}\n# result: ${status} (${failures} failed)\n`);
 }
 
-export async function forwardOutput(bootPort: AsyncSerialPort, path: string) {
+export async function forwardOutput(bootPort: AsyncSerialPort, path: string, hci?: BluetoothPeer) {
 	const usbTimeoutMs = path.startsWith("webusb:") ? USB_RECONNECT_TIMEOUT_MS : USB_CABLE_TIMEOUT_MS;
 	let port = bootPort;
 	let bluetooth: BluetoothHost | undefined;
@@ -206,10 +211,13 @@ export async function forwardOutput(bootPort: AsyncSerialPort, path: string) {
 					process.on("SIGTERM", interruptBluetooth);
 				}
 				try {
-					bluetooth ??= await makeBluetoothDiscoverable();
+					const transport = hci ?? (bluetooth ??= await makeBluetoothDiscoverable());
 					btAbort.signal.throwIfAborted();
-					if (name != "BT_DISCOVERABLE")
-						btPeer = await BluetoothPeer.open(bluetooth.address, name, argument);
+					if (!bluetooth || name != "BT_DISCOVERABLE") {
+						const listener = await BluetoothPeer.open(transport, name, argument);
+						bluetooth = listener.host;
+						btPeer = listener.peer;
+					}
 				} catch (error) {
 					btError = error instanceof Error ? error : new Error(String(error));
 				}
@@ -223,11 +231,13 @@ export async function forwardOutput(bootPort: AsyncSerialPort, path: string) {
 				let data: Buffer;
 				try {
 					if (name == "BT_PAIR") {
-						if (btPeer)
-							throw new Error("Bluetooth peer already active");
-						const pairing = await BluetoothPeer.pairing(bluetooth.address);
-						btPeer = pairing.peer;
-						data = pairing.address;
+						if (btPeer) {
+							data = await btPeer.preparePairing();
+						} else {
+							const pairing = await BluetoothPeer.pairing(bluetooth.address);
+							btPeer = pairing.peer;
+							data = pairing.address;
+						}
 					} else {
 						if (!btPeer)
 							throw new Error("BT_PIN requires BT_PAIR");
@@ -240,14 +250,23 @@ export async function forwardOutput(bootPort: AsyncSerialPort, path: string) {
 				await transmit(port, format, data);
 				break;
 			}
+			case "BT_ACL":
 			case "BT_REMOTE":
 			case "BT_SCO":
 			case "BT_EXCHANGE": {
 				try {
-					if (name == "BT_REMOTE") {
+					if (name == "BT_ACL") {
+						if (!bluetooth)
+							throw new Error("BT_ACL requires BT_DISCOVERABLE");
+						await waitBluetoothAcl(bluetooth, argument, hci);
+					} else if (name == "BT_REMOTE") {
 						if (!bluetooth)
 							throw new Error("BT_REMOTE requires BT_DISCOVERABLE");
-						await checkBluetoothRemote(bluetooth.address, argument);
+						if (btPeer) {
+							await btPeer.checkRemote(argument);
+						} else {
+							await checkBluetoothRemote(bluetooth.address, argument);
+						}
 					} else if (!btPeer) {
 						throw new Error(`${name} requires a listener`);
 					} else if (name == "BT_SCO") {
@@ -435,7 +454,11 @@ export async function forwardOutput(bootPort: AsyncSerialPort, path: string) {
 			}
 		}
 	} finally {
-		const results = await Promise.allSettled([closeTransport(), btPeer?.close(), bluetooth?.restore?.()]);
+		const results = await Promise.allSettled([
+			closeTransport(),
+			hci ? undefined : btPeer?.close(),
+			bluetooth?.restore?.(),
+		]);
 		process.off("SIGINT", interruptBluetooth);
 		process.off("SIGTERM", interruptBluetooth);
 		for (const result of results) {

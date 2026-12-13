@@ -2,24 +2,25 @@ import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
-import { validateAddress } from "./bluetooth.ts";
+import { bluetoothHost, validateAddress, type BluetoothHost } from "./bluetooth.ts";
 
+const HCI_TOOL = fileURLToPath(new URL("./bluetoothHci.py", import.meta.url));
 const PAIR_TOOL = fileURLToPath(new URL("./bluetoothPair.py", import.meta.url));
 const SOCKET_TOOL = fileURLToPath(new URL("./bluetoothSocket.py", import.meta.url));
 
-type Protocol = "RFCOMM" | "L2CAP" | "SCO" | "PAGE" | "PAIR";
+type Protocol = "RFCOMM" | "L2CAP" | "SCO" | "PAGE" | "PAIR" | "DISCOVERY";
 
 export class BluetoothPeer {
 	#child: ChildProcessWithoutNullStreams;
 	#lines: AsyncIterator<string>;
 	#closed: Promise<void>;
 	#error = "";
-	#protocol: Protocol;
+	#protocol: Protocol | undefined;
 	#exchanged = false;
 
-	private constructor(protocol: Protocol, args: string[]) {
+	private constructor(protocol: Protocol | undefined, args: string[]) {
 		this.#protocol = protocol;
-		this.#child = spawn("python3", args, { timeout: 30000 });
+		this.#child = spawn("python3", args, { timeout: protocol ? 30000 : 60000 });
 		this.#child.on("error", error => this.#error = error.message);
 		this.#child.stdin.on("error", error => this.#error = error.message);
 		this.#child.stderr.setEncoding("utf8").on("data", text => this.#error += text);
@@ -27,15 +28,33 @@ export class BluetoothPeer {
 		this.#closed = new Promise(resolve => this.#child.once("close", () => resolve()));
 	}
 
-	static async open(adapter: string, command: "BT_LISTEN" | "BT_PAGE", argument: string) {
-		if (process.platform != "linux")
+	static async connectHci(transport: string) {
+		const peer = new BluetoothPeer(undefined, [HCI_TOOL, transport]);
+		try {
+			if (await peer.#readLine() != "READY")
+				throw new Error("Bluetooth HCI failed to start");
+			return peer;
+		} catch (error) {
+			await peer.close();
+			throw error;
+		}
+	}
+
+	static async open(
+		transport: BluetoothHost | BluetoothPeer,
+		command: "BT_LISTEN" | "BT_PAGE" | "BT_DISCOVERABLE",
+		argument: string
+	) {
+		if (!(transport instanceof BluetoothPeer) && process.platform != "linux")
 			throw new Error("Bluetooth peer requires Linux Bluetooth sockets and Python 3");
+		if (command == "BT_DISCOVERABLE")
+			return BluetoothPeer.#startSocket(transport, "", "DISCOVERY", "");
 		if (command == "BT_PAGE") {
 			const [outcome, remote, ...extra] = argument.split(" ");
 			if (extra.length || !remote || (outcome != "REJECT" && outcome != "DISCONNECT"))
 				throw new Error("BT_PAGE requires REJECT or DISCONNECT and the peer address");
 			validateAddress(remote);
-			return BluetoothPeer.#startSocket(adapter, remote, "PAGE", outcome);
+			return BluetoothPeer.#startSocket(transport, remote, "PAGE", outcome);
 		}
 		const [protocol, remote, number, ...extra] = argument.split(" ");
 		if (protocol != "RFCOMM" && protocol != "L2CAP" && protocol != "SCO")
@@ -52,15 +71,26 @@ export class BluetoothPeer {
 			throw new Error("RFCOMM channel must be 1..30");
 		if (protocol == "L2CAP" && (channel < 0x1001 || channel > 0xFFFF || (channel & 0x0101) != 1))
 			throw new Error("L2CAP requires a dynamic PSM");
-		return BluetoothPeer.#startSocket(adapter, remote, protocol, number);
+		return BluetoothPeer.#startSocket(transport, remote, protocol, number);
 	}
 
-	static async #startSocket(adapter: string, remote: string, protocol: Protocol, parameter: string) {
-		const server = new BluetoothPeer(protocol, [SOCKET_TOOL, adapter, remote, protocol, parameter]);
+	static async #startSocket(
+		transport: BluetoothHost | BluetoothPeer,
+		remote: string,
+		protocol: Protocol,
+		parameter: string
+	) {
+		if (transport instanceof BluetoothPeer) {
+			transport.#child.stdin.write(JSON.stringify([remote, protocol, parameter]) + "\n");
+			const address = await transport.#readLine();
+			transport.#protocol = protocol;
+			return { peer: transport, host: bluetoothHost(address) };
+		}
+		const server = new BluetoothPeer(protocol, [SOCKET_TOOL, transport.address, remote, protocol, parameter]);
 		try {
 			if (await server.#readLine() != "READY")
 				throw new Error("Bluetooth socket failed to start");
-			return server;
+			return { peer: server, host: transport };
 		} catch (error) {
 			server.#child.kill();
 			await server.#closed;
@@ -81,6 +111,15 @@ export class BluetoothPeer {
 		}
 	}
 
+	async preparePairing() {
+		if (this.#protocol != "DISCOVERY")
+			throw new Error("Bluetooth peer already active");
+		this.#child.stdin.write("ADDRESS\n");
+		const host = bluetoothHost(await this.#readLine());
+		this.#protocol = "PAIR";
+		return host.hci;
+	}
+
 	async startPairing() {
 		if (this.#protocol != "PAIR")
 			throw new Error("BT_PIN requires BT_PAIR");
@@ -98,6 +137,23 @@ export class BluetoothPeer {
 			throw new Error(this.#error.trim() || "Bluetooth socket closed");
 		}
 		return line.value;
+	}
+
+	async waitAcl(state: "CONNECTED" | "DISCONNECTED", remote: string) {
+		if (this.#protocol != "DISCOVERY")
+			throw new Error("BT_ACL requires a discoverable HCI peer");
+		this.#child.stdin.write(`ACL ${state} ${remote}\n`);
+		if (await this.#readLine() != state)
+			throw new Error(`Bluetooth ACL to ${remote} did not reach ${state}`);
+	}
+
+	async checkRemote(report: string) {
+		if (this.#protocol != "DISCOVERY")
+			throw new Error("BT_REMOTE requires a discoverable HCI peer");
+		this.#child.stdin.write("REMOTE\n");
+		const expected = await this.#readLine();
+		if (report != expected)
+			throw new Error(`Remote HCI properties differ: expected ${expected}, received ${report}`);
 	}
 
 	async checkSco() {

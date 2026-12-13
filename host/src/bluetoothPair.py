@@ -51,15 +51,17 @@ def pair(adapter):
         loop.quit()
         return False
 
-    def paired():
-        print("PAIRED", flush=True)
-
     def failed(error):
         print(error, file=sys.stderr, flush=True)
         stop()
 
     def start(source, condition):
         if not source.readline():
+            info = root.GetManagedObjects().get(peer, {}).get("org.bluez.Device1", {})
+            if info.get("Paired") and info.get("Bonded"):
+                print("PAIRED", flush=True)
+            else:
+                print("BlueZ did not retain the temporary link key", file=sys.stderr)
             return stop()
         deadline = time.monotonic() + 1.5
         while True:
@@ -71,7 +73,7 @@ def pair(adapter):
             print(f"Temporary ACL link {address} unavailable, known {bool(info)}", file=sys.stderr)
             return stop()
         device = dbus.Interface(bus.get_object("org.bluez", peer), "org.bluez.Device1")
-        device.Pair(reply_handler=paired, error_handler=failed)
+        device.Pair(reply_handler=lambda: None, error_handler=failed)
         print(agent.pin, flush=True)
         return True
 
