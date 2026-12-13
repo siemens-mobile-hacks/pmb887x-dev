@@ -498,6 +498,78 @@ emulator_args = ["--serial", "USIF={pty}", "--serial", "USART1={pty}"]
 [usif-clock]
 devices = ["generic-pmb8876"]
 
+[bt-init]
+devices = ["siemens-el71"]
+
+[bt-settings]
+devices = ["siemens-el71"]
+
+[bt-power]
+devices = ["siemens-el71"]
+
+[bt-host]
+devices = ["siemens-el71"]
+emulator_args = ["--bt-vhci"]
+
+[bt-hcill]
+devices = ["siemens-el71"]
+emulator_args = ["--bt-vhci"]
+
+[bt-incoming]
+devices = ["siemens-el71"]
+emulator_args = ["--bt-vhci"]
+
+[bt-reset]
+devices = ["siemens-el71"]
+emulator_args = ["--bt-vhci"]
+
+[bt-acl]
+devices = ["siemens-el71"]
+emulator_args = ["--bt-vhci"]
+
+[bt-auth]
+devices = ["siemens-el71"]
+emulator_args = ["--bt-vhci"]
+
+[bt-pair]
+devices = ["siemens-el71"]
+emulator_args = ["--bt-vhci"]
+
+[bt-l2cap]
+devices = ["siemens-el71"]
+emulator_args = ["--bt-vhci"]
+
+[bt-flow-control]
+devices = ["siemens-el71"]
+emulator_args = ["--bt-vhci"]
+
+[bt-host-flow-control]
+devices = ["siemens-el71"]
+emulator_args = ["--bt-vhci"]
+
+[bt-rfcomm]
+devices = ["siemens-el71"]
+emulator_args = ["--bt-vhci"]
+
+[bt-remote]
+devices = ["siemens-el71"]
+emulator_args = ["--bt-vhci"]
+
+[bt]
+devices = ["siemens-el71"]
+disabled = true
+reason = "Requires a discoverable Object Transfer peer"
+
+[bt-sco]
+devices = ["siemens-el71"]
+disabled = true
+reason = "Requires a peer that supports SCO audio"
+
+[bt-policy]
+devices = ["siemens-el71"]
+disabled = true
+reason = "Requires a controller with Sniff Mode support"
+
 [usb]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
