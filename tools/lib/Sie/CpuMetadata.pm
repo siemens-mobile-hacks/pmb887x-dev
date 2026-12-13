@@ -8,6 +8,8 @@ use Storable qw(dclone);
 use List::Util qw(min max);
 use Sie::Utils;
 
+my %warned_unmapped_balls;
+
 sub new {
 	my ($class, $cpu) = @_;
 	
@@ -16,6 +18,7 @@ sub new {
 		dsp_memory => [],
 		dsp_modules => {},
 		gpios => {},
+		pinouts => {},
 		dma => {},
 		monitor_signals => [],
 	} => $class;
@@ -217,6 +220,41 @@ sub dumpReg {
 	return undef;
 }
 
+sub loadPinout {
+	my ($self, $package) = @_;
+	die "Duplicate pinout: $package" if exists $self->{pinouts}->{$package};
+	my $file = getDataDir()."/pinout/$self->{name}-$package.cfg";
+	open my $fp, "<", $file or die "open($file): $!";
+
+	my %rows;
+	my %balls;
+	my %pinout;
+	while (my $line = <$fp>) {
+		next if $line =~ /^\s*(?:\/\/|#|$)/;
+		if ($line =~ /^\.row\s+([A-Z]+)\s+([X.]+)\s*$/) {
+			die "$file:$.: duplicate row $1" if exists $rows{$1};
+			$rows{$1} = $2;
+			next;
+		}
+
+		my ($name, $ball, $row, $column) = $line =~ /^\.ball\s+(\w+)\s+(([A-Z]+)([1-9][0-9]*))\s*$/;
+		die "$file:$.: invalid pinout entry: $line" unless defined $ball;
+		die "$file:$.: invalid ball $ball for $name" unless exists $rows{$row}
+			&& $column <= length($rows{$row}) && substr($rows{$row}, $column - 1, 1) eq "X";
+		die "$file:$.: duplicate signal $name" if exists $pinout{$name};
+		die "$file:$.: duplicate ball $ball for $balls{$ball} and $name" if exists $balls{$ball};
+		$balls{$ball} = $name;
+		$pinout{$name} = $ball;
+		if (exists $self->{gpios}->{$name}) {
+			$self->{gpios}->{$name}->{balls}->{$package} = $ball;
+		} elsif (!$warned_unmapped_balls{$file}{$name}++) {
+			warn "$file:$.: warning: no matching GPIO for $name ($ball)\n";
+		}
+	}
+	close $fp;
+	$self->{pinouts}->{$package} = \%pinout;
+}
+
 sub loadCPU {
 	my ($self, $cpu) = @_;
 	
@@ -227,6 +265,7 @@ sub loadCPU {
 	}
 	
 	my $file = getDataDir().'/'.$cpu.'.cfg';
+	my @packages;
 	
 	$self->{name} = $cpu;
 	$self->{available_modules} = [];
@@ -292,11 +331,15 @@ sub loadCPU {
 				name		=> $name,
 				value		=> parseAnyInt($value),
 			};
+		} elsif ($line =~ /^\.pinout\b/) {
+			die "Invalid pinout: $line" unless $line =~ /^\.pinout\s+([a-z0-9-]+)$/;
+			push @packages, $1;
 		} elsif ($line =~ /^\.gpio/) {
 			my ($key, $name, $id, $alt_list) = split("\t", $line);
 			$self->{gpios}->{$name} = {
 				id		=> parseAnyInt($id),
 				name	=> $name,
+				balls	=> {},
 				alias	=> undef,
 				mode	=> "none",
 				value	=> undef,
@@ -332,6 +375,7 @@ sub loadCPU {
 	}
 	close $fp;
 	
+	$self->loadPinout($_) for @packages;
 	$self->loadModules();
 	$self->loadDspModules();
 }
