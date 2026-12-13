@@ -29,6 +29,8 @@ jobs:
           sudo apt-get install -y libfile-slurp-perl libtoml-tiny-perl
           mkdir ./generated
           perl tools/gen_symbols.pl gen_all ./generated
+          perl tools/gen_json.pl > ./generated/metadata.json
+          prove tools/tests/gpio.t :: ./generated/metadata.json
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:

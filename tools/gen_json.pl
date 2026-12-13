@@ -8,7 +8,7 @@ use List::Util qw(min max);
 use Sie::CpuMetadata;
 use Sie::BoardMetadata;
 use Sie::Utils;
-use JSON::XS;
+use JSON::PP;
 
 my $raw = $ARGV[0];
 
@@ -32,6 +32,7 @@ if ($raw) {
 		$json->{cpus}->{$cpu} = {
 			modules	=> $cpu_meta->{modules},
 			gpios	=> $cpu_meta->{gpios},
+			pinouts	=> $cpu_meta->{pinouts},
 			irqs	=> $irqs
 		};
 	}
@@ -119,7 +120,15 @@ if ($raw) {
 			push @irqs, {id => int($irqn), name => $name};
 		}
 		
+		my %gpios;
+		for my $name (keys %{$cpu_meta->gpios()}) {
+			my $gpio = $cpu_meta->gpios()->{$name};
+			$gpios{$name} = {map { $_ => $gpio->{$_} } qw(id name alt balls)};
+		}
+
 		$json->{cpus}->{$cpu} = {
+			gpios	=> \%gpios,
+			pinouts	=> $cpu_meta->{pinouts},
 			regs 	=> \@regs,
 			irqs 	=> \@irqs,
 			ranges	=> \@ranges
@@ -150,4 +159,4 @@ if ($raw) {
 	}
 }
 
-print JSON::XS->new->canonical(1)->pretty(1)->encode($json);
+print JSON::PP->new->canonical(1)->pretty(1)->encode($json);
