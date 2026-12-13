@@ -323,6 +323,7 @@
 #define	D1094XX_OUTPORT_CONTROL								0x58
 #define	D1094XX_OUTPORT_CONTROL_MODE						GENMASK(1, 0)	 // OUTPORT operating mode
 #define	D1094XX_OUTPORT_CONTROL_MODE_SHIFT					0
+#define	D1094XX_OUTPORT_CONTROL_MODE_OUTPUT					0x2
 #define	D1094XX_OUTPORT_CONTROL_LEVEL						BIT(2)			 // OUTPORT output level
 
 /* Audio ADC and DAC sample rates */

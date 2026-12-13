@@ -9,7 +9,7 @@ bool bt_board_set_reset(bool asserted) {
 	if (!i2c_smbus_read_byte(D1094XX_I2C_ADDR, D1094XX_OUTPORT_CONTROL, &outport))
 		return false;
 	outport &= ~(D1094XX_OUTPORT_CONTROL_MODE | D1094XX_OUTPORT_CONTROL_LEVEL);
-	outport |= 2 << D1094XX_OUTPORT_CONTROL_MODE_SHIFT;
+	outport |= D1094XX_OUTPORT_CONTROL_MODE_OUTPUT;
 	if (!asserted)
 		outport |= D1094XX_OUTPORT_CONTROL_LEVEL;
 	return i2c_smbus_write_byte(D1094XX_I2C_ADDR, D1094XX_OUTPORT_CONTROL, outport);
