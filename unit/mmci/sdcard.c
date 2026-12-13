@@ -93,7 +93,7 @@ enum sd_card_state {
 	SD_STATE_DATA = 5,
 };
 
-#if defined(PMB8876) && defined(GPIO_MMC_VCC_EN)
+#if defined(PMB8876) && defined(GPIO_MMC_VCC_EN) && defined(GPIO_MMC_CD)
 typedef struct sd_card_t sd_card_t;
 
 struct sd_card_t {
@@ -525,7 +525,7 @@ static void test_multi_block_read(sd_card_t *card) {
 int main(void) {
 	test_start(TEST_MMC_CAPACITY ? "MMC CSD capacity" : "MMCI SD card test");
 
-#if defined(PMB8876) && defined(GPIO_MMC_VCC_EN)
+#if defined(PMB8876) && defined(GPIO_MMC_VCC_EN) && defined(GPIO_MMC_CD)
 	if (sd_is_card_present()) {
 		sd_card_t card = { 0 };
 		sd_power_on();
@@ -543,7 +543,7 @@ int main(void) {
 		test_skip("SD card", "MMC_CD reports an empty slot");
 	}
 #else
-	test_skip("SD card", "board without an MMCI card slot");
+	test_skip("SD card", "board without MMCI power and card-detect pins");
 #endif
 	return test_finish();
 }
