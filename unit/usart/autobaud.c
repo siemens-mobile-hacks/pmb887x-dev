@@ -35,6 +35,7 @@ struct autobaud_case {
 };
 
 struct autobaud_result {
+	uint32_t idle_irqs;
 	bool enabled_after_start;
 	bool waiting_after_start;
 	bool receiver_enabled_after_start;
@@ -45,6 +46,14 @@ struct autobaud_result {
 	uint32_t detect_irqs;
 };
 
+struct autobaud_irq {
+	uint32_t vector;
+	uint32_t mis;
+	uint32_t status;
+};
+
+static volatile struct autobaud_irq autobaud_irqs[2];
+static volatile uint32_t autobaud_irq_count;
 static volatile uint32_t autobaud_detect_irqs;
 static volatile bool autobaud_handoff_active;
 static volatile uint8_t autobaud_handoff_data[sizeof(AUTOBAUD_HANDOFF_FRAME) - 1];
@@ -129,7 +138,8 @@ static void configure_autobaud(uint32_t divider_frequency, uint32_t options) {
 	USART_WHBCON(USART0) = USART_WHBCON_SETREN;
 
 	autobaud_detect_irqs = 0;
-	USART_IMSC(USART0) = USART_IMSC_ABDET;
+	autobaud_irq_count = 0;
+	USART_IMSC(USART0) = USART_IMSC_ABDET | USART_IMSC_ABSTART;
 	USART_ABCON(USART0) = USART_ABCON_ABDETEN | options;
 	USART_WHBABCON(USART0) = USART_WHBABCON_SETABEN;
 }
@@ -150,11 +160,14 @@ static struct autobaud_result run_autobaud(
 		.waiting_after_start = (USART_ABSTAT(USART0) & USART_ABSTAT_DETWAIT) != 0,
 		.receiver_enabled_after_start = (USART_CON(USART0) & USART_CON_REN) != 0,
 	};
+	if (options & USART_ABCON_ABSTEN) {
+		stopwatch_usleep_wd(1000);
+		result.idle_irqs = autobaud_irq_count;
+	}
 	stopwatch_t start = stopwatch_get();
 	while ((USART_ABCON(USART0) & USART_ABCON_ABEN) != 0 &&
 		stopwatch_elapsed_ms(start) < AUTOBAUD_TIMEOUT_MS) {
-		if (abort_detection)
-			test_watchdog_serve();
+		test_watchdog_serve();
 	}
 
 	result.detected = (USART_ABCON(USART0) & USART_ABCON_ABEN) == 0;
@@ -240,6 +253,31 @@ static void test_frame_formats(const struct usart_configuration *console) {
 	test_category("Datasheet frame formats");
 	for (uint32_t i = 0; i < ARRAY_SIZE(cases); i++)
 		check_detected_case(console, &cases[i], AUTOBAUD_STANDARD_DIVIDER_FREQUENCY);
+}
+
+static void test_start_interrupt(const struct usart_configuration *console, bool enabled) {
+	static const struct autobaud_case FRAME = {
+		115200, 0x005, "8N1", "AT", USART_CON_M_ASYNC_8BIT, USART_ABSTAT_SCCDET,
+	};
+
+	test_category(enabled ? "ABSTEN enabled" : "ABSTEN disabled");
+	uint32_t options = enabled ? USART_ABCON_ABSTEN : 0;
+	struct autobaud_result result = run_autobaud(console, &FRAME, AUTOBAUD_STANDARD_DIVIDER_FREQUENCY,
+		options, false);
+	test_check("AT completes detection", result.detected);
+	if (!test_eq_u32("Interrupt count for AT", enabled ? 2 : 1, autobaud_irq_count))
+		return;
+
+	if (enabled) {
+		test_eq_u32("No interrupt while waiting for the host to send AT", 0, result.idle_irqs);
+		test_eq_u32("ABSTART precedes first character detection", USART_ABSTAT_DETWAIT,
+			autobaud_irqs[0].status & AUTOBAUD_STATUS_MASK);
+		test_eq_u32("ABSTART arrives first on USART0 IRQ 8", 8, autobaud_irqs[0].vector);
+		test_eq_u32("ABSTART sets only MIS bit 4", BIT(4), autobaud_irqs[0].mis);
+	}
+	struct autobaud_irq detected = autobaud_irqs[autobaud_irq_count - 1];
+	test_eq_u32("ABDET completes the frame on USART0 IRQ 9", 9, detected.vector);
+	test_eq_u32("ABDET sets only MIS bit 5", BIT(5), detected.mis);
 }
 
 static void test_detection_controls(const struct usart_configuration *console) {
@@ -330,6 +368,7 @@ int main(void) {
 	}
 	struct usart_configuration console = get_usart_configuration();
 
+	VIC_CON(VIC_USART0_ABSTART_IRQ) = 1;
 	VIC_CON(VIC_USART0_ABDET_IRQ) = 1;
 	VIC_CON(VIC_USART0_RX_IRQ) = 1;
 	cpu_enable_irq(true);
@@ -344,12 +383,15 @@ int main(void) {
 		test_nonstandard_baud_rates(&console);
 		test_frame_formats(&console);
 	}
+	test_start_interrupt(&console, false);
+	test_start_interrupt(&console, true);
 	test_detection_controls(&console);
 	test_mixed_case_rejected(&console);
 	test_receive_handoff(&console);
 
 	cpu_enable_irq(false);
 	USART_IMSC(USART0) = 0;
+	VIC_CON(VIC_USART0_ABSTART_IRQ) = 0;
 	VIC_CON(VIC_USART0_ABDET_IRQ) = 0;
 	VIC_CON(VIC_USART0_RX_IRQ) = 0;
 
@@ -359,7 +401,18 @@ int main(void) {
 __IRQ void irq_handler(void) {
 	uint32_t irq = VIC_IRQ_CURRENT;
 
-	if (irq == VIC_USART0_ABDET_IRQ) {
+	if (irq == VIC_USART0_ABSTART_IRQ || irq == VIC_USART0_ABDET_IRQ) {
+		uint32_t index = autobaud_irq_count++;
+		if (index < ARRAY_SIZE(autobaud_irqs)) {
+			autobaud_irqs[index].vector = irq;
+			autobaud_irqs[index].mis = USART_MIS(USART0);
+			autobaud_irqs[index].status = USART_ABSTAT(USART0);
+		}
+	}
+
+	if (irq == VIC_USART0_ABSTART_IRQ) {
+		USART_ICR(USART0) = USART_ICR_ABSTART;
+	} else if (irq == VIC_USART0_ABDET_IRQ) {
 		autobaud_detect_irqs++;
 		if (autobaud_handoff_active) {
 			uint32_t status = USART_ABSTAT(USART0);

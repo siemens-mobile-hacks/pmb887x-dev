@@ -1,10 +1,70 @@
 #include <pmb887x.h>
+#include <sio.h>
 #include <stopwatch.h>
 
 #include "test.h"
 
 #define FLOW_TIMEOUT_MS 100
 #define RTS_TRIGGER_LEVEL 4
+
+static volatile uint32_t irq_port;
+static volatile uint32_t irq_number;
+static volatile uint32_t irq_status;
+static volatile uint32_t irq_cts;
+
+__IRQ void irq_handler(void) {
+	irq_cts = USART_FCSTAT(irq_port) & USART_FCSTAT_CTS;
+	irq_status = USART_MIS(irq_port);
+	irq_number = VIC_IRQ_CURRENT;
+	USART_IMSC(irq_port) = 0;
+	USART_ICR(irq_port) = USART_ICR_CTS;
+	VIC_IRQ_ACK = 1;
+}
+
+static void test_cts_irq(uint32_t port, uint32_t vector, uint32_t expected_irq) {
+	test_category(port == USART0 ? "USART0 CTS interrupts" : "USART1 CTS interrupts");
+	irq_port = port;
+
+	for (uint32_t edge = 0; edge < 2; edge++) {
+		bool assert_cts = edge == 0;
+		sio_flush();
+		stopwatch_msleep_wd(2);
+		USART_CLC(port) = 1 << MOD_CLC_RMC_SHIFT;
+		uint32_t control = USART_CON(port);
+		uint32_t flow = USART_FCCON(port);
+		uint32_t mask = USART_IMSC(port);
+		USART_IMSC(port) = 0;
+		USART_CON(port) = USART_CON_M_ASYNC_8BIT | USART_CON_LB | USART_CON_CON_R;
+		USART_FCCON(port) = assert_cts ? 0 : USART_FCCON_RTS;
+		stopwatch_usleep_wd(100);
+		USART_ICR(port) = USART_ICR_CTS;
+
+		irq_number = 0;
+		irq_status = 0;
+		irq_cts = 0;
+		VIC_CON(vector) = 1;
+		USART_IMSC(port) = USART_IMSC_CTS;
+		cpu_enable_irq(true);
+
+		USART_FCCON(port) = assert_cts ? USART_FCCON_RTS : 0;
+		stopwatch_t start = stopwatch_get();
+		while (!irq_number && stopwatch_elapsed_ms(start) < FLOW_TIMEOUT_MS)
+			test_watchdog_serve();
+
+		cpu_enable_irq(false);
+		VIC_CON(vector) = 0;
+		USART_IMSC(port) = 0;
+		USART_FCCON(port) = flow;
+		USART_CON(port) = control;
+		USART_ICR(port) = USART_ICR_CTS;
+		USART_IMSC(port) = mask;
+
+		printf("# CTS %s: IRQ %lu, MIS 0x%02lx\n", assert_cts ? "asserted" : "deasserted", irq_number, irq_status);
+		test_eq_u32("CTS change reaches the USART vector", expected_irq, irq_number);
+		test_eq_u32("CTS level at interrupt matches RTS", assert_cts ? USART_FCSTAT_CTS : 0, irq_cts);
+		test_eq_u32("CTS change sets only MIS bit 6", BIT(6), irq_status);
+	}
+}
 
 static bool wait_for_status(uint32_t mask) {
 	stopwatch_t start = stopwatch_get();
@@ -98,7 +158,10 @@ static void test_rts_threshold(void) {
 }
 
 int main(void) {
-	test_start("USART1 flow-control loopback test");
+	test_start("USART flow-control loopback test");
+
+	test_cts_irq(USART0, VIC_USART0_CTS_IRQ, 10);
+	test_cts_irq(USART1, VIC_USART1_CTS_IRQ, 32);
 
 	configure_loopback();
 	test_cts();
