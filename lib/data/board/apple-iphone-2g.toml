@@ -20,6 +20,7 @@ in = { RST = "SIM:CC_RST" }
 [gpio.pull-resistors]
 BB_I2C_SDA = 1
 BB_I2C_SCL = 1
+SIM_DETECT = 1
 
 [gpio.aliases]
 KP_IN0 = "BB_TEST_CTRL"
