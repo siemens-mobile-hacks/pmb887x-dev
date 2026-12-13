@@ -5,6 +5,7 @@
 #define BOARD_NAME "apple-iphone-2g"
 
 // Peripherals
+#define	BOARD_HAS_FLASH0_CFI_FLASH		1
 #define	BOARD_HAS_PSRAM_SDRAM			1
 #define	BOARD_HAS_SIM_SLOT_ISO7816_SLOT	1
 

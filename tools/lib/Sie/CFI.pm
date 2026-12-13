@@ -7,6 +7,8 @@ use File::Slurp qw(read_file);
 use Sie::BinaryReader;
 use Sie::Utils;
 
+my $CFI_ADDR = 0x10;
+
 sub parseCFI {
 	my ($lo_bytes) = @_;
 	
@@ -35,9 +37,11 @@ sub parseCFI {
 	$cfi->{vpp_max} = $bcdVoltage->($r->readUInt8());
 	
 	$cfi->{timeout_signle_program} = 1 << $r->readUInt8();
-	$cfi->{timeout_buffer_program} = 1 << $r->readUInt8();
+	my $buffer_program_shift = $r->readUInt8();
+	$cfi->{timeout_buffer_program} = $buffer_program_shift ? 1 << $buffer_program_shift : 0;
 	$cfi->{timeout_signle_erase} = 1 << $r->readUInt8();
-	$cfi->{timeout_chip_erase} = 1 << $r->readUInt8();
+	my $chip_erase_shift = $r->readUInt8();
+	$cfi->{timeout_chip_erase} = $chip_erase_shift ? 1 << $chip_erase_shift : 0;
 	
 	$cfi->{max_timeout_signle_program} = (1 << $r->readUInt8()) * $cfi->{timeout_signle_program};
 	$cfi->{max_timeout_buffer_program} = (1 << $r->readUInt8()) * $cfi->{timeout_buffer_program};
@@ -47,7 +51,8 @@ sub parseCFI {
 	$cfi->{flash_size} = 1 << $r->readUInt8();
 	
 	$cfi->{interface} = $r->readUInt16();
-	$cfi->{max_buffer_size} = 1 << $r->readUInt16();
+	my $buffer_shift = $r->readUInt16();
+	$cfi->{max_buffer_size} = $buffer_shift ? 1 << $buffer_shift : 0;
 	
 	my $erase_regions = $r->readUInt8();
 
@@ -72,6 +77,11 @@ sub parseCFI {
 		if $check_size != $cfi->{flash_size};
 	
 	$cfi->{size} = $r->offset();
+	if ($cfi->{pri_vendor} == 0x0003) {
+		# Intel W18 includes a reserved region descriptor before PRI (290701-009, Table 37).
+		die "Intel PRI overlaps CFI geometry" if $cfi->{pri_addr} < $CFI_ADDR + $cfi->{size};
+		$cfi->{size} = $cfi->{pri_addr} - $CFI_ADDR;
+	}
 	
 	return $cfi;
 }
@@ -90,14 +100,14 @@ sub parsePRI {
 	return parseAmdPRI($r, $pri) if $pri_vendor_id == 0x0002;
 
 	my $pri_vendor;
-	if ($pri_vendor_id == 0x0001) {
+	if ($pri_vendor_id == 0x0001 || $pri_vendor_id == 0x0003) {
 		die "Unknown Intel PRI version: ".$pri->{version} if $pri->{version} ne '1.3';
 		$pri_vendor = "intel";
 	} elsif ($pri_vendor_id == 0x0200) {
 		die "Unknown ST PRI version: ".$pri->{version} if $pri->{version} ne '1.4';
 		$pri_vendor = "st";
 	} else {
-		die("Unknown PRI vendor: $pri_vendor");
+		die sprintf("Unknown PRI vendor: %04X", $pri_vendor_id);
 	}
 	
 	my $decodeFlags = sub {
@@ -185,10 +195,12 @@ sub parsePRI {
 	
 	my $sync_mode_conf_cnt = $r->readUInt8();
 	for (my $i = 0; $i < $sync_mode_conf_cnt; $i++) {
+		my $code = $r->readUInt8();
+		$code++ if $pri_vendor_id == 0x0003 && $code != 7;
 		push @{$pri->{sync_mode_conf}}, {
 			id		=> $i,
 			options	=> {
-				max_continuous_sync_reads	=> 1 << $r->readUInt8()
+				max_continuous_sync_reads	=> 1 << $code
 			}
 		};
 	}
@@ -349,8 +361,6 @@ sub loadFlashes {
 
 sub parseFlashDump {
 	my ($dump) = @_;
-	
-	my $CFI_ADDR = 0x10;
 	
 	my $lo_bytes = "";
 	my $hi_bytes = "";
