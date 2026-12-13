@@ -487,6 +487,12 @@ devices = ["generic-pmb8876"]
 [usif-dma]
 devices = ["generic-pmb8876"]
 
+[uart-serial]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
+[usif-serial]
+devices = ["generic-pmb8876"]
+
 [usif-clock]
 devices = ["generic-pmb8876"]
 
