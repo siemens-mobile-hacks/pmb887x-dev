@@ -11,5 +11,6 @@ timeout = 600
 # timeout = 600
 
 [usb-serial]
+emulator_args = ["--serial", "USB={pty}"]
 devices = ["siemens-el71", "siemens-cx75"]
 timeout = 150
