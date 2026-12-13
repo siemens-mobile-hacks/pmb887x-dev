@@ -124,9 +124,9 @@
 #define	VIC_USART0_TBUF_IRQ		5
 #define	VIC_USART0_RX_IRQ		6
 #define	VIC_USART0_ERR_IRQ		7
-#define	VIC_USART0_CTS_IRQ		8
+#define	VIC_USART0_ABSTART_IRQ	8
 #define	VIC_USART0_ABDET_IRQ	9
-#define	VIC_USART0_ABSTART_IRQ	10
+#define	VIC_USART0_CTS_IRQ		10
 #define	VIC_USART0_TMO_IRQ		11
 #define	VIC_SSC_TX_IRQ			12
 #define	VIC_SSC_RX_IRQ			13
@@ -140,9 +140,9 @@
 #define	VIC_USART1_TBUF_IRQ		27
 #define	VIC_USART1_RX_IRQ		28
 #define	VIC_USART1_ERR_IRQ		29
-#define	VIC_USART1_CTS_IRQ		30
+#define	VIC_USART1_ABSTART_IRQ	30
 #define	VIC_USART1_ABDET_IRQ	31
-#define	VIC_USART1_ABSTART_IRQ	32
+#define	VIC_USART1_CTS_IRQ		32
 #define	VIC_USART1_TMO_IRQ		33
 #define	VIC_DMAC_ERR_IRQ		35
 #define	VIC_DMAC_CH0_IRQ		36
@@ -817,9 +817,9 @@
 #define	USART_IMSC_TB					BIT(1)					 // Transmit buffer interrupt mask
 #define	USART_IMSC_RX					BIT(2)					 // Receive interrupt mask
 #define	USART_IMSC_ERR					BIT(3)					 // Error interrupt mask
-#define	USART_IMSC_CTS					BIT(4)					 // CTS interrupt mask
+#define	USART_IMSC_ABSTART				BIT(4)					 // Autobaud start interrupt mask
 #define	USART_IMSC_ABDET				BIT(5)					 // Autobaud detected interrupt mask
-#define	USART_IMSC_ABSTART				BIT(6)					 // Autobaud start interrupt mask
+#define	USART_IMSC_CTS					BIT(6)					 // CTS change interrupt mask
 #define	USART_IMSC_TMO					BIT(7)					 // RX timeout interrupt mask
 
 #define	USART_RIS(base)					MMIO32((base) + 0x68)
@@ -827,9 +827,9 @@
 #define	USART_RIS_TB					BIT(1)					 // Transmit buffer interrupt mask
 #define	USART_RIS_RX					BIT(2)					 // Receive interrupt mask
 #define	USART_RIS_ERR					BIT(3)					 // Error interrupt mask
-#define	USART_RIS_CTS					BIT(4)					 // CTS interrupt mask
-#define	USART_RIS_ABDET					BIT(5)					 // Autobaud detected interrupt mask
-#define	USART_RIS_ABSTART				BIT(6)					 // Autobaud start interrupt mask
+#define	USART_RIS_ABSTART				BIT(4)					 // Autobaud start raw interrupt status
+#define	USART_RIS_ABDET					BIT(5)					 // Autobaud detected raw interrupt status
+#define	USART_RIS_CTS					BIT(6)					 // CTS change raw interrupt status
 #define	USART_RIS_TMO					BIT(7)					 // RX timeout interrupt mask
 
 #define	USART_MIS(base)					MMIO32((base) + 0x6C)
@@ -837,9 +837,9 @@
 #define	USART_MIS_TB					BIT(1)					 // Transmit buffer interrupt mask
 #define	USART_MIS_RX					BIT(2)					 // Receive interrupt mask
 #define	USART_MIS_ERR					BIT(3)					 // Error interrupt mask
-#define	USART_MIS_CTS					BIT(4)					 // CTS interrupt mask
-#define	USART_MIS_ABDET					BIT(5)					 // Autobaud detected interrupt mask
-#define	USART_MIS_ABSTART				BIT(6)					 // Autobaud start interrupt mask
+#define	USART_MIS_ABSTART				BIT(4)					 // Autobaud start masked interrupt status
+#define	USART_MIS_ABDET					BIT(5)					 // Autobaud detected masked interrupt status
+#define	USART_MIS_CTS					BIT(6)					 // CTS change masked interrupt status
 #define	USART_MIS_TMO					BIT(7)					 // RX timeout interrupt mask
 
 #define	USART_ICR(base)					MMIO32((base) + 0x70)
@@ -847,9 +847,9 @@
 #define	USART_ICR_TB					BIT(1)					 // Transmit buffer interrupt mask
 #define	USART_ICR_RX					BIT(2)					 // Receive interrupt mask
 #define	USART_ICR_ERR					BIT(3)					 // Error interrupt mask
-#define	USART_ICR_CTS					BIT(4)					 // CTS interrupt mask
-#define	USART_ICR_ABDET					BIT(5)					 // Autobaud detected interrupt mask
-#define	USART_ICR_ABSTART				BIT(6)					 // Autobaud start interrupt mask
+#define	USART_ICR_ABSTART				BIT(4)					 // Autobaud start interrupt clear
+#define	USART_ICR_ABDET					BIT(5)					 // Autobaud detected interrupt clear
+#define	USART_ICR_CTS					BIT(6)					 // CTS change interrupt clear
 #define	USART_ICR_TMO					BIT(7)					 // RX timeout interrupt mask
 
 #define	USART_ISR(base)					MMIO32((base) + 0x74)
@@ -857,9 +857,9 @@
 #define	USART_ISR_TB					BIT(1)					 // Transmit buffer interrupt mask
 #define	USART_ISR_RX					BIT(2)					 // Receive interrupt mask
 #define	USART_ISR_ERR					BIT(3)					 // Error interrupt mask
-#define	USART_ISR_CTS					BIT(4)					 // CTS interrupt mask
-#define	USART_ISR_ABDET					BIT(5)					 // Autobaud detected interrupt mask
-#define	USART_ISR_ABSTART				BIT(6)					 // Autobaud start interrupt mask
+#define	USART_ISR_ABSTART				BIT(4)					 // Autobaud start interrupt set
+#define	USART_ISR_ABDET					BIT(5)					 // Autobaud detected interrupt set
+#define	USART_ISR_CTS					BIT(6)					 // CTS change interrupt set
 #define	USART_ISR_TMO					BIT(7)					 // RX timeout interrupt mask
 
 #define	USART_DMAE(base)				MMIO32((base) + 0x78)
