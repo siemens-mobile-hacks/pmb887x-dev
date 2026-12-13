@@ -580,55 +580,55 @@ devices = ["generic-pmb8875", "generic-pmb8876"]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
 [usb-ep0-32]
-emulator_args = ["--usb-ip", "{usb_ip}"]
+emulator_args = ["--usb-ip", "--no-usb-auto-attach"]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
 [usb-ep0]
-emulator_args = ["--usb-ip", "{usb_ip}"]
+emulator_args = ["--usb-ip", "--no-usb-auto-attach"]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
 [usb-enumeration]
-emulator_args = ["--usb-ip", "{usb_ip}"]
+emulator_args = ["--usb-ip", "--no-usb-auto-attach"]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
 [usb-bus]
-emulator_args = ["--usb-ip", "{usb_ip}"]
+emulator_args = ["--usb-ip", "--no-usb-auto-attach"]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
 [usb-bulk]
-emulator_args = ["--usb-ip", "{usb_ip}"]
+emulator_args = ["--usb-ip", "--no-usb-auto-attach"]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
 [usb-fifo]
-emulator_args = ["--usb-ip", "{usb_ip}"]
+emulator_args = ["--usb-ip", "--no-usb-auto-attach"]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
 [usb-stall]
-emulator_args = ["--usb-ip", "{usb_ip}"]
+emulator_args = ["--usb-ip", "--no-usb-auto-attach"]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
 [usb-toggle]
-emulator_args = ["--usb-ip", "{usb_ip}"]
+emulator_args = ["--usb-ip", "--no-usb-auto-attach"]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
 [usb-endpoints]
-emulator_args = ["--usb-ip", "{usb_ip}"]
+emulator_args = ["--usb-ip", "--no-usb-auto-attach"]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
 [usb-irq]
-emulator_args = ["--usb-ip", "{usb_ip}"]
+emulator_args = ["--usb-ip", "--no-usb-auto-attach"]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
 [usb-dma-in]
-emulator_args = ["--usb-ip", "{usb_ip}"]
+emulator_args = ["--usb-ip", "--no-usb-auto-attach"]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
 [usb-dma-out]
-emulator_args = ["--usb-ip", "{usb_ip}"]
+emulator_args = ["--usb-ip", "--no-usb-auto-attach"]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
 [usb-dma-irq]
-emulator_args = ["--usb-ip", "{usb_ip}"]
+emulator_args = ["--usb-ip", "--no-usb-auto-attach"]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
 [usb-cdc-acm]
