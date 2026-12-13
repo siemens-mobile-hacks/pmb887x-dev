@@ -1,0 +1,63 @@
+[board]
+vendor = "Apple"
+model = "iPhone 2G"
+cpu.type = "pmb8876"
+
+# M68 radio sheet 3, U1 PF38F1030W0YTQ2. CS0 needs a 4 MiB Intel W18 top-boot CFI profile.
+# The EBU RAM model represents the 2 MiB PSRAM on CS1.
+[peripheral.PSRAM]
+type = "sdram"
+bus = "EBU"
+ebu.cs = 1
+ram.size = 0x200000
+
+[peripheral.SIM_SLOT]
+type = "iso7816-slot"
+bus = "SIM"
+in = { RST = "SIM:CC_RST" }
+
+# PMB6812 uses BB_I2C_SDA and BB_I2C_SCL on GPIO52 and GPIO54 (radio sheets 2 and 4).
+[gpio.pull-resistors]
+BB_I2C_SDA = 1
+BB_I2C_SCL = 1
+
+[gpio.aliases]
+KP_IN0 = "BB_TEST_CTRL"
+KP_IN1 = "RESET_DET"
+KP_IN2 = "FLASH_WP"
+KP_OUT3 = "WLAN_1V8_EN"
+USART0_RXD = "BB_USART0_RXD"
+USART0_TXD = "BB_USART0_TXD"
+USART0_RTS = "BB_USART0_RTS_N"
+USART0_CTS = "BB_USART0_CTS_N"
+USART1_RXD = "BB_USART1_RXD"
+USART1_TXD = "BB_USART1_TXD"
+USART1_RTS = "USIF_RTS_N"
+USART1_CTS = "USIF_CTS_N"
+SSC1_MTSR = "WLAN_32K_CLK"
+DIF_D2 = "LCD_SPI_CLK"
+DIF_D0 = "LCD_SPI_DI"
+DIF_CS1 = "LCD_SPI_CS_N"
+I2S2_CLK0 = "BB_I2S2_CLK"
+I2S2_RX = "BB_I2S2_RX"
+I2S2_TX = "BB_I2S2_TX"
+I2S2_WA0 = "BB_I2S2_WA0"
+I2S1_CLK0 = "BB_I2S1_CLK"
+I2S1_RX = "BB_I2S1_RX"
+I2S1_TX = "BB_I2S1_TX"
+I2S1_WA0 = "BB_I2S1_SYNC"
+MMCI_DAT2 = "SIM_EN_N"
+T_OUT0 = "TXON_PA"
+T_OUT1 = "GSM_TXBURST_IND"
+T_OUT2 = "VC1"
+T_OUT6 = "PA_MODE"
+T_OUT9 = "BB_I2C_SDA"
+T_OUT11 = "BB_I2C_SCL"
+T_OUT12 = "P1_CRE_2V7"
+RF_STR0 = "EN_RF"
+RF_STR1 = "SIM_DETECT"
+RF_CLK = "CLK_RF"
+DSPIN1 = "SIM_EN_N_DSP"
+CIF_D3 = "LED_PULSE"
+DIF_D3 = "HOST_WAKE_BB"
+DIF_VD = "LCD_FLM"

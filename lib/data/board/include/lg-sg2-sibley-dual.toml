@@ -1,0 +1,13 @@
+[board]
+extends = "lg-sg2-sibley.toml"
+
+# PF38F5570MMY0B0 has two 512 Mbit dies (KE600 U304 and KE850 U202).
+# KE850 BOM p. 165 fits R207 and R208 for separate chip selects.
+[peripheral.FLASH1]
+type = "cfi-flash"
+bus = "EBU"
+ebu.cs = 2
+flash = { vid = 0x0089, pid = 0x887E }
+
+[peripheral.SDRAM]
+ram.size = 0x2000000 # 32 MiB

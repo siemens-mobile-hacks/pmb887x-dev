@@ -2,8 +2,6 @@
 extends = "include/lg-ke800-ke970.toml"
 vendor = "LG"
 model = "KE970"
-platform = "apoxi"
-cpu.type = "pmb8876"
 # cpu.rev = 0x10 # newer units may have 0x11, LG firmware supports both even in V10a
 cpu.rev = 0x11
 cpu.uid0 = 0x03157463
@@ -14,9 +12,6 @@ patterns = [
 	{ pattern = '"+DDLI:\"KE970\""' },
 ]
 
-[rtc]
-format = "calendar"
-
 [peripheral.LCD0]
 type = "r61505"
 bus = "DIF"
@@ -25,36 +20,6 @@ height = 320
 rotation = 0
 bgr_filter = true
 in = { ssi-gpio-cs = "DIF_CS1", CD = "DIF_CD", WR = "DIF_WR", RESET = "DIF_RESET1" }
-
-[peripheral.SIM_SLOT]
-type = "iso7816-slot"
-bus = "SIM"
-in = { RST = "SIM:CC_RST" }
-
-# PF38F6070M0Y0BE: CE# = CS0 AND CS2, A25 = CS0 (service manual, p. 117).
-[peripheral.FLASH0]
-type = "cfi-flash"
-bus = "EBU"
-flash = { vid = 0x0089, pid = 0x88B0 }
-ebu.windows = [
-	{ cs = 0, offset = 0x0000000, size = 0x4000000 },
-	{ cs = 2, offset = 0x4000000, size = 0x4000000 },
-]
-
-[peripheral.SDRAM]
-type = "sdram"
-bus = "EBU"
-ebu.cs = 1
-ram.size = 0x2000000 # 32 MiB
-
-[peripheral.PMIC]
-type = "pmb6812"
-bus = "I2C"
-addr = 0x08
-
-[peripheral.SD_SLOT]
-type = "sd-slot"
-port = { card = "MCI:CARD" }
 
 [peripheral.SPEAKER_SWITCH]
 type = "audio-switch"
@@ -94,10 +59,6 @@ accessories = {
 	},
 }
 
-[peripheral.RF]
-type = "pmb6272"
-port = { RFSSC = "TPU:RFSSC0", IQ_TX = "DSP:IQ_RX" }
-
 [peripheral.AMP]
 type = "lm4946"
 bus = "I2C"
@@ -128,16 +89,8 @@ M_7 = { type = "resistor", value = 14800 }
 M_8 = { type = "resistor_divider", r1 = 390000, r2 = 100000, value = 4200 }
 M_9 = { type = "voltage", value = 1500 } # ~150mV draw
 
-[dsp]
-rom_version = 0x0801
-
-[gpio.pull-resistors]
-I2C_SCL = 1
-I2C_SDA = 1
-
 [gpio.aliases]
 DIF_HD = "USB_CHG_EN"
-T_OUT9 = "LCD_BACKLIGHT"
 I2S2_RX = "SCROLL_EN"
 I2S2_TX = "HALL_EN"
 I2S2_WA1 = "SLIDE_KEY_BACKLIGHT"
@@ -151,21 +104,9 @@ T_OUT12 = "AF_PWR_EN"
 USIF_SCLK = "USB_EOC"
 
 I2S2_WA0 = "TF_PWR_EN"
-T_OUT1 = "VIBRATOR_EN"
 T_OUT10 = "LCD_ID"
 FCDP_RB = "FCDP"
 DIF_VD = "LCD_VSYNC"
-I2S1_CLK1 = "FLASH_EN"
-
-[gpio.inputs]
-RPWRON = 1 # remote power on (skips power button hold requirement)
-SLIDE_OPEN = 1
-
-[peripheral.END_KEY]
-type = "key-switch"
-key = "END_CALL"
-level = 1
-out = { out = "PMIC:ON" }
 
 [peripheral.SCROLL_CW_KEY]
 type = "key-switch"

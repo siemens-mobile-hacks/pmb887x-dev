@@ -1,0 +1,35 @@
+[board]
+vendor = "LG"
+model = "KE770"
+extends = "include/lg-sg2-capulet.toml"
+
+[peripheral.PMIC]
+out.INTOUT = "SCU:PM_INT"
+
+[peripheral.USB_PORT]
+type = "usb-slave-port"
+port = { device = "USB:USB" }
+
+# Card detection samples DAT3 through a zero-ohm link.
+[gpio.aliases]
+KP_IN6 = "KP_OUT5"
+DSPOUT0 = "CAM_IO_EN"
+DIF_D2 = "DIF_D10"
+DIF_D0 = "DIF_D8"
+DIF_D1 = "DIF_D9"
+I2S2_CLK0 = "EOC"
+T_OUT5 = "CAM_ANA_EN"
+T_OUT7 = "CAM_CORE_EN"
+T_OUT10 = "LCD_ID"
+T_OUT11 = "TF_EN"
+DIF_D3 = "DIF_D11"
+DIF_D4 = "DIF_D12"
+DIF_D5 = "DIF_D13"
+DIF_D6 = "DIF_D14"
+DIF_D7 = "DIF_D15"
+DIF_CS2 = "IF_MODE"
+DIF_HD = "CHG_EN"
+DIF_VD = "DIF_VSYNC"
+I2S2_CLK1 = "WP"
+USIF_SCLK = "LGF_EN"
+IRDA_RX = "SPK_RCV_SEL"

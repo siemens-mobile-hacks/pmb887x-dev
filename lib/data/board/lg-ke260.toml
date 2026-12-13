@@ -1,0 +1,21 @@
+[board]
+vendor = "LG"
+model = "KE260"
+extends = "include/lg-sg2-sibley.toml"
+
+# Card detection samples DAT3 through a zero-ohm link.
+[gpio.aliases]
+DSPOUT0 = "CAM_CTRL_ON"
+SSC1_MRST = "TF_EN"
+I2S2_CLK0 = "EOC"
+T_OUT0 = "PAM_EN"
+T_OUT8 = "HEADSET_DETECT"
+T_OUT10 = "RIN_HSO_SEL"
+T_OUT11 = "AMP_ON"
+CLKOUT0 = "SLIDE_DETECT"
+DSPOUT1 = "KEY_BACKLIGHT_S"
+CLKOUT2 = "CLKOUT"
+DIF_HD = "CHG_EN"
+DIF_VD = "LCD_VSYNCO"
+I2S2_CLK1 = "WP"
+IRDA_RX = "SPK_REV_SEL"

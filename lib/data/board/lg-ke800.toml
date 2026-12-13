@@ -2,17 +2,11 @@
 extends = "include/lg-ke800-ke970.toml"
 vendor = "LG"
 model = "KE800"
-platform = "apoxi"
-
-cpu.type = "pmb8876"
 cpu.rev = 0x10
 patterns = [
 	{ offset = 0x40C00, pattern = '"DWD_DRIVER_SON80_"' },
 	{ pattern = '"+DDLI:\"KE800\""' },
 ]
-
-[rtc]
-format = "calendar"
 
 [peripheral.LCD0]
 type = "r63400"
@@ -22,36 +16,8 @@ height = 320
 rotation = 0
 in = { ssi-gpio-cs = "DIF_CS1", CD = "DIF_CD", WR = "DIF_WR", RESET = "DIF_RESET1" }
 
-[peripheral.SIM_SLOT]
-type = "iso7816-slot"
-bus = "SIM"
-in = { RST = "SIM:CC_RST" }
-
-# PF38F6070M0Y0BE: CE# = CS0 AND CS2, A25 = CS0 (service manual, p. 85).
-[peripheral.FLASH0]
-type = "cfi-flash"
-bus = "EBU"
-flash = { vid = 0x0089, pid = 0x88B0 }
-ebu.windows = [
-	{ cs = 0, offset = 0x0000000, size = 0x4000000 },
-	{ cs = 2, offset = 0x4000000, size = 0x4000000 },
-]
-
-[peripheral.SDRAM]
-type = "sdram"
-bus = "EBU"
-ebu.cs = 1
-ram.size = 0x2000000 # 32 MiB
-
 [peripheral.PMIC]
-type = "pmb6812"
 out = { LUSB = "USB_PORT:power", PULLUP = "USB_PORT:pullup", INTOUT = "SCU:PM_INT" }
-bus = "I2C"
-addr = 0x08
-
-[peripheral.SD_SLOT]
-type = "sd-slot"
-port = { card = "MCI:CARD" }
 
 [peripheral.RECEIVER]
 type = "speaker"
@@ -93,10 +59,6 @@ accessories = {
 	},
 }
 
-[peripheral.RF]
-type = "pmb6272"
-port = { RFSSC = "TPU:RFSSC0", IQ_TX = "DSP:IQ_RX" }
-
 # LIN/RIN come from the FM/EPPA multiplexer, which is not modeled: they take EPPA.
 [peripheral.AMP]
 type = "lm4946"
@@ -118,20 +80,12 @@ M_7 = { type = "resistor", value = 14800 }
 M_8 = { type = "resistor_divider", r1 = 330000, r2 = 220000, value = 3700 }
 M_9 = { type = "resistor", value = 15000 }
 
-[dsp]
-rom_version = 0x0801
-
-[gpio.pull-resistors]
-I2C_SCL = 1
-I2C_SDA = 1
-
 [gpio.aliases]
 IRDA_RX = "EL_KEY_BACKLIGHT"
 DIF_VD = "HSO_SEL"
 USIF_SCLK = "TOUCH_CLK"
 
 KP_IN6 = "KP_OUT5"
-DSPOUT0 = "FM_INT"
 USART1_RTS = "TF_PWR_EN"
 USART1_CTS = "LCD_ID"
 I2S2_CLK0 = "CHG_EOC"
@@ -151,15 +105,7 @@ I2S2_CLK1 = "WP"
 I2S1_CLK1 = "C_FLASH"
 
 [gpio.inputs]
-RPWRON = 1 # remote power on (skips power button hold requirement)
-SLIDE_OPEN = 1
 TOUCH_CLK = 1
-
-[peripheral.END_KEY]
-type = "key-switch"
-key = "END_CALL"
-level = 1
-out = { out = "PMIC:ON" }
 
 [peripheral.KEYPAD_MATRIX]
 type = "key-matrix"

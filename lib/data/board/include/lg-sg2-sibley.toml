@@ -1,0 +1,22 @@
+[board]
+extends = "lg-sg2.toml"
+
+[peripheral.PMIC]
+out.INTOUT = "SCU:PM_INT"
+
+[peripheral.USB_PORT]
+type = "usb-slave-port"
+port = { device = "USB:USB" }
+
+# PF38F5060M0Y0B0 (KE260 U302 and KE820 U101).
+[peripheral.FLASH0]
+type = "cfi-flash"
+bus = "EBU"
+ebu.cs = 0
+flash = { vid = 0x0089, pid = 0x887E }
+
+[peripheral.SDRAM]
+type = "sdram"
+bus = "EBU"
+ebu.cs = 1
+ram.size = 0x1000000 # 16 MiB

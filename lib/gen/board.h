@@ -9,6 +9,10 @@
 #include "board_apoxi_pmb8876.h" // IWYU pragma: export
 #endif
 
+#ifdef BOARD_APPLE_IPHONE_2G
+#include "board_apple_iphone_2g.h" // IWYU pragma: export
+#endif
+
 #ifdef BOARD_GENERIC_PMB8875
 #include "board_generic_pmb8875.h" // IWYU pragma: export
 #endif
@@ -17,8 +21,28 @@
 #include "board_generic_pmb8876.h" // IWYU pragma: export
 #endif
 
+#ifdef BOARD_LG_KE260
+#include "board_lg_ke260.h" // IWYU pragma: export
+#endif
+
+#ifdef BOARD_LG_KE600
+#include "board_lg_ke600.h" // IWYU pragma: export
+#endif
+
+#ifdef BOARD_LG_KE770
+#include "board_lg_ke770.h" // IWYU pragma: export
+#endif
+
 #ifdef BOARD_LG_KE800
 #include "board_lg_ke800.h" // IWYU pragma: export
+#endif
+
+#ifdef BOARD_LG_KE820
+#include "board_lg_ke820.h" // IWYU pragma: export
+#endif
+
+#ifdef BOARD_LG_KE850
+#include "board_lg_ke850.h" // IWYU pragma: export
 #endif
 
 #ifdef BOARD_LG_KE970

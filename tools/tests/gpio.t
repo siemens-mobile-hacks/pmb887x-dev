@@ -95,6 +95,14 @@ for my $case (["USART1_RXD", "USART", "USART1:RXD"], ["I2S2_RX", "I2S", "DSP:I2S
 }
 
 for my $case (
+	["apple-iphone-2g", 52, "BB_I2C_SDA"],
+	["apple-iphone-2g", 54, "BB_I2C_SCL"],
+	["lg-ke260", 22, "TF_EN"],
+	["lg-ke600", 18, "JOG_DISK_A"],
+	["lg-ke770", 54, "TF_EN"],
+	["lg-ke820", 109, "USB_EOC"],
+	["lg-ke850", 50, "TP_ATTN"],
+	["lg-ke850", 78, "MM_AD0"],
 	["lg-ke970", 39, "TF_DAT1"],
 	["lg-ke970", 99, "USB_CHG_EN"],
 	["lg-ke800", 33, "TOUCH_EN"],

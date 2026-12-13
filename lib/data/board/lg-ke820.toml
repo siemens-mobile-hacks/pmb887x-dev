@@ -1,0 +1,29 @@
+[board]
+vendor = "LG"
+model = "KE820"
+extends = "include/lg-sg2-sibley.toml"
+
+[peripheral.SD_SLOT]
+out.cd = "TF_DETECT"
+
+[gpio.aliases]
+KP_IN6 = "KP_OUT5"
+DIF_CS1 = "DIF_CS"
+DIF_RESET1 = "DIF_RESET"
+I2S1_WA0 = "I2S1_WA"
+T_OUT5 = "ANT_SW3"
+T_OUT8 = "AU_PWR_EN"
+T_OUT10 = "JACK_DETECT"
+T_OUT11 = "FM_RESET"
+T_OUT12 = "AF_PWR_EN"
+DSPOUT1 = "MIC_GAIN_SEL"
+FCDP_RB = "FCDP"
+CIF_HSYNC = "CIF_HS"
+CIF_VSYNC = "CIF_VS"
+DIF_CS2 = "FM_BBP_SEL"
+DIF_HD = "CHG_LED_CTRL"
+DIF_VD = "TF_PWR_EN"
+DIF_RESET2 = "REMOTE_INT"
+I2S2_CLK1 = "WP"
+USIF_SCLK = "USB_EOC"
+IRDA_RX = "SPK_RCV_SEL"
