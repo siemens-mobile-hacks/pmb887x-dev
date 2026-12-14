@@ -1,5 +1,5 @@
 name = "256F_256F_128SD"
-package = "BGA"
+package = "QUAD+ 88"
 grouped = ["VSS(1:8)"]
 
 [pins]

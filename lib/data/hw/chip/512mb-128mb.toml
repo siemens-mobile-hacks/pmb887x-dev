@@ -1,5 +1,5 @@
 name = "512MB/128MB"
-package = "BGA"
+package = "SCSP105"
 grouped = ["VSS(1:12)"]
 
 [pins]

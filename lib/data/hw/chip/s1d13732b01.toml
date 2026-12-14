@@ -1,5 +1,5 @@
 name = "S1D13732B01"
-package = "FCBGA"
+package = "FCBGA160"
 
 [pins]
 A1 = "NC1"

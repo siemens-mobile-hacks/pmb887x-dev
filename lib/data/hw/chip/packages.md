@@ -2,16 +2,26 @@
 
 Page numbers refer to the PDF pages of the phone diagrams and parts lists. VS3 refers to Panasonic VS3_SER.PDF.
 The package identifies the physical outline or family. When only dimensions are known, SMD sizes are length by width.
-A PCB land may be unpopulated. Grid dimensions and grouped terminals alone do not prove the fitted ball count.
+BGA259 and LGA54 are inferred from PCB footprints. A PCB land may be unpopulated. Grid dimensions and grouped terminals alone do not prove the fitted ball count.
 A matching pin assignment identifies a compatible outline without establishing the exact ordering code.
+
+## Dimensions inferred from placement drawings
+
+The placement outline can include clearance. These estimates describe the drawings and cannot establish the exact body tolerance, package height or substrate technology.
+
+- On C81 pp. 29/31 the 11 intervals of D1250 span 277 image units at 0.8 mm pitch. This gives 31.5 units/mm. D5400 spans 316 units, and 18 intervals span 284 units. The resulting 10 × 10 mm body and 0.5 mm pitch agree with S75 and SL75. A 19 × 19 grid spans 9 mm between the outer centers. The best fit for W2182 is **BGA259**. USITC exhibit CX-2164 independently lists an ATI 10 × 10 mm 259-lead BGA qualification report without identifying W2182. <https://www.usitc.gov/publications/337/Pub_4282vol2_of_2.pdf#page=126>
+- N3801 spans 257–259 units on C81, S75, SL75 and EL71, about 8.2 × 8.2 mm. The outer land centers span about 6.7 mm. The 30 internal lands have different pitches along the two axes (about 1.1 and 0.9 mm). The SL75 and EL71 N3911 rows span 173 and 172 units across 11 intervals, consistent with the same scale at 0.5 mm pitch. **LGA54** is a footprint estimate for both parts. Their signal assignments differ.
+- CX75 pp. 25/27 D3501 spans 255 units compared with 202 units for eight 0.8 mm intervals of D1201. This gives an outline near 8.1 mm and a ball pitch of 0.5 mm (204 units across 13 intervals). On S65 p. 25 the D3501 pitch also measures 0.5 mm relative to D1203. The four complete outer rings contain 14 × 14 − 6 × 6 = 160 sites. E5 is the only additional land inside the central void.
+
+## Evidence by chip
 
 | Chip map | Package | Evidence |
 | --- | --- | --- |
 | `2450mhz` | SMD-3 | S65 service list, Z4202 L36145-K280-Y256. CX75 pp. 24 and 26 show a three-net ceramic filter with a T-shaped ground land. |
-| `256f-256f-128sd` | BGA | CX70 pp. 9, 14 and 16 D1203, QUAD+ pattern. Only 67 named sites and eight grouped grounds. |
-| `3x256mb-1x128m-lf` | BGA | SL75 pp. 29 and 31 D1250. 9 × 12 footprint. H5 and D8 differ from the x16D 103 comparison part. |
-| `512mb-128mb` | BGA | C81 pp. 29 and 31 D1250 and E71 pp. 28 and 30 D1299. 9 × 12 land grid with alternate sites. The generic memory label does not specify the populated ball count. |
-| `512mb-1x128m` | BGA | S68 pp. 8, 23 and 25 D1250. 9 × 12 PCB grid, generic symbol. No ordering code to resolve the populated subset. |
+| `256f-256f-128sd` | QUAD+ 88 | CX70 pp. 9, 14 and 16 D1203. The PCB has 88 lands in a 12 × 8 grid with four central positions absent at each end. All 67 numbered pins match RD48F4000L0YTQ0. See Intel 251902-010 pp. 15 and 18. The density label alone does not identify the fitted part. |
+| `3x256mb-1x128m-lf` | SCSP103 | Inferred from SL75 p. 9 D1250. All 84 entries of S75 PF38F4460LVYTB0 recur, including an unlabeled stub at H5. D8 adds VCC_3V where the LVX drawing has RFU. Compare x16D in Intel PF48F4040LVYBQ0.pdf pp. 20–22. This identifies the likely layout only. Supply compatibility and the fitted part remain open. |
+| `512mb-128mb` | SCSP105 | Inferred from C81 p. 10 and EL71 p. 8 D1250, E71 p. 9 D1299. D8 N_ALE, E5 N_CLE, H5 D_CLK2, H6 D_WE and M3/M7 strobes identify the M18 x16D layout. E4, F5 and G5 are blank stubs at the three depopulated positions. See Intel 309823-11 pp. 16 and 23. Fitted part unknown. |
+| `512mb-1x128m` | SCSP105 | Inferred from S68 p. 8 D1250. D8 N_ALE, E5 N_CLE, H5 D_CLK2, H6 D_WE and M3/M7 strobes identify the M18 x16D layout. E4, F5 and G5 are blank stubs at the three depopulated positions. See Intel 309823-11 pp. 16 and 23. Fitted part unknown. |
 | `analogue-switch` | DFN-6 | VS3 pp. 80 and 86 U503. Two rows of three recessed rectangular terminals within the body outline. |
 | `blue-tmoon` | VQFN-48 | VS3 pp. 80 and 86 U1001. PMB8761 pin layout including pad 49. Supply numbering differs. <https://www.infineon.com/export/sites/default/media/downloads/Communication.pdf#page=20> |
 | `bp-filter-2450mhz` | SMD-6 | C81 pp. 26, 29 and 31 Z5100. Six contacts in two rows of three, with two longer ground lands. |
@@ -48,7 +58,7 @@ A matching pin assignment identifies a compatible outline without establishing t
 | `exsk0005603` | SMD 3.2x2.5 mm | KE820 p. 155 and KE970 p. 157 X401, height 0.9 mm. |
 | `exsk0007301` | SMD 3.2x2.5 mm | KE260 p. 161 X500, KE800 p. 134 X501, height 0.9 mm. |
 | `fem-epcos-mo27c` | SMD-18 | C72 pp. 5, 15 and 17 D4031. Perimeter contacts, with a split land at the left. The schematic groups seven grounds. |
-| `flash-256mbx16` | BGA | S65 pp. 8 and 25 D1203, QUAD+ pattern. The symbol omits package sites. |
+| `flash-256mbx16` | QUAD+ 88 | S65 pp. 8, 24 and 25 D1203. The PCB has 88 lands in a 12 × 8 grid with four central positions absent at each end. All 67 numbered pins match RD48F4000L0YTQ0. See Intel 251902-010 pp. 15 and 18. The density label alone does not identify the fitted part. |
 | `flash-memory` | BGA103 | VS3 pp. 80 and 86 U504, complete x16D 103-site pattern including DU and RFU. |
 | `h1d2605b0005` | SMD 3.2x2.5 mm | VS3 pp. 81 and 86 U401. Estimated from the 212 × 166 outline relative to U101 (464 units for 7 mm) on the same drawing. The oscillator footprint has eight lands. Only four terminals have schematic assignments. |
 | `hd155153np` | QFN-48 | C81 pp. 29 and 31 N3911, S75 pp. 30 and 32. Four rows of twelve leads under the body and center pad 49. |
@@ -97,23 +107,23 @@ A matching pin assignment identifies a compatible outline without establishing t
 | `nc7wb66k8x` | 8-LEAD US8 | Fairchild MAB08A, K8X. <https://xonstorage.blob.core.windows.net/pdf/onsemiconductor_nc7wb66k8x_apr22_xonlink.pdf#page=2> |
 | `pf08140b` | LGA36 | C65 pp. 21 and 23 and C72 pp. 15 and 17 N3981. A 6 × 6 land grid accounts for ten individual contacts and 26 grounds. |
 | `pf08143b` | LGA36 | C65 pp. 21 and 23 and C72 pp. 15 and 17 N3981. A 6 × 6 land grid accounts for ten individual contacts and 26 grounds. |
-| `pf09026b` | LGA | C81 pp. 29 and 31 N3801 and S75 pp. 30 and 32. The 7 × 7 land grid differs from the schematic total including grouped grounds. |
+| `pf09026b` | LGA54 | C81 pp. 22/29/31, S75 pp. 23/30/32 and SL75 pp. 23/30/32 N3801. The footprint has 24 perimeter lands and a 5 × 6 inner array. The symbol accounts for 53 contacts (16 individual plus 37 grouped grounds). The extra land has no confirmed assignment. |
 | `pf09036b` | LGA49 | E71 pp. 26, 29 and 31 D5933. 7 × 7 lands match 17 individual contacts, 7 grounds and 25 NC. The service list identifies an alternate PF09039B. |
 | `pf38f4460lvytb0` | SCSP103 | EMP300 device list, exact part number, SCSPX16HP. <https://assets.tequipment.net/assets/1/26/Documents/EMP300SupportedDevices.pdf#page=48> |
 | `pmb8761-bluemoon` | PG-VQFN-48 | Infineon PMB 8761 G, 48 leads and exposed pad. <https://www.infineon.com/export/sites/default/media/downloads/Communication.pdf#page=20> |
-| `qcpm8861` | LGA | EL71 pp. 19, 25 and 27 N3801. A square land grid, with fewer lands than the sum of grouped and individual schematic contacts. |
+| `qcpm8861` | LGA54 | EL71 pp. 19/25/27 N3801. The footprint has 24 perimeter lands and a 6 × 5 inner array. Pin 17 is GND(1). Counting it once within GND(1:38) gives 16 other pins plus 38 grounds. Group membership is inferred. |
 | `rd48f4000l0ytq0` | QUAD+ 88 | Intel L18 251902-010 pp. 15, 18, 105 and programmer listing for the exact part, FBGA88. C65 p. 15 D1203. <https://device.report/m/804ce94a6a3c3b69c7290464dc29bbef070785d9daf3c61ad65e8ed5d4a073c4.pdf#page=149> |
 | `rf3158` | QFN-23 | KE260 p. 160 U501, KE600 p. 160 U601, KE770 p. 136 U402, KE820 p. 155 U401. SMPY0010501, 6 × 6 mm. |
-| `rz38f4060l0ytb0` | BGA | CX75 pp. 25 and 27 D1201. 9 × 12 PCB grid supports multiple configurations. LX x16D layout, exact ball count unresolved. |
+| `rz38f4060l0ytb0` | SCSP103 | CX75 p. 9 D1201. Numonyx 317623-15 table 30 lists 105 balls for code B, but the LX-specific drawings on pp. 9–11 specify 103. All 82 named sites fit fig. 4, with E4, E5, F5, G5 and H5 absent. The related PF38F4060L0YB is listed as SCSP103. Exact RZ variant inferred. <https://docs.rs-online.com/2916/0900766b8105f8be.pdf#page=118> |
 | `s1d13716b01-l` | PFBGA112 | Epson X53AC001 rev 1.01 p. 2 and CX70 pp. 15 and 17 D3601. A central 3 × 3 void in the 11 × 11 layout selects the 112-ball version. |
 | `s1d13716b02-l` | PFBGA112 | Epson X53AC001 rev 1.01 p. 2. C65 pp. 21 and 23 D3601 has 11 × 11 lands minus a 3 × 3 void, excluding the 121-ball option. |
 | `s1d13716b02-lf` | PFBGA112 | Epson X53AC001 rev 1.01 p. 2 and C72 pp. 15 and 17 D3601. The 112-pad array is also visible on C75 p. 18. |
-| `s1d13732b01` | FCBGA | Epson X55AC001 rev 2.01 p. 2 and S65 pp. 19 and 25 D3501. Same site pattern as B03 including E5, so the 160-ball brief alone cannot establish the count. |
-| `s1d13732b03` | FCBGA | Epson X55AC001 rev 2.01 p. 2 lists FCBGA160. CX75 pp. 25 and 27 D3501 shows 161 lands including NC3 at E5. Ball count left open. |
+| `s1d13732b01` | FCBGA160 | Epson X55AC001 rev 2.01 p. 2 specifies 160 pins for the family. S65 pp. 19 and 25 D3501 has a 14 × 14 grid with a 6 × 6 void plus one NC3 land at E5 (161 lands). Whether E5 has a ball on this revision is unresolved. |
+| `s1d13732b03` | FCBGA160 | Epson X55AC001 rev 2.01 p. 2 specifies 160 pins for the family. CX75 pp. 20, 25 and 27 D3501 has a 14 × 14 grid with a 6 × 6 void plus one NC3 land at E5 (161 lands). Whether E5 has a ball on this revision is unresolved. |
 | `sacc-s-b00b10b` | BGA100 | CX75 pp. 25 and 27 D3300. Solid 10 × 10 array and 39 explicit sites plus 61 grouped terminals. |
 | `sky77340` | SMD 6x8 mm | Skyworks ordering information. KE800 p. 133 U502 and KE970 p. 157 U402, SMPY0012301. <https://www.skyworksinc.com/-/media/SkyWorks/Documents/Products/301-400/200147a.pdf#page=27> |
 | `stf203-22-tc` | SC70-6 | KE260 p. 160 U207, KE600 p. 160 U404, KE770 p. 141 U209. EDTY0006501 SC70-6L. |
 | `tea5761uk` | WLCSP34 | Philips TEA5761UK table 2. <https://dtsheet.com/doc/206437/philips-tea5761uk> |
-| `w2182` | BGA | C81 pp. 29 and 31, S75 pp. 30 and 32 D5400. Identical 259-land patterns on a 19 × 19 grid. All 231 named sites fit after rotation. Actual ball count unconfirmed. |
+| `w2182` | BGA259 | C81 pp. 29/31, S75 pp. 30/32 and SL75 pp. 29/31 D5400. All three 19 × 19 patterns match site by site after rotation. Of 259 lands, 231 have schematic assignments. The remaining 28 include A4–A14 and B4–B14. Ball population unknown. |
 | `yghf-s006a` | SMD-26 | KE800 pp. 88, 96 and 131 FL501. The 26-terminal symbol and SFAY0007201 quad-band module agree with KE820 FL308 and KE850 U401. The KE800 overview on p. 18 describes a different module. |
 | `yghf-s006t` | SMD-26 | KE600 pp. 125, 128 and 157 FL601. The 26-terminal front end is listed as SFAY0007203, tri-band. |
