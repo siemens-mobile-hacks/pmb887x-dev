@@ -1,5 +1,5 @@
 name = "PF09026B"
-package = "LGA"
+package = "LGA54"
 grouped = ["GND(1:37)"]
 
 [pins]
