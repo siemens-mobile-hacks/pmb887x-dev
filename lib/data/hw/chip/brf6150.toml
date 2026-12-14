@@ -1,4 +1,5 @@
 name = "BRF6150"
+package = "Ultra-Thin MicroStar BGA64"
 
 [pins]
 A1 = "BGAP_I"

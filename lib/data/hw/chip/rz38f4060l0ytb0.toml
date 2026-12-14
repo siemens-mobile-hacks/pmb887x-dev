@@ -1,4 +1,5 @@
 name = "RZ38F4060L0YTB0"
+package = "BGA"
 grouped = ["VSS(1:12)"]
 
 [pins]

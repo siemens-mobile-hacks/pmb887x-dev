@@ -1,4 +1,5 @@
 name = "LM4934ITL"
+package = "DSBGA42"
 
 [pins]
 A1 = "DGND"

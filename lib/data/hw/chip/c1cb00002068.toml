@@ -1,4 +1,5 @@
 name = "C1CB00002068"
+package = "VQFN-48"
 
 [pins]
 1 = "VCHS"

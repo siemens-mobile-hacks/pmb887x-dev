@@ -1,4 +1,5 @@
 name = "EMIF03"
+package = "Flip Chip 8"
 
 [pins]
 A2 = "A2"

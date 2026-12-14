@@ -1,4 +1,5 @@
 name = "BUFFER"
+package = "SON-5"
 
 [pins]
 1 = "IN_A"

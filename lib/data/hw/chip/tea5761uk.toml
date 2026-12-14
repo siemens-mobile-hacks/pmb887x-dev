@@ -1,4 +1,5 @@
 name = "TEA5761UK"
+package = "WLCSP34"
 
 [pins]
 A1 = "LOOPSW"

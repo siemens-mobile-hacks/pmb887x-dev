@@ -1,4 +1,5 @@
 name = "EMIF07-USB01F2-LF"
+package = "Flip Chip 25"
 
 [pins]
 A1 = "PROT1"

@@ -1,4 +1,5 @@
 name = "C1BB00001078"
+package = "QFN-32"
 
 [pins]
 1 = "CLKI"

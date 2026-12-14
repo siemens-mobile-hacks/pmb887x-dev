@@ -1,4 +1,5 @@
 name = "512MB/128MB"
+package = "BGA"
 grouped = ["VSS(1:12)"]
 
 [pins]

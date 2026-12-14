@@ -1,4 +1,5 @@
 name = "IP4559CX25"
+package = "BGA25"
 
 [pins]
 A1 = "PROT1"

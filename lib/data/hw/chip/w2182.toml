@@ -1,4 +1,5 @@
 name = "W2182"
+package = "BGA"
 
 [pins]
 A2 = "I_VDDQ_1"

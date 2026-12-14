@@ -1,4 +1,5 @@
 name = "K4M64163PG-RG"
+package = "FBGA54"
 
 [pins]
 A1 = "VSS1"

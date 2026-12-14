@@ -5,7 +5,9 @@ Each entry under `chips` uses the TOML filename without its extension as the ide
 CPU maps come from the existing CPU pinout files and use the CPU and package as the identifier.
 
 - `name` preserves the part number or schematic label. Generic labels do not establish an ordering code.
-- `package` is omitted when unknown.
+- `package` gives the known package or the family inferred from a PCB drawing. It can be omitted when unknown.
+  For surface-mount parts with no specific outline code, `SMD` may include the terminal count or body dimensions.
+  See [package evidence](packages.md) for sources, footprint comparisons and unresolved variants.
 - `pins` maps pin numbers or ball coordinates to signal names. Repeated signal names are valid.
   A question mark means the function is unknown. NC and RESERVED retain their explicit meanings.
 - `grouped` contains ranges printed without individual coordinates.

@@ -1,4 +1,5 @@
 name = "MOZART"
+package = "BGA196"
 grouped = ["NC(1:21)", "VSS(37:63)"]
 
 [pins]

@@ -1,4 +1,5 @@
 name = "IP4044CX8_LF"
+package = "CSP8"
 
 [pins]
 A2 = "A2"

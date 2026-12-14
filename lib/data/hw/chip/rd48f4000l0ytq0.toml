@@ -1,4 +1,5 @@
 name = "RD48F4000L0YTQ0"
+package = "QUAD+ 88"
 grouped = ["VSS(1:8)"]
 
 [pins]

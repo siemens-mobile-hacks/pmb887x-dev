@@ -1,4 +1,5 @@
 name = "C1AB00002337"
+package = "BGA176"
 
 [pins]
 A1 = "NC-A1"

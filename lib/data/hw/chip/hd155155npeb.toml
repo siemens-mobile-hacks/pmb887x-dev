@@ -1,4 +1,5 @@
 name = "HD155155NPEB"
+package = "QFN-48"
 
 [pins]
 1 = "VCCLNA"

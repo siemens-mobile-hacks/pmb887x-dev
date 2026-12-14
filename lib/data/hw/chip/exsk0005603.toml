@@ -1,4 +1,5 @@
 name = "EXSK0005603"
+package = "SMD 3.2x2.5 mm"
 
 [pins]
 1 = "VCONT"
