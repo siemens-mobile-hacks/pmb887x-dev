@@ -1,0 +1,6 @@
+[peripheral.BT]
+type = "brf6150"
+bus = "USART1:UART"
+port = { PCM_IN = "DSP:I2S1_TX", PCM_OUT = "DSP:I2S1_RX" }
+in = { NSHUT_DOWN = "PMIC:OUTPORT", CTS_HCI = "BT_RTS" }
+out = { RTS_HCI = "BT_CTS", TX_HCI = "BT_RX" }

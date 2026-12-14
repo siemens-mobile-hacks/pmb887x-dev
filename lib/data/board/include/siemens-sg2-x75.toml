@@ -1,4 +1,5 @@
 [board]
+extends = "siemens-sg2-brf6150.toml"
 platform = "siemens"
 hw_platform = "siemens-x85"
 cpu.type = "pmb8876"

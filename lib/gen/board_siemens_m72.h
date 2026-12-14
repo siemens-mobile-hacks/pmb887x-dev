@@ -11,6 +11,7 @@
 #define BOARD_PLATFORM_SIEMENS_X85 1
 
 // Peripherals
+#define	BOARD_HAS_BT_BRF6150						1
 #define	BOARD_HAS_END_KEY_KEY_SWITCH				1
 #define	BOARD_HAS_FLASH0_CFI_FLASH					1
 #define	BOARD_HAS_FM_TEA5761UK						1
