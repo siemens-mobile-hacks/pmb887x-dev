@@ -57,9 +57,99 @@ tp = {
 	EBU_RAS = "TP316",
 	EBU_RD = "TP307",
 	EBU_WR = "TP308",
-	DSPOUT0 = "TP310",
+	DSPOUT0 = "TP311",
 	DSPIN0 = "TP210",
 	VCXO_EN = "TP604",
 	MON1 = "TP104",
 	MON2 = "TP105"
 }
+
+[pins.FL502]
+tp = {
+	INOUT_A3 = "TP303",
+	INOUT_A4 = "TP304"
+}
+
+[pins.FL504]
+include = ["lg-camera-filter-channel2.toml"]
+
+[pins.U201]
+include = ["lg-pmb6812.toml"]
+tp = {
+	AUOP = "TP211",
+	AUON = "TP212",
+	AUIP = "TP213",
+	AUIN = "TP214",
+	VCXOEN = "TP604",
+	SCL = "TP304",
+	SDA = "TP303"
+}
+
+[pins.U202]
+include = ["lg-pmb8753.toml"]
+tp = {
+	TDO = "TP203",
+	TDI = "TP204",
+	TMS = "TP205",
+	TCK = "TP206",
+	TRST_ = "TP207",
+	RTCK = "TP208",
+	JTAG_ = "TP209",
+	UARTCTS = "TP201",
+	UARTRTS = "TP202",
+	RESET_ = "TP210"
+}
+
+[pins.U205]
+unused = [
+	"_PPR",
+]
+tp = {
+	_PPR = "TP217"
+}
+
+[pins.U301]
+tp = {
+	SCL = "TP304",
+	SDA = "TP303"
+}
+
+[pins.U303]
+unused = [
+	"GPIO1", "GPIO3",
+]
+tp = {
+	GPIO1 = "TP310",
+	GPIO2 = "TP311",
+	GPIO3 = "TP312",
+	SDIO = "TP303",
+	SCLK = "TP304"
+}
+
+[pins.U304]
+include = ["lg-pf38f5570.toml"]
+unused = [
+	"A25", "_F_WP1",
+]
+tp = {
+	A0 = "TP301",
+	DQ0 = "TP302",
+	_F1_CE = "TP305",
+	_F2_CE = "TP306",
+	_OE = "TP307",
+	_WE = "TP308",
+	F_DPD = "TP309",
+	D_CKE = "TP313",
+	D_BA0 = "TP314",
+	D_BA1 = "TP315",
+	_D_RAS = "TP316",
+	_D_CAS = "TP317",
+	_D1_CS = "TP318",
+	_D_WE = "TP308"
+}
+
+[pins.U602]
+include = ["lg-pmb6272.toml"]
+unused = [
+	"RX1", "RX1X",
+]

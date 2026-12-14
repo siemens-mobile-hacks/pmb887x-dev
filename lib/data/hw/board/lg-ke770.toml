@@ -60,3 +60,63 @@ tp = {
 	MON1 = "TP114", # MON1 also reaches R126 marked NA
 	MON2 = "TP115"
 }
+
+[pins.FL304]
+include = ["lg-camera-filter-channel4.toml"]
+
+[pins.U101]
+include = ["lg-pf38f6070.toml"]
+tp = {
+	D_CKE = "TP107",
+	D__RAS = "TP108",
+	D__CAS = "TP109",
+	D1__CS = "TP111",
+	A25 = "TP110" # via R111 (0R)
+}
+
+[pins.U102]
+tp = {
+	A = "TP110",
+	B = "TP113"
+}
+
+[pins.U203]
+include = ["lg-pmb6812.toml"]
+unused = [
+	"VIB", "SLED1", "LED",
+]
+tp = {
+	INTOUT = "TP201",
+	RESETQ = "TP204",
+	LRF3EN = "TP304"
+}
+
+[pins.U205]
+tp = {
+	B1 = "TP201",
+	Y2 = "TP203",
+	Y1 = "TP202",
+	B2 = "TP204"
+}
+
+[pins.U301]
+unused = [
+	"_PPR",
+]
+
+[pins.U305]
+include = ["lg-pmb8753.toml"]
+tp = {
+	TDO = "TP301",
+	TDI = "TP302",
+	TMS = "TP303",
+	TCK = "TP305",
+	TRST_ = "TP306",
+	RTCK = "TP307",
+	JTAG_ = "TP308",
+	SLEEPX_P0_15 = "TP304",
+	RESET_ = "TP309"
+}
+
+[pins.U401]
+include = ["lg-pmb6272.toml"]

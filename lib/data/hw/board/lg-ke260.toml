@@ -60,3 +60,50 @@ tp = {
 	EBU_RD = "TP300",
 	MON2 = "TP100"
 }
+
+[pins.FL405]
+unused = [
+	"INOUT_A3", "INOUT_B3", "INOUT_A4", "INOUT_B4",
+]
+
+[pins.FL406]
+unused = [
+	"INOUT_A1", "INOUT_B1",
+]
+
+[pins.U201]
+include = ["lg-pmb6812.toml"]
+unused = [
+	"VIB",
+]
+
+[pins.U202]
+include = ["lg-pmb8753.toml"]
+
+[pins.U204]
+unused = [
+	"1B0",
+]
+
+[pins.U205]
+unused = [
+	"_PPR",
+]
+
+[pins.U302]
+include = ["lg-pf38f5060.toml"]
+tp = {
+	_OE = "TP300",
+	F_DPD = "TP301",
+	D_CKE = "TP302",
+	_D_RAS = "TP303",
+	_D_CAS = "TP304"
+}
+
+[pins.U402]
+unused = [
+	"ROUT", "LOUT",
+]
+
+[pins.U500]
+include = ["lg-pmb6272.toml"]

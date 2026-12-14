@@ -1,0 +1,5 @@
+unused = [
+	"UARTCTS", "UARTRTS", "TDO", "TDI", "TMS", "TCK", "TRST_", "RTCK", "JTAG_", "SCL0_P0_13",
+	"PCMFR2_SDA0_P0_12", "WAKEUP_HOST_P1_8", "WAKEUP_BT_P1_7", "RFOUT", "PAON", "PSEL0", "PSEL1",
+	"TX_CONF_RXON", "TX_CONF_P0_14", "P1_6", "TXA2", "TXA1", "TXAX",
+]

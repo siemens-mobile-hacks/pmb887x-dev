@@ -75,13 +75,103 @@ tp = {
 	VDD_VBT = ["SW_TP1092", "TP1309"] # 2.65V
 }
 
-[pins.D5100]
+[pins.D1299]
+include = ["siemens-sg2-memory.toml", "siemens-sg2-memory-pads.toml"]
+tp = {
+	D_WE = "SW_TP1271" # via R1256 (0R)
+}
+
+[pins.D1300]
+include = ["siemens-mozart.toml", "siemens-sg2-mozart.toml"]
 unused = [
-	"IO1_EXT_CLK_REQ_IN", "IO2_SCL", "IO3_SDA", "IO4", "IO5", "IO7", "IO14", "IO15",
-	"JTAG_TMS", "JTAG_TCK", "JTAG_TDO", "JTAG_TDI",
+	"MIC1A", "MIC1B", "MICEA", "MICEB", "MICBIAS", "SSC_DATA_OUT", "VSIM1CTRL", "LED2", "SSC_DATA_IN",
+	"SSC_CLK", "SSC_CS",
 ]
 tp = {
-	HCI_RX = "SW_TP5100",
-	HCI_RTS = "SW_TP5102",
-	HCI_CTS = "SW_TP5103"
+	VREG3 = ["SW_TP1092", "TP1309"],
+	WDOG = "TP1302",
+	TBATT = ["SW_TP1092", "TP1309", "SW_TP1350"],
+	SLEEP1_N = "SW_TP1331",
+	CHARGE_UC = "SW_TP1305",
+	ON_OFF = "DB_TP1301",
+	RXCLO = "SW_TP1336",
+	RXDAO = "SW_TP1337",
+	RXWAO = "SW_TP1338",
+	TXDAO = "SW_TP1341",
+	TXCLO = "SW_TP1312",
+	TXWAO = "SW_TP1313"
+}
+
+[pins.D1800]
+unused = [
+	"MPXOUT", "TMUTE", "INTCON1", "INTCON2", "SWPORT",
+]
+tp = {
+	INTX = "SW_TP1011",
+	FREQIN = "SW_TP1095" # via R1805 (33K)
+}
+
+[pins.D5100]
+include = ["siemens-sg2-brf6150.toml"]
+tp = {
+	SLOW_CLK_IN = "SW_TP1095",
+	VDD_IO_1 = ["SW_TP1092", "TP1309"],
+	VDD_IO_2 = ["SW_TP1092", "TP1309"],
+	VDD_IO_3 = ["SW_TP1092", "TP1309"],
+	VDD_IO_SF_1 = ["SW_TP1092", "TP1309"],
+	VDD_IO_SF_2 = ["SW_TP1092", "TP1309"],
+	HCI_RX = "SW_TP5100"
+}
+
+[pins.D5932]
+unused = [
+	"AFC",
+]
+tp = {
+	DCXOOUT = "TP5901",
+	IOUT_IIN = "SW_TP5933",
+	IOUTB_IINB = "SW_TP5934",
+	QOUT_QIN = "SW_TP5936",
+	QOUTB_QINB = "SW_TP5937",
+	LE = "SW_TP5930",
+	SDATA = "SW_TP5931",
+	CLK = "SW_TP5932",
+	TXBAND = "TP5933",
+	TXON = "TP5932" # via R5975 (0R)
+}
+
+[pins.D5933]
+unused = [
+	"VLDO", "TEMPSENSE",
+]
+tp = {
+	VLDO = "SW_TP5935",
+	BS = "TP5933", # via R5945 (0R)
+	TX_ON = "TP5932"
+}
+
+[pins.N3500]
+tp = {
+	VOUT = "TP3502"
+}
+
+[pins.N4800]
+tp = {
+	VOUT = "TP4800"
+}
+
+[pins.Z1501]
+tp = {
+	VCC = ["SW_TP1092", "TP1309"],
+	OUT_1 = "SW_TP1504",
+	OUT_2 = "SW_TP1503",
+	OUT_3C = "SW_TP1501"
+}
+
+[pins.Z4801]
+include = ["siemens-sg2-mmc-filter.toml"]
+
+[pins.Z5100]
+tp = {
+	INPUT = "TP5101" # via R5110 (0R)
 }

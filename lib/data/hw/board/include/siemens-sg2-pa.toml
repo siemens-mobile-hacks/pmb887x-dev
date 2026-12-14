@@ -1,0 +1,7 @@
+unused = [
+	"VLDO",
+]
+tp = {
+	VLDO = "SW_TP_3800",
+	TX_ON = "TP3802"
+}

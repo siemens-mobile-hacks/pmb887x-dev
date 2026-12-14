@@ -76,3 +76,116 @@ tp = {
 	VDD_VBR = "TP1309", # 2.65V
 	VDD_VBT = "TP1309" # 2.65V
 }
+
+[pins.D1250]
+include = ["siemens-sg2-memory.toml", "siemens-sg2-memory-pads.toml"]
+unused = [
+	"F3_CE", "D_CLK2",
+]
+tp = {
+	D2 = "SW_TP1213",
+	D3 = "SW_TP1212",
+	D7 = "SW_TP1208",
+	D9 = "SW_TP1206",
+	D10 = "SW_TP1205",
+	D11 = "SW_TP1204",
+	A3 = "SW_TP1238",
+	A4 = "SW_TP1237",
+	A5 = "SW_TP1236",
+	A8 = "SW_TP1233",
+	A10 = "SW_TP1231",
+	A16 = "SW_TP1225",
+	A24 = "SW_TP1217",
+	D_CLK2 = "SW_TP1280",
+	D_UDQS = "SW_TP1281",
+	D_LDQS = "SW_TP1282",
+	S_CS1 = "SW_TP1283",
+	S_CS2 = "SW_TP1284",
+	N_CLE = "SW_TP1285",
+	SVCC = "SW_TP1290",
+	N_ALE = "SW_TP1257"
+}
+
+[pins.D1300]
+include = ["siemens-mozart.toml", "siemens-sg2-mozart.toml"]
+unused = [
+	"BOOST_OUT", "VBOOST_FB", "IBOOST_SENSE_P", "MIC1A", "MIC1B", "MICEA", "MICEB", "MICBIAS", "LED1",
+]
+tp = {
+	VREG3 = "TP1309",
+	WDOG = "TP1302",
+	TBATT = ["TP1309", "SW_TP1350"],
+	SLEEP1_N = "SW_TP1331",
+	SSC_CLK = "SW_TP1090",
+	SSC_DATA_IN = "SW_TP1089",
+	SSC_DATA_OUT = "SW_TP1088",
+	SSC_CS = "SW_TP1087",
+	CHARGE_UC = "SW_TP1305",
+	ON_OFF = "DB_TP1301",
+	ON_OFF_OUT = "SW_TP1322",
+	RXCLO = "SW_TP1336",
+	RXDAO = "SW_TP1337",
+	RXWAO = "SW_TP1338",
+	TXDAO = "SW_TP1341",
+	OUTPORT = "SW_TP1342",
+	TEST_MODE_EN = "SW_TP1370",
+	TXCLO = "SW_TP1312",
+	TXWAO = "SW_TP1313",
+	SLEEP2_N = "SW_TP1304",
+	VSIM1CTRL = "SW_TP1343",
+	VSIM2CTRL = "SW_TP1344",
+	LED1 = "SW_TP1310",
+	LED2 = "SW_TP1314",
+	MICBIAS = "SW_TP1311",
+	MIC1A = "SW_TP1306",
+	MIC1B = "SW_TP1307",
+	MICEA = "SW_TP1308",
+	MICEB = "SW_TP1309"
+}
+
+[pins.D1301]
+tp = {
+	VCC = "TP1306",
+	A = "SW_TP1343"
+}
+
+[pins.D1302]
+tp = {
+	VCC = "TP1306",
+	B = "SW_TP1314"
+}
+
+[pins.D4003]
+tp = {
+	VCXO_OUT = "TP4020",
+	VCC_VCXO = "TP4002" # via R4058 (0R)
+}
+
+[pins.D5100]
+include = ["siemens-sg2-brf6150.toml"]
+tp = {
+	SLOW_CLK_IN = "SW_TP1095",
+	VDD_IO_1 = "TP1309",
+	VDD_IO_2 = "TP1309",
+	VDD_IO_3 = "TP1309",
+	VDD_IO_SF_1 = "TP1309",
+	VDD_IO_SF_2 = "TP1309",
+	HCI_RX = "SW_TP5100",
+	NSHUT_DOWN = "SW_TP1342"
+}
+
+[pins.N4001]
+tp = {
+	VTXB = "TP4000"
+}
+
+[pins.Z1501]
+include = ["siemens-sg2-io-filter.toml"]
+tp = {
+	OUT_3C = "SW_TP1501"
+}
+
+[pins.Z5100]
+tp = {
+	INPUT = "TP5101" # via R5110 (0R)
+}

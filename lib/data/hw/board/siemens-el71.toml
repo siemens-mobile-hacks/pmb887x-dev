@@ -62,3 +62,100 @@ tp = {
 	VDD_VBR = ["TP1309", "TP3201"], # TP1309 2.65V, TP3201 2.65V on upper board
 	VDD_VBT = ["TP1309", "TP3201"] # TP1309 2.65V, TP3201 2.65V on upper board
 }
+
+[pins.D1250]
+include = ["siemens-sg2-memory.toml"]
+tp = {
+	D3 = "SW_TP1200"
+}
+
+[pins.D1300]
+include = ["siemens-mozart.toml", "siemens-sg2-mozart.toml"]
+unused = [
+	"BOOST_OUT", "VBOOST_FB", "IBOOST_SENSE_P", "LED1", "MIC1A", "MIC1B", "MICEA", "MICEB", "MICBIAS",
+	"SSC_DATA_OUT",
+]
+tp = {
+	VREG3 = ["TP1309", "TP3201"],
+	WDOG = "SW_TP1302",
+	TBATT = ["TP1309", "TP3201"],
+	SLEEP1_N = "SW_TP1335",
+	ON_OFF = "TP1301",
+	ON_OFF_OUT = "TP2901",
+	SLEEP2_N = "SW_TP1336",
+	AVDD = "TP1553",
+	VDD1_3 = "TP1553",
+	VDD2 = "TP1553",
+	VDDMEM1 = "TP1553",
+	VDDUSB = "TP1553",
+	VDDVIBRASIM = "TP1553",
+	VDDAUDREGA = "TP1553",
+	VDDRF1_AFC = "TP1553",
+	VDDRF2_3 = "TP1553",
+	MONO_VDD = "TP1553",
+	VDDMEM2 = "TP1553" # via R1331 (0R)
+}
+
+[pins.D1360]
+tp = {
+	VCC = "TP1306"
+}
+
+[pins.D1361]
+tp = {
+	VCC = "TP1306"
+}
+
+[pins.D5100]
+include = ["siemens-sg2-brf6150.toml"]
+tp = {
+	SLOW_CLK_IN = "SW_TP1036",
+	VDD_IO_1 = ["TP1309", "TP3201"],
+	VDD_IO_2 = ["TP1309", "TP3201"],
+	VDD_IO_3 = ["TP1309", "TP3201"],
+	VDD_IO_SF_1 = ["TP1309", "TP3201"],
+	VDD_IO_SF_2 = ["TP1309", "TP3201"]
+}
+
+[pins.N1330]
+tp = {
+	FB = "TP1355" # via R1339 (820R) and R1341 (150K)
+}
+
+[pins.N3500]
+tp = {
+	VOUT = "TP3502",
+	VIN = "TP1553"
+}
+
+[pins.N3801]
+include = ["siemens-sg2-pa.toml"]
+tp = {
+	VBAT1_1 = "TP1553",
+	VBAT1_2 = "TP1553"
+}
+
+[pins.N3911]
+include = ["siemens-sg2-bright.toml"]
+
+[pins.N4800]
+tp = {
+	VOUT = "TP4800",
+	VIN = "TP1553"
+}
+
+[pins.Z1501]
+tp = {
+	VCC = ["TP1309", "TP3201"],
+	IN_3A = "TP1550",
+	IN_3B = "TP1551",
+	VBAT = "TP1553"
+}
+
+[pins.Z4801]
+include = ["siemens-sg2-mmc-filter.toml"]
+
+[pins.Z5100]
+tp = {
+	INPUT = "TP5101" # via R5110 (0R)
+}

@@ -43,3 +43,97 @@ tp = {
 	MON2 = "SW_TP1080",
 	VDDP_EBU = "TP1310" # 1.8V_MEM1
 }
+
+[pins.D1201]
+include = ["siemens-sgl-sdram-bus.toml"]
+tp = {
+	BA0 = "SW_TP1228", # via R1205 (0R)
+	BA1 = "SW_TP1227", # via R1206 (0R)
+	CLK = ["SW_TP1266", "SW_TP1267"], # SW_TP1267 via R1204 (0R)
+	WE = "SW_TP1271",
+	CS = "SW_TP1276",
+	VDD1 = "TP1310",
+	VDD2 = "TP1310",
+	VDD3 = "TP1310",
+	VDDQ1 = "TP1310",
+	VDDQ2 = "TP1310",
+	VDDQ3 = "TP1310",
+	VDDQ4 = "TP1310"
+}
+
+[pins.D1203]
+include = ["siemens-sgl-flash.toml", "siemens-sgl-flash-bus.toml"]
+tp = {
+	WAIT = "SW_TP1265",
+	CLK = ["SW_TP1268", "SW_TP1269"], # SW_TP1269 via R1203 (0R)
+	WE = "SW_TP1271",
+	OE1 = "SW_TP1272",
+	OE2 = "SW_TP1272",
+	CE1 = "SW_TP1275",
+	RST = "TP1323" # via XG1201
+}
+
+[pins.D1300]
+include = ["siemens-mozart.toml", "siemens-sgl-mozart.toml"]
+unused = [
+	"OUTPORT", "LED2", "VRF3",
+]
+tp = {
+	TBATT = "TP1309",
+	POWER_ON = "SW_TP1303",
+	SLEEP1_N = "SW_TP1331",
+	RINGIN = "SW_TP1334",
+	SSC_CLK = "SW_TP1090",
+	SSC_DATA_IN = "SW_TP1089",
+	SSC_DATA_OUT = "SW_TP1088",
+	RF2EN = "SW_TP1037",
+	CHARGE_UC = "SW_TP1003",
+	VREG1 = "TP1306",
+	SLEEP2_N = "SW_TP1344",
+	VREGMEM1 = "TP1310",
+	VREF_STAB = "SW_TP1300",
+	RESET2_N = "TP1323",
+	LINEA = "SW_TP1323",
+	LINEB = "SW_TP1324",
+	VSIM1CTRL = "SW_TP1343",
+	VSIM2CTRL = "SW_TP1329",
+	OUTPORT = "SW_TP1342",
+	LED2 = "SW_TP1333",
+	LED1 = "SW_TP1332",
+	ON_OFF = "TP1510",
+	VRF2 = "TP1319",
+	VRF1 = "TP3971"
+}
+
+[pins.D903]
+tp = {
+	VCXO_OUT = "TP820",
+	IOUT_IIN = "SW_N_TP900",
+	IOUTB_IINB = "SW_N_TP901",
+	QOUT_QIN = "SW_N_TP902",
+	QOUTB_QINB = "SW_N_TP903",
+	VCC_VCXO = "TP3971", # via R958 (0R)
+	VCC_VCXOR = "TP1319",
+	VCC_LNA = "TP1319", # via R956 (0R)
+	VCC_MIX = "TP1319", # via R956 (0R)
+	VCC_RFLO = "TP1319", # via R956 (0R)
+	VCC_RFVCO = "TP1319", # via R956 (0R)
+	VCC_BB = "TP1319", # via R956 (0R)
+	VCC_RFSYN = "TP1319", # via R956 (0R)
+	VCC_IQ = "TP1319", # via R956 (0R)
+	VCC_OPLL = "TP1319", # via R956 (0R)
+	VCC_TXVCO = "TP1319", # via R956 and R902 (0R)
+	VCC_IFSYN = "TP1319" # via R956 and R805 (0R)
+}
+
+[pins.N901]
+tp = {
+	VTXB = "TP900"
+}
+
+[pins.Z1500]
+include = ["siemens-sgl-io-filter.toml"]
+tp = {
+	OUT3B = "SW_TP1500",
+	NC = "SW_TP1505" # C1
+}

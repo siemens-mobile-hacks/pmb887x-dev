@@ -91,3 +91,161 @@ tp = {
 	MON2 = "SW_TP1049",
 	TRIG_IN = "SW_TP1081"
 }
+
+[pins.D1202]
+tp = {
+	DQ8 = "SW_TP1207",
+	DQ9 = "SW_TP1206",
+	A0 = "SW_TP1240",
+	A1 = "SW_TP1239",
+	A2 = "SW_TP1238",
+	A6 = "SW_TP1234",
+	A7 = "SW_TP1233",
+	A8 = "SW_TP1232",
+	BA0 = "SW_TP1228",
+	BA1 = "SW_TP1227",
+	VDD1 = "TP1310",
+	VDD2 = "TP1310",
+	VDD3 = "TP1310",
+	VDDQ1 = "TP1310",
+	VDDQ2 = "TP1310",
+	VDDQ3 = "TP1310",
+	VDDQ4 = "TP1310"
+}
+
+[pins.D1204]
+unused = [
+	"A25", "S-CS1", "S-CS2", "F3-CE", "P-VCC", "S-VCC", "R-UB", "R-LB", "R-WE", "R-OE", "P1-CS",
+	"P2-CS", "P-MODE",
+]
+tp = {
+	D8 = "SW_TP1207",
+	D9 = "SW_TP1206",
+	A0 = "SW_TP1240",
+	A1 = "SW_TP1239",
+	A2 = "SW_TP1238",
+	A6 = "SW_TP1234",
+	A7 = "SW_TP1233",
+	A8 = "SW_TP1232",
+	A12 = "SW_TP1228",
+	A13 = "SW_TP1227",
+	A14 = "SW_TP1226",
+	A15 = "SW_TP1225",
+	A16 = "SW_TP1224",
+	A17 = "SW_TP1223",
+	A18 = "SW_TP1222",
+	A19 = "SW_TP1221",
+	A20 = "SW_TP1220",
+	A21 = "SW_TP1219",
+	A22 = "SW_TP1218",
+	A23 = "SW_TP1217",
+	A24 = "SW_TP1216",
+	ADV = "SW_TP1264",
+	CLK = ["SW_TP1268", "SW_TP1269"], # SW_TP1269 via R1203 (33R)
+	F1-OE = "SW_TP1272",
+	F2-OE = "SW_TP1272",
+	F1-CE = "SW_TP1275",
+	F2-CE = "SW_TP1277",
+	F-VPP = "TP1246",
+	VCCQ1 = "TP1311",
+	VCCQ2 = "TP1311",
+	VCCQ3 = "TP1311",
+	F1-VCC1 = "TP1311",
+	F1-VCC2 = "TP1311",
+	F2-VCC1 = "TP1311",
+	F2-VCC2 = "TP1311",
+	F-WP = "TP1311",
+	F-RST = "TP1323" # via R1201 (0R)
+}
+
+[pins.D1300]
+include = ["siemens-mozart.toml", "siemens-sgl-mozart.toml"]
+unused = [
+	"LED2",
+]
+tp = {
+	TBATT = "TP1309",
+	POWER_ON = "SW_TP1303",
+	SLEEP1_N = "SW_TP1331",
+	RINGIN = "SW_TP1334",
+	SSC_CLK = "SW_TP1090",
+	SSC_DATA_IN = "SW_TP1089",
+	SSC_DATA_OUT = "SW_TP1088",
+	RF2EN = "TP1324",
+	VREG1 = "TP1306",
+	ON_OFF = ["TP1301", "SW_TP1046"],
+	SLEEP2_N = "SW_TP1344",
+	VREGMEM1 = "TP1310",
+	RESET2_N = "TP1323",
+	VRF3 = "TP1320",
+	LINEA = "SW_TP1323",
+	LINEB = "SW_TP1324",
+	VRF1 = "TP3971"
+}
+
+[pins.D3401]
+unused = [
+	"PX_WD_OUT", "PX_INT_IN", "PX_CLK_OUT", "PX_GPIO_0", "PX_GPIO_1", "PX_GPIO_2", "PX_GPIO_3",
+	"PX_PWM1", "PX_G6",
+]
+tp = {
+	"2.65V" = "TP1309",
+	PX_INT_OUT = "TP3400",
+	PX_WD_OUT = ["SW_TP3400", "TP3401"],
+	PX_INT_IN = "TP3402",
+	PX_CLK_OUT = "SW_TP3404",
+	PX_GPIO_0 = "SW_TP3403",
+	PX_GPIO_1 = "SW_TP3402",
+	PX_GPIO_2 = "TP3405",
+	PX_GPIO_3 = "TP3404",
+	PX_PWM1 = "TP3406",
+	PX_G6 = "TP3403"
+}
+
+[pins.D4201]
+include = ["siemens-sgl-pmb8761.toml"]
+tp = {
+	VDDPCM = "TP1306",
+	VDDUART = "TP1306",
+	CLK32 = "TP1079",
+	VDD1 = "TP1320",
+	VDD2 = "TP1320",
+	VDD3 = "TP1320",
+	VDDRF1 = "TP1320", # via XG4266
+	VDDRF2 = "TP1320", # via XG4266
+	VDDRF3 = "TP1320" # via XG4266
+}
+
+[pins.N1501]
+tp = {
+	NO1 = "TP1509" # via R1509 (1K5)
+}
+
+[pins.N3921]
+tp = {
+	VCXOOUT = "TP3920",
+	VCCLNA = "TP3971", # via R3984 (0R)
+	VCCIQ = "TP3971", # via R3984 (0R)
+	VCCIFSYN = "TP3971", # via R3984 (0R)
+	VCCRFSYN = "TP3971", # via R3984 (0R)
+	VCCBB = "TP3971", # via R3984 (0R)
+	VCCRFVCO = "TP3971", # via R3984 (0R)
+	VCCRFLO = "TP3971", # via R3984 (0R)
+	VCCMIX = "TP3971" # via R3984 (0R)
+}
+
+[pins.N3981]
+tp = {
+	VTXB = "TP3980"
+}
+
+[pins.Z1500]
+include = ["siemens-sgl-io-filter.toml", "siemens-sgl-usb-filter.toml"]
+tp = {
+	NC = "SW_TP1505" # C1
+}
+
+[pins.Z4202]
+tp = {
+	IN = "TP4201" # via R4249 (0R)
+}

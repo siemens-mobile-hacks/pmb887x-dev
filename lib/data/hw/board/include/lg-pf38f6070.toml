@@ -1,0 +1,13 @@
+unused = [
+	"A26", "F3__CE", "F4__CE_A27", "N_CLE", "N_ALE", "N_RY__BY", "D2__CS", "D_UDQS", "D_LDQS",
+	"N__RE_S__CS1", "N__WE_S_CS2", "F2__CE",
+]
+tp = {
+	A0 = "TP101",
+	_ADV = "TP102",
+	_OE = "TP103",
+	DQ0 = "TP104",
+	_WE = "TP105",
+	F_DPD = "TP106",
+	D__WE = "TP105"
+}

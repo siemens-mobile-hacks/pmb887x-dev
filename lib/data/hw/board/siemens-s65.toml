@@ -42,3 +42,97 @@ tp = {
 	TMS = "DB_TP1018",
 	TRST = "DB_TP1020"
 }
+
+[pins.D1201]
+include = ["siemens-sgl-sdram-bus.toml"]
+tp = {
+	BA0 = "SW_TP1228",
+	BA1 = "SW_TP1227",
+	WE = "SW_TP1271",
+	CS = "SW_TP1276"
+}
+
+[pins.D1203]
+include = ["siemens-sgl-flash.toml", "siemens-sgl-flash-bus.toml"]
+tp = {
+	CLK = ["SW_TP1268", "SW_TP1269"], # SW_TP1269 via XG1223
+	WE = "SW_TP1271",
+	OE1 = "SW_TP1272",
+	OE2 = "SW_TP1272",
+	CE1 = "SW_TP1275",
+	VCCQ1 = ["TP1311", "TP1247"],
+	VCCQ2 = ["TP1311", "TP1247"],
+	VCCQ3 = ["TP1311", "TP1247"],
+	VCC1_1 = ["TP1311", "TP1247"],
+	VCC1_2 = ["TP1311", "TP1247"],
+	VCC2_1 = ["TP1311", "TP1247"],
+	VCC2_2 = ["TP1311", "TP1247"],
+	WP = ["TP1311", "TP1247"]
+}
+
+[pins.D1300]
+include = ["siemens-mozart.toml", "siemens-sgl-mozart.toml"]
+unused = [
+	"LED2",
+]
+tp = {
+	TBATT = "TP1309",
+	POWER_ON = "SW_TP1303",
+	SLEEP1_N = "SW_TP1331",
+	RINGIN = "SW_TP1334",
+	SSC_CLK = "SW_TP1090",
+	SSC_DATA_IN = "SW_TP1089",
+	SSC_DATA_OUT = "SW_TP1088",
+	RF2EN = "TP1324",
+	VREG1 = "TP1306",
+	ON_OFF = "TP1301",
+	VRF2 = "SW_TP1335",
+	VRF3 = "TP4203",
+	LINEA = "SW_TP1323",
+	LINEB = "SW_TP1324"
+}
+
+[pins.D3501]
+include = ["siemens-sgl-s1d13732.toml"]
+unused = [
+	"FPDAT0", "FPDAT1", "FPDAT2", "FPDAT3", "FPDAT4", "FPDAT5", "FPDAT6", "FPDAT7", "FPFRAME",
+	"FPLINE", "FPSHIFT", "FPCS1", "FPVIN1", "FPVIN2",
+]
+
+[pins.D4201]
+include = ["siemens-sgl-pmb8761.toml", "siemens-x75-pmb8761.toml"]
+
+[pins.N3500]
+tp = {
+	EN1 = "TP3500",
+	VOUT1 = "TP3502",
+	VOUT2 = "TP3501"
+}
+
+[pins.N3580]
+tp = {
+	VOUT = "TP3503"
+}
+
+[pins.N3921]
+tp = {
+	VCXOOUT = "TP3920",
+	PLLOUT = "TP3921" # via R3925 (33R)
+}
+
+[pins.N3981]
+tp = {
+	VTXB = "TP3980"
+}
+
+[pins.Z1500]
+include = ["siemens-sgl-io-filter.toml"]
+tp = {
+	OUT3B = "SW_TP1500",
+	NC = "SW_TP1505" # C1
+}
+
+[pins.Z4202]
+tp = {
+	IN = "TP4201"
+}

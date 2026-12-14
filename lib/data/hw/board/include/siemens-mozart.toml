@@ -1,0 +1,8 @@
+unused = [
+	"FUSE", "TEST_MODE_EN", "HV_FUSE", "VSIM2CTRL",
+]
+tp = {
+	VLPREG = "TP1317",
+	VBUCK_FB = "TP1327",
+	RESET_N = "TP1334" # via R1399 (4K7)
+}

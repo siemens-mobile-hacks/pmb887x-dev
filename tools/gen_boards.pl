@@ -36,7 +36,8 @@ while (my $file = readdir $dh) {
 		my $device = $devices{$ref} or die "$file: unknown reference $ref\n";
 		my $chip = $chips->{$device->{type}};
 		my %signals = map { $_ => 1 } (values %{$chip->{pins} // {}}, @{$chip->{unnumbered} // []});
-		delete @signals{qw(? NC RESERVED)};
+		delete @signals{qw(? RESERVED)};
+		my $single_nc = 1 == grep { $_ eq "NC" } values %{$chip->{pins} // {}};
 		my @sources;
 		for my $include (@{$pins->{include} // []}) {
 			push @sources, scalar parseToml("$dir/include/$include");
@@ -51,6 +52,9 @@ while (my $file = readdir $dh) {
 		}
 		for my $name (keys %{$device->{pins}}) {
 			die "$file: unknown signal $ref.$name on $device->{type}\n" unless $signals{$name};
+			if ($name eq "NC" && (!$single_nc || $device->{pins}->{$name}->{unused})) {
+				die "$file: NC requires a unique test point terminal at $ref\n";
+			}
 		}
 	}
 	$boards{$id} = {cpu => $cpu, chips => \%devices};

@@ -1,0 +1,6 @@
+unused = [
+	"A25", "P-VCC", "P-UB", "P-LB", "P-WE", "P-CS", "P-OE", "P-MODE",
+]
+tp = {
+	VPP = "TP1246"
+}

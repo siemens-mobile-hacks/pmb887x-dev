@@ -52,7 +52,6 @@ tp = {
 	EBU_A10 = "SW_TP1230",
 	EBU_A24 = "SW_TP1216",
 	EBU_AD0 = "SW_TP1215",
-	EBU_AD14 = "SW_TP1201",
 	EBU_AD15 = "SW_TP1200",
 	EBU_ADV = "SW_TP1264",
 	EBU_BC0 = "SW_TP1273",
@@ -92,4 +91,92 @@ tp = {
 	VDDP_ETM = "TP1309", # 2.65V
 	VDD_VBR = "TP1309", # 2.65V
 	VDD_VBT = "TP1309" # 2.65V
+}
+
+[pins.D1250]
+include = ["siemens-s75-memory.toml"]
+unused = [
+	"VCC_3V",
+]
+
+[pins.D1300]
+include = ["siemens-mozart.toml", "siemens-sg2-mozart.toml"]
+unused = [
+	"BOOST_OUT", "VBOOST_FB", "IBOOST_SENSE_P", "LED1",
+]
+tp = {
+	VREG3 = "TP1309",
+	WDOG = "TP1302",
+	TBATT = "TP1309",
+	SLEEP1_N = "SW_TP1331",
+	SSC_CLK = "SW_TP1090",
+	SSC_DATA_IN = "SW_TP1089",
+	SSC_DATA_OUT = "SW_TP1088",
+	SSC_CS = "SW_TP1087",
+	ON_OFF = "TP1301",
+	SLEEP2_N = "SW_TP1344",
+	OUTPORT = "SW_TP1342",
+	FUSE = "SW_TP1351",
+	VSIM1CTRL = "SW_TP1350",
+	VSIM2CTRL = "SW_TP1329"
+}
+
+[pins.D1360]
+tp = {
+	VCC = "TP1306",
+	A = "SW_TP1350"
+}
+
+[pins.D1361]
+tp = {
+	VCC = "TP1306"
+}
+
+[pins.D5100]
+include = ["siemens-sg2-brf6150.toml"]
+tp = {
+	SLOW_CLK_IN = "SW_TP1040",
+	VDD_IO_1 = "TP1309",
+	VDD_IO_2 = "TP1309",
+	VDD_IO_3 = "TP1309",
+	VDD_IO_SF_1 = "TP1309",
+	VDD_IO_SF_2 = "TP1309",
+	HCI_RX = "SW_TP5100",
+	NSHUT_DOWN = "SW_TP1342"
+}
+
+[pins.D5400]
+include = ["siemens-sg2-w2182.toml"]
+unused = [
+	"GPIO18", "AD1",
+]
+tp = {
+	SRCCLK = "SW_TP1040"
+}
+
+[pins.N1330]
+tp = {
+	FB = "TP1355" # via R1341 (150K)
+}
+
+[pins.N3500]
+tp = {
+	VOUT = "TP3502"
+}
+
+[pins.N3801]
+include = ["siemens-sg2-pa.toml"]
+
+[pins.N3911]
+include = ["siemens-sg2-bright.toml"]
+tp = {
+	VCXOOUT1 = "TP3901"
+}
+
+[pins.Z1501]
+include = ["siemens-sg2-io-filter.toml"]
+
+[pins.Z5100]
+tp = {
+	INPUT = ["TP5101", "TP5199"] # via R5110 (0R)
 }

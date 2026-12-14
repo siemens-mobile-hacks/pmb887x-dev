@@ -15,3 +15,6 @@ These maps describe schematic symbols. Check package completeness before using a
 PMB6812 variants preserve the two names for pad 49. NLAS5223BMNR2G has conflicting symbols for pins 6 and 7.
 The standard map follows https://www.onsemi.com/pdf/datasheet/nlas5223b-d.pdf#page=1.
 The reversed map records the conflicting schematic labels.
+
+SN74AUC1G08YZPR uses A, B and Y for the YZP terminals A1, B1 and C2 as listed on page 3 of
+https://www.ti.com/lit/ds/symlink/sn74auc1g08.pdf. The two inputs can have different test points.

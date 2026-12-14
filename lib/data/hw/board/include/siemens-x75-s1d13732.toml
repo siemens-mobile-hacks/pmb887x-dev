@@ -1,0 +1,6 @@
+unused = [
+	"GPIO1", "FPSCK", "FPSO", "FPA0",
+]
+tp = {
+	CMSTROUT = "SW_TP3506"
+}

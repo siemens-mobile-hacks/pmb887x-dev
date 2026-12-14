@@ -62,3 +62,62 @@ tp = {
 	MON1 = "TP129",
 	MON2 = "TP130"
 }
+
+[pins.FL304]
+include = ["lg-camera-filter-channel4.toml"]
+
+[pins.U101]
+include = ["lg-pf38f5060.toml"]
+tp = {
+	A0 = "TP101",
+	_OE = "TP105",
+	DQ0 = "TP106",
+	_WE = "TP107",
+	F_DPD = "TP108",
+	D_CKE = "TP109",
+	_D_RAS = "TP112",
+	_D_CAS = "TP113",
+	_F1_CE = "TP114",
+	_D1_CS = "TP115",
+	_F_ADV = "TP209",
+	_D_WE = "TP107"
+}
+
+[pins.U102-p122]
+include = ["lg-pmb8753.toml"]
+tp = {
+	SLEEPX_P0_15 = "TP105",
+	RESET_ = "TP111"
+}
+
+[pins.U104]
+unused = [
+	"_PPR",
+]
+
+[pins.U105]
+unused = [
+	"GPIO1", "GPIO3",
+]
+
+[pins.U203]
+include = ["lg-pmb6812.toml"]
+unused = [
+	"VIB", "SLED1",
+]
+tp = {
+	INTOUT = "TP206",
+	RESETQ = "TP205",
+	LRF3EN = "TP105"
+}
+
+[pins.U206]
+tp = {
+	B1 = "TP206",
+	Y2 = "TP207",
+	Y1 = "TP208",
+	B2 = "TP205"
+}
+
+[pins.U402]
+include = ["lg-pmb6272.toml"]

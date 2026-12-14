@@ -1,0 +1,7 @@
+unused = [
+	"TXA", "TXAX", "PAON", "PSEL0", "PSEL1", "RXON", "ICHP", "DRCAP", "RXOUT", "TRST", "TCK", "TMS",
+	"TDI", "TDO", "SUPEEP", "I2DAT_GPIO1", "I2CLK_GPIO2", "GPIO0",
+]
+tp = {
+	VDDPM = "TP1311"
+}
