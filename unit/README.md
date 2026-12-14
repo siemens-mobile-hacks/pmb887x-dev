@@ -123,12 +123,19 @@ success.
 | `dif-v2-clock` | DIFv2 parallel bus clock source: AHB_PER sources and dividers versus FPI1 and AHB |
 | `dif-v2-timings` | DIFv2 parallel bus time per byte for every LCDTIM field, firmware profiles, lane formats, and RMC |
 | `dif-v2-lcd` | EL71 JBT6K71 command/data I/O, polling/TPS BSCONF modes, GRAM, and conversion gating |
+| `ebu-flash` | NOR write protection for CPU and DMA accesses through CS0 and its CS4 alias |
 | `cfi-amd-errors` | CF75 S29WS256N buffer abort, program failure, DYB and erase-suspend recovery |
 | `cfi-intel` | Safe Intel/ST CFI discovery, identification, geometry, and read commands |
 | `cfi-intel-rw` | Intel/ST CFI program, erase, lock, and suspend/resume operations |
 | `cfi-intel-regions` | Intel M18 0089:887E main-array program region errors and buffer wrap |
 | `cfi-intel-efa-rw` | Intel/ST extended flash array program and erase operations |
 | `cfi-intel-otp-rw` | Irreversible Intel/ST OTP program and freeze operations |
+
+`ebu-flash` uses CFI query and read-array commands without programming or erasing flash.
+On the CF75 and E71, either writable window accepts commands where CS0 and CS4 coincide.
+On the E71, a narrower writable CS4 leaves the rest of CS0 protected. A wider CS4 keeps its usual priority below CS1 outside CS0. A DMA write to a protected window completes without reaching the chip.
+The `ebu` test checks that writable CS5 permits SDRAM writes over protected CS1.
+With CS5 mapped separately, DMA completes without error and changes SDRAM only when CS5 is writable.
 
 `cfi-amd-errors` programs and erases one blank sector outside the first bank, checks the cleanup erase and restores the original DYB.
 A second blank sector in the same bank supplies only the address for the confirm cycle.

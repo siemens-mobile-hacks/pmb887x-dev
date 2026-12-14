@@ -1,0 +1,23 @@
+#include <pmb887x.h>
+
+#include "dma.h"
+#include "test.h"
+
+#define DMA_CHANNEL 7
+
+bool ebu_dma_write_halfword(uint32_t addr, uint16_t value) {
+	volatile uint16_t source = value;
+	DMAC_TC_CLEAR = BIT(DMA_CHANNEL);
+	DMAC_ERR_CLEAR = BIT(DMA_CHANNEL);
+	DMAC_CH_SRC_ADDR(DMA_CHANNEL) = (uint32_t) &source;
+	DMAC_CH_DST_ADDR(DMA_CHANNEL) = addr;
+	DMAC_CH_LLI(DMA_CHANNEL) = 0;
+	DMAC_CH_CONTROL(DMA_CHANNEL) = 1 | DMAC_CH_CONTROL_S_WIDTH_WORD | DMAC_CH_CONTROL_D_WIDTH_WORD | DMAC_CH_CONTROL_I;
+	DMAC_CH_CONFIG(DMA_CHANNEL) = DMAC_CH_CONFIG_FLOW_CTRL_MEM2MEM | DMAC_CH_CONFIG_ENABLE;
+	bool done = test_wait_for_flag(&DMAC_RAW_TC_STATUS, BIT(DMA_CHANNEL), 100);
+	bool error = DMAC_RAW_ERR_STATUS & BIT(DMA_CHANNEL);
+	DMAC_CH_CONFIG(DMA_CHANNEL) = 0;
+	DMAC_TC_CLEAR = BIT(DMA_CHANNEL);
+	DMAC_ERR_CLEAR = BIT(DMA_CHANNEL);
+	return done && !error;
+}

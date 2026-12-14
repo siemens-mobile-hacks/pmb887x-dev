@@ -1,14 +1,17 @@
 #include <pmb887x.h>
 
+#include "dma.h"
 #include "test.h"
 
 #define PROBE_CS 5
+#define SDRAM_ALIAS 0x90000000
 #define SDRSTAT_STATUS_MASK (EBU_SDRSTAT_SDRM_BUSY | EBU_SDRSTAT_REFERR)
 #define WRITE_PROBE_INITIAL 0x12345678
 #define WRITE_PROBE_BLOCKED 0x89ABCDEF
 #define WRITE_PROBE_ALLOWED 0x55AA33CC
 
 static volatile uint32_t write_probe;
+static volatile uint16_t dma_probe;
 
 typedef struct {
 	uint32_t addrsel;
@@ -120,6 +123,51 @@ static void test_write_protection(const ebu_cs1_guard_t *guard) {
 	test_eq_u32("clearing write protection enables external-memory writes", WRITE_PROBE_ALLOWED, writable_value);
 }
 
+static void test_sdram_overlap(const ebu_cs1_guard_t *guard) {
+	ebu_region_t mirror = read_region(PROBE_CS);
+	uint32_t writable = guard->cs1.buscon & ~EBU_BUSCON_WRITE;
+	EBU_BUSCON(PROBE_CS) = writable;
+	EBU_BUSAP(PROBE_CS) = guard->cs1.busap;
+	EBU_ADDRSEL(PROBE_CS) = guard->cs1.addrsel;
+	write_probe = WRITE_PROBE_INITIAL;
+	EBU_BUSCON(1) = writable | EBU_BUSCON_WRITE;
+	write_probe = WRITE_PROBE_ALLOWED;
+	uint32_t value = write_probe;
+
+	EBU_BUSCON(1) = guard->cs1.buscon;
+	EBU_ADDRSEL(PROBE_CS) = mirror.addrsel;
+	EBU_BUSCON(PROBE_CS) = mirror.buscon;
+	EBU_BUSAP(PROBE_CS) = mirror.busap;
+	test_eq_u32("writable CS5 permits writes over protected CS1", WRITE_PROBE_ALLOWED, value);
+}
+
+static void test_sdram_dma(const ebu_cs1_guard_t *guard) {
+	ebu_region_t mirror = read_region(PROBE_CS);
+	uint32_t config = DMAC_CONFIG;
+	uint32_t writable = guard->cs1.buscon & ~EBU_BUSCON_WRITE;
+	uint32_t offset = (uint32_t) &dma_probe - (guard->cs1.addrsel & EBU_ADDRSEL_BASE);
+	DMAC_CONFIG = DMAC_CONFIG_ENABLE;
+	EBU_BUSAP(PROBE_CS) = guard->cs1.busap;
+	EBU_BUSCON(PROBE_CS) = writable | EBU_BUSCON_WRITE;
+	EBU_ADDRSEL(PROBE_CS) = SDRAM_ALIAS | (guard->cs1.addrsel & ~EBU_ADDRSEL_BASE);
+
+	dma_probe = 0x1234;
+	bool blocked_done = ebu_dma_write_halfword(SDRAM_ALIAS + offset, 0xABCD);
+	uint16_t protected_value = dma_probe;
+	EBU_BUSCON(PROBE_CS) = writable;
+	bool writable_done = ebu_dma_write_halfword(SDRAM_ALIAS + offset, 0x55AA);
+	uint16_t writable_value = dma_probe;
+
+	EBU_ADDRSEL(PROBE_CS) = mirror.addrsel;
+	EBU_BUSCON(PROBE_CS) = mirror.buscon;
+	EBU_BUSAP(PROBE_CS) = mirror.busap;
+	DMAC_CONFIG = config;
+	test_check("protected SDRAM DMA completes without error", blocked_done);
+	test_eq_u32("protected CS5 blocks DMA writes to SDRAM", 0x1234, protected_value);
+	test_check("writable SDRAM DMA completes without error", writable_done);
+	test_eq_u32("writable CS5 allows DMA writes to SDRAM", 0x55AA, writable_value);
+}
+
 int main(void) {
 	test_start("EBU peripheral test");
 	ebu_cs1_guard_t cs1_guard = read_cs1_guard();
@@ -128,6 +176,8 @@ int main(void) {
 	test_reset_values(&cs1_guard);
 	test_category("Write protection");
 	test_write_protection(&cs1_guard);
+	test_sdram_overlap(&cs1_guard);
+	test_sdram_dma(&cs1_guard);
 
 	return test_finish();
 }
