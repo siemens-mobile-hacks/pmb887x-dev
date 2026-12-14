@@ -125,8 +125,20 @@ success.
 | `dif-v2-lcd` | EL71 JBT6K71 command/data I/O, polling/TPS BSCONF modes, GRAM, and conversion gating |
 | `cfi-intel` | Safe Intel/ST CFI discovery, identification, geometry, and read commands |
 | `cfi-intel-rw` | Intel/ST CFI program, erase, lock, and suspend/resume operations |
+| `cfi-intel-regions` | Intel M18 0089:887E main-array program region errors and buffer wrap |
 | `cfi-intel-efa-rw` | Intel/ST extended flash array program and erase operations |
 | `cfi-intel-otp-rw` | Irreversible Intel/ST OTP program and freeze operations |
+
+`cfi-intel-regions` selects a locked block in a blank 1 MiB range on CS0.
+It requires a successful blank check before unlocking and verifies the entire block and its protection after cleanup.
+
+The Intel test follows Numonyx M18 309823-10, sections 9.5–9.6 and table 38.
+The E71 loads the count from D[8:0] as shown in the buffered programming flowchart, despite the overflow warning on page 89.
+Count 0200h accepts one word and FE01h accepts two.
+An extra data word instead of confirmation returns 0x00B0 and leaves the region erased.
+On an E71 with 0089:887E, a nine-word object write starting two bytes into an erased region succeeded despite the alignment caution in section 9.6.
+A two-word write starting at byte 1022 put the second word at byte zero of the same region.
+A single word with zero bits in a B half returned 0x0390, including in an object region.
 
 `cfi-intel-buffer-abort` uses a detected blank, non-lock-down erase block and the geometry reported by that flash. It
 unlocks the block for the test, verifies the affected write buffer, cross-block word, and both full-block CRCs, then

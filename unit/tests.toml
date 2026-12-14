@@ -802,6 +802,9 @@ devices = ["siemens-cx75", "siemens-el71", "siemens-sl75", "lg-ke970"]
 [cfi-intel-rw]
 devices = ["siemens-cx75", "siemens-el71", "siemens-sl75", "lg-ke970"]
 
+[cfi-intel-regions]
+devices = ["siemens-sl98"]
+
 [cfi-intel-buffer-abort]
 devices = ["siemens-cx75", "siemens-el71", "siemens-sl75", "lg-ke970"]
 
