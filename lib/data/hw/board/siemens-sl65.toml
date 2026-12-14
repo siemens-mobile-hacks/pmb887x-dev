@@ -47,3 +47,63 @@ tp = {
 	VDDP_EBU = "TP1310", # 1.8V_MEM1
 	VDDP_SIM = "TP1306" # 2.9V
 }
+
+[pins.D1201]
+tp = {
+	VDD1 = "TP1310",
+	VDD2 = "TP1310",
+	VDD3 = "TP1310",
+	VDDQ1 = "TP1310",
+	VDDQ2 = "TP1310",
+	VDDQ3 = "TP1310",
+	VDDQ4 = "TP1310"
+}
+
+[pins.D1203]
+include = ["siemens-sgl-flash.toml"]
+tp = {
+	VCCQ1 = "TP1311",
+	VCCQ2 = "TP1311",
+	VCCQ3 = "TP1311",
+	VCC1_1 = "TP1311",
+	VCC1_2 = "TP1311",
+	VCC2_1 = "TP1311",
+	VCC2_2 = "TP1311",
+	WP = "TP1311",
+	RST = "TP1323"
+}
+
+[pins.D1300]
+include = ["siemens-mozart.toml", "siemens-sgl-mozart.toml"]
+unused = [
+	"SLEEP1_N", "VRF2", "VRF3", "OUTPORT", "LED2", "STEREO2_OUT",
+]
+tp = {
+	TBATT = "TP1309",
+	VREG1 = "TP1306",
+	VREGMEM1 = "TP1310",
+	RESET2_N = "TP1323",
+	FUSE = "SW_TP1380"
+}
+
+[pins.D3601]
+include = ["siemens-sgl-epson.toml"]
+
+[pins.N3600]
+tp = {
+	VOUT2 = "TP3601"
+}
+
+[pins.N3921]
+include = ["siemens-sgl-bright.toml"]
+
+[pins.N3981]
+tp = {
+	VTXB = "TP3980"
+}
+
+[pins.Z1500]
+include = ["siemens-sgl-io-filter.toml"]
+tp = {
+	OUT3B = "SW_TP1501"
+}

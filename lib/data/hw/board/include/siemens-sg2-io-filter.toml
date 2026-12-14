@@ -1,0 +1,7 @@
+tp = {
+	VCC = "TP1309",
+	OUT_1 = "SW_TP1504",
+	OUT_2 = "SW_TP1503",
+	OUT_3A = "SW_TP1502",
+	OUT_3B = "SW_TP1500"
+}

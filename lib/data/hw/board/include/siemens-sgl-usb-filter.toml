@@ -1,0 +1,5 @@
+tp = {
+	OUT3B = "SW_TP1500",
+	PROT1 = "TP1509", # via R1509 (1K5)
+	"D+" = "TP1509" # via R1510 (25R5) and R1509 (1K5)
+}

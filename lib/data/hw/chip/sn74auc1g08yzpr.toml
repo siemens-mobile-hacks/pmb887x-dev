@@ -2,8 +2,8 @@ name = "SN74AUC1G08YZPR"
 package = "WCSP"
 
 [pins]
-A1 = "IN"
+A1 = "A"
 A2 = "VCC"
-B1 = "IN"
+B1 = "B"
 C1 = "GND"
-C2 = "OUT"
+C2 = "Y"

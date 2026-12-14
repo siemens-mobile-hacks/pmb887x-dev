@@ -1,0 +1,11 @@
+unused = [
+	"GPIO1",
+]
+tp = {
+	SRCCLK = "SW_TP1095",
+	INT0B = "SW_TP1098",
+	GPIO4 = "SW_TP5412",
+	GPIO5 = "SW_TP5413",
+	GPIO6 = "SW_TP5414",
+	GPIO7 = "SW_TP5415"
+}

@@ -1,0 +1,5 @@
+tp = {
+	POWER_ON = "SW_TP1303",
+	RINGIN = "SW_TP1334",
+	VREG1 = "TP1306"
+}

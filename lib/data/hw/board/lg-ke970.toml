@@ -62,3 +62,51 @@ tp = {
 	MON1 = "TP115",
 	MON2 = "TP116"
 }
+
+[pins.FL304]
+unused = [
+	"IN1", "OUT1",
+]
+
+[pins.U101]
+include = ["lg-pf38f6070.toml"]
+tp = {
+	D_CKE = "TP108",
+	D_BA0 = "TP109",
+	D_BA1 = "TP110",
+	D__RAS = "TP111",
+	D__CAS = "TP112",
+	D1__CS = "TP113"
+}
+
+[pins.U202]
+unused = [
+	"_PPR",
+]
+
+[pins.U203]
+include = ["lg-pmb6812.toml"]
+unused = [
+	"VIB",
+]
+
+[pins.U207]
+unused = [
+	"MONO_IN+", "MONO_IN-",
+]
+
+[pins.U304]
+unused = [
+	"_FLAG",
+]
+
+[pins.U307]
+include = ["lg-pmb8753.toml"]
+
+[pins.U403]
+include = ["lg-pmb6272.toml"]
+
+[pins.U501]
+unused = [
+	"P2", "LDO2",
+]

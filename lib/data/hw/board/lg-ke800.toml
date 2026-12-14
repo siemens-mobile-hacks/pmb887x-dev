@@ -72,3 +72,115 @@ tp = {
 	MON1 = "TP111",
 	MON2 = "TP112"
 }
+
+[pins.FL302]
+unused = [
+	"INOUT_A3", "INOUT_B3",
+]
+
+[pins.FL303]
+tp = {
+	INOUT_A4 = "TP608"
+}
+
+[pins.FL306]
+unused = [
+	"INOUT_A1", "INOUT_B1",
+]
+
+[pins.FL307]
+unused = [
+	"INOUT_A3", "INOUT_B3", "INOUT_A4", "INOUT_B4",
+]
+
+[pins.FL310]
+unused = [
+	"INOUT_A1", "INOUT_B1", "INOUT_A4", "INOUT_B4",
+]
+
+[pins.FL704]
+include = ["lg-camera-filter-channel2.toml"]
+
+[pins.U101]
+include = ["lg-pf38f5570.toml"]
+unused = [
+	"A25", "_F_WP1",
+]
+tp = {
+	A0 = "TP101",
+	_OE = "TP102",
+	DQ0 = "TP103",
+	_WE = "TP104",
+	F_DPD = "TP105",
+	_D1_CS = "TP107",
+	_D_WE = "TP104",
+	_F1_CE = "TP106", # via R110 (0R)
+	_F2_CE = "TP108" # via R111 (0R)
+}
+
+[pins.U101-p91]
+unused = [
+	"P2_3", "P2_1", "P3_3", "P3_1",
+]
+tp = {
+	P2_3 = "P101",
+	P2_1 = "P102",
+	P3_3 = "P103",
+	P3_1 = "P104"
+}
+
+[pins.U102]
+tp = {
+	A = "TP106",
+	B = "TP108"
+}
+
+[pins.U203]
+include = ["lg-pmb6812.toml"]
+unused = [
+	"VIB",
+]
+tp = {
+	LRF3EN = "TP606"
+}
+
+[pins.U207]
+unused = [
+	"_PPR",
+]
+
+[pins.U406]
+unused = [
+	"GPIO1", "GPIO3",
+]
+tp = {
+	GPIO1 = "TP402",
+	GPIO2 = "TP403",
+	GPIO3 = "TP404",
+	_RST = "TP405"
+}
+
+[pins.U501]
+include = ["lg-pmb6272.toml"]
+
+[pins.U601]
+include = ["lg-pmb8753.toml"]
+tp = {
+	TDO = "TP603",
+	TDI = "TP604",
+	TMS = "TP605",
+	TCK = "TP607",
+	TRST_ = "TP609",
+	RTCK = "TP610",
+	JTAG_ = "TP611",
+	UARTCTS = "TP601",
+	UARTRTS = "TP602",
+	SLEEPX_P0_15 = "TP606",
+	CLK32_P1_5 = "TP608",
+	RESET_ = "TP612"
+}
+
+[pins.U602]
+tp = {
+	"L+" = "TP613"
+}

@@ -1,0 +1,5 @@
+unused = [
+	"CMSTROUT", "PD0", "PD1", "PD2", "PD3", "PD4", "PD5", "PD6", "PD7", "PD8", "PD9", "PD10", "PD11",
+	"PD12", "PD13", "PD14", "PD15", "NPWR", "NPRD", "PRS", "NPCS0", "NPCS1", "NSCS", "TESTEN", "PWMR",
+	"PWMG", "PWMB", "PWMW", "AUDIN", "SCANEN", "VCP", "CNF4",
+]

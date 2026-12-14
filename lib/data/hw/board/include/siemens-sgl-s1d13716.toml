@@ -1,0 +1,4 @@
+tp = {
+	GPIO0 = "TP3600",
+	NCS_LCD = "SW_TP1037"
+}

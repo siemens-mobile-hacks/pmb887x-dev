@@ -28,3 +28,82 @@ tp = {
 	USART0_CTS = "SW_TP1500",
 	DSPOUT0 = "SW_TP1501"
 }
+
+[pins.D1250]
+include = ["siemens-sg2-memory.toml", "siemens-sg2-memory-pads.toml"]
+tp = {
+	D2 = "SW_TP1213",
+	D3 = "SW_TP1212",
+	D7 = "SW_TP1208",
+	D9 = "SW_TP1206",
+	D10 = "SW_TP1205",
+	D11 = "SW_TP1204",
+	A3 = "SW_TP1238",
+	A4 = "SW_TP1237",
+	A5 = "SW_TP1236",
+	A8 = "SW_TP1233",
+	A10 = "SW_TP1231",
+	A13 = "SW_TP1228",
+	A15 = "SW_TP1226",
+	A16 = "SW_TP1225",
+	A24 = "SW_TP1217",
+	D_WE = "SW_TP1271"
+}
+
+[pins.D1300]
+include = ["siemens-mozart.toml", "siemens-sg2-mozart.toml", "siemens-c81-s75-mozart.toml"]
+
+[pins.D1301]
+tp = {
+	VCC = "TP1306"
+}
+
+[pins.D1302]
+tp = {
+	VCC = "TP1306"
+}
+
+[pins.D5100]
+include = ["siemens-sg2-brf6150.toml"]
+tp = {
+	SLOW_CLK_IN = "SW_TP1095",
+	VDD_IO_1 = "TP1309",
+	VDD_IO_2 = "TP1309",
+	VDD_IO_3 = "TP1309",
+	VDD_IO_SF_1 = "TP1309",
+	VDD_IO_SF_2 = "TP1309",
+	HCI_RX = "SW_TP5100",
+	NSHUT_DOWN = "SW_TP1342"
+}
+
+[pins.D5400]
+include = ["siemens-sg2-w2182.toml", "siemens-c81-s75-w2182.toml"]
+
+[pins.N3501]
+tp = {
+	VOUT = "TP3503"
+}
+
+[pins.N3801]
+include = ["siemens-sg2-pa.toml"]
+
+[pins.N3911]
+include = ["siemens-sg2-bright.toml"]
+tp = {
+	VCXOOUT1 = "TP3901"
+}
+
+[pins.Z1501]
+tp = {
+	VCC = "TP1309",
+	OUT_1 = "SW_TP1500",
+	OUT_2 = "SW_TP1502",
+	OUT_3A = "SW_TP1504",
+	OUT_3B = "SW_TP1503",
+	OUT_3C = "SW_TP1501"
+}
+
+[pins.Z5100]
+tp = {
+	INPUT = "TP5101"
+}

@@ -73,3 +73,69 @@ tp = {
 	MON2 = "SW_TP1049",
 	TRIG_IN = "SW_TP1081"
 }
+
+[pins.D1201]
+include = ["siemens-sgl-sdram-bus.toml"]
+tp = {
+	BA0 = "SW_TP1228",
+	BA1 = "SW_TP1227",
+	CS = "SW_TP1276"
+}
+
+[pins.D1203]
+include = ["siemens-sgl-flash.toml", "siemens-sgl-flash-bus.toml"]
+tp = {
+	WAIT = "SW_TP1265",
+	VCCQ1 = ["TP1311", "TP1247"],
+	VCCQ2 = ["TP1311", "TP1247"],
+	VCCQ3 = ["TP1311", "TP1247"],
+	VCC1_1 = ["TP1311", "TP1247"],
+	VCC1_2 = ["TP1311", "TP1247"],
+	VCC2_1 = ["TP1311", "TP1247"],
+	VCC2_2 = ["TP1311", "TP1247"],
+	WP = ["TP1311", "TP1247"]
+}
+
+[pins.D1300]
+include = ["siemens-mozart.toml", "siemens-sgl-mozart.toml", "siemens-sgl-basic-mozart.toml"]
+tp = {
+	TBATT = ["TP1309", "SW_TP1350"],
+	SSC_CLK = "SW_TP1090",
+	SSC_DATA_IN = "SW_TP1089",
+	SSC_DATA_OUT = "SW_TP1088",
+	LED2 = "SW_TP1333",
+	FUSE = "SW_TP1351",
+	VRF1 = "TP3971"
+}
+
+[pins.D3601]
+include = ["siemens-sgl-epson.toml", "siemens-sgl-s1d13716.toml"]
+unused = [
+	"GPIO1",
+]
+
+[pins.D903]
+unused = [
+	"VOUTEF2",
+]
+tp = {
+	VCXO_OUT = "TP820",
+	VCC_VCXO = "TP3971" # via R958 (0R)
+}
+
+[pins.N3600]
+tp = {
+	VEN = "TP3600",
+	VOUT = "TP3602"
+}
+
+[pins.N901]
+tp = {
+	VTXB = "TP900"
+}
+
+[pins.Z1500]
+include = ["siemens-sgl-io-filter.toml"]
+tp = {
+	OUT3B = "SW_TP1500"
+}

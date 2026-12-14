@@ -55,3 +55,74 @@ tp = {
 	MON1 = "TP55", # NOSTUFF pad, also FUNC_TEST on p. 9
 	MON2 = "TP56" # NOSTUFF pad, also FUNC_TEST on p. 9
 }
+
+[pins.U1]
+unused = [
+	"A25", "F2_CE*", "F3_CE*", "S_VCC", "F2_VCC0", "S_CS1*", "S_CS2",
+]
+
+[pins.U13]
+unused = [
+	"VDDCH", "VCHC", "VUPU", "VBUS", "LED",
+]
+tp = {
+	ON = "TP34" # NOSTUFF pad
+}
+
+[pins.U2]
+unused = [
+	"AUX_DAC", "SPI_MISO", "SPI_MOSI", "SPI_CSB*", "SPI_CLK", "PIO3", "PIO6", "PIO8", "PIO10", "AIO0",
+]
+tp = {
+	"UART_RTS*" = "TP30", # NOSTUFF pad
+	UART_TX = "TP31", # NOSTUFF pad
+	UART_RX = "TP32", # NOSTUFF pad
+	"UART_CTS*" = "TP33", # NOSTUFF pad
+	PIO5 = "TP61", # NOSTUFF pad
+	PIO7 = "TP62", # NOSTUFF pad
+	PIO9 = "TP63" # NOSTUFF pad
+}
+
+[pins.U23]
+unused = [
+	"FSYS3", "VBIAS",
+]
+
+[pins.U28]
+unused = [
+	"SRWB", "SDA", "ANT_SEL_P", "T/R3_N", "GPIO1", "GPIO3", "XPWDET2", "GPIO2", "GPIO5",
+]
+tp = {
+	TDI = "TP45", # NOSTUFF pad
+	GPIO6 = "TP46", # NOSTUFF pad
+	SCLK = "TP52", # NOSTUFF pad
+	"ECS*" = "TP53", # NOSTUFF pad
+	"CLK_OUT/SLEEP_CLK" = "TP54", # NOSTUFF pad
+	TMS2 = "TP57", # NOSTUFF pad
+	GPIO0 = "TP58", # NOSTUFF pad
+	BT_STATE = "TP61", # via R86 (0R), NOSTUFF pad
+	BT_PRIORITY = "TP62", # NOSTUFF pad
+	WL_ACTIVE = "TP63" # NOSTUFF pad
+}
+
+[pins.U30]
+tp = {
+	IN = "TP51", # NOSTUFF pad
+	"V+" = ["TP47", "TP48"] # via R49 (0.070R), NOSTUFF pads
+}
+
+[pins.U6]
+tp = {
+	"RS+" = ["TP47", "TP48"], # NOSTUFF pad
+	RS- = ["TP47", "TP48"] # via R49 (0.070R), NOSTUFF pads
+}
+
+[pins.U8]
+tp = {
+	VBATT = ["TP47", "TP48"] # via XW14 NOSTUFF
+}
+
+[pins.U9]
+tp = {
+	VIN = ["TP47", "TP48"] # via XW18 NOSTUFF and R49 (0.070R)
+}

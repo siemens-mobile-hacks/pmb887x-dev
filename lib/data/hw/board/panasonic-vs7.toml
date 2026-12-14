@@ -96,3 +96,179 @@ tp = {
 	VDDP_SIM = "TP616", # V_SIM switched from VSIM by Q500
 	VDD_MAIN = "TP3023" # VBB2
 }
+
+[pins.U1001]
+unused = [
+	"WAKEUP_HOST", "RXOUT", "PAON", "PSEL0", "PSEL1", "RXON", "GPIO0", "TDO", "TDI", "TMS", "TCK",
+	"TRST", "I2DAT/GPIO1", "I2CLK/GPIO2", "TXA", "TXAX",
+]
+tp = {
+	VDDPM = "TP3020",
+	VDDPCM = "TP3020",
+	VDDUART = "TP3020",
+	PCMIN = "TP1003",
+	PCMOUT = "TP1002",
+	PCMFR = "TP1001",
+	PCMCL = "TP1000",
+	CLK32 = "TP3014"
+}
+
+[pins.U101]
+unused = [
+	"RX1", "RX1X", "DAO", "BSW", "MFO",
+]
+
+[pins.U102]
+tp = {
+	VBATT = ["TP901", "TP904"],
+	VCC1A = ["TP901", "TP904"],
+	VCC1B = ["TP901", "TP904"],
+	ENABLE = "TP518" # via R126 (0R)
+}
+
+[pins.U3001]
+unused = [
+	"WAIT#", "AB1", "AB2", "AB3", "AB4", "AB5", "AB6", "AB7", "AB8", "AB9", "AB10", "AB11", "AB12",
+	"AB13", "AB14", "AB15", "AB16", "AB17", "DB0", "DB1", "DB2", "DB3", "DB4", "DB5", "DB6", "DB7",
+	"DB8", "DB9", "DB10", "DB11", "DB12", "DB13", "DB14", "DB15", "M/R#", "RD#", "WE#", "BE1#", "BE0#",
+	"DRDY", "FPSO", "FPCS1#", "FPSCK", "FPA0", "FPCS2#", "FPVIN1", "FPVIN2", "GPIO0", "GPIO6", "GPIO9",
+	"GPIO10", "GPIO14", "GPIO15", "GPIO16", "GPIO17", "GPIO19", "GPIO20", "GPIO21", "CM2DAT0",
+	"CM2DAT1", "CM2DAT2", "CM2DAT3", "CM2DAT4", "CM2DAT5", "CM2DAT6", "CM2DAT7", "CM2VREF", "CM2HREF",
+	"CM2CLKOUT", "CM2CLKIN", "CMSTROUT", "TESTEN", "VCP",
+]
+tp = {
+	"CS#" = "TP3006", # via R3064 (0R)
+	SCK = "TP3007", # via R3065 (100R)
+	SA0 = "TP3008", # via R3066 (100R)
+	SI = "TP3009", # via R3067 (100R)
+	SO = "TP3010", # via R3068 (22R)
+	"RESET#" = "TP3011", # via R3063 (1K)
+	INT = "TP3012", # via R3062 (0R)
+	GPIO18 = "TP3012",
+	CLKI = "TP3014",
+	HIOVDD-B4 = "TP3020",
+	HIOVDD-F2 = "TP3020",
+	HIOVDD-R3 = "TP3020",
+	PIO1VDD-H15 = "TP3021",
+	PIO1VDD-M10 = "TP3021",
+	SIOVDD = "TP3021",
+	COREVDD-C10 = "TP3023",
+	COREVDD-C2 = "TP3023",
+	COREVDD-E13 = "TP3023",
+	COREVDD-F15 = "TP3023",
+	COREVDD-H3 = "TP3023",
+	COREVDD-L13 = "TP3023",
+	COREVDD-L4 = "TP3023",
+	COREVDD-N1 = "TP3023",
+	COREVDD-N14 = "TP3023",
+	COREVDD-P8 = "TP3023"
+}
+
+[pins.U3002]
+tp = {
+	FB = "TP3003", # via R3092 (4.7K)
+	VO = "TP3005"
+}
+
+[pins.U3004]
+tp = {
+	VDD = ["TP909", "TP3001"],
+	CE = "TP3021",
+	VOUT = "TP3027"
+}
+
+[pins.U3005]
+tp = {
+	VDD = ["TP909", "TP3001"],
+	VOUT = "TP3028"
+}
+
+[pins.U3009]
+tp = {
+	VDD = ["TP909", "TP3001"],
+	CE = "TP3023"
+}
+
+[pins.U501]
+tp = {
+	IOVDD = "TP3020",
+	VDD = "TP3022",
+	"/RST" = "TP3011", # via R536 (0R)
+	SPOUT1 = "TP519",
+	SPOUT2 = "TP520",
+	MTR = "TP535" # via R573 (1K)
+}
+
+[pins.U502]
+tp = {
+	"#SHUTDOWN" = "TP612"
+}
+
+[pins.U504]
+unused = [
+	"R2-CS#", "A25", "A26", "A27", "F3-CE#", "F4-CE#/A28", "S-VCC", "S-CS1#", "S-CS2",
+]
+tp = {
+	"R1-CS#" = "TP512",
+	"F2-CE#" = "TP513",
+	"F1-CE#" = "TP514",
+	"D-RAS#" = "TP515",
+	"D-CAS#" = "TP516",
+	"F3-CE#" = "TP542",
+	F-VPP = "TP3020",
+	"F-WP1#" = "TP3020",
+	"F-WP2#" = "TP3020",
+	F-VCC-D4 = "TP3020",
+	F-VCC-D6 = "TP3020",
+	F-VCC-J4 = "TP3020",
+	F-VCC-J6 = "TP3020",
+	VCCQ-J2 = "TP3020",
+	VCCQ-J3 = "TP3020",
+	VCCQ-J7 = "TP3020",
+	VCCQ-J8 = "TP3020",
+	R-VCC-C5 = "TP3020",
+	R-VCC-D3 = "TP3020",
+	R-VCC-D7 = "TP3020"
+}
+
+[pins.U602]
+tp = {
+	VCC = "TP3020",
+	OUT_Y = "TP3014"
+}
+
+[pins.U603]
+tp = {
+	VCC = "TP3020"
+}
+
+[pins.U900]
+unused = [
+	"AUOP", "AUON", "VIB",
+]
+tp = {
+	ON = ["TP540", "TP541"],
+	VINT = "TP3021",
+	VLBB2 = "TP3023",
+	VSIM2 = "TP3022",
+	FB = "TP3020",
+	VDDC = "TP3020",
+	VBATS = ["TP909", "TP3001"],
+	VDDA = ["TP909", "TP3001"],
+	VDDB = ["TP909", "TP3001"],
+	VDDAU = ["TP909", "TP3001"],
+	VDDRF = ["TP909", "TP3001"]
+}
+
+[pins.U901]
+tp = {
+	VIN = ["TP901", "TP904"],
+	LOAD = ["TP909", "TP3001"]
+}
+
+[pins.U903]
+tp = {
+	VDD = ["TP909", "TP3001"],
+	VOUT = "TP536",
+	CE = "TP535"
+}

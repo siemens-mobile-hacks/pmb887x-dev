@@ -42,6 +42,17 @@ Includes apply in order, then the instance. Unused lists accumulate. A later tes
 entry replaces the earlier entry for that signal. A value can be one name or an array.
 An unused signal can still have a test point. Missing entries carry no connectivity claim.
 
+The schematic survey covers the CPU and each mapped external component on the 27 boards.
+An instance with no identified unused signal or test point has no pins section.
+An open pin or a pin wired only to a test pad counts as unused. Links marked NA or
+NOSTUFF may be absent from production boards. Check the TOML comments for series
+resistors and assembly options. Test point labels can repeat on different sheets,
+as on the KE850 memory and audio sheets. A shared label alone does not establish a net.
+
+Leave unknown and reserved terminals out. A terminal named NC can have a test point
+when the chip has a single numbered NC terminal and the schematic shows the connection.
+For example, C65 Z1500 routes C1 to SW_TP1505.
+
 In boards.json, boards[slug].cpu gives the CPU reference. Each entry under
 boards[slug].chips has a type and optional pins. Each signal under pins may have
 unused set to true, a test_points array, or both.

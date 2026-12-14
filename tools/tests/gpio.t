@@ -154,6 +154,15 @@ for my $board (sort keys %$boards) {
 	$cpu_pins{$board} = $cpu->{pins};
 }
 
+is_deeply($boards->{"siemens-c65"}->{chips}->{Z1500}->{pins}->{NC}, {test_points => ["SW_TP1505"]},
+	"C65 routes the sole NC ball of Z1500 to a test point");
+is_deeply($boards->{"siemens-s68"}->{chips}->{D1250}->{pins}->{D_CLK2},
+	{unused => JSON::PP::true, test_points => ["SW_TP1280"]}, "S68 memory clock 2 ends at its test pad");
+ok(!exists $cpu_pins{"siemens-sl75"}->{EBU_AD14} && !exists $boards->{"siemens-sl75"}->{chips}->{D1250}->{pins}->{D14},
+	"SL75 SW_TP1201 belongs to unnamed H5, not data bit 14");
+my $fm = $boards->{"lg-ke600"}->{chips}->{U303}->{pins};
+is_deeply([map { $_->{test_points} } ($fm->{GPIO1}, $fm->{GPIO2}, $cpu_pins{"lg-ke600"}->{DSPOUT0})],
+	[["TP310"], ["TP311"], ["TP311"]], "KE600 FM interrupt shares the GPIO2 pad with the CPU");
 my $bt = $boards->{"siemens-e71"}->{chips}->{D5100}->{pins};
 is_deeply($bt->{HCI_RX}, {test_points => ["SW_TP5100"]}, "E71 Bluetooth uses its own signal names");
 is_deeply($bt->{IO4}, {unused => JSON::PP::true}, "E71 Bluetooth open input");

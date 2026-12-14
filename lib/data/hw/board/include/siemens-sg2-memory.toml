@@ -1,0 +1,3 @@
+unused = [
+	"A26", "A27", "S_CS1", "S_CS2", "SVCC", "A28_F4_CE", "D2_CS", "D_UDQS", "D_LDQS", "N_ALE", "N_CLE",
+]

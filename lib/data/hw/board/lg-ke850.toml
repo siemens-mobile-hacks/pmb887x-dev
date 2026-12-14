@@ -72,3 +72,126 @@ tp = {
 	MON1 = "TP105",
 	MON2 = "TP106"
 }
+
+[pins.FL101]
+tp = {
+	INOUT_A1 = "TP304",
+	INOUT_A2 = "TP308",
+	INOUT_A3 = "TP309"
+}
+
+[pins.FL102]
+tp = {
+	INOUT_A1 = "TP303"
+}
+
+[pins.FL302]
+tp = {
+	INOUT_B1 = "TP301"
+}
+
+[pins.FL304]
+include = ["lg-camera-filter-channel2.toml"]
+
+[pins.U104]
+unused = [
+	"GPIO1", "GPIO3",
+]
+
+[pins.U106]
+unused = [
+	"_PPR",
+]
+tp = {
+	_PPR = "TP105"
+}
+
+[pins.U201]
+include = ["lg-pmb6812.toml"]
+unused = [
+	"VIB", "LED",
+]
+tp = {
+	LRF3EN = "TP410"
+}
+
+[pins.U201-p123]
+tp = {
+	NO1 = "TP114", # via R205 (10R)
+	NO2 = "TP113" # via R207 (10R)
+}
+
+[pins.U202]
+include = ["lg-pf38f5570.toml"]
+unused = [
+	"_F2_CE",
+]
+tp = {
+	A0 = "TP101",
+	DQ0 = "TP102",
+	_D1_CS = "TP103",
+	_OE = "TP201", # p. 119, designator reused
+	_WE = "TP202", # p. 119, designator reused
+	D_CKE = "TP203", # p. 119, designator reused
+	D_BA0 = "TP204",
+	D_BA1 = "TP205",
+	_D_RAS = "TP206",
+	_D_CAS = "TP207",
+	_D_WE = "TP202" # p. 119, designator reused
+}
+
+[pins.U202-p123]
+tp = {
+	NO1 = "TP111", # via R206 (10R)
+	NO2 = "TP110" # via R208 (10R)
+}
+
+[pins.U204]
+unused = [
+	"1B0", "2B1",
+]
+tp = {
+	1S = "TP112"
+}
+
+[pins.U205-p123]
+unused = [
+	"M_IN", "CHP", "EP+", "EP-", "LINEOUT", "GPIO",
+]
+tp = {
+	I2S_CLK = "TP201", # p. 123, designator reused
+	I2S_SDI = "TP202", # p. 123, designator reused
+	I2S_WS = "TP203" # p. 123, designator reused
+}
+
+[pins.U303]
+unused = [
+	"GPIO0", "GPIO3", "GPIO4", "GPIO5", "GPIO6", "GPIO7", "GPIO9", "GPIO10", "GPIO13", "SDC0CLK",
+	"SDC0CMD", "SDC0DQ0", "SDC0DQ1", "SDC0DQ2", "SDC0DQ3", "SDC0WP", "SDC0CD", "DCLK", "SS",
+]
+tp = {
+	AD0 = "TP300",
+	VIP0CLK = "TP301",
+	WEB = "TP302",
+	LCDD8 = "TP303",
+	LCDD17 = "TP304",
+	GPIO1 = "TP305",
+	GPIO2 = "TP306",
+	GPIO3 = "TP307",
+	LS = "TP308",
+	GS = "TP309",
+	GPIO6 = "TP310",
+	GPIO9 = "TP311",
+	SRCCLK = "TP107" # via R306 (0R)
+}
+
+[pins.U402]
+include = ["lg-pmb8753.toml"]
+tp = {
+	SLEEPX_P0_15 = "TP410",
+	CLK32_P1_5 = "TP107",
+	RESET_ = "TP411"
+}
+
+[pins.U404]
+include = ["lg-pmb6272.toml"]

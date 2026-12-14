@@ -18,3 +18,63 @@ include = ["siemens-sgl-r65-clipit.toml", "siemens-sgl-pins.toml", "siemens-sgl-
 tp = {
 	F26M = "TP3920" # SIN26M via capacitor
 }
+
+[pins.D1201]
+include = ["siemens-sgl-sdram-bus.toml"]
+tp = {
+	BA0 = "SW_TP1228",
+	BA1 = "SW_TP1227",
+	CLK = ["SW_TP1266", "SW_TP1267"], # SW_TP1267 via XG1224
+	CS = "SW_TP1276"
+}
+
+[pins.D1203]
+include = ["siemens-sgl-flash.toml", "siemens-sgl-flash-bus.toml"]
+tp = {
+	WAIT = "SW_TP1265",
+	CLK = ["SW_TP1268", "SW_TP1269"], # SW_TP1269 via XG1223
+	VCCQ1 = ["TP1311", "TP1247"],
+	VCCQ2 = ["TP1311", "TP1247"],
+	VCCQ3 = ["TP1311", "TP1247"],
+	VCC1_1 = ["TP1311", "TP1247"],
+	VCC1_2 = ["TP1311", "TP1247"],
+	VCC2_1 = ["TP1311", "TP1247"],
+	VCC2_2 = ["TP1311", "TP1247"],
+	WP = ["TP1311", "TP1247"]
+}
+
+[pins.D1300]
+include = ["siemens-mozart.toml", "siemens-sgl-mozart.toml", "siemens-sgl-basic-mozart.toml"]
+tp = {
+	TBATT = ["TP1309", "SW_TP1325"],
+	SSC_CLK = "SW_TP1090",
+	SSC_DATA_IN = "SW_TP1089",
+	SSC_DATA_OUT = "SW_TP1088",
+	LED2 = "SW_TP1333",
+	FUSE = "SW_TP1326"
+}
+
+[pins.D3601]
+include = ["siemens-sgl-epson.toml", "siemens-sgl-s1d13716.toml"]
+
+[pins.N1501]
+tp = {
+	NO1 = "TP1509" # via R1509 (1K5)
+}
+
+[pins.N3600]
+include = ["siemens-sgl-lp1986.toml"]
+
+[pins.N3921]
+include = ["siemens-sgl-bright.toml"]
+tp = {
+	PLLOUT = "TP3921" # via R3925 (33R) and R3920 (10K)
+}
+
+[pins.N3981]
+tp = {
+	VTXB = "TP3980"
+}
+
+[pins.Z1500]
+include = ["siemens-sgl-io-filter.toml", "siemens-sgl-usb-filter.toml"]

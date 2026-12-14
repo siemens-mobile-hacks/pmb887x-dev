@@ -20,3 +20,49 @@ Z4202 = "2450mhz"
 
 [pins.D1000]
 include = ["siemens-sgl-bt.toml", "siemens-sgl-sirius.toml", "siemens-sgl-pins.toml", "siemens-sgl-ebu-pins.toml"]
+
+[pins.D1201]
+include = ["siemens-x75-memory.toml"]
+
+[pins.D1300]
+include = ["siemens-mozart.toml", "siemens-sgl-mozart.toml", "siemens-x75-mozart.toml"]
+
+[pins.D3300]
+include = ["siemens-x75-aac.toml"]
+
+[pins.D3501]
+include = ["siemens-sgl-s1d13732.toml", "siemens-x75-s1d13732.toml"]
+
+[pins.D4201]
+include = ["siemens-sgl-pmb8761.toml", "siemens-x75-pmb8761.toml"]
+
+[pins.N3500]
+include = ["siemens-x75-camera-supply.toml"]
+
+[pins.N3580]
+tp = {
+	VOUT = "TP3503"
+}
+
+[pins.N3921]
+tp = {
+	VCXOOUT = "TP3920",
+	PLLOUT = "TP3921" # via R3925 (33R)
+}
+
+[pins.N3981]
+tp = {
+	VTXB = "TP3980"
+}
+
+[pins.Z1500]
+include = ["siemens-sgl-io-filter.toml"]
+tp = {
+	OUT3B = "SW_TP1500",
+	NC = "SW_TP1505" # C1
+}
+
+[pins.Z4202]
+tp = {
+	IN = "TP4201"
+}

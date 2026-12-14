@@ -1,0 +1,9 @@
+unused = [
+	"IO1_EXT_CLK_REQ_IN", "IO2_SCL", "IO3_SDA", "IO4", "IO5", "IO7", "IO14", "IO15", "JTAG_TMS",
+	"JTAG_TCK", "JTAG_TDO", "JTAG_TDI", "TL_LDO_OUT", "ANATEST_1", "ANATEST_2", "TX_DEBUG",
+]
+tp = {
+	HCI_RTS = "SW_TP5102",
+	HCI_CTS = "SW_TP5103",
+	TX_DEBUG = "SW_TP5114"
+}

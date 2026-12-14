@@ -1,0 +1,12 @@
+unused = [
+	"AMCK", "VCPAUD", "VCPSYS", "TDO", "TDI", "TMS", "TCK", "GPIO_A1", "GPIO_A3", "GPIO_A4", "GPIO_A5",
+	"WSI", "SCKI", "SDI",
+]
+tp = {
+	CLKI = "SW_TP3304",
+	NRESET = "SW_TP3303",
+	WSI = "SW_TP3305",
+	SCKI = "SW_TP3306",
+	SDI = "SW_TP3307",
+	GPIO_A6 = "SW_TP1090"
+}
