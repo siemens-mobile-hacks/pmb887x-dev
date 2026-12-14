@@ -1,7 +1,7 @@
 [board]
 vendor = "Siemens"
 model = "S65"
-extends = ["include/siemens-sgl-r65-bt.toml", "include/siemens-sgl-ebu-pins.toml"]
+extends = "include/siemens-sgl-r65-bt.toml"
 
 [peripheral.LCD0]
 type = "lr38826"
@@ -39,27 +39,3 @@ DISPLAY_CS1 = 1
 [peripheral.KEYPAD_MATRIX]
 keys.VOLUME_UP		= [4, 10]
 keys.VOLUME_DOWN	= [3, 10]
-
-[pins]
-tp = {
-	T_OUT0 = "TP3980",
-	T_OUT7 = "TP1324",
-	T_OUT9 = "SW_TP1092",
-	T_OUT12 = "SW_TP1091",
-	EPREF = "SW_TP1043",
-	EP_N1 = "SW_TP1040",
-	EP_P1 = "SW_TP1084",
-	EP_PA1 = "SW_TP1041",
-	EP_PA2 = "SW_TP1042",
-	MICN2 = "SW_TP1039",
-	MICP2 = "SW_TP1096",
-	VMICN = "SW_TP1093",
-	VMICP = "SW_TP1097",
-	F26M = "TP3920", # SIN26M via capacitor
-	RTCK = "DB_TP1021",
-	TCK = "DB_TP1019",
-	TDI = "DB_TP1016",
-	TDO = "DB_TP1017",
-	TMS = "DB_TP1018",
-	TRST = "DB_TP1020"
-}

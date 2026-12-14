@@ -1,4 +1,3 @@
-[pins]
 unused = [
 	"USIF_SCLK", "IRDA_RX", "MMCI_DAT3", "EPREF", "PAOUT2",
 	"RTCK", "TDO", "TRACEPKT2", "TRACEPKT4", "TRACEPKT5",

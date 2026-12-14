@@ -80,8 +80,3 @@ keys = ["END_CALL"]
 
 [startup.OFFLINE]
 keys = []
-
-[pins]
-unused = [
-	"FCDP_RB", "EPREF", "PAOUT1", "MON2",
-]

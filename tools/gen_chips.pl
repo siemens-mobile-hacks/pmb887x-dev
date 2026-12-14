@@ -10,7 +10,7 @@ use Sie::CpuMetadata;
 use Sie::Utils;
 
 my %chips;
-my $dir = getDataDir()."/chip";
+my $dir = getDataDir()."/hw/chip";
 opendir my $dh, $dir or die "$dir: $!";
 while (my $file = readdir $dh) {
 	next unless $file =~ /^([a-z0-9-]+)\.toml$/;

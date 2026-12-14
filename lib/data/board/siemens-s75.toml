@@ -1,7 +1,7 @@
 [board]
 vendor = "Siemens"
 model = "S75"
-extends = ["include/siemens-sg2-x75-gpio.toml", "include/siemens-c81-s75-pins.toml"]
+extends = "include/siemens-sg2-x75-gpio.toml"
 
 [gpio.aliases]
 USART1_TXD = "IR_TX"

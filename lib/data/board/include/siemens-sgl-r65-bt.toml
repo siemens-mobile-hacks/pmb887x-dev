@@ -5,27 +5,3 @@ extends = "siemens-sgl-r65-gpio.toml"
 USART1_RXD = "IR_BT_RX"
 USART1_TXD = "IR_BT_TX"
 T_OUT4 = "RF_RX_SW"
-
-[pins]
-unused = [
-	"EBU_CS3",
-]
-tp = {
-	SSC2_SCLK = "SW_TP1090",
-	SSC2_MTSR = "SW_TP1089",
-	SSC2_MRST = "SW_TP1088",
-	EBU_BFCLKI = "SW_TP1269",
-	EBU_BFCLKO = "SW_TP1268",
-	EBU_CS0 = "SW_TP1275",
-	EBU_CS1 = "SW_TP1276",
-	EBU_CS3 = "SW_TP1278",
-	EBU_RD = "SW_TP1272",
-	EBU_WR = "SW_TP1271",
-	MICN1 = "SW_TP1086",
-	MICP1 = "SW_TP1085",
-	PAOUT2 = "SW_TP1099",
-	PM_INT = "SW_TP1012",
-	RESET = "TP1334",
-	TRACEPKT4 = "SW_TP1031",
-	VDDP_SIM = "TP1306" # 2.9V
-}

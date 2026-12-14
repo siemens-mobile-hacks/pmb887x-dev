@@ -1,0 +1,6 @@
+unused = [
+	"SSC1_MRST", "EBU_CS3", "MON1",
+]
+tp = {
+	EBU_A0 = "TP101"
+}

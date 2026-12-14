@@ -1,0 +1,23 @@
+cpu = "D1000"
+
+[chips]
+D1000 = "pmb8876-bga293"
+D1250 = "pf38f4460lvytb0"
+D1300 = "mozart-plus-twigo4-plus"
+D1301 = "nc7sp00l6x"
+D1302 = "nc7sz08l6x"
+D5100 = "brf6150"
+D5400 = "w2182"
+N1330 = "lm2733"
+N3500 = "lp3985itlx-2-9"
+N3800 = "ic-fem-hitachi"
+N3801 = "pf09026b"
+N3911 = "hd155153np"
+N4800 = "lp3985itlx-2-9"
+N5400 = "lm2770"
+Z1501 = "emif05mux"
+Z1601 = "ip4044cx8-lf"
+Z5100 = "bp-filter-2450mhz"
+
+[pins.D1000]
+include = ["siemens-sg2-pins.toml", "siemens-sg2-ebu-pins.toml", "siemens-c81-s75-pins.toml"]

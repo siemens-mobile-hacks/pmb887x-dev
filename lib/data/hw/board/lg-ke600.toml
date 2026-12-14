@@ -1,0 +1,65 @@
+cpu = "U101"
+
+[chips]
+FL201 = "dbf71b601"
+FL501 = "icve10184e150r500fr"
+FL502 = "icve10184e150r500fr"
+FL503 = "icve10184e150r500fr"
+FL504 = "icve10184e150r500fr"
+FL505 = "icve21184e150r101fr"
+FL506 = "icve21184e150r101fr"
+FL507 = "icve21184e150r101fr"
+FL601 = "yghf-s006t"
+U101 = "pmb8876-bga293"
+U201 = "pmb6812-gnd"
+U202 = "pmb8753"
+U203 = "nlast4599dft2g"
+U204 = "nc7wz08k8x"
+U205 = "isl6294"
+U206 = "r1114d281d-tr-f"
+U301 = "lm4946sqx"
+U302 = "fsa2267l10x"
+U303 = "si4701"
+U304 = "pf38f5570mmy0b0"
+U305 = "mc74vhc1gt50dft2"
+U306 = "aat2807aixn-4-5"
+U307 = "bh29fb1whfv"
+U401 = "suy98005lt1g"
+U402 = "em-6681-t3"
+U403 = "zxct1010e5ta"
+U404 = "stf203-22-tc"
+U501 = "bh28fb1whfv"
+U502 = "isl9011ircjz-t"
+U601 = "rf3158"
+U602 = "pmb6272"
+X601 = "exsk0007301"
+
+[pins.U101]
+include = ["lg-sg2.toml", "lg-ke260-ke600.toml"]
+unused = [
+	"SSC1_MRST", "MON1",
+]
+tp = {
+	SSC1_SCLK = "TP309",
+	I2C_SCL = "TP304",
+	I2C_SDA = "TP303",
+	FCDP_RB = "TP103",
+	EBU_A0 = "TP301",
+	EBU_A13 = "TP314",
+	EBU_A14 = "TP315",
+	EBU_AD0 = "TP302",
+	EBU_CAS = "TP317",
+	EBU_CKE = "TP313",
+	EBU_CS0 = "TP305",
+	EBU_CS1 = "TP318",
+	EBU_CS2 = "TP306",
+	EBU_CS3 = "TP102",
+	EBU_RAS = "TP316",
+	EBU_RD = "TP307",
+	EBU_WR = "TP308",
+	DSPOUT0 = "TP310",
+	DSPIN0 = "TP210",
+	VCXO_EN = "TP604",
+	MON1 = "TP104",
+	MON2 = "TP105"
+}

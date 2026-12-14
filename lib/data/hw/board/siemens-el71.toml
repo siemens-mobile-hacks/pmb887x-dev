@@ -1,0 +1,64 @@
+cpu = "D1000"
+
+[chips]
+D1000 = "pmb8876-bga293"
+D1250 = "512mb-128mb"
+D1300 = "mozart-plus"
+D1360 = "nc7sp00l6x"
+D1361 = "nc7sz08l6x"
+D5100 = "brf6150"
+N1330 = "lm2733"
+N3500 = "lp3985itlx-2-9"
+N3800 = "ic-fem-hitachi"
+N3801 = "qcpm8861"
+N3911 = "hd155153np"
+N4800 = "lp3985itlx-2-9"
+Z1501 = "emif05mux02-lf"
+Z1601 = "ip4044cx8-lf"
+Z4801 = "ip4051cx11"
+Z5100 = "bp-filter-2450mhz"
+
+[pins.D1000]
+include = ["siemens-sg2-elka-gpio.toml", "siemens-sg2-elka-camera.toml", "siemens-sg2-pins.toml"]
+unused = [
+	"KP_IN6", "USIF_TXD_MTSR", "USIF_RXD_MRST", "MMCI_DAT2", "T_OUT4",
+]
+tp = {
+	KP_IN0 = "TP2901",
+	KP_IN1 = "TP2902",
+	KP_IN2 = "TP2903",
+	KP_IN3 = "TP2904",
+	KP_IN4 = "TP2905",
+	KP_IN5 = "TP2907",
+	KP_OUT3 = "TP2906",
+	DIF_HD = "TP3202",
+	EBU_A2 = "SW_TP1040",
+	EBU_AD1 = "SW_TP1039",
+	EBU_AD3 = "SW_TP1200",
+	EBU_RD = "SW_TP1038",
+	EBU_WR = "SW_TP1037",
+	DSPIN0 = "SW_TP1036",
+	DSPOUT1 = "SW_TP1302", # PM_WADOG via R1308 (22K)
+	VCXO_EN = "SW_TP1335",
+	RTCK = "SW_TP1075",
+	TCK = "SW_TP1073",
+	TDI = "SW_TP1070",
+	TDO = "SW_TP1071",
+	TMS = "SW_TP1072",
+	TRST = "SW_TP1074",
+	TRACEPKT4 = "SW_TP1031",
+	MON1 = "SW_TP1025",
+	MON2 = "SW_TP1026",
+	TRIG_IN = "SW_TP1024",
+	VDD_BB = ["TP1309", "TP3201"], # TP1309 2.65V, TP3201 2.65V on upper board
+	VDD_BG = ["TP1309", "TP3201"], # TP1309 2.65V, TP3201 2.65V on upper board
+	VDD_D = ["TP1309", "TP3201"], # TP1309 2.65V, TP3201 2.65V on upper board
+	VDD_M = ["TP1309", "TP3201"], # TP1309 2.65V, TP3201 2.65V on upper board
+	VDDP_DIGA = ["TP1309", "TP3201"], # TP1309 2.65V, TP3201 2.65V on upper board
+	VDDP_DIGB = ["TP1309", "TP3201"], # TP1309 2.65V, TP3201 2.65V on upper board
+	VDDP_DIGC = ["TP1309", "TP3201"], # TP1309 A15 2.65V, TP3201 A15 2.65V on upper board
+	VDDP_DIGD = ["TP1309", "TP3201"], # TP1309 2.65V, TP3201 2.65V on upper board
+	VDDP_ETM = ["TP1309", "TP3201"], # TP1309 2.65V, TP3201 2.65V on upper board
+	VDD_VBR = ["TP1309", "TP3201"], # TP1309 2.65V, TP3201 2.65V on upper board
+	VDD_VBT = ["TP1309", "TP3201"] # TP1309 2.65V, TP3201 2.65V on upper board
+}

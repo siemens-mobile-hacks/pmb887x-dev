@@ -1,4 +1,3 @@
-[pins]
 unused = [
 	"EPREF", "EP_N1", "EP_P1", "EP_PA1", "EP_PA2",
 	"MICN1", "MICN2", "MICP1", "MICP2", "M_2",

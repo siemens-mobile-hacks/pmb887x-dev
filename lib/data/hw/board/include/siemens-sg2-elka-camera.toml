@@ -1,0 +1,3 @@
+unused = [
+	"SSC1_SCLK", "SSC1_MTSR", "SSC1_MRST", "T_OUT6",
+]

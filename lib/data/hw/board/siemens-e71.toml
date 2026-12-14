@@ -1,0 +1,87 @@
+cpu = "D1000"
+
+[chips]
+D1000 = "pmb8876-bga293"
+D1299 = "512mb-128mb"
+D1300 = "mozart-boost-plus"
+D1800 = "tea5761uk"
+D5100 = "brf6150"
+D5930 = "hwxq521"
+D5932 = "bright6pl"
+D5933 = "pf09036b"
+N3500 = "lp3985itlx-2-9"
+N4800 = "lp3985itlx-2-9"
+Z1501 = "emif05mux02-lf"
+Z1601 = "ip4044cx8-lf"
+Z4801 = "ip4051cx11"
+Z5100 = "bp-filter-2450mhz"
+
+[pins.D1000]
+include = [
+	"siemens-sg2-elka-gpio.toml",
+	"siemens-sg2-elka-camera.toml",
+	"siemens-sg2-pins.toml",
+	"siemens-sg2-ebu-pins.toml",
+]
+unused = [
+	"USART1_TXD", "I2S1_CLK1", "DIF_VD", "DSPIN1", "T_OUT0",
+	"T_OUT2", "T_OUT3", "T_OUT8", "EP_PA1", "EP_PA2",
+]
+tp = {
+	USART0_RTS = "SW_TP1503",
+	USART0_CTS = "SW_TP1504",
+	USIF_RXD_MRST = "SW_TP1011",
+	I2S1_CLK1 = "SW_TP1094",
+	I2S2_CLK0 = "SW_TP1336",
+	I2S2_RX = "SW_TP1341",
+	I2S2_TX = "SW_TP1337",
+	I2S2_WA0 = "SW_TP1338",
+	I2S2_CLK1 = "SW_TP1312",
+	I2S2_WA1 = "SW_TP1313",
+	CIF_D0 = "SW_TP3510",
+	CIF_D4 = "SW_TP3511",
+	CIF_HSYNC = "SW_TP3512",
+	CIF_VSYNC = "SW_TP3513",
+	DSPOUT0 = "SW_TP1501",
+	T_OUT1 = "SW_TP1305",
+	T_OUT12 = "SW_TP1084",
+	RF_STR0 = "SW_TP5930",
+	RF_CLK = "SW_TP5932",
+	RF_DATA = "SW_TP5931",
+	BB_I = "SW_TP5933",
+	BB_IX = "SW_TP5934",
+	BB_Q = "SW_TP5936",
+	BB_QX = "SW_TP5937",
+	EP_PA1 = "SW_TP1045", # T18
+	EP_PA2 = "SW_TP1044",
+	CLKOUT2 = "SW_TP3500",
+	F26M = "TP5901", # BB_SIN26M via C1001
+	PIPESTAT0 = "SW_TP1086",
+	PIPESTAT1 = "SW_TP1087",
+	PIPESTAT2 = "SW_TP1088",
+	TRACEPKT0 = "SW_TP1089",
+	TRACEPKT1 = "SW_TP1090",
+	TRACEPKT3 = "SW_TP1091",
+	VDD_BB = ["SW_TP1092", "TP1309"], # 2.65V
+	VDD_BG = ["SW_TP1092", "TP1309"], # 2.65V
+	VDD_D = ["SW_TP1092", "TP1309"], # 2.65V
+	VDD_M = ["SW_TP1092", "TP1309"], # 2.65V
+	VDDP_DIGA = ["SW_TP1092", "TP1309"], # 2.65V
+	VDDP_DIGB = ["SW_TP1092", "TP1309"], # 2.65V
+	VDDP_DIGC = ["SW_TP1092", "TP1309"], # A15 2.65V
+	VDDP_DIGD = ["SW_TP1092", "TP1309"], # 2.65V
+	VDDP_ETM = ["SW_TP1092", "TP1309"], # 2.65V
+	VDD_VBR = ["SW_TP1092", "TP1309"], # 2.65V
+	VDD_VBT = ["SW_TP1092", "TP1309"] # 2.65V
+}
+
+[pins.D5100]
+unused = [
+	"IO1_EXT_CLK_REQ_IN", "IO2_SCL", "IO3_SDA", "IO4", "IO5", "IO7", "IO14", "IO15",
+	"JTAG_TMS", "JTAG_TCK", "JTAG_TDO", "JTAG_TDI",
+]
+tp = {
+	HCI_RX = "SW_TP5100",
+	HCI_RTS = "SW_TP5102",
+	HCI_CTS = "SW_TP5103"
+}

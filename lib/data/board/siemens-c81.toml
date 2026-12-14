@@ -1,7 +1,7 @@
 [board]
 vendor = "BenQ-Siemens"
 model = "C81"
-extends = ["include/siemens-sg2-x75-gpio.toml", "include/siemens-c81-s75-pins.toml"]
+extends = "include/siemens-sg2-x75-gpio.toml"
 
 [gpio.aliases]
 DIF_RESET1 = "LCD_RESET"
@@ -15,12 +15,3 @@ HW_DET_MOB_TYPE3 = 1
 HW_DET_MOB_TYPE4 = 1
 HW_DET_BLUETOOTH = 0
 HW_DET_BAND_SEL = 0
-
-[pins]
-tp = {
-	USART0_RXD = "SW_TP1503",
-	USART0_TXD = "SW_TP1504",
-	USART0_RTS = "SW_TP1502",
-	USART0_CTS = "SW_TP1500",
-	DSPOUT0 = "SW_TP1501"
-}

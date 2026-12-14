@@ -1,0 +1,64 @@
+cpu = "U102"
+
+[chips]
+FL100 = "lfb212g45sg8a166"
+FL101 = "dbf71b601"
+FL301 = "icve10184e150r101fr"
+FL302 = "icve10184e150r101fr"
+FL303 = "icve10184e150r101fr"
+FL304 = "icve10184e150r101fr"
+FL305 = "icve10184e150r101fr"
+FL306 = "icve10184e150r101fr"
+FL307 = "icve10184e150r101fr"
+FL308 = "yghf-s006a"
+U100 = "lmv7291mgx-nopb"
+U101 = "pf38f5060m0y0b0"
+U102 = "pmb8876-bga293"
+U102-p122 = "pmb8753"
+U104 = "isl6294"
+U105 = "si4701"
+U106 = "nlas5223bmnr2g-standard"
+U107 = "tc7sh04fs"
+U108 = "nlast4599dft2g"
+U201 = "zxct1010e5ta"
+U202 = "aat2805ixn-4-5-t1"
+U203 = "pmb6812-gnd"
+U204 = "nlast4599dft2g"
+U205 = "isl9014irjnz"
+U206 = "nc7wz08l8x"
+U207 = "suy98005lt1g"
+U208 = "nlas5223bmnr2g-standard"
+U209 = "dg2018dn"
+U210 = "lm4845"
+U211 = "nlas5223bmnr2g-standard"
+U401 = "rf3158"
+U402 = "pmb6272"
+U403 = "r1114d281d-tr-f"
+X401 = "exsk0005603"
+
+[pins.U102]
+include = ["lg-sg2.toml", "lg-sg2-multiport.toml"]
+unused = [
+	"USART1_RTS", "USART1_CTS", "I2S2_CLK0", "I2S2_RX", "I2S2_TX",
+	"I2S2_WA0", "CLKOUT0", "MON1",
+]
+tp = {
+	SSC1_SCLK = "TP108",
+	FCDP_RB = "TP119",
+	EBU_AD0 = "TP106",
+	EBU_ADV = "TP209",
+	EBU_CAS = "TP113",
+	EBU_CKE = "TP109",
+	EBU_CS0 = "TP114",
+	EBU_CS1 = "TP115",
+	EBU_CS2 = "TP117",
+	EBU_RAS = "TP112",
+	EBU_RD = "TP105",
+	EBU_WR = "TP107",
+	DSPIN0 = "TP111",
+	CLKOUT0 = "TP116",
+	PM_INT = "TP208",
+	RESET = "TP207",
+	MON1 = "TP129",
+	MON2 = "TP130"
+}

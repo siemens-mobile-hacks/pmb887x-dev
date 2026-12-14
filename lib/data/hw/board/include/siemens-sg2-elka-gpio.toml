@@ -1,0 +1,3 @@
+unused = [
+	"DIF_CS2", "CIF_RESET", "T_OUT12",
+]
