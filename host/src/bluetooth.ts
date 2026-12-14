@@ -71,8 +71,9 @@ export async function makeBluetoothDiscoverable(): Promise<BluetoothHost> {
 	throw new Error("BT_DISCOVERABLE requires a powered Bluetooth adapter");
 }
 
-export async function checkBluetoothRemote(address: string, report: string) {
-	const { stdout } = await run("hciconfig", ["-a"], { timeout: 1500, env: { ...process.env, LC_ALL: "C" } });
+export async function checkBluetoothRemote({ address, adapter: device }: BluetoothHost, report: string) {
+	const args = device ? ["-a", device] : ["-a"];
+	const { stdout } = await run("hciconfig", args, { timeout: 1500, env: { ...process.env, LC_ALL: "C" } });
 	const adapter = stdout.split(/(?=^hci\d+:)/m).find(block => block.includes(`BD Address: ${address} `));
 	if (!adapter)
 		throw new Error(`No HCI device for ${address}`);

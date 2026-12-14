@@ -327,7 +327,7 @@ export async function forwardOutput(bootPort: AsyncSerialPort, path: string, hci
 						if (btPeer) {
 							await btPeer.checkRemote(argument);
 						} else {
-							await checkBluetoothRemote(bluetooth.address, argument);
+							await checkBluetoothRemote(bluetooth, argument);
 						}
 					} else if (!btPeer) {
 						throw new Error(`${name} requires a listener`);
