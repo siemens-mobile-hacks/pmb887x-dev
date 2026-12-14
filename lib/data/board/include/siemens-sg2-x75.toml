@@ -34,6 +34,8 @@ bus = "DIF"
 in = { ssi-gpio-cs = "DIF_CS1", CD = "DIF_CD", WR = "DIF_WR", RD = "DIF_RD", RESET = "DIF_RESET1" }
 
 [peripheral.PMIC]
+in.WDOG = "PM_WADOG"
+out.RESET_N = "SCU:RESET"
 out.VREGUSB = "USB_PORT:power"
 out.PM_INT = "SCU:PM_INT"
 type = "d1094xx"

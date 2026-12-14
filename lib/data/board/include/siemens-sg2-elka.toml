@@ -23,6 +23,8 @@ ebu.cs = 1
 ram.size = 0x1000000 # 16 Mb
 
 [peripheral.PMIC]
+in.WDOG = "PM_WADOG"
+out.RESET_N = "SCU:RESET"
 out.VREGUSB = "USB_PORT:power"
 out.PM_INT = "SCU:PM_INT"
 out.ON_OFF_OUT = "KP_IN0"

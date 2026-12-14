@@ -163,7 +163,9 @@ higher values remain undocumented.
 
 ## Metadata
 
-`PASIC.cfg` is the shared register map for the D1094XX and D1601XX families.
+`lib/data/peripheral/pmic/D1094XX.cfg` is the shared register map for the D1094XX and D1601XX families.
+QEMU uses the same key-click generator and watchdog for both families.
+The revision selects the initial register dump.
 
 ## D1601AA measurements
 
@@ -254,12 +256,11 @@ The final UART samples were about 0.37–0.39 ms apart. They give lower bounds,
 not exact electrical shutdown times. Finer repeated code 0 runs ended near
 2.9537–2.9541 s. A practical model is 2954 ms times 2^code.
 
-The minimum interval stayed near 372 ms for all four codes. Descending sweeps
-tripped at 371.25–371.90 ms. In fixed trains, 372.2 ms survived ten transitions,
-371.8 ms failed on the fourth and 371 ms failed on the first. There is no
-single demonstrated microsecond threshold. The next boot read TURNOFF_REASON
-0x04 after early service and 0x02 after expiry, repeatedly. These are raw
-register bytes, distinct from the 7/8 names in the shared register description.
+The minimum interval stayed near 372 ms for all four codes.
+Descending sweeps tripped at 371.25–371.90 ms.
+In fixed trains, 372.2 ms survived ten transitions, 371.8 ms failed on the fourth and 371 ms failed on the first.
+The measurements do not establish a single microsecond threshold.
+The next boot repeatedly read `TURNOFF_REASON` bit 2 (0x04) after early service and bit 1 (0x02) after expiry.
 
 TURNOFF_REASON clears on read. Without clearing a pending late event we
 observed 0x06 on the next boot after early service. Each test drains the
@@ -273,11 +274,11 @@ Run from `bsp/unit` with `BOARD=siemens-e71 ./run.sh NAME`.
 | `pmic-watchdog-0` through `pmic-watchdog-3` | Require expiry within (2954 ± 10) ms times 2^code. Rewrite the same GPIO level halfway through. |
 | `pmic-watchdog-change-0`, `pmic-watchdog-change-1` | Change 0 to 1 or 1 to 0 at 800 ms. The new deadline is relative to the last edge. |
 
-Each test uses two boots. BOOT_STAGE exchanges the stage number before the
-timed section. EXPECT_REBOOT announces the lower bound without waiting for
-a host response. Execution beyond the upper bound prints an error. The host
-allows a zero byte at power loss and requires the BootROM to accept the
-same payload again. Only the second boot can report success, after reading
-the expected reason (0x04 for early service, 0x02 for expiry). The emulator
-must retain PMIC state and allow the next boot on the same UART. Exiting
-QEMU or merely stopping UART output cannot satisfy this check.
+Each test uses two boots.
+BOOT_STAGE exchanges the stage number before the timed section.
+EXPECT_REBOOT announces the lower bound without waiting for a host response.
+Execution beyond the upper bound prints an error.
+The host allows a zero byte at power loss and requires the BootROM to accept the same payload again.
+Only the second boot can report success, after reading the expected reason (0x04 for early service, 0x02 for expiry).
+With `-W`, a watchdog trip returns the emulator to serial boot on the same UART and preserves the pending reason.
+Without `-W`, the board requests power-off and QEMU exits.

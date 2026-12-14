@@ -1,3 +1,7 @@
+[peripheral.PMIC]
+in.WDOG = "PM_WADOG"
+out.RESET_N = "SCU:RESET"
+
 [gpio.aliases]
 DSPOUT0 = "AC_DCD"
 DSPOUT1 = "PM_WADOG"
