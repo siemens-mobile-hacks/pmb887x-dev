@@ -1,0 +1,11 @@
+name = "LP1986_2*2.85V"
+
+[pins]
+1 = "VOUT1"
+2 = "EN1"
+3 = "NOISE_BP"
+4 = "NC"
+5 = "GND"
+6 = "EN2"
+7 = "VOUT2"
+8 = "U+"

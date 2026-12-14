@@ -1,0 +1,9 @@
+name = "NC7SZ08L6X"
+
+[pins]
+1 = "A"
+2 = "B"
+3 = "GND"
+4 = "Y"
+5 = "NC"
+6 = "VCC"

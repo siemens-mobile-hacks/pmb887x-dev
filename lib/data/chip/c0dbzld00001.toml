@@ -1,0 +1,10 @@
+name = "C0DBZLD00001"
+
+[pins]
+1 = "FB"
+2 = "GND-2"
+3 = "VSW"
+4 = "VIN"
+5 = "VO"
+6 = "CTRL"
+7 = "GND-7"

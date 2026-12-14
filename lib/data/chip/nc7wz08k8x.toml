@@ -1,0 +1,12 @@
+name = "NC7WZ08K8X"
+package = "8-LEAD US8"
+
+[pins]
+1 = "A1"
+2 = "B1"
+3 = "Y2"
+4 = "GND"
+5 = "A2"
+6 = "B2"
+7 = "Y1"
+8 = "VCC"

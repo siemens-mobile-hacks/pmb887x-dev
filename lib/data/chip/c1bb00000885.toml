@@ -1,0 +1,12 @@
+name = "C1BB00000885"
+
+[pins]
+1 = "VOUT1"
+2 = "VIN1"
+3 = "BYPASS"
+4 = "GND-4"
+5 = "#SHUTDOWN"
+6 = "VIN2"
+7 = "VOUT2"
+8 = "VDD"
+9 = "GND-9"

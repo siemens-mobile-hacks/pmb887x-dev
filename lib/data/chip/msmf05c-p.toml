@@ -1,0 +1,10 @@
+name = "MSMF05C-P"
+package = "SOT-563"
+
+[pins]
+1 = "I/O"
+2 = "GND"
+3 = "I/O"
+4 = "I/O"
+5 = "I/O"
+6 = "I/O"

@@ -1,0 +1,9 @@
+name = "C0CBCAD00096"
+
+[pins]
+1 = "VDD"
+2 = "NC"
+3 = "VOUT"
+4 = "ECO"
+5 = "GND"
+6 = "CE"

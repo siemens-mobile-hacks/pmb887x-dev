@@ -1,0 +1,10 @@
+name = "DG2717DX-E3"
+package = "SOT666"
+
+[pins]
+1 = "IN"
+2 = "V+"
+3 = "GND"
+4 = "NC"
+5 = "COM"
+6 = "NO"

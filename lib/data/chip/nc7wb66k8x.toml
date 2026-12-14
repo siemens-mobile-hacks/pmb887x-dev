@@ -1,0 +1,11 @@
+name = "NC7WB66K8X"
+
+[pins]
+1 = "NO1"
+2 = "COM1"
+3 = "IN2"
+4 = "GND"
+5 = "NO2"
+6 = "COM2"
+7 = "IN1"
+8 = "VCC"

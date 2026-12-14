@@ -1,0 +1,13 @@
+name = "ICVE10184E150R500FR"
+
+[pins]
+1 = "INOUT_A1"
+2 = "INOUT_A2"
+3 = "INOUT_A3"
+4 = "INOUT_A4"
+5 = "G1"
+6 = "INOUT_B4"
+7 = "INOUT_B3"
+8 = "INOUT_B2"
+9 = "INOUT_B1"
+10 = "G2"

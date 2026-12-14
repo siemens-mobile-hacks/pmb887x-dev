@@ -1,0 +1,21 @@
+name = "PF09036B"
+grouped = ["GND(1:7)", "NC(1:25)"]
+
+[pins]
+1 = "XCS"
+2 = "BS"
+3 = "VREG"
+4 = "VMODE"
+5 = "VRAMP"
+6 = "TX_ON"
+7 = "GSM"
+9 = "TEMPSENSE"
+12 = "COUPLER_OUT_GSM"
+13 = "POUT_GSM"
+14 = "COMPLEX_GSM"
+15 = "VLDO"
+16 = "VBAT1"
+17 = "VBAT2"
+18 = "COMPLEX_XCS"
+19 = "POUT_XCS"
+20 = "COUPLER_OUT_XCS"

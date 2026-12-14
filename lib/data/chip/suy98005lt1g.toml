@@ -1,0 +1,7 @@
+name = "SUY98005LT1G"
+package = "SOT-23"
+
+[pins]
+1 = "VIN"
+2 = "GND"
+3 = "VOUT"

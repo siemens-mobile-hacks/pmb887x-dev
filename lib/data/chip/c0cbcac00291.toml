@@ -1,0 +1,9 @@
+name = "C0CBCAC00291"
+
+[pins]
+1 = "VDD"
+2 = "GND-2"
+3 = "VOUT"
+4 = "NC"
+5 = "GND-5"
+6 = "CE"

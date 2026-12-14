@@ -1,0 +1,15 @@
+name = "FEM-EPCOS-MO27C"
+grouped = ["GND(1:7)"]
+
+[pins]
+1 = "EGSM_RX1"
+2 = "EGSM_RX2"
+3 = "DCS_RX1"
+4 = "DCS_RX2"
+5 = "PCS_RX1"
+6 = "PCS_RX2"
+8 = "ANT"
+11 = "DCS_PCS_TX"
+14 = "EGSM_TX"
+16 = "CTRL2"
+18 = "CTRL1"

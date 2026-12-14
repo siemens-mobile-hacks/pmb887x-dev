@@ -1,0 +1,9 @@
+name = "BP-Filter_2450MHz"
+
+[pins]
+1 = "INPUT"
+2 = "DC"
+3 = "BAL1"
+4 = "BAL2"
+5 = "GND1"
+6 = "GND2"

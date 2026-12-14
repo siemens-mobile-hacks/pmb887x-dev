@@ -1,0 +1,13 @@
+name = "RF5222"
+package = "QFN"
+
+[pins]
+1 = "RF_IN"
+2 = "VREG"
+3 = "PDETECT"
+4 = "NC"
+5 = "RF_OUT"
+6 = "VC2"
+7 = "VC1"
+8 = "VCC"
+9 = "THRML_PAD"

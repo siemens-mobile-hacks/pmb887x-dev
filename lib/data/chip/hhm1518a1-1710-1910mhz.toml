@@ -1,0 +1,9 @@
+name = "HHM1518A1_1710-1910MHz"
+
+[pins]
+1 = "UNB"
+2 = "GND/DC"
+3 = "BAL1"
+4 = "BAL2"
+5 = "GND"
+6 = "NC"

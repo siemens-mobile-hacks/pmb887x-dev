@@ -1,0 +1,9 @@
+name = "TC7SH08FS"
+package = "SON5-P-0.35"
+
+[pins]
+1 = "A"
+2 = "GND"
+3 = "B"
+4 = "Y"
+5 = "VCC"

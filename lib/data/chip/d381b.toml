@@ -1,0 +1,12 @@
+name = "D381B"
+package = "MSOP"
+
+[pins]
+1 = "CHF"
+2 = "CLF"
+3 = "E"
+4 = "GND"
+5 = "L-"
+6 = "VOUT"
+7 = "L+"
+8 = "V+"

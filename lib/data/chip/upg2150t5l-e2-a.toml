@@ -1,0 +1,17 @@
+name = "UPG2150T5L-E2-A"
+package = "TSQFN"
+
+[pins]
+1 = "ANT"
+2 = "GND"
+3 = "VCONT2"
+4 = "RF2"
+5 = "GND"
+6 = "RF3"
+7 = "VCONT3"
+8 = "GND"
+9 = "VCONT1"
+10 = "RF1"
+11 = "GND"
+12 = "GND"
+13 = "THRML_PAD"

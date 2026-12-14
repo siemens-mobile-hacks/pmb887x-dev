@@ -1,0 +1,9 @@
+name = "ANALOGUE SWITCH"
+
+[pins]
+1 = "B1"
+2 = "GND"
+3 = "B0"
+4 = "A"
+5 = "VCC"
+6 = "S"

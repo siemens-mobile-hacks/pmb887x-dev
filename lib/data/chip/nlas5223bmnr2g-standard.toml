@@ -1,0 +1,14 @@
+name = "NLAS5223BMNR2G"
+package = "WQFN"
+
+[pins]
+1 = "VCC"
+2 = "NO1"
+3 = "COM1"
+4 = "IN1"
+5 = "NC1"
+6 = "GND"
+7 = "NC2"
+8 = "IN2"
+9 = "COM2"
+10 = "NO2"

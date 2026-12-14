@@ -1,0 +1,10 @@
+name = "NLAST4599DFT2G"
+package = "SC70-6"
+
+[pins]
+1 = "IN"
+2 = "VCC"
+3 = "GND"
+4 = "NC"
+5 = "COM"
+6 = "NO"

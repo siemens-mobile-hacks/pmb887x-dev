@@ -1,0 +1,14 @@
+name = "FSA2267AL10X"
+package = "MicroPak"
+
+[pins]
+1 = "1B0"
+2 = "1B1"
+3 = "2B0"
+4 = "2B1"
+5 = "GND"
+6 = "2A"
+7 = "2S"
+8 = "1S"
+9 = "1A"
+10 = "VCC"

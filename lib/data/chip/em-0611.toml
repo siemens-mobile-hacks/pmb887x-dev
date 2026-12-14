@@ -1,0 +1,7 @@
+name = "EM-0611"
+
+[pins]
+1 = "VDD"
+2 = "VSS"
+3 = "PDN"
+4 = "OUT"

@@ -1,0 +1,15 @@
+name = "ISL9014IRJNZ"
+package = "DFN"
+
+[pins]
+1 = "VIN"
+2 = "EN1"
+3 = "EN2"
+4 = "CBYP"
+5 = "NC1"
+6 = "GND"
+7 = "NC2"
+8 = "NC3"
+9 = "VO2"
+10 = "VO1"
+11 = "PGND"

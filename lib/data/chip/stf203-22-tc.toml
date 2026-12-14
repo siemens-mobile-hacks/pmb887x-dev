@@ -1,0 +1,9 @@
+name = "STF203-22-TC"
+
+[pins]
+1 = "D+"
+2 = "GND"
+3 = "D-"
+4 = "D-IC"
+5 = "VBUS"
+6 = "D+IC"

@@ -1,0 +1,9 @@
+name = "MAX9075EXK-T"
+package = "SC70"
+
+[pins]
+1 = "OUT"
+2 = "GND"
+3 = "VIN+"
+4 = "VIN-"
+5 = "VCC"

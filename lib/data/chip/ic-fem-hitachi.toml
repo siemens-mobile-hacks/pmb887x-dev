@@ -1,0 +1,16 @@
+name = "IC_FEM_HITACHI"
+grouped = ["GND(1:6)"]
+
+[pins]
+1 = "ANT"
+3 = "SWGND"
+5 = "PCS1900_RX1"
+6 = "PCS1900_RX2"
+7 = "DCS1800_RX1"
+8 = "DCS1800_RX2"
+9 = "EGSM900_RX1"
+10 = "EGSM900_RX2"
+12 = "VSW1"
+13 = "GSM900_TX"
+15 = "DCS1800_1900_TX"
+17 = "VSW2"

@@ -1,0 +1,9 @@
+name = "ZXCT1010E5TA"
+package = "SOT23-5"
+
+[pins]
+1 = "NC"
+2 = "GND"
+3 = "IOUT"
+4 = "VIN"
+5 = "LOAD"

@@ -1,0 +1,10 @@
+name = "R1114D281D-TR-F"
+package = "SON1612-6"
+
+[pins]
+1 = "VDD"
+2 = "GND1"
+3 = "VOUT"
+4 = "NC"
+5 = "GND2"
+6 = "CE"

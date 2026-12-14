@@ -1,0 +1,9 @@
+name = "MAX4372"
+package = "UCSP"
+
+[pins]
+A1 = "VCC"
+A2 = "GND"
+A3 = "OUT"
+B1 = "RS+"
+B3 = "RS-"

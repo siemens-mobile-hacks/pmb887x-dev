@@ -1,0 +1,10 @@
+name = "74LVC1G00GF"
+package = "SOT891"
+
+[pins]
+1 = "B"
+2 = "A"
+3 = "GND"
+4 = "OUT"
+5 = "NC"
+6 = "VCC"

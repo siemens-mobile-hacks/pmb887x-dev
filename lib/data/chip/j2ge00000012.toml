@@ -1,0 +1,9 @@
+name = "J2GE00000012"
+
+[pins]
+1 = "UNBALANCED_PORT"
+2 = "GND_OR_DCFEED+RFGND"
+3 = "BALANCED_PORT-3"
+4 = "BALANCED_PORT-4"
+5 = "GND"
+6 = "NC"

@@ -1,0 +1,10 @@
+name = "FSA4157L6X"
+package = "Micropak"
+
+[pins]
+1 = "S"
+2 = "VCC"
+3 = "A"
+4 = "B0"
+5 = "GND"
+6 = "B1"

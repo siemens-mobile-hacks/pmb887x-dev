@@ -1,0 +1,11 @@
+name = "XC6401EE58DR"
+package = "USP-6B"
+
+[pins]
+1 = "EN2"
+2 = "VIN"
+3 = "EN1"
+4 = "VSS"
+5 = "VOUT1"
+6 = "VOUT2"
+7 = "THRML"

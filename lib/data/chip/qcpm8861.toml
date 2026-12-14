@@ -1,0 +1,21 @@
+name = "QCPM8861"
+grouped = ["GND(1:38)"]
+
+[pins]
+1 = "DCS"
+2 = "BS"
+3 = "VREG"
+5 = "VRAMP"
+6 = "TX_ON"
+7 = "GSM"
+8 = "CPL_GSM"
+9 = "POUT_GSM"
+10 = "Z_GSM"
+11 = "VLDO"
+12 = "VBAT1_1"
+13 = "VBAT1_2"
+14 = "Z_DCS"
+15 = "POUT_DCS"
+16 = "CPL_DCS"
+17 = "GND"
+18 = "NC1"

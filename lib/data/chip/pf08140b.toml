@@ -1,0 +1,14 @@
+name = "PF08140B"
+grouped = ["GND(1:26)"]
+
+[pins]
+1 = "PIN_GSM"
+2 = "VBAND"
+3 = "VDD_IC"
+5 = "VDD1"
+6 = "POUT_GSM"
+7 = "POUT_DCS"
+8 = "VDD2"
+10 = "VTXB"
+11 = "VRAMP"
+12 = "PIN_DCS"

@@ -1,0 +1,9 @@
+name = "LMV7291MGX-NOPB"
+package = "SC70-5"
+
+[pins]
+1 = "OUT"
+2 = "GND"
+3 = "VIN+"
+4 = "VIN-"
+5 = "VCC"

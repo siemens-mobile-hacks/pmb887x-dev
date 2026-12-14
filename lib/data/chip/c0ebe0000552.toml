@@ -1,0 +1,8 @@
+name = "C0EBE0000552"
+
+[pins]
+1 = "NC"
+2 = "GND"
+3 = "IOUT"
+4 = "VIN"
+5 = "LOAD"

@@ -1,0 +1,9 @@
+name = "MC74VHC1GT50DFT2"
+package = "SC-70"
+
+[pins]
+1 = "NC"
+2 = "A"
+3 = "GND"
+4 = "Y"
+5 = "VCC"

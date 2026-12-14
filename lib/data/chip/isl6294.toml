@@ -1,0 +1,13 @@
+name = "ISL6294"
+package = "DFN"
+
+[pins]
+1 = "VIN"
+2 = "_PPR"
+3 = "_CHG"
+4 = "_EN"
+5 = "GND"
+6 = "IMIN"
+7 = "IREF"
+8 = "BAT"
+9 = "PGND"

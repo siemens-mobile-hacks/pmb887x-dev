@@ -1,0 +1,8 @@
+name = "LM2733"
+
+[pins]
+1 = "SW"
+2 = "GND"
+3 = "FB"
+4 = "SHDN"
+5 = "VIN"

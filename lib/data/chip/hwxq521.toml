@@ -1,0 +1,19 @@
+name = "HWXQ521"
+grouped = ["GND(1:21)"]
+
+[pins]
+1 = "ANTENNA"
+3 = "VSW2"
+5 = "DCS_PCS_TX"
+10 = "NC1"
+11 = "NC2"
+13 = "GSM850RX1"
+14 = "GSM850RX2"
+15 = "EGSM900RX1"
+16 = "EGSM900RX2"
+17 = "DCS1800RX1"
+18 = "DCS1800RX2"
+19 = "PCS1900RX1"
+20 = "PCS1900RX2"
+26 = "VSW1"
+27 = "GSM_EGSM_TX"

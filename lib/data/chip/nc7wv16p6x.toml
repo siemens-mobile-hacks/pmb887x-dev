@@ -1,0 +1,10 @@
+name = "NC7WV16P6X"
+package = "SC70"
+
+[pins]
+1 = "A1"
+2 = "GND"
+3 = "A2"
+4 = "Y2"
+5 = "VCC"
+6 = "Y1"

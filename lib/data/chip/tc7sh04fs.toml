@@ -1,0 +1,9 @@
+name = "TC7SH04FS"
+package = "SON5-P-0.50"
+
+[pins]
+1 = "IN"
+2 = "GND"
+3 = "?"
+4 = "OUT"
+5 = "VCC"

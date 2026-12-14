@@ -1,0 +1,12 @@
+name = "74LVC2G08GT"
+package = "SOT833"
+
+[pins]
+1 = "A1"
+2 = "B1"
+3 = "Y2"
+4 = "GND"
+5 = "A2"
+6 = "B2"
+7 = "Y1"
+8 = "VCC"

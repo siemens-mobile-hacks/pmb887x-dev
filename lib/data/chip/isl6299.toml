@@ -1,0 +1,15 @@
+name = "ISL6299"
+package = "DFN 3*3*0.9"
+
+[pins]
+1 = "CRDL"
+2 = "USB"
+3 = "_PPR"
+4 = "_CHG"
+5 = "_EN"
+6 = "IMIN"
+7 = "USBON"
+8 = "GND"
+9 = "ICDL"
+10 = "BAT"
+11 = "PGND"

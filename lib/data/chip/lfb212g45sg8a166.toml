@@ -1,0 +1,7 @@
+name = "LFB212G45SG8A166"
+
+[pins]
+1 = "GND"
+2 = "OUT"
+3 = "GND"
+4 = "IN"

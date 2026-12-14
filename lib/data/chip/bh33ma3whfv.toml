@@ -1,0 +1,11 @@
+name = "BH33MA3WHFV"
+package = "HVSOF6"
+
+[pins]
+1 = "VIN"
+2 = "VOUT1"
+3 = "VOUT2"
+4 = "NOISE"
+5 = "GND"
+6 = "STBY"
+7 = "PPAD"

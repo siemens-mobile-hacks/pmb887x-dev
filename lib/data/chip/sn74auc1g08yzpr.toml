@@ -1,0 +1,9 @@
+name = "SN74AUC1G08YZPR"
+package = "WCSP"
+
+[pins]
+A1 = "IN"
+A2 = "VCC"
+B1 = "IN"
+C1 = "GND"
+C2 = "OUT"

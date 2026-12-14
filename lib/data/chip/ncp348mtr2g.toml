@@ -1,0 +1,16 @@
+name = "NCP348MTR2G"
+package = "DFN"
+
+[pins]
+1 = "IN1"
+2 = "GND"
+3 = "_FLAG"
+4 = "IN2"
+5 = "IN3"
+6 = "OUT1"
+7 = "OUT2"
+8 = "GATE"
+9 = "GATE_OUT"
+10 = "_EN"
+11 = "NC1"
+12 = "NC2"

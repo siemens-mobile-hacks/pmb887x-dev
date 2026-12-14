@@ -1,0 +1,8 @@
+name = "BUFFER"
+
+[pins]
+1 = "IN_A"
+2 = "GND"
+3 = "NC"
+4 = "OUT_Y"
+5 = "VCC"

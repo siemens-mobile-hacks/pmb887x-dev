@@ -1,0 +1,14 @@
+name = "FSA2257L10X"
+package = "Micropak"
+
+[pins]
+1 = "2B0"
+2 = "2S"
+3 = "2A"
+4 = "2B1"
+5 = "VCC"
+6 = "1B1"
+7 = "1A"
+8 = "1S"
+9 = "1B0"
+10 = "GND"

@@ -1,0 +1,8 @@
+name = "LP3985ITLX-2.5V"
+
+[pins]
+1 = "VEN"
+2 = "GND"
+3 = "VOUT"
+4 = "VIN"
+5 = "BYPASS"

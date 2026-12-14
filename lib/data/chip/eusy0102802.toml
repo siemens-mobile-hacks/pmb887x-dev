@@ -1,0 +1,12 @@
+name = "EUSY0102802"
+package = "Micropak"
+
+[pins]
+1 = "Y1"
+2 = "B2"
+3 = "A2"
+4 = "GND"
+5 = "Y2"
+6 = "B1"
+7 = "A1"
+8 = "VCC"
