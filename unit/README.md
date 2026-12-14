@@ -123,11 +123,27 @@ success.
 | `dif-v2-clock` | DIFv2 parallel bus clock source: AHB_PER sources and dividers versus FPI1 and AHB |
 | `dif-v2-timings` | DIFv2 parallel bus time per byte for every LCDTIM field, firmware profiles, lane formats, and RMC |
 | `dif-v2-lcd` | EL71 JBT6K71 command/data I/O, polling/TPS BSCONF modes, GRAM, and conversion gating |
+| `cfi-amd-errors` | CF75 S29WS256N buffer abort, program failure, DYB and erase-suspend recovery |
 | `cfi-intel` | Safe Intel/ST CFI discovery, identification, geometry, and read commands |
 | `cfi-intel-rw` | Intel/ST CFI program, erase, lock, and suspend/resume operations |
 | `cfi-intel-regions` | Intel M18 0089:887E main-array program region errors and buffer wrap |
 | `cfi-intel-efa-rw` | Intel/ST extended flash array program and erase operations |
 | `cfi-intel-otp-rw` | Irreversible Intel/ST OTP program and freeze operations |
+
+`cfi-amd-errors` programs and erases one blank sector outside the first bank, checks the cleanup erase and restores the original DYB.
+A second blank sector in the same bank supplies only the address for the confirm cycle.
+The CF75 (0001:227E:2230:2200) accepted 29h there and programmed the original page despite the sector restriction in Spansion S29WS-N_00_G0, pp. 31–32.
+
+Table 7.24 distinguishes DQ1 buffer abort from DQ5 program failure.
+Tables 7.23–7.24 specify no DQ2 toggling during word programming and leave DQ2 unspecified for buffer status.
+On the CF75, DQ2 stayed high while DQ6 toggled during word and buffer programming, buffer abort and DQ5 failure, including after program resume.
+On CF75, writing AAAAh over 5555h always left 0000h after reset, but only some attempts raised DQ5.
+On hardware the test checks the data after every attempt and skips the DQ5 checks if it cannot observe the failure in 16 attempts.
+The suspend case polls another sector in the same bank and checks DQ5 after program resume.
+With DQ5 set, the CF75 ignored a word write whose program command came from another bank.
+Two consecutive F0h resets left both target words erased.
+QEMU reports failure whenever a loaded word would require a zero-to-one transition.
+Unloaded words do not participate in verification.
 
 `cfi-intel-regions` selects a locked block in a blank 1 MiB range on CS0.
 It requires a successful blank check before unlocking and verifies the entire block and its protection after cleanup.

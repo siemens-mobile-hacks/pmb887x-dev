@@ -821,6 +821,9 @@ devices = ["siemens-cf75"]
 [cfi-amd-rw]
 devices = ["siemens-cf75"]
 
+[cfi-amd-errors]
+devices = ["siemens-cf75"]
+
 [cfi-amd-protection]
 devices = ["siemens-cf75"]
 
