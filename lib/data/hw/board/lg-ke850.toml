@@ -1,0 +1,74 @@
+cpu = "U101"
+
+[chips]
+FL101 = "icve10184e150r101fr"
+FL102 = "icve10184e150r101fr"
+FL103 = "icve10184e150r101fr"
+FL104 = "icve10184e150r101fr"
+FL105 = "icve10184e150r101fr"
+FL301 = "icve10184e070r101fr"
+FL302 = "icve10184e070r101fr"
+FL303 = "icve10184e070r101fr"
+FL304 = "icve10184e070r101fr"
+FL401 = "dbf71b601"
+U101 = "pmb8876-bga293"
+U101-p122 = "lmv7291mgx-nopb"
+U102 = "suy98005lt1g"
+U103 = "fsa2267al10x"
+U104 = "si4701"
+U105 = "fsa2267al10x"
+U106 = "isl6294"
+U107 = "fsa4157l6x"
+U108 = "aat2806ixn-4-5-t1"
+U201 = "pmb6812-gnd"
+U201-p123 = "dg2799dn-t1-e4"
+U202 = "pf38f5570mmy0b0"
+U202-p123 = "dg2799dn-t1-e4"
+U203 = "sn74auc1g08yzpr"
+U203-p123 = "stf203-22-tc"
+U204 = "fsa2267al10x"
+U204-p123 = "bh33ma3whfv"
+U205 = "zxct1010e5ta"
+U205-p123 = "lm4934itl"
+U206 = "eusy0102802"
+U301 = "bh18lb1whfv"
+U302 = "bh28fb1whfv"
+U303 = "215w2282ekb13ng"
+U304 = "tc7sh08fs"
+U305 = "isl9011irjbz-t"
+U401 = "yghf-s006a"
+U402 = "pmb8753"
+U403 = "sky77340"
+U404 = "pmb6272"
+X401 = "exsk0007301"
+
+[pins.U101]
+include = ["lg-sg2.toml", "lg-sg2-multiport.toml"]
+unused = [
+	"KP_OUT2", "KP_OUT3", "I2S2_CLK1", "CIF_HSYNC", "EBU_CS3",
+	"T_OUT12", "MON1",
+]
+tp = {
+	USART0_RXD = "TP110",
+	USART0_TXD = "TP111",
+	USART0_RTS = "TP113",
+	USART0_CTS = "TP114",
+	SSC1_MTSR = "TP107",
+	DIF_CD = "TP300",
+	DIF_WR = "TP302",
+	EBU_A13 = "TP204",
+	EBU_A14 = "TP205",
+	EBU_AD0 = "TP102",
+	EBU_CAS = "TP207",
+	EBU_CKE = "TP203",
+	EBU_CS1 = "TP103",
+	EBU_CS3 = "TP104",
+	EBU_RAS = "TP206",
+	EBU_RD = "TP201",
+	EBU_WR = "TP202",
+	DSPOUT1 = "TP411",
+	DSPIN1 = "TP108",
+	RSTOUT = "TP109",
+	MON1 = "TP105",
+	MON2 = "TP106"
+}

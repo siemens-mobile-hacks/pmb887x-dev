@@ -1,0 +1,62 @@
+cpu = "U101"
+
+[chips]
+FL200 = "lfb212g45sg8a166"
+FL201 = "dbf71b001"
+FL400 = "icve10054e250r201fr"
+FL401 = "icve10054e250r201fr"
+FL402 = "icve10054e250r201fr"
+FL403 = "icve10054e250r201fr"
+FL404 = "icve10054e250r201fr"
+FL405 = "icve10054e250r201fr"
+FL406 = "icve10184e070r100fr"
+FL407 = "icve10184e070r100fr"
+FL408 = "icve10184e070r100fr"
+FL409 = "icve10184e070r100fr"
+FL500 = "lmsp43qa-539-temp"
+FL600 = "icve10184e150r101fr"
+FL601 = "icve10184e150r101fr"
+FL602 = "icve10184e150r101fr"
+FL603 = "icve10184e150r101fr"
+FL604 = "icve10184e150r101fr"
+FL605 = "icve10184e150r101fr"
+U101 = "pmb8876-bga293"
+U200 = "nc7wz08l8x"
+U201 = "pmb6812-gnd"
+U202 = "pmb8753"
+U203 = "em-6681-t3"
+U204 = "fsa2257l10x"
+U205 = "isl6299"
+U206 = "zxct1010e5ta"
+U207 = "stf203-22-tc"
+U300 = "bh2jnb1whfv"
+U301 = "fsa4157l6x"
+U302 = "pf38f5060m0y0b0"
+U303 = "aat2807aixn-4-5"
+U350 = "r1114d281d-tr-f"
+U400 = "lmv7291mgx-nopb"
+U401 = "fsa2257l10x"
+U402 = "lm4845"
+U403 = "mic2211-gkbml"
+U404 = "fsa2257l10x"
+U410 = "fsa2257l10x"
+U490 = "bh33ma3whfv"
+U500 = "pmb6272"
+U501 = "rf3158"
+X500 = "exsk0007301"
+
+[pins.U101]
+include = ["lg-sg2.toml", "lg-ke260-ke600.toml"]
+unused = [
+	"KP_IN6", "USART1_RTS", "USART1_CTS", "USIF_SCLK", "DIF_CS2",
+	"DIF_RESET2", "EBU_CS2", "T_OUT5", "T_OUT12",
+]
+tp = {
+	SSC1_SCLK = "TP301",
+	EBU_CAS = "TP304",
+	EBU_CKE = "TP302",
+	EBU_CS0 = "TP101",
+	EBU_RAS = "TP303",
+	EBU_RD = "TP300",
+	MON2 = "TP100"
+}

@@ -1,0 +1,75 @@
+cpu = "D1000"
+
+[chips]
+D1000 = "pmb8875-bga345"
+D1201 = "k4m64163pg-bg1l"
+D1203 = "jz48f4000l0ytq0"
+D1300 = "mozart-plus-twigo4-plus"
+D3601 = "s1d13716b02-lf"
+D902 = "lmsp55ha-308"
+D903 = "hd155165bp-lf"
+N1501 = "nc7wb66k8x"
+N3600 = "lp3985itlx-2-9"
+N901 = "pf08143b"
+Z1500 = "emif07-usb01f2-lf"
+
+[pins.D1000]
+include = ["siemens-sgl-pins.toml", "siemens-sgl-ebu-pins.toml"]
+unused = [
+	"KP_IN6", "USART1_RTS", "USART1_CTS", "I2S1_CLK0", "I2S1_RX",
+	"I2S1_TX", "I2S1_WA0", "I2S3_WA", "EBU_CS3", "T_OUT4",
+	"CLKOUT0", "TRIG_IN",
+]
+tp = {
+	KP_IN1 = "SW_TP1322",
+	KP_IN6 = "SW_TP1005",
+	KP_OUT3 = "SW_TP1059",
+	USART1_RTS = "SW_TP1030",
+	USART1_CTS = "SW_TP1077",
+	SSC2_SCLK = "SW_TP1090",
+	SSC2_MTSR = "SW_TP1089",
+	SSC2_MRST = "SW_TP1088",
+	I2C_SCL = "SW_TP1339",
+	I2C_SDA = "SW_TP1340",
+	I2S1_CLK0 = "SW_TP1003",
+	I2S1_RX = "SW_TP1004",
+	I2S1_TX = "SW_TP1000",
+	I2S1_WA0 = "SW_TP1002",
+	I2S2_CLK0 = "SW_TP1336",
+	I2S2_RX = "SW_TP1341",
+	I2S2_TX = "SW_TP1337",
+	I2S2_WA0 = "SW_TP1338",
+	I2S3_WA = "SW_TP1098",
+	EBU_CS1 = "SW_TP1276",
+	EBU_CS3 = "SW_TP1278",
+	EBU_WAIT = "SW_TP1265",
+	T_OUT4 = "SW_TP1036",
+	T_OUT5 = "SW_TP1008",
+	T_OUT7 = "SW_TP1330",
+	T_OUT12 = "SW_TP1037",
+	EPREF = "SW_TP1043",
+	EP_N1 = "SW_TP1040",
+	EP_P1 = "SW_TP1015",
+	EP_PA1 = "SW_TP1041",
+	EP_PA2 = "SW_TP1042",
+	MICN1 = "SW_TP1013",
+	MICN2 = "SW_TP1039",
+	MICP1 = "SW_TP1014",
+	MICP2 = "SW_TP1096",
+	M_7 = "TP1012",
+	PAOUT2 = "SW_TP1099",
+	VMICN = "SW_TP1093",
+	VMICP = "SW_TP1097",
+	CLKOUT0 = "SW_TP1038",
+	PM_INT = "SW_TP1012",
+	RESET = ["SW_TP1095", "TP1334"],
+	RTCK = "SW_TP1021",
+	TCK = "SW_TP1019",
+	TDI = "SW_TP1016",
+	TDO = "SW_TP1017",
+	TMS = "SW_TP1018",
+	TRST = "SW_TP1020",
+	MON1 = "SW_TP1048",
+	MON2 = "SW_TP1049",
+	TRIG_IN = "SW_TP1081"
+}

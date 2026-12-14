@@ -1,0 +1,57 @@
+cpu = "U12"
+
+[chips]
+U1 = "pf38f1030w0ytq2"
+U12 = "pmb8876-bga293"
+U13 = "pmb6812-thrml-pad"
+U18 = "sky13268-344lf"
+U2 = "bc41b143axx-ixb-e4"
+U20 = "74lvc2g08gt"
+U23 = "pmb6920"
+U26 = "74lvc1g32"
+U28 = "88w8686-b13cbb1-b115"
+U29 = "upg2150t5l-e2-a"
+U3 = "rf5222"
+U30 = "dg2717dx-e3"
+U32 = "74lvc1g32"
+U34 = "74lvc1g00gf"
+U35 = "74lvc1g32"
+U6 = "max4372"
+U8 = "sky7734013"
+U9 = "xc6401ee58dr"
+
+[pins.U12]
+unused = [
+	"KP_IN3", "KP_IN4", "KP_IN5", "KP_IN6", "KP_OUT0",
+	"KP_OUT1", "KP_OUT2", "SSC1_SCLK", "SSC1_MRST", "USIF_SCLK",
+	"IRDA_TX", "IRDA_RX", "I2C_SCL", "I2C_SDA", "I2S1_CLK1",
+	"I2S2_CLK1", "I2S2_WA1", "DIF_D1", "DIF_D4", "DIF_D5",
+	"DIF_D6", "DIF_D7", "DIF_CD", "DIF_RESET1", "DIF_CS2",
+	"DIF_WR", "DIF_RD", "DIF_HD", "DIF_RESET2", "CIF_D0",
+	"CIF_D1", "CIF_D2", "CIF_D4", "CIF_D5", "CIF_D6",
+	"CIF_D7", "CIF_PCLK", "CIF_HSYNC", "CIF_VSYNC", "CIF_RESET",
+	"CIF_PD", "MMCI_CLK", "MMCI_CMD", "MMCI_DAT0", "MMCI_DAT1",
+	"MMCI_DAT3", "FCDP_RB", "EBU_CAS", "EBU_CKE", "EBU_CS2",
+	"EBU_CS3", "EBU_RAS", "EBU_SDCLKI", "EBU_SDCLKO", "USB_DMINUS",
+	"USB_DPLUS", "DSPOUT0", "DSPIN0", "DSPOUT1", "T_OUT3",
+	"T_OUT4", "T_OUT5", "T_OUT7", "T_OUT8", "T_OUT10",
+	"EPREF", "M_0", "M_2", "M_10", "PAOUT1",
+	"CLKOUT0", "CLKOUT2", "RTC_OUT", "RSTOUT", "MON1",
+	"MON2",
+]
+tp = {
+	KP_IN0 = "TP42", # BB_TEST via R45 (10k)
+	USART0_RXD = "TP40", # NOSTUFF pad
+	USART0_TXD = "TP37", # NOSTUFF pad
+	USART0_RTS = "TP43", # NOSTUFF pad
+	USART0_CTS = "TP44", # NOSTUFF pad
+	USART1_RXD = "TP32", # BT_UART_RXD via XW63 NOSTUFF
+	USART1_TXD = "TP31", # BT_UART_TXD via XW62 NOSTUFF
+	SSC1_MTSR = "TP54",
+	CC_CLK = "TP38", # NOSTUFF pad
+	CC_IO = "TP35", # NOSTUFF pad
+	CC_RST = "TP41", # NOSTUFF pad
+	RF_STR1 = "TP39", # NOSTUFF pad
+	MON1 = "TP55", # NOSTUFF pad, also FUNC_TEST on p. 9
+	MON2 = "TP56" # NOSTUFF pad, also FUNC_TEST on p. 9
+}

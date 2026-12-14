@@ -1,0 +1,26 @@
+cpu = "D1000"
+
+[chips]
+D1000 = "pmb8875-bga345"
+D1201 = "k4m64163pg-rg"
+D1203 = "rd48f4000l0ytq0"
+D1300 = "mozart-d1094da"
+D3601 = "s1d13716b01-l"
+N1501 = "nc7wb66k8x"
+N3600 = "lp1986-2-2-85v"
+N3901 = "ic-fem-hitachi"
+N3921 = "hd155155npeb"
+N3981 = "pf08140b"
+Z1500 = "ip4559cx25"
+
+[pins.D1000]
+include = ["siemens-sgl-r65-clipit.toml", "siemens-sgl-pins.toml", "siemens-sgl-ebu-pins.toml"]
+unused = [
+	"M_10", "TCK", "TDI", "TMS", "TRST",
+]
+tp = {
+	EBU_CS0 = "SW_TP1275",
+	EBU_RD = "SW_TP1272",
+	EBU_WR = "SW_TP1271",
+	F26M = "TP3920" # SIN26M via capacitor
+}

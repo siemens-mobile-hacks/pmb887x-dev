@@ -1,5 +1,5 @@
 [board]
-extends = ["include/siemens-sgl-bt.toml", "include/siemens-sgl-pins.toml"]
+extends = "include/siemens-sgl-bt.toml"
 vendor = "Siemens"
 model = "SK65"
 platform = "siemens"
@@ -221,78 +221,3 @@ HW_DET_MOB_TYPE4 = 1
 [startup.ONLINE]
 duration = 5
 keys = ["END_CALL"]
-
-[pins]
-unused = [
-	"KP_IN0", "KP_IN2", "KP_IN4", "KP_OUT1", "KP_OUT2",
-	"KP_OUT3", "I2S3_CLK", "DIF_RESET", "DSPIN1", "T_OUT11",
-	"T_OUT12", "TRIG_IN",
-]
-tp = {
-	KP_IN0 = "SW_TP1045",
-	KP_IN1 = "SW_TP1046",
-	KP_IN4 = "SW_TP1044",
-	KP_OUT1 = "SW_TP1038",
-	KP_OUT2 = "SW_TP1037",
-	KP_OUT3 = "SW_TP1036",
-	USART0_RTS = "SW_TP1500",
-	SSC2_SCLK = "SW_TP1090",
-	SSC2_MTSR = "SW_TP1089",
-	SSC2_MRST = "SW_TP1088",
-	I2S3_CLK = "SW_TP1000",
-	DIF_RESET = "SW_TP1047",
-	EBU_A0 = "SW_TP1240",
-	EBU_A1 = "SW_TP1239",
-	EBU_A2 = "SW_TP1238",
-	EBU_A6 = "SW_TP1234",
-	EBU_A7 = "SW_TP1233",
-	EBU_A8 = "SW_TP1232",
-	EBU_A12 = "SW_TP1228",
-	EBU_A13 = "SW_TP1227",
-	EBU_A14 = "SW_TP1226",
-	EBU_A15 = "SW_TP1225",
-	EBU_A16 = "SW_TP1224",
-	EBU_A17 = "SW_TP1223",
-	EBU_A18 = "SW_TP1222",
-	EBU_A19 = "SW_TP1221",
-	EBU_A20 = "SW_TP1220",
-	EBU_A21 = "SW_TP1219",
-	EBU_A22 = "SW_TP1218",
-	EBU_A23 = "SW_TP1217",
-	EBU_A24 = "SW_TP1216",
-	EBU_AD8 = "SW_TP1207",
-	EBU_AD9 = "SW_TP1206",
-	EBU_ADV = "SW_TP1264",
-	EBU_BFCLKI = "SW_TP1269",
-	EBU_BFCLKO = "SW_TP1268",
-	EBU_CS2 = "SW_TP1277",
-	CC_VZ = "SW_TP1334",
-	DSPIN0 = "TP1079",
-	DSPIN1 = "SW_TP1098",
-	T_OUT9 = "SW_TP1092",
-	T_OUT11 = "SW_TP1086",
-	T_OUT12 = "SW_TP1091",
-	EP_P1 = "SW_TP1015",
-	MICN1 = "SW_TP1013",
-	MICP1 = "SW_TP1014",
-	M_8 = "SW_TP1016",
-	PAOUT2 = "SW_TP1099",
-	CLKOUT0 = "SW_TP1018",
-	RTC_OUT = "SW_TP1035",
-	VCXO_EN = "SW_TP1331",
-	PM_INT = "SW_TP1012",
-	RTCK = "TP1021",
-	TCK = "TP1019",
-	TDI = "TP1016",
-	TDO = "TP1017",
-	TMS = "TP1018",
-	TRST = "TP1020",
-	TRACEPKT5 = "SW_TP1032",
-	TRACEPKT6 = "SW_TP1033",
-	TRACEPKT7 = "SW_TP1034",
-	TRACECLK = "SW_TP1023",
-	TRACESYNC = "SW_TP1022",
-	MON1 = "SW_TP1048",
-	MON2 = "SW_TP1049",
-	TRIG_IN = "SW_TP1081"
-}

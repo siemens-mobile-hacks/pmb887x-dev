@@ -1,0 +1,64 @@
+cpu = "U103"
+
+[chips]
+D301 = "msmf05c-p"
+D501 = "msmf05c-p"
+D601 = "msmf05c-p"
+FL301 = "cm1431-08"
+FL302 = "cm1431-08"
+FL303 = "cm1431-08"
+FL304 = "cm1431-08"
+FL305 = "cm1431-08"
+FL306 = "cm1431-08"
+FL307 = "icve10184e150r101fr"
+FL308 = "dbf71b601"
+FL401 = "lshs-m085fe"
+U101 = "pf38f6070m0y0be"
+U102 = "sn74auc1g08yzpr"
+U103 = "pmb8876-bga293"
+U201 = "zxct1010e5ta"
+U202 = "isl6294"
+U203 = "pmb6812-gnd"
+U204 = "isl9014irjnz"
+U205 = "nlas5223bmnr2g-standard"
+U206 = "dg2018dn-t1-e4"
+U207 = "lm4946sqx"
+U208 = "nlas5223bmnr2g-reversed"
+U301 = "em-0781-t5"
+U302 = "suy98005lt1g"
+U303 = "nc7wz08l8x"
+U304 = "ncp348mtr2g"
+U305 = "nlast4599dft2g"
+U306 = "ncs2200sq2t2g"
+U307 = "pmb8753"
+U308 = "r1114d281d-tr-f"
+U401 = "nc7wv16p6x"
+U402 = "sky77340"
+U403 = "pmb6272"
+U501 = "max8645y"
+U601 = "em-0611"
+U602 = "em-0611"
+X401 = "exsk0005603"
+
+[pins.U103]
+include = ["lg-sg2.toml", "lg-ke800-ke970.toml"]
+unused = [
+	"KP_IN6", "I2S2_CLK0", "I2S2_CLK1", "T_OUT5", "T_OUT11",
+]
+tp = {
+	SSC1_SCLK = "TP106",
+	FCDP_RB = "TP114",
+	EBU_A13 = "TP109",
+	EBU_A14 = "TP110",
+	EBU_AD0 = "TP104",
+	EBU_ADV = "TP102",
+	EBU_CAS = "TP112",
+	EBU_CKE = "TP108",
+	EBU_CS1 = "TP113",
+	EBU_RAS = "TP111",
+	EBU_RD = "TP103",
+	EBU_WR = "TP105",
+	T_OUT11 = "TP107",
+	MON1 = "TP115",
+	MON2 = "TP116"
+}

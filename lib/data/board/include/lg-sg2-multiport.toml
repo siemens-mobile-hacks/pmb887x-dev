@@ -3,11 +3,3 @@ extends = "lg-sg2-usb.toml"
 
 [gpio.pull-resistors]
 JACK_DETECT = 1
-
-[pins]
-unused = [
-	"SSC1_MRST", "I2S2_WA1",
-]
-tp = {
-	EBU_A0 = "TP101"
-}

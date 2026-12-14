@@ -1,7 +1,7 @@
 [board]
 vendor = "Siemens"
 model = "CX70"
-extends = ["include/siemens-sgl-r65-clipit.toml", "include/siemens-sgl-ebu-pins.toml"]
+extends = "include/siemens-sgl-r65-clipit.toml"
 
 [peripheral.LCD0]
 type = "lr38826"
@@ -22,8 +22,3 @@ HW_DET_MOB_TYPE5 = 0
 HW_DET_RF_TYPE = 1
 HW_DET_BAND_SEL = 0
 HW_DET_EXT_STEPUP = 0
-
-[pins]
-tp = {
-	F26M = "TP4004" # RF_SIN26M via capacitor
-}

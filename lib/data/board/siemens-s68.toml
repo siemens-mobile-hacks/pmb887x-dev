@@ -1,7 +1,7 @@
 [board]
 vendor = "BenQ-Siemens"
 model = "S68"
-extends = ["include/siemens-sg2-elka-gpio.toml", "include/siemens-sg2-ebu-pins.toml"]
+extends = "include/siemens-sg2-elka-gpio.toml"
 
 [peripheral.LCD0]
 type = "l2f50333t"
@@ -61,64 +61,3 @@ keys.VOLUME_DOWN	= [1, 10]
 keys.VOLUME_UP		= [2, 10]
 keys.CAMERA			= [3, 10]
 keys.PTT			= [4, 10]
-
-[pins]
-unused = [
-	"USART1_TXD", "USIF_TXD_MTSR", "USIF_RXD_MRST", "I2S1_CLK1", "DIF_HD",
-	"DIF_RESET2", "CIF_D0", "CIF_D1", "CIF_D2", "CIF_D3",
-	"CIF_D4", "CIF_D5", "CIF_D6", "CIF_D7", "CIF_PCLK",
-	"CIF_HSYNC", "CIF_VSYNC", "CIF_PD", "MMCI_CLK", "MMCI_CMD",
-	"MMCI_DAT0", "MMCI_DAT1", "MMCI_DAT2", "FCDP_RB", "EBU_CS3",
-	"DSPIN1", "T_OUT9", "T_OUT11", "CLKOUT0", "CLKOUT2",
-]
-tp = {
-	KP_IN0 = "SW_TP1322",
-	USART0_RXD = "SW_TP1500",
-	USART0_TXD = "SW_TP1502",
-	USART0_RTS = "SW_TP1503",
-	USART0_CTS = "SW_TP1504",
-	SSC1_SCLK = "SW_TP1090",
-	SSC1_MTSR = "SW_TP1089",
-	SSC1_MRST = "SW_TP1088",
-	IRDA_RX = "SW_TP1046",
-	I2S1_CLK1 = "SW_TP1094",
-	I2S2_CLK0 = "SW_TP1336",
-	I2S2_RX = "SW_TP1341",
-	I2S2_TX = "SW_TP1337",
-	I2S2_WA0 = "SW_TP1338",
-	I2S2_CLK1 = "SW_TP1312",
-	I2S2_WA1 = "SW_TP1313",
-	FCDP_RB = "SW_TP1045",
-	EBU_A2 = "SW_TP1238",
-	EBU_A3 = "SW_TP1237",
-	EBU_A4 = "SW_TP1236",
-	EBU_A7 = "SW_TP1233",
-	EBU_A9 = "SW_TP1231",
-	EBU_A15 = "SW_TP1225",
-	EBU_A23 = "SW_TP1217",
-	EBU_AD2 = "SW_TP1213",
-	EBU_AD3 = "SW_TP1212",
-	EBU_AD7 = "SW_TP1208",
-	EBU_AD9 = "SW_TP1206",
-	EBU_AD10 = "SW_TP1205",
-	EBU_AD11 = "SW_TP1204",
-	DSPOUT0 = "SW_TP1501",
-	DSPIN1 = "SW_TP1098",
-	T_OUT1 = "SW_TP1305",
-	T_OUT4 = "TP4000",
-	T_OUT6 = "SW_TP1087",
-	T_OUT12 = "SW_TP1084",
-	EPREF = "SW_TP1043", # U19
-	F26M = "TP4020", # BB_SIN26M via capacitor
-	VDD_BB = "TP1309", # 2.65V
-	VDD_BG = "TP1309", # 2.65V
-	VDD_D = "TP1309", # 2.65V
-	VDD_M = "TP1309", # 2.65V
-	VDDP_DIGA = "TP1309", # 2.65V
-	VDDP_DIGB = "TP1309", # 2.65V
-	VDDP_DIGC = "TP1309", # A15 2.65V
-	VDDP_DIGD = "TP1309", # 2.65V
-	VDDP_ETM = "TP1309", # 2.65V
-	VDD_VBR = "TP1309", # 2.65V
-	VDD_VBT = "TP1309" # 2.65V
-}

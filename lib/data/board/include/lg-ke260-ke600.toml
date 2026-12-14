@@ -8,9 +8,3 @@ RTS_0 = 1
 [gpio.aliases]
 T_OUT8 = "HEADSET_DETECT"
 CLKOUT0 = "SLIDE_DETECT"
-
-[pins]
-unused = [
-	"I2S2_RX", "I2S2_TX", "I2S2_WA0", "I2S2_WA1", "EBU_CS3",
-	"M_2",
-]

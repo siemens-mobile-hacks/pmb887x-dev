@@ -1,0 +1,45 @@
+cpu = "D1000"
+
+[chips]
+D1000 = "pmb8875-bga345"
+D1201 = "k4m64163pg-bg1l"
+D1203 = "jz48f4000l0ytq0"
+D1300 = "mozart"
+D902 = "hwxq521"
+D903 = "hd155165bp-lf"
+N1501 = "nc7wb66k8x"
+N901 = "pf08143b"
+Z1500 = "emif07-usb01f2-lf"
+Z1601 = "ip4044cx8-lf"
+
+[pins.D1000]
+include = ["siemens-sgl-r65-bt.toml", "siemens-sgl-pins.toml", "siemens-sgl-ebu-pins.toml"]
+unused = [
+	"KP_IN6", "I2S1_CLK0", "I2S1_RX", "I2S1_TX", "I2S1_WA0",
+	"I2S3_WA", "T_OUT4", "CLKOUT0", "TRACEPKT4",
+]
+tp = {
+	KP_IN6 = "SW_TP1007",
+	I2S1_CLK0 = "SW_N_TP1004",
+	I2S1_RX = "SW_N_TP1003",
+	I2S1_TX = "SW_N_TP1002",
+	I2S1_WA0 = "SW_N_TP1001",
+	I2S3_WA = "SW_TP1002",
+	EBU_SDCLKI = "SW_TP1267",
+	EBU_SDCLKO = "SW_TP1266",
+	EBU_WAIT = "SW_TP1265",
+	DSPIN0 = "SW_N_TP1005",
+	T_OUT1 = "SW_TP1003",
+	T_OUT4 = "SW_TP1098",
+	T_OUT7 = "SW_TP1037",
+	M_8 = "SW_TP1004",
+	CLKOUT0 = "SW_TP1038",
+	RTCK = "TP1021",
+	TCK = "TP1019",
+	TDI = "TP1016",
+	TDO = "TP1017",
+	TMS = "TP1018",
+	TRST = "TP1020",
+	MON2 = "SW_TP1080",
+	VDDP_EBU = "TP1310" # 1.8V_MEM1
+}

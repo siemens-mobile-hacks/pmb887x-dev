@@ -1,0 +1,21 @@
+unused = [
+	"CLKOUT0",
+]
+tp = {
+	EBU_CS0 = "SW_TP1275",
+	EBU_RD = "SW_TP1272",
+	T_OUT0 = "TP3980",
+	T_OUT7 = "TP1324",
+	EPREF = "SW_TP1043",
+	EP_N1 = "SW_TP1040",
+	EP_PA1 = "SW_TP1041",
+	EP_PA2 = "SW_TP1042",
+	MICN2 = "SW_TP1039",
+	MICP2 = "SW_TP1096",
+	VMICN = "SW_TP1093",
+	VMICP = "SW_TP1097",
+	F26M = "TP3920", # SIN26M via capacitor
+	RESET = "TP1334",
+	VDDP_EBU = "TP1310", # 1.8V_MEM1
+	VDDP_SIM = "TP1306" # 2.9V
+}

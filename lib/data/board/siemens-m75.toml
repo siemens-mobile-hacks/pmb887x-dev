@@ -1,7 +1,7 @@
 [board]
 vendor = "Siemens"
 model = "M75"
-extends = ["include/siemens-sgl-sirius.toml", "include/siemens-sgl-ebu-pins.toml"]
+extends = "include/siemens-sgl-sirius.toml"
 
 [peripheral.GIMMICK]
 out = { FPDAT6 = "DISP_CS1" }

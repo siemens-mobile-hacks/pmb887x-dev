@@ -1,7 +1,3 @@
-[board]
-extends = "siemens-sg2-ebu-pins.toml"
-
-[pins]
 unused = [
 	"USIF_TXD_MTSR", "USIF_RXD_MRST", "DIF_RESET1", "DIF_HD", "CIF_VSYNC",
 	"MMCI_DAT1", "MMCI_DAT2", "T_OUT9", "T_OUT11", "EP_N1",

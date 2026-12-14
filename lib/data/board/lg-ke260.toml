@@ -20,18 +20,3 @@ DIF_HD = "CHG_EN"
 DIF_VD = "LCD_VSYNCO"
 I2S2_CLK1 = "WP"
 IRDA_RX = "SPK_REV_SEL"
-
-[pins]
-unused = [
-	"KP_IN6", "USART1_RTS", "USART1_CTS", "USIF_SCLK", "DIF_CS2",
-	"DIF_RESET2", "EBU_CS2", "T_OUT5", "T_OUT12",
-]
-tp = {
-	SSC1_SCLK = "TP301",
-	EBU_CAS = "TP304",
-	EBU_CKE = "TP302",
-	EBU_CS0 = "TP101",
-	EBU_RAS = "TP303",
-	EBU_RD = "TP300",
-	MON2 = "TP100"
-}

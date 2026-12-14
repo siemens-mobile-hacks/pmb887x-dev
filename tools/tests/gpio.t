@@ -8,14 +8,21 @@ use Sie::CpuMetadata;
 use JSON::PP;
 use Test::More;
 
-my $fp;
-if (@ARGV) {
-	open $fp, "<", $ARGV[0] or die "$ARGV[0]: $!";
-} else {
-	open $fp, "-|", $^X, "$FindBin::Bin/../gen_json.pl" or die "gen_json.pl: $!";
+sub read_metadata {
+	my ($file, $script) = @_;
+	my $fp;
+	if (defined $file) {
+		open $fp, "<", $file or die "$file: $!";
+	} else {
+		open $fp, "-|", $^X, "$FindBin::Bin/../$script" or die "$script: $!";
+	}
+	my $data = decode_json(do { local $/; <$fp> });
+	close $fp or die "Cannot read $script output";
+	return $data;
 }
-my $metadata = decode_json(do { local $/; <$fp> });
-close $fp or die "Cannot read GPIO metadata";
+
+my $metadata = read_metadata($ARGV[0], "gen_json.pl");
+my $boards = read_metadata($ARGV[1], "gen_boards.pl")->{boards};
 
 for my $cpu_name (sort keys %{$metadata->{cpus}}) {
 	my $cpu = $metadata->{cpus}->{$cpu_name};
@@ -138,32 +145,38 @@ for my $board (qw(lg-ke260 lg-ke600 lg-ke770 lg-ke820 lg-ke850)) {
 		"$board PMIC controls USB power and pull-up");
 }
 
-my $e71 = $metadata->{boards}->{"siemens-e71"}->{pins};
+my %cpu_pins;
+for my $board (sort keys %$boards) {
+	my $hw = $boards->{$board};
+	my $cpu = $hw->{chips}->{$hw->{cpu}};
+	my $model = $metadata->{boards}->{$board}->{cpu};
+	ok($model && index($cpu->{type}, "$model-") == 0, "$board matches the emulator CPU");
+	$cpu_pins{$board} = $cpu->{pins};
+}
+
+my $bt = $boards->{"siemens-e71"}->{chips}->{D5100}->{pins};
+is_deeply($bt->{HCI_RX}, {test_points => ["SW_TP5100"]}, "E71 Bluetooth uses its own signal names");
+is_deeply($bt->{IO4}, {unused => JSON::PP::true}, "E71 Bluetooth open input");
+my $e71 = $cpu_pins{"siemens-e71"};
 is_deeply($e71->{I2S1_CLK1}, {unused => JSON::PP::true, test_points => ["SW_TP1094"]},
 	"E71 exposes a test-only signal under its CPU name");
 is_deeply($e71->{MMCI_DAT3}, {unused => JSON::PP::true}, "E71 keeps unused pins inherited from the base");
 is_deeply($e71->{VDD_BB}, {test_points => ["SW_TP1092", "TP1309"]}, "E71 shares two test points on VDD_BB");
 is_deeply($e71->{EP_PA1}, {test_points => ["SW_TP1045"], unused => JSON::PP::true},
 	"E71 combines the open ball and the test-only ball of EP_PA1");
-my $c65 = $metadata->{boards}->{"siemens-c65"}->{pins};
+my $c65 = $cpu_pins{"siemens-c65"};
 is_deeply([map { $c65->{$_}->{test_points} } qw(USART0_CTS USART0_CTS2)], [["SW_TP1502"], ["SW_TP1502"]],
 	"C65 shares a test point across both CPU CTS inputs");
-ok(!exists $metadata->{boards}->{"lg-ke260"}->{pins}->{EP_N1}, "A single open ball does not make EP_N1 unused");
+ok(!exists $cpu_pins{"lg-ke260"}->{EP_N1}, "A single open ball does not make EP_N1 unused");
 
-is_deeply($metadata->{boards}->{"siemens-sk65"}->{pins}->{I2S3_CLK},
+is_deeply($cpu_pins{"siemens-sk65"}->{I2S3_CLK},
 	{unused => JSON::PP::true, test_points => ["SW_TP1000"]}, "SK65 B15 ends at the test pad next to R1098");
-is_deeply($metadata->{boards}->{"panasonic-vs7"}->{pins}->{I2S2_RX},
+is_deeply($cpu_pins{"panasonic-vs7"}->{I2S2_RX},
 	{unused => JSON::PP::true, test_points => ["TP502"]}, "VS3 DAI_RX only reaches TP502 through R550");
 
-my @invalid_pins;
 my @collisions;
 for my $board (sort keys %{$metadata->{boards}}) {
 	my $config = $metadata->{boards}->{$board};
-	my $pinouts = $metadata->{cpus}->{$config->{cpu}}->{pinouts};
-	for my $name (keys %{$config->{pins}}) {
-		my $known = grep { exists $_->{$name} } values %$pinouts;
-		push @invalid_pins, "$board $name" if !$known || $name eq "NC" || $name eq "RESERVED";
-	}
 	my $gpios = $config->{gpios};
 	my %names = map { $_->{orig_name} => 1 } @$gpios;
 	for my $gpio (@$gpios) {
@@ -171,7 +184,6 @@ for my $board (sort keys %{$metadata->{boards}}) {
 		push @collisions, "$board $alias" if $names{$alias}++;
 	}
 }
-is_deeply(\@invalid_pins, [], "Board pins refer to named CPU signals");
 is_deeply(\@collisions, [], "Board aliases resolve unambiguously alongside CPU names");
 
 my @warnings;

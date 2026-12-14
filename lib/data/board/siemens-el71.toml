@@ -1,7 +1,7 @@
 [board]
 vendor = "BenQ-Siemens"
 model = "EL71"
-extends = ["include/siemens-sg2-elka-camera.toml", "include/siemens-sg2-pins.toml"]
+extends = "include/siemens-sg2-elka-camera.toml"
 aliases = ["siemens-c1f0"]
 
 [peripheral.LCD0]
@@ -58,47 +58,3 @@ keys.CAMERA			= [1, 10]
 keys.PTT			= [2, 10]
 keys.VOLUME_UP		= [3, 10]
 keys.VOLUME_DOWN	= [4, 10]
-
-[pins]
-unused = [
-	"KP_IN6", "USIF_TXD_MTSR", "USIF_RXD_MRST", "MMCI_DAT2", "T_OUT4",
-]
-tp = {
-	KP_IN0 = "TP2901",
-	KP_IN1 = "TP2902",
-	KP_IN2 = "TP2903",
-	KP_IN3 = "TP2904",
-	KP_IN4 = "TP2905",
-	KP_IN5 = "TP2907",
-	KP_OUT3 = "TP2906",
-	DIF_HD = "TP3202",
-	EBU_A2 = "SW_TP1040",
-	EBU_AD1 = "SW_TP1039",
-	EBU_AD3 = "SW_TP1200",
-	EBU_RD = "SW_TP1038",
-	EBU_WR = "SW_TP1037",
-	DSPIN0 = "SW_TP1036",
-	DSPOUT1 = "SW_TP1302", # PM_WADOG via R1308 (22K)
-	VCXO_EN = "SW_TP1335",
-	RTCK = "SW_TP1075",
-	TCK = "SW_TP1073",
-	TDI = "SW_TP1070",
-	TDO = "SW_TP1071",
-	TMS = "SW_TP1072",
-	TRST = "SW_TP1074",
-	TRACEPKT4 = "SW_TP1031",
-	MON1 = "SW_TP1025",
-	MON2 = "SW_TP1026",
-	TRIG_IN = "SW_TP1024",
-	VDD_BB = ["TP1309", "TP3201"], # TP1309 2.65V, TP3201 2.65V on upper board
-	VDD_BG = ["TP1309", "TP3201"], # TP1309 2.65V, TP3201 2.65V on upper board
-	VDD_D = ["TP1309", "TP3201"], # TP1309 2.65V, TP3201 2.65V on upper board
-	VDD_M = ["TP1309", "TP3201"], # TP1309 2.65V, TP3201 2.65V on upper board
-	VDDP_DIGA = ["TP1309", "TP3201"], # TP1309 2.65V, TP3201 2.65V on upper board
-	VDDP_DIGB = ["TP1309", "TP3201"], # TP1309 2.65V, TP3201 2.65V on upper board
-	VDDP_DIGC = ["TP1309", "TP3201"], # TP1309 A15 2.65V, TP3201 A15 2.65V on upper board
-	VDDP_DIGD = ["TP1309", "TP3201"], # TP1309 2.65V, TP3201 2.65V on upper board
-	VDDP_ETM = ["TP1309", "TP3201"], # TP1309 2.65V, TP3201 2.65V on upper board
-	VDD_VBR = ["TP1309", "TP3201"], # TP1309 2.65V, TP3201 2.65V on upper board
-	VDD_VBT = ["TP1309", "TP3201"] # TP1309 2.65V, TP3201 2.65V on upper board
-}

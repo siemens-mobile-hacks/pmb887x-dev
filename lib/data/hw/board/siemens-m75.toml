@@ -1,0 +1,22 @@
+cpu = "D1000"
+
+[chips]
+D1000 = "pmb8875-bga345"
+D1201 = "rz38f4060l0ytb0"
+D1300 = "mozart-twigo4"
+D3300 = "sacc-s-b00b10b"
+D3501 = "s1d13732b03"
+D4201 = "pmb8761-bluemoon"
+N1501 = "nc7wb66k8x"
+N3500 = "lp3985itlx-2-9"
+N3580 = "lp3985itlx-2-9"
+N3901 = "ic-fem-hitachi"
+N3921 = "hd155155npeb"
+N3981 = "pf08143b"
+Z1500 = "emif07-usb01f2-lf"
+Z1601 = "ip4044cx8-lf"
+Z4200 = "hhm1541e1-2450mhz"
+Z4202 = "2450mhz"
+
+[pins.D1000]
+include = ["siemens-sgl-bt.toml", "siemens-sgl-sirius.toml", "siemens-sgl-pins.toml", "siemens-sgl-ebu-pins.toml"]

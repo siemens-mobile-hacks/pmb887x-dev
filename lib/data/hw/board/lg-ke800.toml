@@ -1,0 +1,74 @@
+cpu = "U103"
+
+[chips]
+FL301 = "icve10184e070r100fr"
+FL302 = "icve10184e150r500fr"
+FL303 = "icve10184e070r100fr"
+FL304 = "icve10184e150r500fr"
+FL305 = "icve10184e070r100fr"
+FL306 = "icve10184e150r101fr"
+FL307 = "icve10184e070r100fr"
+FL308 = "icve10184e150r500fr"
+FL309 = "icve10184e150r500fr"
+FL310 = "icve10184e150r101fr"
+FL311 = "icve10184e150r101fr"
+FL312 = "icve10184e070r100fr"
+FL313 = "icve10184e070r100fr"
+FL501 = "yghf-s006a"
+FL602 = "dbf81g601"
+FL701 = "icve21184e070r100"
+FL702 = "icve21184e070r100"
+FL703 = "icve21184e070r100"
+FL704 = "icve21184e070r100"
+U101 = "pf38f5570mmy0b0"
+U101-p91 = "cy8c21434"
+U102 = "sn74auc1g08yzpr"
+U103 = "pmb8876-bga293"
+U201 = "nlast4599dft2g"
+U202 = "nc7wz08l8x"
+U203 = "pmb6812-gnd"
+U204 = "suy98005lt1g"
+U205 = "a3212eellt-t"
+U206 = "zxct1010e5ta"
+U207 = "isl6299"
+U208 = "fsa2267l10x"
+U209 = "lm4946sqx"
+U210 = "bh29fb1whfv"
+U211 = "r1114d281d-tr-f"
+U401 = "lmv7291mgx-nopb"
+U402 = "fsa2267l10x"
+U404 = "fsa2267l10x"
+U405 = "isl8499irz-t"
+U406 = "si4700"
+U407 = "tc7sh04fs"
+U501 = "pmb6272"
+U502 = "sky77340"
+U601 = "pmb8753"
+U602 = "d381b"
+U701 = "bh28fb1whfv"
+U702 = "aat2807aixn-4-5"
+U703 = "isl9011ircjz-t"
+U704 = "bh25fb1whfv"
+U705 = "bh28fb1whfv"
+U706 = "bh33fb1whfv"
+X501 = "exsk0007301"
+
+[pins.U103]
+include = ["lg-sg2.toml", "lg-ke800-ke970.toml"]
+unused = [
+	"I2S2_WA1",
+]
+tp = {
+	SSC1_SCLK = "TP105",
+	SSC1_MTSR = "TP608",
+	EBU_AD0 = "TP103",
+	EBU_CS0 = "TP106",
+	EBU_CS1 = "TP107",
+	EBU_CS2 = "TP108",
+	EBU_RD = "TP102",
+	EBU_WR = "TP104",
+	DSPOUT0 = "TP403",
+	DSPIN0 = "TP612",
+	MON1 = "TP111",
+	MON2 = "TP112"
+}

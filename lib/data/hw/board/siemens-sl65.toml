@@ -1,0 +1,49 @@
+cpu = "D1000"
+
+[chips]
+D1000 = "pmb8875-bga345"
+D1201 = "k4m64163pg-rg"
+D1203 = "rd48f4000l0ytq0"
+D1300 = "mozart-d1094da"
+D3601 = "s1d13716b02-l"
+N1501 = "nc7wb66k8x"
+N3600 = "lp1986-2-2-85v"
+N3901 = "ic-fem-hitachi"
+N3921 = "hd155155npeb"
+N3981 = "pf08143b"
+Z1500 = "ip4559cx25"
+Z1605 = "emif03"
+Z2900 = "ip4051cx11-lead"
+
+[pins.D1000]
+include = ["siemens-sgl-pins.toml"]
+unused = [
+	"USART1_CTS", "I2S1_CLK0", "I2S1_TX", "I2S1_WA0", "I2S3_WA",
+	"DIF_CS", "EBU_CS3", "M_10", "TRACEPKT4", "TRIG_IN",
+]
+tp = {
+	USART0_RTS = "SW_TP1501",
+	I2S1_CLK0 = "SW_TP1014",
+	I2S1_TX = "SW_TP1013",
+	I2S1_WA0 = "SW_TP1011",
+	T_OUT0 = "TP3980",
+	F26M = "TP3920", # SIN26M via capacitor
+	RESET = "TP1334",
+	RTCK = "TP1021",
+	TCK = "TP1019",
+	TDI = "TP1016",
+	TDO = "TP1017",
+	TMS = "TP1018",
+	TRST = "TP1020",
+	TRACEPKT4 = "SW_TP10496",
+	TRACEPKT5 = "SW_TP10493",
+	TRACEPKT6 = "SW_TP10494",
+	TRACEPKT7 = "SW_TP10495",
+	TRACECLK = "SW_TP10492",
+	TRACESYNC = "SW_TP10491",
+	MON1 = "SW_TP1048",
+	MON2 = "SW_TP1049",
+	TRIG_IN = "SW_TP1081",
+	VDDP_EBU = "TP1310", # 1.8V_MEM1
+	VDDP_SIM = "TP1306" # 2.9V
+}
