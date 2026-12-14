@@ -23,6 +23,22 @@ struct bt_address {
 	uint8_t bytes[6];
 };
 
+struct remote_name_request {
+	struct bt_address peer;
+	uint8_t repetition;
+	uint8_t reserved;
+	uint16_t clock;
+} __attribute__((packed));
+
+struct remote_name_complete {
+	uint8_t status;
+	struct bt_address peer;
+	uint8_t name[HCI_MAX_NAME_LENGTH];
+};
+
+_Static_assert(sizeof(struct remote_name_request) == 10, "Remote Name Request");
+_Static_assert(sizeof(struct remote_name_complete) == 255, "Remote Name Request Complete");
+
 struct authentication_complete {
 	uint8_t status;
 	uint16_t handle;

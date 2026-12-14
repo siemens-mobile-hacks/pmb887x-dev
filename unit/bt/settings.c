@@ -84,4 +84,31 @@ void bt_test(const struct bt_controller *controller) {
 	}
 	if (test_check("Read restored address", hci_command(HCI_OP_READ_BD_ADDR, NULL, 0, &local, sizeof(local), 500)))
 		test_eq_memory("Original address restored", &controller->local, &local, sizeof(local));
+
+	uint16_t slots = 320;
+	if (!test_check("Set a 200 ms page timeout",
+		hci_command(HCI_OP_WRITE_PG_TIMEOUT, &slots, sizeof(slots), NULL, 0, 500))) {
+		return;
+	}
+	struct remote_name_request request = {
+		.peer = { .bytes = { 1, 2, 3, 4, 5, 0x02 } },
+		.repetition = HCI_PAGE_SCAN_R1,
+	};
+	struct hci_event event;
+	stopwatch_t start = stopwatch_get();
+	if (!test_check("Start remote name request for an absent peer",
+		hci_send(HCI_OP_REMOTE_NAME_REQ, &request, sizeof(request)) &&
+		hci_receive(&event, start + 500 * stopwatch_ticks_per_ms()) &&
+		hci_check_status(&event, HCI_OP_REMOTE_NAME_REQ, 0))) {
+		return;
+	}
+	if (!test_check("Remote name request completes within one second",
+		hci_receive(&event, start + 1000 * stopwatch_ticks_per_ms()) &&
+		event.code == HCI_EV_REMOTE_NAME && event.length == sizeof(struct remote_name_complete))) {
+		return;
+	}
+	const struct remote_name_complete *reply = (const struct remote_name_complete *) event.data;
+	test_check("Page timeout for the requested peer", reply->status == HCI_ERROR_PAGE_TIMEOUT &&
+		!memcmp(&reply->peer, &request.peer, sizeof(request.peer)) &&
+		stopwatch_get() - start >= slots * stopwatch_ticks_per_ms() * 5 / 8);
 }

@@ -3,19 +3,6 @@
 #include "link.h"
 #include "test.h"
 
-struct remote_name_request {
-	struct bt_address peer;
-	uint8_t repetition;
-	uint8_t reserved;
-	uint16_t clock;
-} __attribute__((packed));
-
-struct remote_name_complete {
-	uint8_t status;
-	struct bt_address peer;
-	uint8_t name[HCI_MAX_NAME_LENGTH];
-};
-
 struct remote_features {
 	uint8_t status;
 	uint16_t handle;
@@ -41,8 +28,6 @@ struct afh_map {
 	uint8_t channels[10];
 } __attribute__((packed));
 
-_Static_assert(sizeof(struct remote_name_request) == 10, "Remote Name Request");
-_Static_assert(sizeof(struct remote_name_complete) == 255, "Remote Name Request Complete");
 _Static_assert(sizeof(struct remote_features) == 11, "Read Remote Supported Features Complete");
 _Static_assert(sizeof(struct remote_version) == 8, "Read Remote Version Information Complete");
 _Static_assert(sizeof(struct link_rssi) == 3, "Read RSSI");
