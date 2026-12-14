@@ -1,4 +1,5 @@
 name = "IP4051CX11"
+package = "WLCSP11"
 
 [pins]
 A2 = "A2"

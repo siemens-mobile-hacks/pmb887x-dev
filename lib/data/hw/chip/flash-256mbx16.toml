@@ -1,4 +1,5 @@
 name = "FLASH_256MBx16"
+package = "BGA"
 grouped = ["VSS(1:8)"]
 
 [pins]

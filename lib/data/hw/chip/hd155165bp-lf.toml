@@ -1,4 +1,5 @@
 name = "HD155165BP-LF"
+package = "BGA57"
 
 [pins]
 A1 = "PCS_LNAI"

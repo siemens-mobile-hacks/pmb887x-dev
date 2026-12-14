@@ -1,4 +1,5 @@
 name = "C0EBE0000552"
+package = "SOT-23-5"
 
 [pins]
 1 = "NC"

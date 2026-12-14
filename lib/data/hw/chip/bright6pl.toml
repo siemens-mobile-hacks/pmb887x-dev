@@ -1,4 +1,5 @@
 name = "BRIGHT6PL"
+package = "BGA72"
 
 [pins]
 A1 = "PCSLNAI"

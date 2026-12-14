@@ -1,4 +1,5 @@
 name = "NC7SP00L6X"
+package = "MicroPak-6"
 
 [pins]
 1 = "A"

@@ -1,4 +1,5 @@
 name = "SACC-S_B00B10B"
+package = "BGA100"
 grouped = ["HVDD(1:9)", "LVDD(1:12)", "NC(1:5)", "TSTD(0:17)", "TSTMODE(0:3)", "VSS(1:13)"]
 
 [pins]

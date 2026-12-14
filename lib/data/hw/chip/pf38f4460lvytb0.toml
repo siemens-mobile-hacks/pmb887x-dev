@@ -1,4 +1,5 @@
 name = "PF38F4460LVYTB0"
+package = "SCSP103"
 grouped = ["VSS(1:12)"]
 
 [pins]

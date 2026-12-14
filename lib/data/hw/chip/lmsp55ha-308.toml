@@ -1,4 +1,5 @@
 name = "LMSP55HA_308"
+package = "LGA36"
 grouped = ["GND(1:21)"]
 
 [pins]

@@ -1,4 +1,5 @@
 name = "FLASH MEMORY"
+package = "BGA103"
 
 [pins]
 A1 = "DU-A1"

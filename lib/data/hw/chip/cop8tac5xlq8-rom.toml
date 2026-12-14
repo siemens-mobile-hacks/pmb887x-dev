@@ -1,4 +1,5 @@
 name = "COP8TAC5XLQ8_ROM"
+package = "LLP-32"
 
 [pins]
 1 = "PX_IN4"

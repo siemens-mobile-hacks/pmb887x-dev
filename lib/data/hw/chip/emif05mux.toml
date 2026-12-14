@@ -1,4 +1,5 @@
 name = "EMIF05MUX"
+package = "CSP17"
 
 [pins]
 A1 = "IN_1"

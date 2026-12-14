@@ -1,4 +1,5 @@
 name = "DBF81G601"
+package = "SMD 2.0x1.25 mm"
 
 [pins]
 1 = "UB"

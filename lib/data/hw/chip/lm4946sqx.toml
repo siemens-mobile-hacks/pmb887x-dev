@@ -1,4 +1,5 @@
 name = "LM4946SQX"
+package = "WQFN-24"
 
 [pins]
 1 = "LHP3D2"

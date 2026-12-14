@@ -1,4 +1,5 @@
 name = "RF3158"
+package = "QFN-23"
 
 [pins]
 1 = "HB_RFIN"

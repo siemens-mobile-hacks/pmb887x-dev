@@ -1,4 +1,5 @@
 name = "STF203-22-TC"
+package = "SC70-6"
 
 [pins]
 1 = "D+"

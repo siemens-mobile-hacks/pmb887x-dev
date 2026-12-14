@@ -1,4 +1,5 @@
 name = "ICVE10184E070R101FR"
+package = "SMD 1.6x0.8 mm"
 
 [pins]
 1 = "INOUT_A1"

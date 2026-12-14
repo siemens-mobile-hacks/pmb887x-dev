@@ -1,4 +1,5 @@
 name = "SKY77340"
+package = "SMD 6x8 mm"
 
 [pins]
 1 = "MODE"

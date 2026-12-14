@@ -1,4 +1,5 @@
 name = "CM1431-08"
+package = "WDFN-16"
 
 [pins]
 1 = "IN1"
