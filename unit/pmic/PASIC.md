@@ -164,3 +164,120 @@ higher values remain undocumented.
 ## Metadata
 
 `PASIC.cfg` is the shared register map for the D1094XX and D1601XX families.
+
+## D1601AA measurements
+
+The connected phone reported BENQ-SIEMENS E71 in flash, PMB8876 revision 10 and
+Dialog ID 0x86 over I2C. The following measurements apply to this specimen.
+The EL71 board definition selects a different part (D1094ED). EL71v45 in Ghidra
+provided the register sequence, not a measurement of that part.
+
+### Key click
+
+`PASIC_ClickControl` (0xA04FC42C) writes 0x44 and 0x46. `key_click_play`
+(0xA06E2886) sets MONO_CONTROL bit 3 before restoring gain path 2. The factory
+sequence 44=79, 46=67, 42=08, 44=62 produces seven cycles at about 2881 Hz.
+It works even though the path is muted when the counter starts.
+
+| Code | 0x44 bits 7:6, measured Hz | 31 cycles, ms | 0x46 bits 6:5, inferred duty |
+|---:|---:|---:|---:|
+| 0 | 1460 | 21.23 | 1/8 |
+| 1 | 2881 | 10.76 | 2/8 |
+| 2 | 4377 | 7.08 | 3/8 |
+| 3 | 5762 | 5.38 | 4/8 |
+
+The columns describe independent controls. Microphone capture at 48 kHz shows
+a harmonic series consistent with rectangular pulses. For harmonic k, changing
+duty from 1/8 to d scales the magnitude by abs(sin(kπd)/sin(kπ/8)).
+Comparing the same harmonic at the same frequency cancels the speaker and
+microphone response. At 2881 Hz the first three measured ratios were
+1.84/1.41/0.76, 2.39/0.99/0.42 and 2.58/0.00/1.08. The measurement does not
+resolve electrical polarity, DC offset, absolute voltage or edge shape.
+Increasing 0x44 bits 5:0 from 0x1C to 0x22 attenuated the fundamental by
+8.2–8.7 dB, close to the firmware gain scale of 1.5 dB per code. 0x39 mutes.
+
+* 0x46 bits 4:0 load the number of cycles on start. Zero gives no sustained tone
+  and bit 3 is clear by the first read. Bit 7 of 0x46 reads zero.
+* The first start after boot adds about 2.5 ms before the audible burst.
+  The delay returned after 1000 ms idle and was absent after 900 ms. Results
+  varied at 950 ms. The regression uses 850 and 1100 ms away from the boundary.
+* 0x42 bit 3 reads high while active and clears on completion. Writing one again
+  while high leaves the original end time. Writing zero stops the sound, and
+  setting it again starts a full burst.
+* Replacing 31 with 2 or 15 at 6 ms does not shorten that burst. Changing the
+  frequency from 1460 to 2881 Hz at 6 ms shortens it to about 14 ms, consistent
+  with counting the remaining cycles at the new rate. Changing modulation
+  changes the spectrum within a burst. Muting cuts sound without stopping the timer.
+
+Run from the emulator root with a microphone next to the phone. Stop recording
+after the test. The audio check needs a quiet room and unclipped 48 kHz PCM.
+
+```sh
+parec --channels=1 --rate=48000 --format=s16le --file-format=wav /tmp/click.wav &
+mic=$!
+(cd bsp/unit && BOARD=siemens-e71 ./run.sh pmic-click) | tee /tmp/click.log
+kill -INT "$mic"
+wait "$mic"
+python tools/audio_check.py /tmp/click.wav /tmp/click.log
+```
+
+The register checks start two I2C reads around each warm deadline, 530 µs
+before and 60 µs after it. A read takes about 460 µs. The first must see a
+busy generator and the second an idle one. Cold starts have a separate window.
+
+The BSP reports each start time relative to the STM epoch, both programmed
+bytes and the action in AUDIO-EXPECT lines. The analyzer aligns this schedule
+with the recording and checks all 16 frequency/duty pairs. It estimates the
+cycle count of each long burst from the separation of the spectral nulls
+around the fundamental. It compares harmonics above the noise floor at each
+frequency. At 5762 Hz only the fundamental was strong enough on this microphone.
+Additional slots exercise gain, mute, zero length, late unmute, cancellation,
+retrigger, frequency and duty changes, and a mute interval inside a burst.
+The rest of the recording must stay quiet, allowing isolated switching transients.
+Use `tools/unit.py -d siemens-e71 -u pmic-click --audio-capture` for QEMU.
+
+### PM_WADOG
+
+Both transitions service the external watchdog. Rewriting the same level
+halfway through the period does not extend it. With automatic BSP servicing
+suppressed and the CPU watchdog off, the last complete STM timestamp sent
+over UART before power loss was as follows.
+
+| POWER bits 1:0 | Last timestamp, µs | Approximate deadline, s |
+|---:|---:|---:|
+| 0 | 2953494 | 2.954 |
+| 1 | 5908232 | 5.908 |
+| 2 | 11816531 | 11.817 |
+| 3 | 23632106 | 23.632 |
+
+The final UART samples were about 0.37–0.39 ms apart. They give lower bounds,
+not exact electrical shutdown times. Finer repeated code 0 runs ended near
+2.9537–2.9541 s. A practical model is 2954 ms times 2^code.
+
+The minimum interval stayed near 372 ms for all four codes. Descending sweeps
+tripped at 371.25–371.90 ms. In fixed trains, 372.2 ms survived ten transitions,
+371.8 ms failed on the fourth and 371 ms failed on the first. There is no
+single demonstrated microsecond threshold. The next boot read TURNOFF_REASON
+0x04 after early service and 0x02 after expiry, repeatedly. These are raw
+register bytes, distinct from the 7/8 names in the shared register description.
+
+TURNOFF_REASON clears on read. Without clearing a pending late event we
+observed 0x06 on the next boot after early service. Each test drains the
+previous reason and checks that a second read returns zero before starting.
+
+Run from `bsp/unit` with `BOARD=siemens-e71 ./run.sh NAME`.
+
+| Name | Check |
+|---|---|
+| `pmic-watchdog-min-0`, `pmic-watchdog-min-3` | Alternate at 373 ms and finish with opposite early edges at 369 ms. |
+| `pmic-watchdog-0` through `pmic-watchdog-3` | Require expiry within (2954 ± 10) ms times 2^code. Rewrite the same GPIO level halfway through. |
+| `pmic-watchdog-change-0`, `pmic-watchdog-change-1` | Change 0 to 1 or 1 to 0 at 800 ms. The new deadline is relative to the last edge. |
+
+Each test uses two boots. BOOT_STAGE exchanges the stage number before the
+timed section. EXPECT_REBOOT announces the lower bound without waiting for
+a host response. Execution beyond the upper bound prints an error. The host
+allows a zero byte at power loss and requires the BootROM to accept the
+same payload again. Only the second boot can report success, after reading
+the expected reason (0x04 for early service, 0x02 for expiry). The emulator
+must retain PMIC state and allow the next boot on the same UART. Exiting
+QEMU or merely stopping UART output cannot satisfy this check.

@@ -208,7 +208,12 @@ async function handleExpectedReset(port: AsyncSerialPort, format: SerialFormat, 
 	process.stdout.write(`ok ${assertion} - ${name}\n1..${assertion}\n# result: ${status} (${failures} failed)\n`);
 }
 
-export async function forwardOutput(bootPort: AsyncSerialPort, path: string, hci?: BluetoothPeer) {
+export async function forwardOutput(
+	bootPort: AsyncSerialPort,
+	path: string,
+	hci?: BluetoothPeer,
+	rebooted = false
+): Promise<"reboot" | undefined> {
 	const usbTimeoutMs = path.startsWith("webusb:") ? USB_RECONNECT_TIMEOUT_MS : USB_CABLE_TIMEOUT_MS;
 	let port = bootPort;
 	let bluetooth: BluetoothHost | undefined;
@@ -220,6 +225,7 @@ export async function forwardOutput(bootPort: AsyncSerialPort, path: string, hci
 	let format = DEFAULT_FORMAT;
 	const checkedPorts = new Map<string, SerialExpectation>();
 	let pending = Buffer.alloc(0);
+	let stageSent = false;
 	let queued: HostCommand[] | undefined;
 	let saved: LineSettings | undefined;
 
@@ -462,6 +468,8 @@ export async function forwardOutput(bootPort: AsyncSerialPort, path: string, hci
 			}
 			btAbort?.signal.throwIfAborted();
 			if (data === undefined) {
+				if (stageSent || rebooted)
+					throw new Error("Boot stage timed out");
 				if (btError)
 					throw btError;
 				continue;
@@ -493,6 +501,25 @@ export async function forwardOutput(bootPort: AsyncSerialPort, path: string, hci
 					for (const queuedCommand of queued)
 						await execute(queuedCommand);
 					queued = undefined;
+				} else if (command.name == "BOOT_STAGE") {
+					if (stageSent || queued || command.argument || port !== bootPort || usbDevice)
+						throw new Error("invalid BOOT_STAGE request");
+					await transmit(port, format, Buffer.from(rebooted ? "2" : "1"));
+					stageSent = true;
+				} else if (command.name == "EXPECT_REBOOT") {
+					if (!stageSent || rebooted || queued || command.argument || expectedReset || text.length)
+						throw new Error("invalid EXPECT_REBOOT request");
+					const timeout = AbortSignal.timeout(EXPECTED_RESET_OBSERVATION_MS);
+					while (!timeout.aborted) {
+						const extra = await port.readNextChunk(timeout);
+						if (!extra)
+							break;
+						if (extra.some(byte => byte != 0)) {
+							process.stdout.write(extra);
+							throw new Error("execution continued after expected power loss");
+						}
+					}
+					return "reboot";
 				} else if (command.name == "EXPECT_RESET") {
 					if (queued !== undefined)
 						throw new Error("HOST-CMD EXPECT_RESET inside a BEGIN/END block");

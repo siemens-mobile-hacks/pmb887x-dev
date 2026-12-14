@@ -235,3 +235,25 @@ for (const { name, chunks, leak, error } of [
 		}
 	});
 }
+
+test("EXPECT_REBOOT requires a second boot and distinguishes stages", async (t) => {
+	const port = new AsyncSerialPort({ path: "test", baudRate: 115200 });
+	const chunks = ["# HOST-CMD: BOOT_STAGE\n", "# HOST-CMD: EXPECT_REBOOT\n", "\0"];
+	t.mock.method(port, "readNextChunk", async () => chunks.length ? Buffer.from(chunks.shift()!) : undefined);
+	const write = t.mock.method(port, "write", async () => {});
+	t.mock.method(port, "drain", async () => {});
+
+	assert.equal(await forwardOutput(port, "test"), "reboot");
+	chunks.push("# HOST-CMD: BOOT_STAGE\n", "ok 1 - reason\n\0");
+	assert.equal(await forwardOutput(port, "test", undefined, true), undefined);
+	assert.deepEqual(write.mock.calls.map(call => call.arguments), [[Buffer.from("1")], [Buffer.from("2")]]);
+});
+
+test("EXPECT_REBOOT rejects continued execution even after a stray zero", async (t) => {
+	const port = new AsyncSerialPort({ path: "test", baudRate: 115200 });
+	const chunks = ["# HOST-CMD: BOOT_STAGE\n", "# HOST-CMD: EXPECT_REBOOT\n", "\0", "# ERROR: execution continued"];
+	t.mock.method(port, "readNextChunk", async () => Buffer.from(chunks.shift()!));
+	t.mock.method(port, "write", async () => {});
+	t.mock.method(port, "drain", async () => {});
+	await assert.rejects(forwardOutput(port, "test"), /execution continued/);
+});

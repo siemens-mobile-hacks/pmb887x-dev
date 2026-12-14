@@ -656,6 +656,34 @@ devices = ["siemens-el71"]
 [pmic-d1094xx]
 devices = ["siemens-cx75", "siemens-el71"]
 
+[pmic-click]
+devices = ["siemens-e71"]
+audio_capture = true
+
+[pmic-watchdog-change-0]
+devices = ["siemens-e71"]
+
+[pmic-watchdog-change-1]
+devices = ["siemens-e71"]
+
+[pmic-watchdog-min-0]
+devices = ["siemens-e71"]
+
+[pmic-watchdog-min-3]
+devices = ["siemens-e71"]
+
+[pmic-watchdog-0]
+devices = ["siemens-e71"]
+
+[pmic-watchdog-1]
+devices = ["siemens-e71"]
+
+[pmic-watchdog-2]
+devices = ["siemens-e71"]
+
+[pmic-watchdog-3]
+devices = ["siemens-e71"]
+
 [pmic-pmb681x]
 devices = ["panasonic-vs7", "lg-ke970"]
 

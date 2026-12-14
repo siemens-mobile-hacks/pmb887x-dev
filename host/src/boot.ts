@@ -69,7 +69,11 @@ export async function boot(options: BootOptions) {
 		try {
 			await loadPayload(port, options);
 			console.error("<------- cut here -------");
-			await forwardOutput(port, options.devicePath, hci);
+			if (await forwardOutput(port, options.devicePath, hci) == "reboot") {
+				await port.update({ baudRate: 115200 });
+				await loadPayload(port, options, AbortSignal.timeout(10000));
+				await forwardOutput(port, options.devicePath, hci, true);
+			}
 		} finally {
 			await hci?.close();
 		}
@@ -78,7 +82,7 @@ export async function boot(options: BootOptions) {
 	}
 }
 
-export async function loadPayload(port: AsyncSerialPort, options: BootOptions) {
+export async function loadPayload(port: AsyncSerialPort, options: BootOptions, signal?: AbortSignal) {
 	const payload = readFileSync(options.payloadPath);
 	if (payload.length == 0)
 		throw new Error("payload is empty");
@@ -91,7 +95,7 @@ export async function loadPayload(port: AsyncSerialPort, options: BootOptions) {
 
 	console.error("Waiting for BootROM...");
 	const preloader = new Preloader89(port);
-	await preloader.connect({ platform: layout.platform, preloaderCode: readPreloaderCode });
+	await preloader.connect({ platform: layout.platform, preloaderCode: readPreloaderCode, ...(signal && { signal }) });
 	console.error(`Connected via ${describeBootLoader(preloader)}`);
 	console.error(`CPU detected: ${preloader.getCpu().toUpperCase()}`);
 
