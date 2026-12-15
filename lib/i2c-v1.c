@@ -3,6 +3,7 @@
 #ifdef PMB8875
 
 #define I2C_TRANSFER_TIMEOUT_MS 100
+#define I2C_BUFFER_SIZE 4
 
 static const uint32_t I2C_BUS_CONFIG = I2C_BUSCON_SDAEN0 | I2C_BUSCON_SCLEN0 |
 	(0x7E << I2C_BUSCON_BRP_SHIFT) | I2C_BUSCON_PREDIV_8 | I2C_BUSCON_BRPMOD_MODE1;
@@ -54,12 +55,17 @@ static void read_buffer(struct i2c_transfer *transfer) {
 	if (count > transfer->remaining)
 		count = transfer->remaining;
 
-	I2C_SYSCON |= I2C_SYSCON_INT;
 	uint32_t value = I2C_RTB;
-	I2C_SYSCON &= ~I2C_SYSCON_INT;
 	for (uint32_t i = 0; i < count; i++)
 		*transfer->rx++ = value >> (i * 8);
 	transfer->remaining -= count;
+}
+
+static void read_request(const struct i2c_transfer *transfer) {
+	buffer_size_set(MIN(transfer->remaining, I2C_BUFFER_SIZE));
+	if (transfer->remaining <= I2C_BUFFER_SIZE)
+		I2C_WHBSYSCON = I2C_WHBSYSCON_SETACKDIS | I2C_WHBSYSCON_SETSTP;
+	(void) I2C_RTB;
 }
 
 static void transfer_stop(void) {
@@ -91,22 +97,18 @@ static bool transfer_wait(struct i2c_transfer *transfer, bool reading) {
 					transfer->stop_requested = true;
 					I2C_WHBSYSCON = I2C_WHBSYSCON_CLRBUM;
 				}
+			} else if (!transfer->address_sent) {
+				transfer->address_sent = true;
+				I2C_WHBSYSCON = I2C_WHBSYSCON_CLRTRX;
+				read_request(transfer);
+			} else if (transfer->remaining <= I2C_BUFFER_SIZE) {
+				/* The stop condition is already running: a SYSCON write here would lose IRQE. */
+				read_buffer(transfer);
 			} else {
-				if (transfer->address_sent) {
-					read_buffer(transfer);
-				} else {
-					transfer->address_sent = true;
-					I2C_WHBSYSCON = I2C_WHBSYSCON_CLRTRX;
-				}
-
-				if (transfer->remaining != 0) {
-					uint32_t count = MIN(transfer->remaining, 4);
-
-					buffer_size_set(count);
-					if (transfer->remaining <= 4)
-						I2C_WHBSYSCON = I2C_WHBSYSCON_SETACKDIS | I2C_WHBSYSCON_SETSTP;
-				}
-				(void) I2C_RTB;
+				I2C_SYSCON |= I2C_SYSCON_INT;
+				read_buffer(transfer);
+				I2C_SYSCON &= ~I2C_SYSCON_INT;
+				read_request(transfer);
 			}
 		}
 

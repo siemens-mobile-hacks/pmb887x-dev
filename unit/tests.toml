@@ -644,6 +644,9 @@ devices = ["siemens-cx75"]
 [i2c-v1-clock]
 devices = ["siemens-cx75"]
 
+[i2c-v1-lib-read]
+devices = ["siemens-cx75"]
+
 [i2c-v2]
 devices = ["siemens-el71", "lg-ke970"]
 

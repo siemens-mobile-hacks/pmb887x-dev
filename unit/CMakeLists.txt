@@ -263,6 +263,7 @@ add_peripheral_test(usb-cdc-acm usb/cdc-acm.c usb/device.c ../lib/usb-cdc-acm.c 
 target_compile_definitions(usb-cdc-acm PRIVATE USB_CDC_CONSOLE_ENDPOINTS)
 add_peripheral_test(i2c-v1 i2c-v1/test.c i2c-v1/i2c-v1.c)
 add_peripheral_test(i2c-v1-clock i2c-v1/clock.c cgu/clock.c)
+add_peripheral_test(i2c-v1-lib-read i2c-v1/lib-read.c)
 add_peripheral_test(i2c-v2 i2c-v2/test.c i2c-v2/i2c-v2.c i2c-v2/driver.c)
 add_peripheral_test(i2c-v2-dma i2c-v2/test-dma.c i2c-v2/i2c-v2.c i2c-v2/driver.c)
 add_peripheral_test(i2c-v2-timing i2c-v2/timing.c i2c-v2/driver.c)

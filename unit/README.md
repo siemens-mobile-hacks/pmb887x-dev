@@ -85,6 +85,7 @@ success.
 | `usb-dma-irq` | DMA interrupt groups, EP3 and EP4 masks, packed status and selective W1C across banks |
 | `usb-cdc-acm` | CDC ACM port switching and bidirectional bulk DMA |
 | `i2c-v1` | I2Cv1 registers, hardware bits, IRQ transfers, and PMIC SMBus reads |
+| `i2c-v1-lib-read` | Every library read in a long series reports its end |
 | `i2c-v2` | I2Cv2 registers, IRQ transfers, SMBus, FIFO modes, and bus scan |
 | `i2c-v2-dma` | I2Cv2 SMBus transfers through DMA |
 | `bt-init` | BRF6150 patch, startup commands, features, buffer sizes and HCI Reset |
