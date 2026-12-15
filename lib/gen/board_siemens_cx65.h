@@ -7,6 +7,9 @@
 // Software platform
 #define BOARD_PLATFORM_SIEMENS 1
 
+// Audio routing script
+#define BOARD_AUDIO_SCRIPT "CX65-hwid00"
+
 // Peripherals
 #define	BOARD_HAS_END_KEY_KEY_SWITCH				1
 #define	BOARD_HAS_FLASH0_CFI_FLASH					1

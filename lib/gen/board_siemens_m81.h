@@ -10,6 +10,9 @@
 // Hardware platform
 #define BOARD_PLATFORM_SIEMENS_X85 1
 
+// Audio routing script
+#define BOARD_AUDIO_SCRIPT "M81"
+
 // Peripherals
 #define	BOARD_HAS_BT_BRF6150						1
 #define	BOARD_HAS_END_KEY_KEY_SWITCH				1

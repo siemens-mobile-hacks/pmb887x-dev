@@ -121,6 +121,7 @@ sub loadBoard {
 	$self->{vendor} = $cfg->{board}->{vendor};
 	$self->{platform} = $cfg->{board}->{platform};
 	$self->{hw_platform} = $cfg->{board}->{hw_platform};
+	$self->{audio_script} = $cfg->{board}->{audio_script};
 	$self->{peripherals} = $cfg->{peripheral} || {};
 	$self->{cpu} = Sie::CpuMetadata->new($cfg->{board}->{cpu}->{type});
 	

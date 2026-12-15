@@ -1,6 +1,7 @@
 [board]
 vendor = "Siemens"
 model = "S75"
+audio_script = "S75"
 extends = "include/siemens-sg2-x75-gpio.toml"
 
 [gpio.aliases]

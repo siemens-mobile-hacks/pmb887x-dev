@@ -2,6 +2,7 @@
 extends = "include/siemens-sgl-bt.toml"
 vendor = "Siemens"
 model = "SK65"
+audio_script = "SK65"
 platform = "siemens"
 cpu.type = "pmb8875"
 cpu.rev = 0x05

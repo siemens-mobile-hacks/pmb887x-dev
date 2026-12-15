@@ -1,6 +1,7 @@
 [board]
 vendor = "Siemens"
 model = "M75"
+audio_script = "M75"
 extends = "include/siemens-sgl-sirius.toml"
 
 [peripheral.GIMMICK]

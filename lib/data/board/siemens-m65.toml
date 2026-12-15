@@ -1,6 +1,7 @@
 [board]
 vendor = "Siemens"
 model = "M65"
+audio_script = "M65-hwid00"
 extends = "include/siemens-sgl-r65-clipit.toml"
 
 # Same board as the CX70, so the same Sharp LS020 panel.

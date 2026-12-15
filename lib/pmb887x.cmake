@@ -21,6 +21,12 @@ set(PMB887X_LIB_SOURCES
 	"${PMB887X_LIB_PATH}/cpu.c"
 )
 
+set(PMB887X_SIEMENS_SOURCES
+	"${PMB887X_LIB_PATH}/siemens/pasic.c"
+	"${PMB887X_LIB_PATH}/siemens/audio-script.c"
+	"${PMB887X_LIB_PATH}/siemens/audio-route.c"
+)
+
 function(_bsp_add_printf)
 	if (TARGET printf::printf)
 		return()
@@ -53,6 +59,8 @@ function(_bsp_add_library)
 	add_library(pmb887x INTERFACE)
 	target_sources(pmb887x INTERFACE ${PMB887X_LIB_SOURCES})
 	target_link_libraries(pmb887x INTERFACE printf::printf)
+	add_library(pmb887x_siemens INTERFACE)
+	target_sources(pmb887x_siemens INTERFACE ${PMB887X_SIEMENS_SOURCES})
 	target_link_options(pmb887x INTERFACE
 		"LINKER:--defsym=sprintf=sprintf_"
 		"LINKER:--defsym=snprintf=snprintf_"
@@ -66,6 +74,7 @@ endfunction()
 # BOOT none links without a linker script, LDSCRIPT replaces the one of the boot mode.
 # SIGNED adds the secure boot header and signs APOXI images.
 # Link the target with pmb887x to add the BSP library, which is then built for this board and boot mode.
+# Add pmb887x_siemens for the drivers of Siemens phones in lib/siemens.
 function(target_bsp_setup target)
 	cmake_parse_arguments(ARG "SIGNED" "BOARD;BOOT;LDSCRIPT" "" ${ARGN})
 	if (NOT ARG_BOARD)
@@ -94,7 +103,12 @@ function(target_bsp_setup target)
 	endif()
 
 	_bsp_add_library()
-	set_source_files_properties(${PMB887X_LIB_SOURCES} PROPERTIES COMPILE_OPTIONS "-Os;-Wno-error")
+	set_source_files_properties(${PMB887X_LIB_SOURCES} ${PMB887X_SIEMENS_SOURCES} PROPERTIES
+		COMPILE_OPTIONS "-Os;-Wno-error")
+	file(GLOB siemens_audio_scripts CONFIGURE_DEPENDS "${PMB887X_LIB_PATH}/siemens/audio-script/*.bin")
+	set_source_files_properties("${PMB887X_LIB_PATH}/siemens/audio-route.c" PROPERTIES
+		COMPILE_DEFINITIONS "SIEMENS_AUDIO_SCRIPT_DIR=\"${PMB887X_LIB_PATH}/siemens/audio-script\""
+		OBJECT_DEPENDS "${siemens_audio_scripts}")
 	get_target_property(type ${target} TYPE)
 	if (type STREQUAL "EXECUTABLE")
 		target_output_bin(${target})

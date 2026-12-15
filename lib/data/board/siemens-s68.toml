@@ -1,6 +1,7 @@
 [board]
 vendor = "BenQ-Siemens"
 model = "S68"
+audio_script = "S68"
 extends = "include/siemens-sg2-elka-gpio.toml"
 
 [peripheral.LCD0]

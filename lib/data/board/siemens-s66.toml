@@ -1,6 +1,7 @@
 [board]
 vendor = "Siemens"
 model = "S66"
+audio_script = "S66"
 extends = "siemens-s65.toml"
 
 [gpio.inputs]

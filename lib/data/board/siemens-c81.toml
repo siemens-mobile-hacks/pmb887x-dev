@@ -1,6 +1,7 @@
 [board]
 vendor = "BenQ-Siemens"
 model = "C81"
+audio_script = "C81"
 extends = "include/siemens-sg2-x75-gpio.toml"
 
 [gpio.aliases]

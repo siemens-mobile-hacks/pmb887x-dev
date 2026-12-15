@@ -100,6 +100,11 @@ for my $board (@{Sie::BoardMetadata::getBoards()}) {
 		$str .= "#define BOARD_PLATFORM_".getMacroName($board_meta->{hw_platform})." 1\n\n";
 	}
 
+	if ($board_meta->{audio_script}) {
+		$str .= "// Audio routing script\n";
+		$str .= "#define BOARD_AUDIO_SCRIPT \"$board_meta->{audio_script}\"\n\n";
+	}
+
 	$str .= "// Peripherals\n";
 	$str .= getBoardPeripheralsHeader($board_meta->{peripherals});
 	$str .= "\n";

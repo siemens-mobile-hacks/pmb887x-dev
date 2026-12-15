@@ -1,6 +1,7 @@
 [board]
 vendor = "Siemens"
 model = "ME75"
+audio_script = "ME75"
 extends = "include/siemens-sgl-r65.toml"
 
 [peripheral.RF]

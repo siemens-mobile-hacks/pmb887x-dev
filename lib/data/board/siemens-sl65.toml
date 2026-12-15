@@ -1,6 +1,7 @@
 [board]
 vendor = "Siemens"
 model = "SL65"
+audio_script = "SL65"
 extends = "include/siemens-sgl-r65-gpio.toml"
 
 [peripheral.LOUDSPEAKER]

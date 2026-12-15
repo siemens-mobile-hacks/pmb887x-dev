@@ -1,6 +1,7 @@
 [board]
 vendor = "Siemens"
 model = "C75"
+audio_script = "C75"
 extends = "include/siemens-sgl-r65-gpio.toml"
 
 [peripheral.PMIC]

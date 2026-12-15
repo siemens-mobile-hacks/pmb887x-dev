@@ -1,6 +1,7 @@
 [board]
 vendor = "Siemens"
 model = "S65"
+audio_script = "S65"
 extends = "include/siemens-sgl-r65-bt.toml"
 
 [peripheral.LCD0]

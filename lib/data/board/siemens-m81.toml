@@ -1,6 +1,7 @@
 [board]
 vendor = "BenQ-Siemens"
 model = "M81"
+audio_script = "M81"
 extends = "include/siemens-sg2-x75.toml"
 
 [gpio.inputs]

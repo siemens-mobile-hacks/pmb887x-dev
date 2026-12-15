@@ -25,3 +25,4 @@ unit/dsp/lle/opcode-reserved-modify/generated/
 unit/dsp/lle/delay-slot-overflow/generated/
 __pycache__
 node_modules/
+!lib/siemens/audio-script/*.bin

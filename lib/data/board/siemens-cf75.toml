@@ -1,6 +1,7 @@
 [board]
 vendor = "Siemens"
 model = "CF75"
+audio_script = "CF75-rom0602"
 extends = "include/siemens-sgl-r65-bt.toml"
 
 # Schematic p. 8: D1203 is Intel JZ48F4000L0YTQ0 (V1) or AMD (V2); this is the AMD variant.

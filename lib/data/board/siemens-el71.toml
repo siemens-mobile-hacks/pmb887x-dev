@@ -1,6 +1,7 @@
 [board]
 vendor = "BenQ-Siemens"
 model = "EL71"
+audio_script = "EL71"
 extends = "include/siemens-sg2-elka-camera.toml"
 aliases = ["siemens-c1f0"]
 

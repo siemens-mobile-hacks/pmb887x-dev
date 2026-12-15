@@ -1,6 +1,7 @@
 [board]
 vendor = "BenQ-Siemens"
 model = "E71"
+audio_script = "E71"
 extends = "include/siemens-sg2-elka-camera.toml"
 
 [peripheral.LCD0]
