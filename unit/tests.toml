@@ -152,7 +152,7 @@ devices = ["generic-pmb8875", "generic-pmb8876"]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
 [dsp-hle-i2s-playback]
-devices = ["siemens-cx75", "siemens-e71", "siemens-el71"]
+devices = ["siemens-c65", "siemens-c72", "siemens-c75", "siemens-c81", "siemens-cf75", "siemens-cx65", "siemens-cx70", "siemens-cx75", "siemens-e71", "siemens-el71", "siemens-el71_32m", "siemens-m65", "siemens-m75", "siemens-m81", "siemens-me75", "siemens-s65", "siemens-s66", "siemens-s68", "siemens-s75", "siemens-sk65", "siemens-sk65ru", "siemens-sl65", "siemens-sl75"]
 audio_capture = true
 
 [dsp-hle-afe-playback]

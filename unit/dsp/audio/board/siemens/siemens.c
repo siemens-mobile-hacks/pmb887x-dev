@@ -2,18 +2,75 @@
 #include <cpu.h>
 #include <gpio.h>
 #include <stopwatch.h>
+#include <string.h>
+#include <gen/dsp.h>
+#include <gen/peripheral/pmic/D1094XX.h>
+#include <siemens/audio-route.h>
+#include <siemens/pasic.h>
 
 #include "dsp/audio/board.h"
 #include "dsp/audio/board/siemens/commands.h"
-#include "dsp/audio/board/siemens/pasic.h"
-#include "dsp/audio/board/siemens/siemens.h"
 #include "dsp/audio/pcm.h"
 #include "dsp/dsp-hw.h"
 #include "dsp/runtime.h"
 #include "test.h"
 
+#ifdef PMB8875
+#define I2S_SAMPLE_RATE_HZ	8000
+#define I2S_STEREO			false
+#define PCM_PIPE			1
+#else
+#define I2S_SAMPLE_RATE_HZ	44100
+#define I2S_STEREO			true
+#define PCM_PIPE			2
+#endif
+#define AFE_SAMPLE_RATE_HZ	8000
+/*
+ * The EL71 Add entry converts PCM to 32 kHz, which the 8 kHz AFE of a real EL71 plays four times too slow.
+ * Its 32 kHz row bypasses the converter; the firmware itself selects the row of the real PCM rate (a0512e44).
+ */
+#define AFE_ADD_RATE_HZ		32000
+#define PCM0_RESPONSE_FLAG	BIT(8)
+#define PCM_CONFIG_WORDS_MAX	8
+#define HARDWARE_VOLUME_STEP	1
+
+enum pcm_channel {
+	PCM_CHANNEL_0,
+	PCM_CHANNEL_1,
+};
+
+enum pcm_config_word {
+	PCM_CONFIG_WORDS,
+	PCM_CONFIG_ADDRESS,
+	PCM_CONFIG_ACTIVE,
+};
+
+struct pcm_config {
+	uint16_t args[PCM_CONFIG_WORDS_MAX];
+	uint8_t count;
+};
+
+static const uint16_t PCM_COMMANDS[] = {
+	[PCM_CHANNEL_0] = SIEMENS_AUDIO_COMMAND_DCONF_PCMA,
+	[PCM_CHANNEL_1] = SIEMENS_AUDIO_COMMAND_USER_15,
+};
+
+#ifdef PMB8875
+#define DCONF_2S_MODE_WORD	2
+#define DCONF_2S_MODE_PLAY	3
+#define DCONF_2S_WORDS		11
+
+static uint16_t dconf_2s_profile[DCONF_2S_WORDS];
+#else
+/* DConf2S parameter words by profile mode, as the DSP 0801 dispatcher reads them. */
+static const uint8_t DCONF_2S_WORDS[] = { 11, 11, 20, 20, 20, 16, 16, 25 };
+#endif
+
+static struct pcm_config pcm_configs[ARRAY_SIZE(PCM_COMMANDS)];
+static bool output_stereo;
+
 const char *audio_board_get_name(void) {
-	return SIEMENS_AUDIO_BOARD.name;
+	return BOARD_NAME;
 }
 
 bool audio_board_configure_clocks(void) {
@@ -66,48 +123,145 @@ bool audio_board_configure_clocks(void) {
 }
 
 bool audio_board_has_mask_rom(uint16_t mask_id) {
-	for (size_t i = 0; i < SIEMENS_AUDIO_BOARD.mask_id_count; i++)
-		if (SIEMENS_AUDIO_BOARD.mask_ids[i] == mask_id)
-			return true;
-	return false;
-}
-
-static const struct siemens_audio_output *output_get(enum audio_output output) {
-	switch (output) {
-		case AUDIO_OUTPUT_I2S:
-			return &SIEMENS_AUDIO_BOARD.i2s;
-		case AUDIO_OUTPUT_AFE:
-			return &SIEMENS_AUDIO_BOARD.afe;
-	}
-	return NULL;
+	const struct audio_script *script = audio_route_get_script();
+	return script != NULL && audio_script_get_mask_rom(script) == mask_id;
 }
 
 uint32_t audio_output_get_rate_hz(enum audio_output output) {
-	const struct siemens_audio_output *configuration = output_get(output);
-
-	return configuration != NULL ? configuration->sample_rate_hz : 0;
+	return output == AUDIO_OUTPUT_AFE ? AFE_SAMPLE_RATE_HZ : I2S_SAMPLE_RATE_HZ;
 }
 
-static bool shared_ring_play(
-	const struct siemens_audio_output *output,
-	const struct dsp_audio_pcm *pcm,
-	size_t total_frames,
-	size_t *frames_played
-) {
-	const struct pcm_shared_ring RING = {
-		.buffer = dsp_hw_shared_memory + SIEMENS_AUDIO_BOARD.buffer_word_offset,
-		.buffer_word_count = SIEMENS_AUDIO_BOARD.block_words,
-		.channel_count = SIEMENS_AUDIO_BOARD.buffer_channels,
-		.source_frame_step = 1,
-		.response_flag = SIEMENS_AUDIO_BOARD.response_flag,
-		.request_timeout_ms = 1000,
-		.start = output->start,
+static bool pcm_command_execute(enum pcm_channel channel, uint16_t active) {
+	struct pcm_config *config = &pcm_configs[channel];
+	uint16_t args[PCM_CONFIG_WORDS_MAX];
+
+	memcpy(args, config->args, sizeof(args));
+	args[PCM_CONFIG_ACTIVE] = active;
+	return dsp_siemens_cmd_exec(PCM_PIPE, PCM_COMMANDS[channel], args, config->count);
+}
+
+static bool pcm_configure(enum pcm_channel channel, const struct audio_script_command *command) {
+	struct pcm_config *config = &pcm_configs[channel];
+
+	if (command->count <= PCM_CONFIG_ACTIVE || command->count > PCM_CONFIG_WORDS_MAX)
+		return false;
+	memcpy(config->args, command->args, command->count * sizeof(command->args[0]));
+	config->count = command->count;
+#ifdef PMB8875
+	return pcm_command_execute(channel, config->args[PCM_CONFIG_ACTIVE]);
+#else
+	return pcm_command_execute(channel, 0);
+#endif
+}
+
+#ifdef PMB8875
+/* The CX75 player (a096ef1c) starts PCM0 by repeating the route's DConf2S profile in play mode. */
+static bool pcm0_start(void) {
+	uint16_t profile[DCONF_2S_WORDS];
+
+	memcpy(profile, dconf_2s_profile, sizeof(profile));
+	profile[DCONF_2S_MODE_WORD] = DCONF_2S_MODE_PLAY;
+	return dsp_siemens_cmd_exec(1, SIEMENS_AUDIO_COMMAND_DCONF_2S, profile, ARRAY_SIZE(profile));
+}
+#else
+static bool pcm0_start(void) {
+	return pcm_command_execute(PCM_CHANNEL_0, pcm_configs[PCM_CHANNEL_0].args[PCM_CONFIG_ACTIVE]);
+}
+#endif
+
+static bool dsp_script_command_execute(const struct audio_script_command *command) {
+	const uint16_t *args = command->args;
+
+	switch (command->opcode) {
+		case AUDIO_SCRIPT_OP_DCONF_AUX:
+			return dsp_siemens_cmd_exec(2, SIEMENS_AUDIO_COMMAND_DCONF_AUX, args, command->count);
+#ifdef PMB8875
+		case AUDIO_SCRIPT_OP_DCONF_2S:
+			if (command->count < DCONF_2S_WORDS)
+				return false;
+			memcpy(dconf_2s_profile, args, sizeof(dconf_2s_profile));
+			return dsp_siemens_cmd_exec(1, SIEMENS_AUDIO_COMMAND_DCONF_2S, args, DCONF_2S_WORDS);
+#else
+		case AUDIO_SCRIPT_OP_DCONF_2S: {
+			uint8_t mode = args[1] & 0xF;
+			if (mode >= ARRAY_SIZE(DCONF_2S_WORDS))
+				return false;
+			return dsp_siemens_cmd_exec(1, SIEMENS_AUDIO_COMMAND_DCONF_2S, args, DCONF_2S_WORDS[mode]);
+		}
+#endif
+		case AUDIO_SCRIPT_OP_DCONF_PCM_A:
+			return pcm_configure(PCM_CHANNEL_0, command);
+		case AUDIO_SCRIPT_OP_DUSER_15:
+			return pcm_configure(PCM_CHANNEL_1, command);
+		case AUDIO_SCRIPT_OP_DUSER_14:
+			return dsp_siemens_cmd_exec(2, SIEMENS_AUDIO_COMMAND_USER_14, args, command->count);
+		case AUDIO_SCRIPT_OP_DAFE_VRX1:
+		case AUDIO_SCRIPT_OP_DAFE_VRX2:
+		case AUDIO_SCRIPT_OP_DAFE_VTX:
+		case AUDIO_SCRIPT_OP_DAFE_RING: {
+			uint16_t afe_register = 3 + (command->opcode - AUDIO_SCRIPT_OP_DAFE_VRX1);
+			const uint16_t UPDATE[] = { afe_register, args[0], args[1] };
+			return dsp_siemens_cmd_exec(1, SIEMENS_AUDIO_COMMAND_UPDATE_AFE, UPDATE, ARRAY_SIZE(UPDATE));
+		}
+		default:
+			return dsp_siemens_cmd_exec(1, command->opcode, args, command->count);
+	}
+}
+
+static void route_trace(const struct audio_script_command *command, enum audio_route_command_result result) {
+	static const char *const RESULTS[] = {
+		[AUDIO_ROUTE_COMMAND_EXECUTED] = "",
+		[AUDIO_ROUTE_COMMAND_SKIPPED] = " (skipped)",
+		[AUDIO_ROUTE_COMMAND_FAILED] = " (failed)",
 	};
-	if (!pcm_shared_ring_play(&RING, pcm, total_frames))
+
+	printf("# Audio route: %s", audio_script_get_opcode_name(command->opcode));
+	for (size_t i = 0; i < command->count; i++)
+		printf(" %04X", command->args[i]);
+	printf("%s\n", RESULTS[result]);
+}
+
+static const char *route_status_get_name(enum audio_route_status status) {
+	switch (status) {
+		case AUDIO_ROUTE_STATUS_OK:
+			return "ok";
+		case AUDIO_ROUTE_STATUS_NO_SCRIPT:
+			return "the board has no routing script";
+		case AUDIO_ROUTE_STATUS_NO_PMIC:
+			return "no supported PASIC";
+		case AUDIO_ROUTE_STATUS_UNSUPPORTED:
+			return "the script does not support the scenario";
+		case AUDIO_ROUTE_STATUS_COMMAND_FAILED:
+			return "a script command failed";
+		case AUDIO_ROUTE_STATUS_CORRUPT_SCRIPT:
+			return "the script is corrupt";
+	}
+	return "unknown";
+}
+
+static bool route_open(enum audio_route_scenario scenario, uint32_t sample_rate_hz, bool stereo) {
+	if (!dsp_siemens_cmd_exec(0, DSP_COMMAND_IDLE, NULL, 0))
 		return false;
 
-	*frames_played = total_frames;
-	return true;
+	struct audio_route_config config = {
+		.scenario = scenario,
+		.sample_rate_hz = sample_rate_hz,
+		.stereo = stereo,
+		.dsp_execute = dsp_script_command_execute,
+		.trace = route_trace,
+	};
+	uint8_t max_step = audio_route_get_max_volume_step(&config);
+	config.volume_step = test_is_qemu() ? max_step : HARDWARE_VOLUME_STEP;
+	printf("# Audio route: %s script, volume step %u of %u\n",
+		BOARD_AUDIO_SCRIPT, config.volume_step, max_step);
+
+	output_stereo = stereo;
+	memset(pcm_configs, 0, sizeof(pcm_configs));
+	enum audio_route_status status = audio_route_open(&config);
+	uint8_t identification = 0;
+	pasic_register_read(D1094XX_IDENTIFICATION, &identification);
+	printf("# Audio route: PASIC identification %02X, %s\n", identification, route_status_get_name(status));
+	return status == AUDIO_ROUTE_STATUS_OK;
 }
 
 static void i2s_pins_configure(void) {
@@ -130,19 +284,26 @@ static void i2s_pins_configure(void) {
 #endif
 }
 
-bool audio_output_configure(enum audio_output output) {
-	const struct siemens_audio_output *configuration = output_get(output);
-	if (configuration == NULL)
-		return false;
-	if (configuration->configure == NULL)
+static bool i2s_route_open(void) {
+	i2s_pins_configure();
+	return route_open(AUDIO_ROUTE_SPEAKER_MEDIA, I2S_SAMPLE_RATE_HZ, I2S_STEREO);
+}
+
+static bool afe_route_open(void) {
+	ADC_CLC = (1 << MOD_CLC_RMC_SHIFT) | MOD_CLC_EDIS;
+	ADC_ANA_CTRL |= ADC_ANA_CTRL_BG_PWUP;
+	stopwatch_usleep_wd(150);
+	if (!route_open(AUDIO_ROUTE_SPEAKER_CALL, AFE_SAMPLE_RATE_HZ, false))
 		return false;
 
-	if (output == AUDIO_OUTPUT_I2S)
-		i2s_pins_configure();
-	i2c_init();
-	if (!pasic_detect())
-		return false;
-	return configuration->configure();
+	enum audio_route_status status = audio_route_add_media(AFE_ADD_RATE_HZ);
+	printf("# Audio route: media added, %s\n", route_status_get_name(status));
+	return status == AUDIO_ROUTE_STATUS_OK;
+}
+
+bool audio_output_configure(enum audio_output output) {
+	bool opened = output == AUDIO_OUTPUT_AFE ? afe_route_open() : i2s_route_open();
+	return opened && pcm_configs[PCM_CHANNEL_0].args[PCM_CONFIG_ACTIVE] != 0;
 }
 
 bool audio_output_play(
@@ -151,28 +312,39 @@ bool audio_output_play(
 	size_t total_frames,
 	size_t *frames_played
 ) {
-	const struct siemens_audio_output *configuration = output_get(output);
+	const struct pcm_config *config = &pcm_configs[PCM_CHANNEL_0];
 
 	*frames_played = 0;
-	if (configuration == NULL)
-		return false;
-	if (configuration->start == NULL)
-		return false;
 	if (pcm->sample_count == 0)
 		return false;
-	if (pcm->sample_rate_hz != configuration->sample_rate_hz)
+	if (pcm->sample_rate_hz != audio_output_get_rate_hz(output))
 		return false;
 	if (total_frames == 0)
 		return false;
-	return shared_ring_play(configuration, pcm, total_frames, frames_played);
+
+	const struct pcm_shared_ring RING = {
+		.buffer = dsp_hw_shared_memory + (config->args[PCM_CONFIG_ADDRESS] - TEAK_SHARED_RAM_BASE),
+		.buffer_word_count = config->args[PCM_CONFIG_WORDS],
+		.channel_count = output_stereo ? 2 : 1,
+		.source_frame_step = 1,
+		.response_flag = PCM0_RESPONSE_FLAG,
+		.request_timeout_ms = 1000,
+		.start = pcm0_start,
+	};
+	if (!pcm_shared_ring_play(&RING, pcm, total_frames))
+		return false;
+
+	*frames_played = total_frames;
+	return true;
 }
 
 bool audio_output_stop(enum audio_output output) {
-	const struct siemens_audio_output *configuration = output_get(output);
+	bool stopped = pcm_command_execute(PCM_CHANNEL_0, 0);
+	bool closed = audio_route_close() == AUDIO_ROUTE_STATUS_OK;
 
-	if (configuration == NULL)
-		return false;
-	if (configuration->stop == NULL)
-		return false;
-	return configuration->stop();
+	if (output == AUDIO_OUTPUT_AFE) {
+		ADC_ANA_CTRL &= ~ADC_ANA_CTRL_BG_PWUP;
+		ADC_CLC = MOD_CLC_DISR;
+	}
+	return stopped && closed;
 }

@@ -15,6 +15,7 @@ enum siemens_audio_command_id {
 	SIEMENS_AUDIO_COMMAND_DCONF_PCMA = 45,
 	SIEMENS_AUDIO_COMMAND_USER_15 = 49,
 	SIEMENS_AUDIO_COMMAND_USER_14 = 50,
+	SIEMENS_AUDIO_COMMAND_UPDATE_AFE = 52,
 };
 
 bool dsp_siemens_cmd_exec(
@@ -22,9 +23,4 @@ bool dsp_siemens_cmd_exec(
 	uint16_t command,
 	const uint16_t *parameters,
 	size_t parameter_count
-);
-bool dsp_siemens_jtab_exec(
-	size_t pipe_index,
-	const uint16_t *words,
-	size_t word_count
 );

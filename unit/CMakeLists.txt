@@ -92,27 +92,21 @@ add_peripheral_test(dsp-hle-runtime-semaphores dsp/hle/runtime-semaphores.c dsp/
 add_peripheral_test(dsp-hle-runtime-idle dsp/hle/runtime-idle.c dsp/runtime.c dsp/hle/user-rom.c dsp/dsp-hw.c)
 add_peripheral_test(dsp-shared-memory-latency dsp/shared-memory-latency.c dsp/dsp-hw.c)
 add_peripheral_test(dsp-shared-memory-access dsp/shared-memory-access.c dsp/dsp-hw.c)
-set(DSP_AUDIO_BOARD_SOURCE)
-if(BOARD STREQUAL "siemens-cx75")
-	set(DSP_AUDIO_BOARD_SOURCE dsp/audio/board/siemens/cx75.c)
-elseif(BOARD STREQUAL "siemens-e71")
-	set(DSP_AUDIO_BOARD_SOURCE dsp/audio/board/siemens/e71.c)
-elseif(BOARD STREQUAL "siemens-el71")
-	set(DSP_AUDIO_BOARD_SOURCE dsp/audio/board/siemens/el71.c)
-endif()
 set(DSP_AUDIO_SOURCES
 	dsp/audio/board/siemens/commands.c
-	dsp/audio/board/siemens/pasic.c
 	dsp/audio/board/siemens/siemens.c
 	dsp/audio/pcm.c
 	dsp/audio/tone.c
-	${DSP_AUDIO_BOARD_SOURCE}
 	dsp/runtime.c dsp/hle/user-rom.c dsp/dsp-hw.c)
-if(DSP_AUDIO_BOARD_SOURCE)
+string(REPLACE "-" "_" board_header "${BOARD}")
+file(STRINGS "${PMB887X_LIB_PATH}/gen/board_${board_header}.h" board_audio_script REGEX "^#define BOARD_AUDIO_SCRIPT ")
+if(board_audio_script)
 	add_peripheral_test(dsp-hle-i2s-playback dsp/audio/i2s-playback/test.c ${DSP_AUDIO_SOURCES})
+	target_link_libraries(dsp-hle-i2s-playback PRIVATE pmb887x_siemens)
 endif()
 if(BOARD STREQUAL "siemens-el71")
 	add_peripheral_test(dsp-hle-afe-playback dsp/audio/afe-playback/test.c ${DSP_AUDIO_SOURCES})
+	target_link_libraries(dsp-hle-afe-playback PRIVATE pmb887x_siemens)
 endif()
 add_peripheral_test(dsp-hle-startup-transport dsp/hle/startup-transport.c dsp/runtime.c dsp/hle/user-rom.c dsp/dsp-hw.c)
 add_peripheral_test(dsp-lle-peripheral-map dsp/lle/peripheral-map.c)
