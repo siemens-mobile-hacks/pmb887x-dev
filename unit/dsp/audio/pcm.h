@@ -14,6 +14,7 @@ enum pcm_waveform {
 
 struct dsp_audio_pcm {
 	const int16_t *samples;
+	const int16_t *right_samples;
 	size_t sample_count;
 	uint32_t sample_rate_hz;
 };

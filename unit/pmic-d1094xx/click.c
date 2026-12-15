@@ -116,7 +116,7 @@ static void play_click(stopwatch_t epoch, struct click click, bool cold) {
 			check_end("counter runs through mute", start, 21233);
 			break;
 	}
-	printf("# AUDIO-EXPECT: CLICK us=%lu gain=%u tone=%u action=%s\n", offset_us, click.gain, click.tone, action);
+	printf("# HOST-CMD: AUDIO_CLICK us=%lu gain=%u tone=%u action=%s\n", offset_us, click.gain, click.tone, action);
 	stopwatch_msleep_wd(45);
 }
 
@@ -171,6 +171,6 @@ int main(void) {
 	stopwatch_msleep_wd(1100);
 	write_reg(D1094XX_MONO_CONTROL, CLICK);
 	check_window("generator wakes again after 1100 ms", stopwatch_get(), 22000, 24600);
-	printf("# AUDIO-EXPECT: END us=%lu\n", stopwatch_elapsed_us(epoch));
+	printf("# HOST-CMD: AUDIO_END us=%lu\n", stopwatch_elapsed_us(epoch));
 	return test_finish();
 }

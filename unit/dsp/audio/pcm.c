@@ -71,11 +71,11 @@ void pcm_buffer_fill(
 	size_t word_index = 0;
 
 	for (size_t i = 0; i < frame_count; i++) {
-		uint16_t sample = (uint16_t) pcm->samples[source_index];
-
+		for (size_t channel = 0; channel < channel_count; channel++) {
+			const int16_t *samples = channel == 1 && pcm->right_samples ? pcm->right_samples : pcm->samples;
+			buffer[word_index++] = samples[source_index];
+		}
 		source_index = (source_index + source_frame_step) % pcm->sample_count;
-		for (size_t channel = 0; channel < channel_count; channel++)
-			buffer[word_index++] = sample;
 	}
 	for (; word_index < buffer_word_count; word_index++)
 		buffer[word_index] = 0;

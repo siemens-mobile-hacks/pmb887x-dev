@@ -493,7 +493,7 @@ void test_expect_reset(const char *name) {
 }
 
 void test_audio_expect_tone(uint32_t frequency_hz, uint32_t sample_rate_hz, uint32_t duration_ms) {
-	printf("# AUDIO-EXPECT: TONE hz=%lu rate=%lu ms=%lu\n", frequency_hz, sample_rate_hz, duration_ms);
+	printf("# HOST-CMD: AUDIO_TONE hz=%lu rate=%lu ms=%lu\n", frequency_hz, sample_rate_hz, duration_ms);
 }
 
 void test_skip(const char *name, const char *reason) {

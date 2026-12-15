@@ -264,8 +264,8 @@
 
 /* DAC-to-mono-output routing */
 #define	D1094XX_SWITCH_MUX_4						0x4F
-#define	D1094XX_SWITCH_MUX_4_VALUE					GENMASK(7, 0)	 // Route mask
-#define	D1094XX_SWITCH_MUX_4_VALUE_SHIFT			0
+#define	D1094XX_SWITCH_MUX_4_SECOND_WORD			BIT(0)			 // Route the second I2S word to MONO
+#define	D1094XX_SWITCH_MUX_4_FIRST_WORD				BIT(1)			 // Route the first I2S word to MONO
 
 /* Amplifier paths 4 and 5 gain */
 #define	D1094XX_AMPLIFIER_GAIN_4_5					0x50

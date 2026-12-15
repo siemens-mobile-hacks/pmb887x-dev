@@ -662,6 +662,14 @@ devices = ["siemens-el71"]
 [pmic-d1094xx]
 devices = ["siemens-cx75", "siemens-el71"]
 
+[pmic-dac]
+devices = ["siemens-e71"]
+audio_capture = true
+
+[pmic-ringer]
+devices = ["siemens-e71"]
+audio_capture = true
+
 [pmic-click]
 devices = ["siemens-e71"]
 audio_capture = true

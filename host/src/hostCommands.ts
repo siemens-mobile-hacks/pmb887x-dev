@@ -451,6 +451,12 @@ export async function forwardOutput(
 					throw new Error("HOST-CMD RESTORE outside of a BEGIN/END block");
 				await configure(saved);
 				break;
+			/* The emulator runner checks these against the audio it recorded. */
+			case "AUDIO_TONE":
+			case "AUDIO_GAIN":
+			case "AUDIO_CLICK":
+			case "AUDIO_END":
+				break;
 			default:
 				throw new Error(`unknown HOST-CMD: ${name}`);
 		}
