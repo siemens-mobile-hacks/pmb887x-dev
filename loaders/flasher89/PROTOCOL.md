@@ -136,6 +136,7 @@ A block is written as a whole, in one session.
    If the MD5 already matches, it answers non-zero and opens no session.
 2. `WRITE_DATA` patches the buffer; only the changed bytes need to be sent.
 3. `WRITE_END` checks the MD5 of the buffer, erases the block if needed, programs it and compares the result.
+   If the chip rejects programming without an erase, the flasher erases the block and programs it again: an M18 program region can read as blank and still refuse data.
 
 Without a session `WRITE_DATA` and `WRITE_END` fail with `NO_WRITE_SESSION`.
 A lost answer to `WRITE_END` is resolved by repeating `WRITE_BEGIN`: it then reports the block as unchanged.

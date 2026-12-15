@@ -5,7 +5,6 @@
 #include "flash-driver.h"
 
 #define FLASH_QUERY_SIGNATURE		0x595251
-#define FLASH_BLANK_BYTE			0xFF
 #define FLASH_BLANK_WORD			0xFFFF
 #define FLASH_TIMEOUT_MARGIN		4
 #define FLASH_MAX_TIME_EXPONENT		28
@@ -115,14 +114,6 @@ bool flash_chip_probe(flash_chip_t *chip, flash_die_t *die) {
 	chip->program_timeout_ms = (program_max_us / 1000 + 1) * FLASH_TIMEOUT_MARGIN;
 	chip->erase_timeout_ms = erase_max_ms * FLASH_TIMEOUT_MARGIN;
 	chip->driver->chip_init(chip);
-	return true;
-}
-
-static bool flash_is_filled(const uint8_t *data, uint32_t size, uint8_t value) {
-	for (uint32_t i = 0; i < size; i++) {
-		if (data[i] != value)
-			return false;
-	}
 	return true;
 }
 
@@ -349,6 +340,17 @@ static flash_result_t flash_block_erase(const flash_block_t *block) {
 	return result;
 }
 
+static flash_result_t flash_block_program(const flash_block_t *block, const uint8_t *data) {
+	uint32_t piece_size = block->chip->write_buffer_size;
+	flash_result_t result = { .status = FLASH_STATUS_DONE, .address = block->address };
+	for (uint32_t piece = 0; piece < block->size && result.status == FLASH_STATUS_DONE; piece += piece_size) {
+		bool is_changed = flash_block_find_difference(block, piece, data + piece, piece_size) != piece_size;
+		if (is_changed)
+			result = block->chip->driver->block_program(block, piece, data + piece, piece_size);
+	}
+	return result;
+}
+
 flash_result_t flash_block_write(const flash_block_t *block, const uint8_t *data) {
 	const flash_chip_t *chip = block->chip;
 	uint32_t piece_size = chip->write_buffer_size;
@@ -368,21 +370,18 @@ flash_result_t flash_block_write(const flash_block_t *block, const uint8_t *data
 		result.status = FLASH_STATUS_PROTECTED;
 		return result;
 	}
+
+	if (!needs_erase) {
+		result = flash_block_program(block, data);
+		needs_erase = result.status == FLASH_STATUS_FAILED;
+	}
 	if (needs_erase) {
 		result = flash_block_erase(block);
-		if (result.status != FLASH_STATUS_DONE)
-			return result;
+		if (result.status == FLASH_STATUS_DONE)
+			result = flash_block_program(block, data);
 	}
-
-	for (uint32_t piece = needs_erase ? 0 : first_changed_piece; piece < block->size; piece += piece_size) {
-		if (flash_is_filled(data + piece, piece_size, FLASH_BLANK_BYTE))
-			continue;
-		if (!needs_erase && flash_block_find_difference(block, piece, data + piece, piece_size) == piece_size)
-			continue;
-		result = chip->driver->block_program(block, piece, data + piece, piece_size);
-		if (result.status != FLASH_STATUS_DONE)
-			return result;
-	}
+	if (result.status != FLASH_STATUS_DONE)
+		return result;
 
 	uint32_t difference = flash_block_find_difference(block, 0, data, block->size);
 	if (difference != block->size) {
