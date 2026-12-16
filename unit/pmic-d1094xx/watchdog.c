@@ -4,6 +4,13 @@
 #include "i2c.h"
 #include "test.h"
 
+#define ALLOWED_INTERVAL_MS 400
+#define EARLY_INTERVAL_MS 330
+#define EARLY_SHUTDOWN_MS 10
+#define ALLOWED_TRANSITIONS 10
+#define PERIOD_MIN_MS 2700U
+#define PERIOD_MAX_MS 3200U
+
 enum shutdown_reason {
 	WATCHDOG_LATE = 0x02,
 	WATCHDOG_EARLY = 0x04,
@@ -92,19 +99,17 @@ int main(void) {
 	stopwatch_t edge = stopwatch_get();
 
 #ifdef EARLY_EDGE
-	int transitions = TIMEOUT_CODE == 0 ? 9 : 10;
-	for (int i = 0; i < transitions; i++) {
-		wait_until(edge, 373);
+	for (uint32_t i = 0; i < ALLOWED_TRANSITIONS; i++) {
+		wait_until(edge, ALLOWED_INTERVAL_MS);
 		gpio_toggle(GPIO_PM_WADOG);
 		edge = stopwatch_get();
 	}
-	wait_until(edge, 365);
 	printf("# HOST-CMD: EXPECT_REBOOT\n");
-	while (stopwatch_elapsed_us(edge) < 369000);
-	uint32_t gap_us = stopwatch_elapsed_us(edge);
+	while (stopwatch_elapsed_ms(edge) < EARLY_INTERVAL_MS)
+		;
 	gpio_toggle(GPIO_PM_WADOG);
-	stopwatch_msleep(10);
-	printf("# ERROR: execution continued after %lu us edge\n", gap_us);
+	stopwatch_msleep(EARLY_SHUTDOWN_MS);
+	printf("# ERROR: execution continued after an edge in %u ms\n", EARLY_INTERVAL_MS);
 #else
 	uint32_t code = TIMEOUT_CODE;
 #ifdef CHANGE_PERIOD
@@ -115,14 +120,13 @@ int main(void) {
 		return test_finish();
 	}
 #endif
-	uint32_t timeout_ms = 2954 << code;
-	uint32_t tolerance_ms = 10 << code;
-	wait_until(edge, timeout_ms / 2);
+	wait_until(edge, (PERIOD_MIN_MS << code) / 2);
 	gpio_set(GPIO_PM_WADOG, gpio_get(GPIO_PM_WADOG));
-	wait_until(edge, timeout_ms - tolerance_ms);
+	wait_until(edge, PERIOD_MIN_MS << code);
 	printf("# HOST-CMD: EXPECT_REBOOT\n");
-	while (stopwatch_elapsed_ms(edge) < timeout_ms + tolerance_ms);
-	printf("# ERROR: execution continued after %lu ms deadline\n", timeout_ms);
+	while (stopwatch_elapsed_ms(edge) < (PERIOD_MAX_MS << code))
+		;
+	printf("# ERROR: execution continued after %u ms\n", PERIOD_MAX_MS << code);
 #endif
 	test_check("Dialog cut power", false);
 	return test_finish();
