@@ -223,6 +223,7 @@ static void test_abort_trace(const struct flash_device *flash, uint16_t command,
 	uint32_t abort_address = setup_address ^ block->size;
 	MMIO16(setup_address) = CFI_CMD_CLEAR_STATUS_REGISTER;
 	MMIO16(setup_address) = CFI_CMD_READ_ARRAY;
+	cfi_enter_status(setup_address);
 	MMIO16(setup_address) = command;
 	uint16_t status_before_abort = cfi_wait_ready(setup_address);
 	print_status("status before abort", status_before_abort);
@@ -265,6 +266,7 @@ static void test_abort_trace(const struct flash_device *flash, uint16_t command,
 		(status_after_ff & (STATUS_READY | STATUS_LOW_ERRORS)) == STATUS_READY
 	);
 
+	cfi_enter_status(setup_address);
 	MMIO16(setup_address) = command;
 	uint16_t retry_status = cfi_wait_ready(setup_address);
 	print_status("retry buffered-program setup", retry_status);

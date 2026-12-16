@@ -59,6 +59,7 @@ static void program_buffer(const struct flash_device *flash, uint32_t address, c
 static uint16_t program_buffer_with_suspend(const struct flash_device *flash, uint32_t address, const uint16_t *data,
 	uint32_t words, const uint16_t *read_sample, uint32_t read_address) {
 	MMIO16(address) = CFI_CMD_CLEAR_STATUS_REGISTER;
+	cfi_enter_status(address);
 	MMIO16(address) = flash->cfi.command_set == P_ID_INTEL_PERFORMANCE ? CFI_CMD_BUFFER_PROGRAM : CFI_CMD_BUFFERED_PROGRAM;
 	uint16_t buffer_status = cfi_wait_ready(address);
 	test_check("suspended write buffer is ready", (buffer_status & STATUS_READY) != 0);

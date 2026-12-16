@@ -40,6 +40,11 @@ static void test_efa_program_and_cleanup(const struct flash_device *flash, uint3
 	memcpy(main_array, (const void *) flash->base, sizeof(main_array));
 
 	test_eq_u32("EFA block starts locked", 1, cfi_read_efa_lock_status(address));
+	test_eq_u32("locked EFA word program is rejected", STATUS_READY | BIT(4) | BIT(1),
+		cfi_program_word(flash, address, 0xA55A, true));
+	test_eq_u32("locked EFA erase is rejected", STATUS_READY | BIT(5) | BIT(1), cfi_erase_block(address, true));
+	test_eq_u32("locked EFA word stays erased", 0xFFFF, cfi_read_efa_word(address));
+	cfi_clear_status(address);
 	test_operation("EFA block unlock completes", cfi_unlock_block(address, true));
 	test_eq_u32("EFA block is unlocked", 0, cfi_read_efa_lock_status(address));
 	test_operation("EFA word program completes", cfi_program_word(flash, address, 0xA55A, true));

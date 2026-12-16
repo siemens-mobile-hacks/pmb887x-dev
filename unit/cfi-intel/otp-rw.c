@@ -1,5 +1,7 @@
 #include <pmb887x.h>
 
+#include <string.h>
+
 #include "intel.h"
 #include "test.h"
 
@@ -10,6 +12,23 @@ static void test_operation(const char *name, uint16_t status) {
 	if ((status & STATUS_READY) == 0 || (status & STATUS_ERRORS) != 0) {
 		printf("# status=%04X\n", status);
 	}
+}
+
+static void test_frozen_group(const struct flash_device *flash) {
+	uint32_t user_address = flash->base + (flash->otp1_address + 1) * 2;
+	uint32_t last_word = flash->otp1_group_size / 2 - 1;
+	uint16_t before[flash->otp1_group_size / 2];
+	cfi_enter_id(flash->base);
+	memcpy(before, (const void *) user_address, sizeof(before));
+	cfi_enter_read_array(flash->base);
+
+	cfi_clear_status(user_address);
+	uint16_t status = cfi_program_otp_word(user_address + last_word * 2, 0);
+	test_eq_u32("frozen OTP rejects programming", STATUS_READY | BIT(4) | BIT(1), status);
+	cfi_enter_id(flash->base);
+	test_eq_memory("rejected program preserves user OTP", before, (const void *) user_address, sizeof(before));
+	cfi_enter_read_array(flash->base);
+	cfi_clear_status(user_address);
 }
 
 static bool find_flash(struct flash_device *flash) {
@@ -39,6 +58,7 @@ static bool program_otp(const struct flash_device *flash) {
 	cfi_enter_read_array(flash->base);
 	if (!(lock & BIT(0))) {
 		test_skip("user OTP program", "PR1 group 0 is frozen");
+		test_frozen_group(flash);
 		return false;
 	}
 
@@ -77,17 +97,7 @@ static void freeze_otp(const struct flash_device *flash) {
 	test_eq_memory("freeze preserves user OTP", user_otp_value, (const void *) user_address, sizeof(user_otp_value));
 	cfi_enter_read_array(flash->base);
 
-	uint16_t status = cfi_program_otp_word(user_address, user_otp_value[0] & 0x0F0F);
-	test_check("frozen OTP rejects programming", (status & STATUS_READY) != 0 && (status & STATUS_ERRORS) != 0);
-	cfi_enter_id(flash->base);
-	test_eq_memory(
-		"rejected program preserves user OTP",
-		user_otp_value,
-		(const void *) user_address,
-		sizeof(user_otp_value)
-	);
-	cfi_enter_read_array(flash->base);
-	cfi_clear_status(user_address);
+	test_frozen_group(flash);
 }
 
 int main(void) {

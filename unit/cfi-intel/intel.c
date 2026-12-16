@@ -293,6 +293,7 @@ uint16_t cfi_program_word(const struct flash_device *flash, uint32_t address, ui
 uint16_t cfi_program_buffer(const struct flash_device *flash, uint32_t address, const uint16_t *data,
 	uint32_t words, uint16_t *buffer_status) {
 	MMIO16(address) = CFI_CMD_CLEAR_STATUS_REGISTER;
+	cfi_enter_status(address);
 	MMIO16(address) = flash->cfi.command_set == P_ID_INTEL_PERFORMANCE ? CFI_CMD_BUFFER_PROGRAM : CFI_CMD_BUFFERED_PROGRAM;
 	*buffer_status = cfi_wait_ready(address);
 	MMIO16(address) = words - 1;

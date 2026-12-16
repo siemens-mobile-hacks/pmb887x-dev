@@ -129,8 +129,9 @@ success.
 | `cfi-intel` | Safe Intel/ST CFI discovery, identification, geometry, and read commands |
 | `cfi-intel-rw` | Intel/ST CFI program, erase, lock, and suspend/resume operations |
 | `cfi-intel-regions` | Intel M18 0089:887E main-array program region errors and buffer wrap |
+| `cfi-st-regions` | ST M58PR512 0020:8819 program region, lock, command sequence, and erase suspend errors |
 | `cfi-intel-efa-rw` | Intel/ST extended flash array program and erase operations |
-| `cfi-intel-otp-rw` | Irreversible Intel/ST OTP program and freeze operations |
+| `cfi-intel-otp-rw` | Irreversible Intel/ST OTP program and freeze operations; a frozen group is only checked for rejection |
 
 `ebu-flash` uses CFI query and read-array commands without programming or erasing flash.
 On the CF75 and E71, either writable window accepts commands where CS0 and CS4 coincide.
@@ -167,8 +168,8 @@ Two consecutive F0h resets left both target words erased.
 QEMU reports failure whenever a loaded word would require a zero-to-one transition.
 Unloaded words do not participate in verification.
 
-`cfi-intel-regions` selects a locked block in a blank 1 MiB range on CS0.
-It requires a successful blank check before unlocking and verifies the entire block and its protection after cleanup.
+Both region tests select a locked block in a blank 1 MiB range on CS0.
+They require a successful blank check before unlocking and verify the entire block and its protection after cleanup.
 
 The Intel test follows Numonyx M18 309823-10, sections 9.5–9.6 and table 38.
 The E71 loads the count from D[8:0] as shown in the buffered programming flowchart, despite the overflow warning on page 89.
@@ -177,6 +178,9 @@ An extra data word instead of confirmation returns 0x00B0 and leaves the region 
 On an E71 with 0089:887E, a nine-word object write starting two bytes into an erased region succeeded despite the alignment caution in section 9.6.
 A two-word write starting at byte 1022 put the second word at byte zero of the same region.
 A single word with zero bits in a B half returned 0x0390, including in an object region.
+
+The ST test passes on EL71.
+The chip differs from the M58PR512LE datasheet: a single word in a B half also sets SR8, and an unaligned object program succeeds.
 
 `cfi-intel-buffer-abort` uses a detected blank, non-lock-down erase block and the geometry reported by that flash. It
 unlocks the block for the test, verifies the affected write buffer, cross-block word, and both full-block CRCs, then
