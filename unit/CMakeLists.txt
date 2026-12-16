@@ -264,6 +264,7 @@ add_peripheral_test(i2c-v2-dma i2c-v2/test-dma.c i2c-v2/i2c-v2.c i2c-v2/driver.c
 add_peripheral_test(i2c-v2-timing i2c-v2/timing.c i2c-v2/driver.c)
 add_peripheral_test(i2c-v2-clock i2c-v2/clock.c i2c-v2/driver.c cgu/clock.c)
 add_peripheral_test(pmic-d1094xx pmic-d1094xx/test.c)
+add_peripheral_test(pmic-interrupt pmic-d1094xx/interrupt.c)
 if(BOARD STREQUAL "siemens-e71")
 	add_peripheral_test(pmic-click pmic-d1094xx/click.c)
 	add_peripheral_test(pmic-dac pmic-d1094xx/dac.c ${DSP_AUDIO_SOURCES})

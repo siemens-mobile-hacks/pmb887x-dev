@@ -107,6 +107,7 @@ success.
 | `bt-l2cap` | Bidirectional SDUs of 335, 336 and 672 bytes with packet boundaries preserved |
 | `bt-rfcomm` | Channel negotiation, modem signals and 2048 bytes each way across credit windows |
 | `i2c-fm-radio` | E71 TEA5761UK identification, direct register transfer, and readback |
+| `pmic-interrupt` | Dialog PASIC charger interrupt through `PM_INT` and its edge selection; the phone needs a serial cable whose DTR line switches the charger supply |
 | `cfi-intel-buffer-abort` | Destructive Intel/ST E8/E9 cross-block buffered-program abort and recovery |
 | `ssc` | SSC loopback, serial formats, FIFO modes, interrupts, and errors |
 | `ssc-dma` | SSC full-duplex FIFO DMA, bursts, LLI, widths, statuses, and interrupts |

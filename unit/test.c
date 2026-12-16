@@ -10,6 +10,8 @@
 #define TEST_HEARTBEAT_MS 100
 #define SERIAL_UNPLUG_TIMEOUT_MS 120000
 #define SERIAL_RECONNECT_TIMEOUT_MS 60000
+#define HOST_LINE_SETTLE_MS 300
+#define HOST_LINE_TIMEOUT_MS 2500
 #define RTC_T14_RELOAD 61440
 #define RTC_SECOND_COUNTER 0x3FF
 #define CONSOLE_INIT_BAUD_RATE 115200
@@ -481,6 +483,18 @@ bool test_wait_serial_reconnect(void) {
 		return false;
 	printf("READY\n");
 	return true;
+}
+
+bool test_set_host_line(const char *line, bool active) {
+	USART_RXFCON(USART0) |= USART_RXFCON_RXFFLU;
+	printf("# HOST-CMD: BEGIN\n# HOST-CMD: %s %u\n# HOST-CMD: WAIT %u\n# HOST-CMD: SEND \"!\"\n# HOST-CMD: END\n",
+		line, active, HOST_LINE_SETTLE_MS);
+	sio_flush();
+
+	stopwatch_t start = stopwatch_get();
+	while (usart_get_rx_fifo_level(USART0) == 0 && stopwatch_elapsed_ms(start) < HOST_LINE_TIMEOUT_MS)
+		test_watchdog_serve();
+	return usart_get_rx_fifo_level(USART0) != 0 && USART_RXB(USART0) == '!';
 }
 
 void test_expect_reset(const char *name) {

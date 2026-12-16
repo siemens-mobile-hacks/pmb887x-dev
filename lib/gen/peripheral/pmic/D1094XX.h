@@ -18,6 +18,7 @@
 
 /* First interrupt-status byte */
 #define	D1094XX_IRQ_STATUS_1						0x01
+#define	D1094XX_IRQ_STATUS_1_CHARGER				BIT(0)			 // Charger connected
 #define	D1094XX_IRQ_STATUS_1_OVER_TEMP				BIT(2)			 // PMIC overtemperature
 #define	D1094XX_IRQ_STATUS_1_CHARGER_EVENT			BIT(3)			 // Charger status event
 #define	D1094XX_IRQ_STATUS_1_UV_AUDIO_REGA			BIT(5)			 // Audio regulator A undervoltage

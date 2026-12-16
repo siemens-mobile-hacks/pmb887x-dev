@@ -6,8 +6,6 @@
 
 #define FLOW_TIMEOUT_MS 100
 #define RTS_TRIGGER_LEVEL 4
-#define HOST_TIMEOUT_MS 2500
-#define HOST_READY '!'
 
 static volatile uint32_t irq_port;
 static volatile uint32_t irq_number;
@@ -159,23 +157,8 @@ static void test_rts_threshold(void) {
 		USART_FCSTAT(USART1) & USART_FCSTAT_CTS);
 }
 
-static bool set_host_rts(bool active) {
-	USART_RXFCON(USART0) |= USART_RXFCON_RXFFLU;
-	printf("# HOST-CMD: BEGIN\n");
-	printf("# HOST-CMD: RTS %u\n", active);
-	printf("# HOST-CMD: WAIT 50\n");
-	printf("# HOST-CMD: SEND \"%c\"\n", HOST_READY);
-	printf("# HOST-CMD: END\n");
-	sio_flush();
-
-	stopwatch_t start = stopwatch_get();
-	while (usart_get_rx_fifo_level(USART0) == 0 && stopwatch_elapsed_ms(start) < HOST_TIMEOUT_MS)
-		test_watchdog_serve();
-	return usart_get_rx_fifo_level(USART0) != 0 && USART_RXB(USART0) == HOST_READY;
-}
-
 static void test_cts_after_software_reset(bool active) {
-	bool host_is_ready = set_host_rts(active);
+	bool host_is_ready = test_set_host_line("RTS", active);
 	uint32_t divider = USART_BG(USART0);
 	uint32_t fractional_divider = USART_FDV(USART0);
 	uint32_t cts_before_reset = USART_FCSTAT(USART0) & USART_FCSTAT_CTS;
