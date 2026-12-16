@@ -153,6 +153,9 @@ static const struct gea12_case GEA12_CASES[] = {
 	},
 };
 
+static volatile uint32_t irq_count;
+static volatile uint32_t irq_number;
+
 static void gprscu_initialize(uint32_t control) {
 	GPRSCU_CON = control | GPRSCU_CON_INIT;
 	for (uint32_t attempt = 0; attempt < 10000 && (GPRSCU_CON & GPRSCU_CON_BUSY) != 0; attempt++)
@@ -175,6 +178,32 @@ static bool gprscu_wait_output_available(void) {
 		test_watchdog_serve();
 	}
 	return (GPRSCU_STAT & GPRSCU_STAT_OUTPUT_COUNT) != 0;
+}
+
+__IRQ void irq_handler(void) {
+	irq_number = VIC_IRQ_CURRENT;
+	irq_count++;
+	GPRSCU_SRC(0) = MOD_SRC_CLRR;
+	GPRSCU_SRC(1) = MOD_SRC_CLRR;
+	VIC_IRQ_ACK = 1;
+}
+
+static void test_interrupt_routing(uint32_t source, uint32_t expected_irq) {
+	printf("# SRC%lu\n", source);
+	irq_count = 0;
+	irq_number = 0;
+	VIC_CON(VIC_GPRSCU_INT0_IRQ) = 1;
+	VIC_CON(VIC_GPRSCU_INT1_IRQ) = 1;
+	GPRSCU_SRC(source) = MOD_SRC_CLRR;
+	cpu_enable_irq(true);
+	GPRSCU_SRC(source) = MOD_SRC_SRE | MOD_SRC_SETR;
+	stopwatch_usleep_wd(1000);
+	cpu_enable_irq(false);
+	VIC_CON(VIC_GPRSCU_INT0_IRQ) = 0;
+	VIC_CON(VIC_GPRSCU_INT1_IRQ) = 0;
+	GPRSCU_SRC(source) = MOD_SRC_CLRR;
+	test_eq_u32("request raises one interrupt", 1, irq_count);
+	test_eq_u32("request reaches its VIC line", expected_irq, irq_number);
 }
 
 static void gprscu_segment_completion_clear(void) {
@@ -944,6 +973,9 @@ int main(void) {
 	test_reset_values();
 	test_category("Register layout");
 	test_register_layout();
+	test_category("Interrupt routing");
+	test_interrupt_routing(0, VIC_GPRSCU_INT1_IRQ);
+	test_interrupt_routing(1, VIC_GPRSCU_INT0_IRQ);
 	test_category("Unmodified data path");
 	test_passthrough();
 	test_category("FIFO access widths");
