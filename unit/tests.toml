@@ -382,6 +382,12 @@ devices = ["siemens-cx75", "siemens-el71"]
 [adc-timing]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
+[adc-modes]
+devices = ["siemens-cx75", "siemens-e71"]
+
+[adc-trigger]
+devices = ["siemens-cx75", "siemens-e71"]
+
 [afc]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 

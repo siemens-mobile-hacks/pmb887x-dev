@@ -1571,7 +1571,17 @@
 #define	ADC_CTRL_MX_M9					0xA
 #define	ADC_CTRL_MX_M10					0xB
 #define	ADC_CTRL_MX_M0_M9_A				0xC
-#define	ADC_CTRL_MX_M0_M9_B				0x12
+#define	ADC_CTRL_MX_M1_M9_A				0xD
+#define	ADC_CTRL_MX_M2_M9_A				0xE
+#define	ADC_CTRL_MX_M8_M7_A				0x13
+#define	ADC_CTRL_MX_M1_M8_A				0x14
+#define	ADC_CTRL_MX_M2_M7_A				0x15
+#define	ADC_CTRL_MX_M0_M9_B				0x18
+#define	ADC_CTRL_MX_M1_M9_B				0x19
+#define	ADC_CTRL_MX_M2_M9_B				0x1A
+#define	ADC_CTRL_MX_M1_M8_B				0x1D
+#define	ADC_CTRL_MX_M8_M7_B				0x20
+#define	ADC_CTRL_MX_M2_M7_B				0x21
 #define	ADC_CTRL_INV					BIT(6)									 // Inversion of Pre-Amplifier Input
 #define	ADC_CTRL_CSEL					BIT(11)									 // Fast Settling of Pre-Amplifier
 #define	ADC_CTRL_TC						GENMASK(14, 12)							 // Current Source for Current Measurement Mode
@@ -1615,7 +1625,8 @@
 #define	ADC_CTRL_MXREF_M9				0x2800000
 #define	ADC_CTRL_MXREF_M10				0x2C00000
 #define	ADC_CTRL_MXREF_M0_M9_A			0x3000000
-#define	ADC_CTRL_MXREF_M0_M9_B			0x4800000
+#define	ADC_CTRL_MXREF_M1_M9_A			0x3400000
+#define	ADC_CTRL_MXREF_M2_M9_A			0x3800000
 #define	ADC_CTRL_ENSTOP					BIT(27)									 // Circular Output Buffer Disable
 #define	ADC_CTRL_ENTRIG					BIT(28)									 // Triggered Mode Enable
 #define	ADC_CTRL_ADCON					BIT(29)									 // ADC Power Save Control
