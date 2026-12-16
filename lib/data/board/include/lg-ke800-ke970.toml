@@ -4,6 +4,8 @@ extends = "lg-sg2-capulet.toml"
 [gpio.aliases]
 CLKOUT0 = "SLIDE_OPEN"
 
+[gpio.pull-resistors]
+RPWRON = 0
+
 [gpio.inputs]
-RPWRON = 1 # remote power on (skips power button hold requirement)
 SLIDE_OPEN = 1
