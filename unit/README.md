@@ -138,6 +138,20 @@ On the E71, a narrower writable CS4 leaves the rest of CS0 protected. A wider CS
 The `ebu` test checks that writable CS5 permits SDRAM writes over protected CS1.
 With CS5 mapped separately, DMA completes without error and changes SDRAM only when CS5 is writable.
 
+The self-refresh probe runs from SRAM with interrupts masked until SDRMREF0.SELFREXST confirms that SDRAM is accessible again.
+At 26 MHz the test warms up the polling loop, then uses STM_TIM0 to time three batches of 128 iterations.
+The idle batch writes the configuration without issuing commands, the calibration batch forces one extra status poll per iteration, and the last batch enters and exits self-refresh.
+Subtracting the idle time from both other batches gives the cost of the extra poll and the observed overhead of the transitions.
+These differences were 3436 and 3270 STM ticks on the E71, 3447 and 3258 on the EL71.
+The test accepts half to one and a half extra polls per transition on average, with the boundaries halfway between zero, one and two extra polls.
+This checks for an observable wait and includes software polling costs.
+
+In a separate E71 experiment with ARM and EBU at 26 MHz, the first read after SELFREX showed SELFRENST with zero to two ARM NOPs and SELFREXST with three.
+Two NOPs still showed SELFRENST with EBU at 96 MHz, but showed SELFREXST with ARM at 13 MHz and EBU at 26 MHz.
+Selecting powered-down PHASE1 before SELFREX still allowed the exit to complete after the first read.
+Writing CGU_CON2 during exit gave the same result with the original oscillator selection and with PHASE1 at 96 MHz.
+The command sequence follows the Infineon TC11IB System Units manual V2.0, section 14.11.10 and pages 14-105 to 14-106.
+
 `cfi-amd-errors` programs and erases one blank sector outside the first bank, checks the cleanup erase and restores the original DYB.
 A second blank sector in the same bank supplies only the address for the confirm cycle.
 The CF75 (0001:227E:2230:2200) accepted 29h there and programmed the original page despite the sector restriction in Spansion S29WS-N_00_G0, pp. 31–32.
