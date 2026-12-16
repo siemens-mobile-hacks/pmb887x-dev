@@ -379,6 +379,9 @@ devices = ["generic-pmb8875", "generic-pmb8876"]
 [adc]
 devices = ["siemens-cx75", "siemens-el71"]
 
+[adc-timing]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
 [afc]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
@@ -729,6 +732,9 @@ devices = ["panasonic-vs7", "lg-ke970"]
 devices = ["siemens-e71"]
 
 [ssc]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
+[ssc-clock]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
 [ssc-dma]
