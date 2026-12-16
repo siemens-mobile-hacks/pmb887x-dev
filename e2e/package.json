@@ -9,7 +9,7 @@
 		"typecheck": "tsc"
 	},
 	"dependencies": {
-		"@sie-js/serial": "^1.10.0",
+		"@sie-js/serial": "^1.12.1",
 		"undici": "^8.12.4"
 	},
 	"devDependencies": {

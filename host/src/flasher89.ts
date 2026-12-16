@@ -53,6 +53,7 @@ type PatchAction = "apply" | "revert";
 type Options = {
 	platform?: Platform;
 	image?: string;
+	bkey?: Buffer;
 	device?: string;
 	usb?: boolean;
 	speed: number;
@@ -101,6 +102,7 @@ const program = new Command()
 	.description("Read and write CFI flash of a PMB887X phone.")
 	.addOption(new Option("--platform <platform>", "phone platform (default: from BOARD, apoxi for --usb)")
 		.choices(PLATFORMS))
+	.option("--bkey <hex>", "Siemens preloader boot key (32 hex digits)", parseBootKey)
 	.option("--image <file>", "flasher89 image to load instead of boot/flasher89-<platform>.bin")
 	.addOption(new Option("-d, --device <path>", "serial port, tcp://, unix:// or webusb:// path (default: auto)")
 		.conflicts("usb"))
@@ -250,7 +252,12 @@ try {
 	try {
 		const flasher = new Flasher89(port);
 		console.error("Waiting for BootROM...");
-		await flasher.connect({ platform, preloaderCode: readPreloaderCode, flasherCode: () => image });
+		await flasher.connect({
+			platform,
+			preloaderCode: readPreloaderCode,
+			flasherCode: () => image,
+			...(globalOptions.bkey && { bootKey: globalOptions.bkey }),
+		});
 		if (!isUsb)
 			await flasher.setSpeed(globalOptions.speed);
 		console.error(`Flasher ready, CPU ID 0x${formatHex(flasher.getInfo().chipId, 8)}`);
@@ -298,6 +305,12 @@ function parseAddress(text: string) {
 	if (!/^(0x)?[0-9a-f]+$/i.test(text))
 		throw new InvalidArgumentError("Not a hexadecimal address.");
 	return parseInt(text, 16);
+}
+
+function parseBootKey(text: string) {
+	if (!/^[0-9a-f]{32}$/i.test(text))
+		throw new InvalidArgumentError("Not 32 hexadecimal digits.");
+	return Buffer.from(text, "hex");
 }
 
 function parseNumber(text: string) {

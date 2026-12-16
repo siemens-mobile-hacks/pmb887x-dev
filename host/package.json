@@ -10,7 +10,7 @@
 		"typecheck": "tsc"
 	},
 	"dependencies": {
-		"@sie-js/serial": "^1.12.0",
+		"@sie-js/serial": "^1.12.1",
 		"@sie-js/vkp": "^2.0.2",
 		"commander": "^15.1.0",
 		"serialport-bindings-socket": "^1.0.4",
