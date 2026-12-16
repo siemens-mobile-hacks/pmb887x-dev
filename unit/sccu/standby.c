@@ -7,6 +7,8 @@
 #define MAX_POLL_TICKS 12
 #define SLEEP_REPEATS 10
 #define RTC_TOLERANCE_TICKS 3
+#define CLOCK_SWITCH_TICKS 1000
+#define CAPCOM_DIVIDER 8
 #define CGU_STAT_STANDBY_CLOCK BIT(0)
 
 struct counters {
@@ -77,6 +79,7 @@ static void test_clocks(void) {
 	set_wait(63, 3);
 	uint32_t normal_stat = CGU_STAT;
 	uint32_t normal_spin = measure_spin();
+	struct counters before = read_counters();
 	sccu_hw_enter_standby(64);
 	bool standby = sccu_hw_wait_state(SCCU_SCCUMSTA_TCXO_OFF);
 	uint32_t standby_stat = CGU_STAT;
@@ -89,6 +92,7 @@ static void test_clocks(void) {
 	sccu_hw_wait_state(SCCU_SCCUMSTA_UC_ON);
 	uint32_t final_stat = CGU_STAT;
 	sccu_hw_wait_timer_end();
+	struct counters after = read_counters();
 
 	uint32_t rtc = last.rtc - first.rtc;
 	uint32_t stm = last.stm - first.stm;
@@ -101,7 +105,20 @@ static void test_clocks(void) {
 	test_eq_u32("the window lies in TCXO_OFF", SCCU_SCCUMSTA_TCXO_OFF, state);
 	test_check("STM counts the standby clock", runs_on_standby_clock(stm, 1, rtc));
 	test_check("GPTU counts the standby clock", runs_on_standby_clock(gptu, 1, rtc));
-	test_check("CAPCOM counts the standby clock / 8", runs_on_standby_clock(capcom, 8, rtc));
+	test_check("CAPCOM counts the standby clock / 8", runs_on_standby_clock(capcom, CAPCOM_DIVIDER, rtc));
+	uint32_t total_stm = after.stm - before.stm;
+	uint32_t total_gptu = after.gptu - before.gptu;
+	uint32_t total_capcom = (after.capcom - before.capcom) & CAPCOM_T0_T0;
+	uint32_t expected_capcom = (total_stm / CAPCOM_DIVIDER) & CAPCOM_T0_T0;
+	printf("# whole sleep: STM %lu, GPTU %lu, CAPCOM %lu\n", total_stm, total_gptu, total_capcom);
+	test_check(
+		"GPTU and STM agree after the wakeup",
+		test_u32_in_interval(total_gptu, total_stm - CLOCK_SWITCH_TICKS, total_stm + CLOCK_SWITCH_TICKS)
+	);
+	test_check(
+		"CAPCOM and STM agree after the wakeup",
+		test_u32_in_interval(total_capcom, expected_capcom - CLOCK_SWITCH_TICKS, expected_capcom + CLOCK_SWITCH_TICKS)
+	);
 	test_eq_u32("TPU counter stands still", first.tpu, last.tpu);
 	test_check("CPU runs on the standby clock", standby_spin >= SPIN_ITERATIONS * 2 / SCCU_HW_RTC_TICK_CLOCKS);
 	test_check("CPU is fast before the standby", normal_spin <= 1);

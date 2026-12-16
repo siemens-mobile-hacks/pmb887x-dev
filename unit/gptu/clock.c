@@ -3,6 +3,9 @@
 #include "cgu/clock.h"
 #include "test.h"
 
+#define CLOCK_STOP_US 5000
+#define CLOCK_STOP_MAX_TICKS 1000
+
 static const struct {
 	const char *name;
 	bool pll_bypassed;
@@ -65,6 +68,33 @@ static struct clock_measurement measure_gptu(uint32_t gptu, uint32_t rmc) {
 	result.t2_hz = elapsed_t2;
 	result.stm_hz = elapsed_stm;
 	return result;
+}
+
+static void test_stopped_clock(uint32_t gptu, const char *name) {
+	uint32_t initial_clc = GPTU_CLC(gptu);
+	GPTU_CLC(gptu) = 1 << MOD_CLC_RMC_SHIFT;
+	GPTU_T01IRS(gptu) = GPTU_T01IRS_T0BINS_CONCAT | GPTU_T01IRS_T0CINS_CONCAT | GPTU_T01IRS_T0DINS_CONCAT;
+	GPTU_T0DCBA(gptu) = 0;
+	GPTU_T2CON(gptu) = 0;
+	GPTU_T2RCCON(gptu) = 0;
+	GPTU_T2(gptu) = 0;
+	GPTU_T012RUN(gptu) = GPTU_T012RUN_T0ARUN | GPTU_T012RUN_T0BRUN | GPTU_T012RUN_T0CRUN |
+		GPTU_T012RUN_T0DRUN | GPTU_T012RUN_T2ASETR;
+	stopwatch_usleep(CLOCK_STOP_US);
+
+	uint32_t first_t0 = GPTU_T0DCBA(gptu);
+	uint32_t first_t2 = GPTU_T2(gptu);
+	GPTU_CLC(gptu) = (1 << MOD_CLC_RMC_SHIFT) | MOD_CLC_DISR;
+	stopwatch_usleep(CLOCK_STOP_US);
+	GPTU_CLC(gptu) = 1 << MOD_CLC_RMC_SHIFT;
+	uint32_t elapsed_t0 = GPTU_T0DCBA(gptu) - first_t0;
+	uint32_t elapsed_t2 = GPTU_T2(gptu) - first_t2;
+	GPTU_T012RUN(gptu) = GPTU_T012RUN_T2ACLRR;
+	GPTU_CLC(gptu) = initial_clc;
+
+	printf("# %s across a %u us stop: T0 %lu, T2 %lu ticks\n", name, CLOCK_STOP_US, elapsed_t0, elapsed_t2);
+	test_check("T0 stands still while the module is disabled", elapsed_t0 < CLOCK_STOP_MAX_TICKS);
+	test_check("T2 stands still while the module is disabled", elapsed_t2 < CLOCK_STOP_MAX_TICKS);
 }
 
 int main(void) {
@@ -154,5 +184,8 @@ int main(void) {
 	test_check("PLL selection overrides the disabled FPI2 oscillator source",
 		has_clock_rates(disabled_osc_gptu0, pll_hz / 16, pll_hz / 32) &&
 		has_clock_rates(disabled_osc_gptu1, pll_hz / 16, pll_hz / 32));
+	test_stopped_clock(GPTU0, "GPTU0");
+	test_stopped_clock(GPTU1, "GPTU1");
+
 	return test_finish();
 }
