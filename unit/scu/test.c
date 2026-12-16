@@ -33,17 +33,15 @@ static const scu_irq_source_t IRQ_SOURCES[] = {
 	{ &SCU_EXTI5_SRC, VIC_SCU_EXTI5_IRQ },
 	{ &SCU_EXTI6_SRC, VIC_SCU_EXTI6_IRQ },
 	{ &SCU_EXTI7_SRC, VIC_SCU_EXTI7_IRQ },
-	{ &SCU_PM_INT_SRC, VIC_SCU_PM_INT_IRQ },
 #endif
+	{ &SCU_PM_INT_SRC, VIC_SCU_PM_INT_IRQ },
 	{ &SCU_DSP_SRC(0), VIC_SCU_DSP0_IRQ },
 	{ &SCU_DSP_SRC(1), VIC_SCU_DSP1_IRQ },
 	{ &SCU_DSP_SRC(2), VIC_SCU_DSP2_IRQ },
 	{ &SCU_DSP_SRC(3), VIC_SCU_DSP3_IRQ },
-#ifdef PMB8876
 	{ &SCU_UNK0_SRC, VIC_SCU_UNK0_IRQ },
 	{ &SCU_UNK1_SRC, VIC_SCU_UNK1_IRQ },
 	{ &SCU_UNK2_SRC, VIC_SCU_UNK2_IRQ },
-#endif
 };
 
 static void test_reset_values(void) {

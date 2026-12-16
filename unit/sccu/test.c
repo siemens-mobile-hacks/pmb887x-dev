@@ -332,6 +332,8 @@ static void test_system_sleep(uint32_t power_control) {
 
 int main(void) {
 	test_start("SCCU peripheral test");
+	test_rtc_init();
+	test_rtc_wait_second();
 	test_reset_values();
 
 	SCU_CLC = 2 << MOD_CLC_RMC_SHIFT;
