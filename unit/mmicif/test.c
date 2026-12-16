@@ -188,6 +188,48 @@ static void test_unk80_write_mask(void) {
 	test_eq_u32("writable bits clear", 0, MMICIF_UNK80);
 }
 
+static bool window_read_faults(uint32_t size) {
+	bool fault = test_fault_guard();
+	if (!fault) {
+		if (size == sizeof(uint8_t)) {
+			(void) MMIO8(MMICIF_MMAP_BASE);
+		} else if (size == sizeof(uint16_t)) {
+			(void) MMIO16(MMICIF_MMAP_BASE);
+		} else {
+			(void) MMIO32(MMICIF_MMAP_BASE);
+		}
+	}
+	test_fault_guard_end();
+	return fault;
+}
+
+static bool window_write_faults(uint32_t size) {
+	bool fault = test_fault_guard();
+	if (!fault) {
+		if (size == sizeof(uint8_t)) {
+			MMIO8(MMICIF_MMAP_BASE) = 0;
+		} else if (size == sizeof(uint16_t)) {
+			MMIO16(MMICIF_MMAP_BASE) = 0;
+		} else {
+			MMIO32(MMICIF_MMAP_BASE) = 0;
+		}
+	}
+	test_fault_guard_end();
+	return fault;
+}
+
+static void test_window_access(const char *state, uint32_t clc, bool faults) {
+	uint32_t enabled_clc = MMICIF_CLC;
+	MMICIF_CLC = clc;
+	test_category(state);
+	for (uint32_t size = sizeof(uint8_t); size <= sizeof(uint32_t); size *= 2) {
+		printf("# %lu-byte access\n", size);
+		test_eq_u32("window read faults", faults, window_read_faults(size));
+		test_eq_u32("window write faults", faults, window_write_faults(size));
+	}
+	MMICIF_CLC = enabled_clc;
+}
+
 #if defined(BOARD_SIEMENS_C81)
 static void test_ati_host_window(void) {
 	test_category("ATI host window");
@@ -223,6 +265,9 @@ int main(void) {
 	test_reset_values();
 	test_firmware_configuration();
 	test_unk80_write_mask();
+	test_window_access("Window with the module clock", 1 << MOD_CLC_RMC_SHIFT, false);
+	test_window_access("Window with DISR", (1 << MOD_CLC_RMC_SHIFT) | MOD_CLC_DISR, true);
+	test_window_access("Window with RMC=0", 0, true);
 #if defined(BOARD_SIEMENS_C81)
 	test_ati_host_window();
 #endif

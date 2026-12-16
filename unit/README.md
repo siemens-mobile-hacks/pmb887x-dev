@@ -60,6 +60,7 @@ success.
 | `dsp-lle-rom-dump` | PMB8875/PMB8876 DSP boot-mode PREAD dump of Program Mask ROM in Intel HEX format |
 | `dsp-lle-data-rom-dump` | PMB8875/PMB8876 DSP boot-mode DREAD dump of fixed and banked Data Mask ROM in Intel HEX format |
 | `mod` | Common CLC, SRC, and SRB register blocks |
+| `mod-clc` | Register access of every module with a disabled clock and the clock state after a software reset, validated on EL71 and CX75; CIF, FCDP and IRDA fail in QEMU because it has no models of them |
 | `scu` | CPU identification, watchdog protection, mode transitions, counter, and status |
 | `scu-reset` | Intentional software reset using the firmware reset-control sequence |
 | `scu-wdt-reset` | Intentional watchdog reset; reaching the failure message means the reset did not occur |

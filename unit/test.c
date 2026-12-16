@@ -12,6 +12,7 @@
 #define SERIAL_RECONNECT_TIMEOUT_MS 60000
 #define RTC_T14_RELOAD 61440
 #define RTC_SECOND_COUNTER 0x3FF
+#define CONSOLE_INIT_BAUD_RATE 115200
 #define RTC_CLOCK_CONTROL (RTC_CTRL_PU32K | RTC_CTRL_CLK32KEN)
 #define RTC_SYNC_CONTROL (RTC_CLOCK_CONTROL | RTC_CTRL_CLK_SEL)
 #define TEST_EBUCLC2_EBU_PLL (1 << SCU_EBUCLC2_FLAG1_SHIFT)
@@ -45,11 +46,6 @@ static struct test_state {
 	unsigned int failures;
 } state;
 
-typedef struct test_fault_jmp {
-	uint32_t r4, r5, r6, r7, r8, r9, r10, r11;
-	uint32_t sp, lr, cpsr;
-} test_fault_jmp_t;
-
 static test_fault_jmp_t fault_recovery;
 static volatile bool fault_recovery_armed;
 static volatile uint32_t fault_nesting;
@@ -65,27 +61,27 @@ __attribute__((naked)) int test_fault_setjmp(test_fault_jmp_t *) {
 		"bx lr");
 }
 
-/* r0 = ctx; switches back to the mode that armed the recovery and returns 1 there. */
+/* r0 = ctx; unwinds the exception stack, switches back to the mode that armed the recovery and returns 1 there. */
 __attribute__((naked, noreturn)) void test_fault_longjmp(test_fault_jmp_t *) {
-	__asm__("ldr r1, [r0, #40]\n\t"
+	__asm__("mrs r1, cpsr\n\t"
+		"and r1, r1, #0x1F\n\t"
+		"cmp r1, #0x17\n\t"
+		"ldreq sp, =_stack_abt\n\t"
+		"ldrne sp, =_stack_und\n\t"
+		"ldr r1, [r0, #40]\n\t"
 		"msr cpsr_cxsf, r1\n\t"
 		"ldmia r0!, {r4-r11}\n\t"
 		"ldr sp, [r0], #4\n\t"
 		"ldr lr, [r0], #4\n\t"
 		"mov r0, #1\n\t"
-		"bx lr");
+		"bx lr\n\t"
+		".ltorg");
 }
 
-/*
- * Arm recovery around a guarded body.  Returns 0 when the arm itself completed; if a fault is
- * taken before test_fault_guard_end(), the handler prints the fields and longjmps back, so
- * this call returns 1 at the same point and the body's writes must not be trusted.  Both
- * paths must call test_fault_guard_end().
- */
-int test_fault_guard(void) {
+test_fault_jmp_t *test_fault_arm(void) {
 	fault_nesting = 0;
 	fault_recovery_armed = true;
-	return test_fault_setjmp(&fault_recovery) != 0;
+	return &fault_recovery;
 }
 
 void test_fault_guard_end(void) {
@@ -436,6 +432,12 @@ int test_finish(void) {
 	sio_putc(0);
 
 	return state.failures ? 1 : 0;
+}
+
+void test_console_restore(uint32_t divider, uint32_t fractional_divider) {
+	usart_init(USART0, CONSOLE_INIT_BAUD_RATE);
+	USART_BG(USART0) = divider;
+	USART_FDV(USART0) = fractional_divider;
 }
 
 static bool serial_probe(void) {

@@ -291,8 +291,6 @@ static void test_registers(void) {
 
 static void test_reset_values(void) {
 	test_category("Reset values");
-	SCU_RST_REQ |= SCU_RST_REQ_I2C;
-	SCU_RST_REQ &= ~SCU_RST_REQ_I2C;
 	test_eq_u32("CLC reset value", MOD_CLC_DISR | MOD_CLC_DISS, I2C_CLC);
 	I2C_CLC = 1 << MOD_CLC_RMC_SHIFT;
 	test_eq_u32("PISEL reset value", 0, I2C_PISEL);

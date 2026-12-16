@@ -349,6 +349,9 @@ devices = ["generic-pmb8876"]
 [mod]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
+[mod-clc]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
 [mmicif]
 devices = ["generic-pmb8876", "siemens-c81"]
 
