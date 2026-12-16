@@ -1,4 +1,5 @@
 [board]
+extends = "include/siemens-analog.toml"
 vendor = "BenQ-Siemens"
 model = "SL98"
 platform = "apoxi"
@@ -66,12 +67,6 @@ port = { in = "PMIC:OUT" }
 [peripheral.RF]
 type = "pmb6272"
 port = { RFSSC = "TPU:RFSSC0", IQ_TX = "DSP:IQ_RX" }
-
-[analog]
-M_0 = { type = "resistor", value = 9300 }
-M_1 = { type = "resistor_divider", r1 = 330000, r2 = 220000, value = 3700 }
-M_7 = { type = "resistor", value = 14800 }
-M_9 = { type = "resistor", value = 15000 }
 
 [dsp]
 rom_version = 0x0801

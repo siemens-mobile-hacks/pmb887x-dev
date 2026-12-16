@@ -4,6 +4,11 @@ model = "S65"
 audio_script = "S65"
 extends = "include/siemens-sgl-r65-bt.toml"
 
+[peripheral.R1039]
+type = "resistor"
+value = 100000
+port = { a = "ADC:M10" }
+
 [peripheral.LCD0]
 type = "lr38826"
 width = 132

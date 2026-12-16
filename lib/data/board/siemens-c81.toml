@@ -4,6 +4,11 @@ model = "C81"
 audio_script = "C81"
 extends = "include/siemens-sg2-x75-gpio.toml"
 
+[peripheral.R1039]
+type = "resistor"
+value = 100000
+port = { a = "ADC:M10" }
+
 [gpio.aliases]
 DIF_RESET1 = "LCD_RESET"
 TRACEPKT4 = "DB_TRACEPKT4"

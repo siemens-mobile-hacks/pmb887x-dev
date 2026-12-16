@@ -1,5 +1,10 @@
 [board]
-extends = "lg-sg2-capulet.toml"
+extends = ["lg-sg2-capulet.toml", "apoxi-analog.toml"]
+
+[peripheral.HW_VERSION]
+type = "resistor"
+value = 3300
+port = { a = "ADC:M7" }
 
 [gpio.aliases]
 CLKOUT0 = "SLIDE_OPEN"

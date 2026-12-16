@@ -1,3 +1,6 @@
+[board]
+extends = "siemens-analog.toml"
+
 [peripheral.PMIC]
 in.WDOG = "PM_WADOG"
 out.RESET_N = "SCU:RESET"

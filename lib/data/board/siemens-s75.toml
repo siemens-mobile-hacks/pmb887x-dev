@@ -4,6 +4,11 @@ model = "S75"
 audio_script = "S75"
 extends = "include/siemens-sg2-x75-gpio.toml"
 
+[peripheral.R1039]
+type = "resistor"
+value = 100000
+port = { a = "ADC:M10" }
+
 [gpio.aliases]
 USART1_TXD = "IR_TX"
 TRACEPKT4 = "DB_TRACEPKT4"

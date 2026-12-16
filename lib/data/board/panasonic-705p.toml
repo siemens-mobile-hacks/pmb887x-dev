@@ -1,4 +1,5 @@
 [board]
+extends = "include/apoxi-analog.toml"
 vendor = "Panasonic"
 model = "705p"
 platform = "apoxi"
@@ -65,12 +66,6 @@ port = { in = "DSP:AFE_EPPA" }
 
 [dsp]
 rom_version = 0x0801
-
-[analog]
-M_0 = { type = "resistor", value = 9300 }
-M_1 = { type = "resistor_divider", r1 = 330000, r2 = 220000, value = 3700 }
-M_7 = { type = "resistor", value = 14800 }
-M_9 = { type = "resistor", value = 15000 }
 
 [gpio.aliases]
 T_OUT6 = "MMC_VCC_EN"

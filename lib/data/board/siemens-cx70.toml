@@ -4,6 +4,11 @@ model = "CX70"
 audio_script = "CX70-hwid00"
 extends = "include/siemens-sgl-r65-clipit.toml"
 
+[peripheral.R1039]
+type = "resistor"
+value = 100000
+port = { a = "ADC:M10" }
+
 [peripheral.LCD0]
 type = "lr38826"
 width = 132

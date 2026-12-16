@@ -1,3 +1,6 @@
+[board]
+extends = "siemens-analog.toml"
+
 [peripheral.BT]
 type = "brf6150"
 bus = "USART1:UART"

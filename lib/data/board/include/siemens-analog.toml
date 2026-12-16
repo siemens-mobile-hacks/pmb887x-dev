@@ -1,0 +1,40 @@
+[peripheral.BATTERY]
+type = "battery"
+voltage = 3700
+bsi = 14500
+port = { bsi = "ADC:M7" }
+
+# VBAT divider
+[peripheral.R1022]
+type = "resistor"
+value = 330000
+port = { a = "BATTERY:vbat", b = "ADC:M1" }
+
+[peripheral.R1023]
+type = "resistor"
+value = 220000
+port = { a = "ADC:M1" }
+
+# TVCXO, also used as the battery temperature
+[peripheral.R1018]
+type = "resistor"
+value = 15000
+port = { a = "ADC:M0" }
+
+[peripheral.R3967]
+type = "thermistor"
+r25 = 22000
+beta = 4400
+temperature = 25
+port = { a = "ADC:M0" }
+
+# BREF
+[peripheral.R1021]
+type = "resistor"
+value = 15000
+port = { a = "ADC:M9" }
+
+[peripheral.GND_M8]
+type = "resistor"
+value = 0
+port = { a = "ADC:M8" }

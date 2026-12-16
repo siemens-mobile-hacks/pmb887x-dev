@@ -5,6 +5,16 @@ hw_platform = "siemens-x85"
 cpu.type = "pmb8876"
 cpu.rev = 0x10
 
+[peripheral.GND_M2]
+type = "resistor"
+value = 0
+port = { a = "ADC:M2" }
+
+[peripheral.R1039]
+type = "resistor"
+value = 100000
+port = { a = "ADC:M10" }
+
 [peripheral.SIM_SLOT]
 type = "iso7816-slot"
 bus = "SIM"
@@ -53,12 +63,6 @@ port = { RFSSC = "TPU:RFSSC0", IQ_TX = "DSP:IQ_RX" }
 
 [quirks]
 MCI = { sync_on_datactrl = true }
-
-[analog]
-M_0 = { type = "resistor", value = 9300 }
-M_1 = { type = "resistor_divider", r1 = 330000, r2 = 220000, value = 3700 }
-M_7 = { type = "resistor", value = 14800 }
-M_9 = { type = "resistor", value = 15000 }
 
 [dsp]
 rom_version = 0x0801

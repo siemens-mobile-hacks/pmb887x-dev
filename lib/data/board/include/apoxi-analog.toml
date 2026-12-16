@@ -1,0 +1,54 @@
+# M2 (accessory type) and M10 (remote control keys) float without an accessory
+
+[peripheral.BATTERY]
+type = "battery"
+voltage = 4000
+
+[peripheral.VSUPPLY_DIVIDER_TOP]
+type = "resistor"
+value = 390000
+port = { a = "BATTERY:vbat", b = "ADC:M8" }
+
+[peripheral.VSUPPLY_DIVIDER_BOTTOM]
+type = "resistor"
+value = 100000
+port = { a = "ADC:M8" }
+
+[peripheral.VCXO_EN_SUPPLY]
+type = "voltage-source"
+voltage = 1800
+
+[peripheral.BATT_TEMP_PULL_UP]
+type = "resistor"
+value = 22000
+port = { a = "VCXO_EN_SUPPLY:out", b = "ADC:M0" }
+
+# Inside the battery; r25 and beta are fitted to the firmware table
+[peripheral.BATT_TEMP]
+type = "thermistor"
+r25 = 68000
+beta = 4100
+temperature = 25
+port = { a = "ADC:M0" }
+
+[peripheral.RF_TEMP]
+type = "thermistor"
+r25 = 10000
+beta = 3375
+temperature = 25
+port = { a = "ADC:M1" }
+
+[peripheral.RF_TEMP_SHUNT]
+type = "resistor"
+value = 22000
+port = { a = "ADC:M1" }
+
+# The current monitor gives 1.03 mV per mA
+[peripheral.CURRENT_MONITOR]
+type = "voltage-source"
+voltage = 155
+
+[peripheral.I_MONITOR_LOAD]
+type = "resistor"
+value = 2200
+port = { a = "CURRENT_MONITOR:out", b = "ADC:M9" }

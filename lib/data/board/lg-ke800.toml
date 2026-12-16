@@ -67,19 +67,6 @@ addr = 0x7C
 port = { PHONE_IN = "DSP:AFE_EPPA", LINE_IN = "DSP:AFE_EPPA" }
 
 
-[analog]
-# M0  BATT_TEMP Battery temperature measure
-# M1  RF_TEMP RF block temperature measure
-# M2  JACK_TYPE Accessory type detect
-# M7  H/W VERSION S-Gold2 H/W version detect
-# M8  VSUPPLY Battery supply voltage measure
-# M9  I_MONITOR Current consumption measure
-# M10 REMOTE_ADC Remote control key detect
-M_0 = { type = "resistor", value = 9300 }
-M_7 = { type = "resistor", value = 14800 }
-M_8 = { type = "resistor_divider", r1 = 330000, r2 = 220000, value = 3700 }
-M_9 = { type = "resistor", value = 15000 }
-
 [gpio.aliases]
 IRDA_RX = "EL_KEY_BACKLIGHT"
 DIF_VD = "HSO_SEL"
