@@ -6,6 +6,8 @@
 
 #define FLOW_TIMEOUT_MS 100
 #define RTS_TRIGGER_LEVEL 4
+#define HOST_TIMEOUT_MS 2500
+#define HOST_READY '!'
 
 static volatile uint32_t irq_port;
 static volatile uint32_t irq_number;
@@ -157,6 +159,52 @@ static void test_rts_threshold(void) {
 		USART_FCSTAT(USART1) & USART_FCSTAT_CTS);
 }
 
+static bool set_host_rts(bool active) {
+	USART_RXFCON(USART0) |= USART_RXFCON_RXFFLU;
+	printf("# HOST-CMD: BEGIN\n");
+	printf("# HOST-CMD: RTS %u\n", active);
+	printf("# HOST-CMD: WAIT 50\n");
+	printf("# HOST-CMD: SEND \"%c\"\n", HOST_READY);
+	printf("# HOST-CMD: END\n");
+	sio_flush();
+
+	stopwatch_t start = stopwatch_get();
+	while (usart_get_rx_fifo_level(USART0) == 0 && stopwatch_elapsed_ms(start) < HOST_TIMEOUT_MS)
+		test_watchdog_serve();
+	return usart_get_rx_fifo_level(USART0) != 0 && USART_RXB(USART0) == HOST_READY;
+}
+
+static void test_cts_after_software_reset(bool active) {
+	bool host_is_ready = set_host_rts(active);
+	uint32_t divider = USART_BG(USART0);
+	uint32_t fractional_divider = USART_FDV(USART0);
+	uint32_t cts_before_reset = USART_FCSTAT(USART0) & USART_FCSTAT_CTS;
+	SCU_RST_REQ |= SCU_RST_REQ_USART0;
+	SCU_RST_REQ &= ~SCU_RST_REQ_USART0;
+	USART_CLC(USART0) = 1 << MOD_CLC_RMC_SHIFT;
+	stopwatch_usleep_wd(100);
+	uint32_t cts_after_reset = USART_FCSTAT(USART0) & USART_FCSTAT_CTS;
+	test_console_restore(divider, fractional_divider);
+
+	printf("# Host RTS %s\n", active ? "active" : "inactive");
+	test_check("host changes RTS", host_is_ready);
+	test_eq_u32("CTS follows the host RTS", active ? USART_FCSTAT_CTS : 0, cts_before_reset);
+	test_eq_u32("software reset keeps the CTS level", cts_before_reset, cts_after_reset);
+}
+
+static void test_host_cts(void) {
+	test_category("CTS driven by the host");
+	if (test_is_qemu() || sio_is_usb()) {
+		test_skip("CTS driven by the host", "needs a serial cable with RTS and CTS");
+		return;
+	}
+	uint32_t initial_pin = GPIO_PIN(GPIO_USART0_CTS);
+	GPIO_PIN(GPIO_USART0_CTS) = GPIO_IS_ALT0 | GPIO_PS_ALT | GPIO_DIR_IN;
+	test_cts_after_software_reset(false);
+	test_cts_after_software_reset(true);
+	GPIO_PIN(GPIO_USART0_CTS) = initial_pin;
+}
+
 int main(void) {
 	test_start("USART flow-control loopback test");
 
@@ -166,6 +214,7 @@ int main(void) {
 	configure_loopback();
 	test_cts();
 	test_rts_threshold();
+	test_host_cts();
 
 	return test_finish();
 }

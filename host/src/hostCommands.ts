@@ -381,6 +381,11 @@ export async function forwardOutput(
 				await configure({ baudRate: port.baudRate, format: newFormat });
 				break;
 			}
+			case "RTS":
+				if (argument != "0" && argument != "1")
+					throw new Error("HOST-CMD RTS must be 0 or 1");
+				await port.setSignals({ rts: argument == "1" });
+				break;
 			case "SEND":
 			case "SEND_XORSHIFT32": {
 				const data = name == "SEND" ? parseHostString(name, argument) : generateHostXorshift32(name, argument);
