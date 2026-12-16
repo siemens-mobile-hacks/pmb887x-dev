@@ -8,19 +8,15 @@
 #define STATUS_READ_US 5000
 #define MAX_PENDING_EVENTS 8
 
-#ifdef PMB8875
-#define PM_INT_EDGE SCU_EXTI_EDGE_EXT5
-#define PM_INT_EDGE_RISING SCU_EXTI_EDGE_EXT5_RISING
-#define PM_INT_EDGE_FALLING SCU_EXTI_EDGE_EXT5_FALLING
+#ifdef PMB8876
+#define EXTRA_EDGES (SCU_EXTI_EDGE_EXT5 | SCU_EXTI_EDGE_EXT6 | SCU_EXTI_EDGE_EXT7)
 #else
-#define PM_INT_EDGE SCU_EXTI_EDGE_PM_INT
-#define PM_INT_EDGE_RISING SCU_EXTI_EDGE_PM_INT_RISING
-#define PM_INT_EDGE_FALLING SCU_EXTI_EDGE_PM_INT_FALLING
+#define EXTRA_EDGES 0
 #endif
 
 #define ALL_EDGES ( \
 	SCU_EXTI_EDGE_EXT0 | SCU_EXTI_EDGE_EXT1 | SCU_EXTI_EDGE_EXT2 | SCU_EXTI_EDGE_EXT3 | SCU_EXTI_EDGE_EXT4 | \
-	SCU_EXTI_EDGE_EXT5 | SCU_EXTI_EDGE_EXT6 | SCU_EXTI_EDGE_EXT7 | SCU_EXTI_EDGE_PM_INT \
+	EXTRA_EDGES | SCU_EXTI_EDGE_PM_INT \
 )
 
 struct edge_case {
@@ -32,10 +28,10 @@ struct edge_case {
 };
 
 static const struct edge_case CASES[] = {
-	{ "Rising PM_INT", PM_INT_EDGE_RISING, 0, MOD_SRC_SRR, 0 },
-	{ "Falling PM_INT", PM_INT_EDGE_FALLING, 0, 0, MOD_SRC_SRR },
-	{ "Every edge field except PM_INT", ALL_EDGES & ~PM_INT_EDGE, 0, 0, 0 },
-	{ "Masked charger event", PM_INT_EDGE, D1094XX_IRQ_STATUS_1_CHARGER, 0, 0 },
+	{ "Rising PM_INT", SCU_EXTI_EDGE_PM_INT_RISING, 0, MOD_SRC_SRR, 0 },
+	{ "Falling PM_INT", SCU_EXTI_EDGE_PM_INT_FALLING, 0, 0, MOD_SRC_SRR },
+	{ "Every edge field except PM_INT", ALL_EDGES & ~SCU_EXTI_EDGE_PM_INT, 0, 0, 0 },
+	{ "Masked charger event", SCU_EXTI_EDGE_PM_INT, D1094XX_IRQ_STATUS_1_CHARGER, 0, 0 },
 };
 
 static uint8_t read_reg(uint8_t reg) {
@@ -69,7 +65,7 @@ static uint32_t take_request(void) {
 }
 
 static bool drain_pending_events(void) {
-	SCU_EXTI_EDGE = PM_INT_EDGE_RISING;
+	SCU_EXTI_EDGE = SCU_EXTI_EDGE_PM_INT_RISING;
 	for (uint32_t i = 0; i < MAX_PENDING_EVENTS; i++) {
 		take_request();
 		read_irq_status();
@@ -104,7 +100,7 @@ static void prepare_charger_events(uint32_t edge) {
 
 static void test_status_acknowledge(void) {
 	test_category("Status read that acknowledges the charger");
-	prepare_charger_events(PM_INT_EDGE_FALLING);
+	prepare_charger_events(SCU_EXTI_EDGE_PM_INT_FALLING);
 	test_set_host_line(CHARGER_LINE, true);
 	read_status(D1094XX_IRQ_STATUS_2);
 	test_eq_u32("IRQ_STATUS_2 leaves PM_INT high", 0, take_request());
@@ -114,7 +110,7 @@ static void test_status_acknowledge(void) {
 
 static void test_second_event(void) {
 	test_category("Second event before the status read");
-	prepare_charger_events(PM_INT_EDGE_RISING);
+	prepare_charger_events(SCU_EXTI_EDGE_PM_INT_RISING);
 	test_set_host_line(CHARGER_LINE, true);
 	test_eq_u32("first event raises PM_INT", MOD_SRC_SRR, take_request());
 	test_set_host_line(CHARGER_LINE, false);
@@ -135,7 +131,7 @@ static void test_second_event(void) {
 
 static void test_mask_pending(void) {
 	test_category("Mask of a pending event");
-	prepare_charger_events(PM_INT_EDGE);
+	prepare_charger_events(SCU_EXTI_EDGE_PM_INT);
 	test_set_host_line(CHARGER_LINE, true);
 	take_request();
 	write_reg(D1094XX_IRQ_MASK_1, D1094XX_IRQ_STATUS_1_CHARGER);
