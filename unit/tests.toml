@@ -355,6 +355,9 @@ devices = ["generic-pmb8875", "generic-pmb8876"]
 [mod-sleep-request]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
+[mod-sleep-modules]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
 [mmicif]
 devices = ["generic-pmb8876", "siemens-c81"]
 
