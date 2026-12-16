@@ -42,6 +42,10 @@ static const scu_irq_source_t IRQ_SOURCES[] = {
 	{ &SCU_UNK0_SRC, VIC_SCU_UNK0_IRQ },
 	{ &SCU_UNK1_SRC, VIC_SCU_UNK1_IRQ },
 	{ &SCU_UNK2_SRC, VIC_SCU_UNK2_IRQ },
+#ifdef PMB8875
+	{ &SCU_UNK3_SRC, VIC_SCU_UNK3_IRQ },
+	{ &SCU_UNK4_SRC, VIC_SCU_UNK4_IRQ },
+#endif
 };
 
 static void test_reset_values(void) {

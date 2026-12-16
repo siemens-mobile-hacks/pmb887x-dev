@@ -69,7 +69,7 @@ static void test_reset_values(void) {
 	);
 	test_eq_u32("state-machine status after reset", SCCU_SCCUMSTA_UC_ON, SCCU_SCCUMSTA);
 	test_eq_u32("wakeup SRC reset value", 0, SCCU_WAKE_SRC);
-	test_eq_u32("unknown SRC reset value", 0, SCCU_UNK_SRC);
+	test_eq_u32("hardware wakeup SRC reset value", 0, SCCU_HWWUP_SRC);
 }
 
 static void cpu_wait_for_interrupt(void) {
@@ -238,6 +238,32 @@ static void test_calibration(void) {
 	test_check("calibration fine result is valid", refout > 16);
 }
 
+static void test_interrupt_route(const char *name, volatile uint32_t *source, uint32_t expected_irq) {
+	*source = MOD_SRC_CLRR;
+	for (uint32_t line = VIC_SCCU_WAKE_IRQ - 1; line <= VIC_SCCU_WAKE_IRQ + 1; line++)
+		VIC_CON(line) = 1;
+	*source = MOD_SRC_SRE | MOD_SRC_SETR;
+	uint32_t request = *source & MOD_SRC_SRR;
+	uint32_t irq = VIC_IRQ_CON & VIC_IRQ_CON_NUM;
+	*source = MOD_SRC_CLRR;
+	for (uint32_t line = VIC_SCCU_WAKE_IRQ - 1; line <= VIC_SCCU_WAKE_IRQ + 1; line++)
+		VIC_CON(line) = 0;
+
+	printf("# %s\n", name);
+	test_eq_u32("software request sets SRR", MOD_SRC_SRR, request);
+	test_eq_u32("request reaches its VIC line", expected_irq, irq);
+}
+
+static void test_interrupt_routing(void) {
+#ifdef PMB8875
+	uint32_t hwwup_irq = VIC_SCCU_HWWUP_IRQ;
+#else
+	uint32_t hwwup_irq = 0;
+#endif
+	test_interrupt_route("Sleep timer wakeup", &SCCU_WAKE_SRC, VIC_SCCU_WAKE_IRQ);
+	test_interrupt_route("Hardware wakeup", &SCCU_HWWUP_SRC, hwwup_irq);
+}
+
 static void test_wakeup_interrupt(void) {
 	sccu_reset_timer();
 	irq_count = 0;
@@ -350,6 +376,9 @@ int main(void) {
 
 	test_category("Standby clock calibration");
 	test_calibration();
+
+	test_category("Interrupt routing");
+	test_interrupt_routing();
 
 	test_category("Wakeup interrupt");
 	test_wakeup_interrupt();

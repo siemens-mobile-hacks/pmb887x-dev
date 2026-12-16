@@ -50,10 +50,15 @@ static void write_reg(uint8_t reg, uint8_t value) {
 		test_check("PMIC register write", false);
 }
 
-static uint8_t read_irq_status(void) {
-	uint8_t status = read_reg(D1094XX_IRQ_STATUS_1);
-	read_reg(D1094XX_IRQ_STATUS_2);
+static uint8_t read_status(uint8_t reg) {
+	uint8_t status = read_reg(reg);
 	stopwatch_usleep_wd(STATUS_READ_US);
+	return status;
+}
+
+static uint8_t read_irq_status(void) {
+	uint8_t status = read_status(D1094XX_IRQ_STATUS_1);
+	read_status(D1094XX_IRQ_STATUS_2);
 	return status;
 }
 
@@ -89,6 +94,58 @@ static void test_charger_event(const struct edge_case *test_case, bool connected
 	}
 }
 
+static void prepare_charger_events(uint32_t edge) {
+	write_reg(D1094XX_IRQ_MASK_1, 0);
+	test_set_host_line(CHARGER_LINE, false);
+	test_check("earlier events stop", drain_pending_events());
+	SCU_EXTI_EDGE = edge;
+	take_request();
+}
+
+static void test_status_acknowledge(void) {
+	test_category("Status read that acknowledges the charger");
+	prepare_charger_events(PM_INT_EDGE_FALLING);
+	test_set_host_line(CHARGER_LINE, true);
+	read_status(D1094XX_IRQ_STATUS_2);
+	test_eq_u32("IRQ_STATUS_2 leaves PM_INT high", 0, take_request());
+	read_status(D1094XX_IRQ_STATUS_1);
+	test_eq_u32("IRQ_STATUS_1 lowers PM_INT", MOD_SRC_SRR, take_request());
+}
+
+static void test_second_event(void) {
+	test_category("Second event before the status read");
+	prepare_charger_events(PM_INT_EDGE_RISING);
+	test_set_host_line(CHARGER_LINE, true);
+	test_eq_u32("first event raises PM_INT", MOD_SRC_SRR, take_request());
+	test_set_host_line(CHARGER_LINE, false);
+	test_eq_u32("second event waits", 0, take_request());
+	test_eq_u32("first read returns the first state", D1094XX_IRQ_STATUS_1_CHARGER, read_status(D1094XX_IRQ_STATUS_1));
+	test_eq_u32("first read raises PM_INT again", MOD_SRC_SRR, take_request());
+	test_eq_u32("second read returns the current state", 0, read_status(D1094XX_IRQ_STATUS_1));
+	test_eq_u32("second read raises nothing", 0, take_request());
+
+	test_category("State restored before the status read");
+	test_set_host_line(CHARGER_LINE, true);
+	test_set_host_line(CHARGER_LINE, false);
+	test_set_host_line(CHARGER_LINE, true);
+	take_request();
+	test_eq_u32("read returns the restored state", D1094XX_IRQ_STATUS_1_CHARGER, read_status(D1094XX_IRQ_STATUS_1));
+	test_eq_u32("restored state raises nothing", 0, take_request());
+}
+
+static void test_mask_pending(void) {
+	test_category("Mask of a pending event");
+	prepare_charger_events(PM_INT_EDGE);
+	test_set_host_line(CHARGER_LINE, true);
+	take_request();
+	write_reg(D1094XX_IRQ_MASK_1, D1094XX_IRQ_STATUS_1_CHARGER);
+	stopwatch_usleep_wd(STATUS_READ_US);
+	test_eq_u32("mask lowers PM_INT", MOD_SRC_SRR, take_request());
+	write_reg(D1094XX_IRQ_MASK_1, 0);
+	stopwatch_usleep_wd(STATUS_READ_US);
+	test_eq_u32("unmask does not raise PM_INT", 0, take_request());
+}
+
 int main(void) {
 	test_start("D1094XX PM_INT interrupt");
 	i2c_init();
@@ -106,7 +163,12 @@ int main(void) {
 		test_charger_event(&CASES[i], true);
 		test_charger_event(&CASES[i], false);
 	}
+	test_status_acknowledge();
+	test_second_event();
+	test_mask_pending();
 
+	test_set_host_line(CHARGER_LINE, false);
+	drain_pending_events();
 	SCU_EXTI_EDGE = 0;
 	write_reg(D1094XX_IRQ_MASK_1, initial_mask);
 	take_request();

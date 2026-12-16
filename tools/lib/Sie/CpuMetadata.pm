@@ -549,7 +549,11 @@ sub loadModules {
 					
 					my $irq_num = 0;
 					for my $irq (@{$def->{irqs}}) {
-						$new_module->{irqs}->{$new_module->{irqs_needed}->[$irq_num]} = $def->{irqs}->[$irq_num];
+						if ($irq ne "-") {
+							die sprintf("Module %s has a connected irq after an unconnected one", $def->{name})
+								if $irq_num != scalar(keys %{$new_module->{irqs}});
+							$new_module->{irqs}->{$new_module->{irqs_needed}->[$irq_num]} = $irq;
+						}
 						$irq_num++;
 					}
 				}

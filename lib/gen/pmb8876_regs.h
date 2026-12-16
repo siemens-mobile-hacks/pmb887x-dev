@@ -169,7 +169,6 @@
 #define	VIC_SCU_DSP3_IRQ		60
 #define	VIC_SCU_UNK0_IRQ		61
 #define	VIC_SCU_UNK1_IRQ		62
-#define	VIC_SCCU_UNK_IRQ		63
 #define	VIC_SCU_UNK2_IRQ		63
 #define	VIC_SCCU_WAKE_IRQ		64
 #define	VIC_CGU_IRQ				65
@@ -2571,6 +2570,12 @@
 #define	SCU_DSP_SRC(n)					MMIO32(SCU_BASE + 0xD0 + ((n) * 0x4))
 
 /* Service Routing Control Register */
+#define	SCU_UNK3_SRC					MMIO32(SCU_BASE + 0xE0)
+
+/* Service Routing Control Register */
+#define	SCU_UNK4_SRC					MMIO32(SCU_BASE + 0xE4)
+
+/* Service Routing Control Register */
 #define	SCU_UNK0_SRC					MMIO32(SCU_BASE + 0xE8)
 
 /* Service Routing Control Register */
@@ -2853,11 +2858,11 @@
 #define	SCCU_SCCUMSTA_TCXO_ON		BIT(3)						 // SCCU State Machine Is in TCXO On State (S4)
 #define	SCCU_SCCUMSTA_SHAP_ON		BIT(4)						 // SCCU State Machine Is in Shaper On State (S5)
 
-/* Service Routing Control Register */
+/* GSM Sleep Timer Wakeup Service Request Register */
 #define	SCCU_WAKE_SRC				MMIO32(SCCU_BASE + 0xA0)
 
-/* Service Routing Control Register */
-#define	SCCU_UNK_SRC				MMIO32(SCCU_BASE + 0xA8)
+/* Hardware Wakeup Service Request Register, set when a HWWAKEUP source ends the sleep */
+#define	SCCU_HWWUP_SRC				MMIO32(SCCU_BASE + 0xA8)
 
 
 // RTC [MOD_NUM=F049, MOD_REV=11, MOD_32BIT=C0]

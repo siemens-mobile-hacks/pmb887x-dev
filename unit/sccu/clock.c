@@ -44,6 +44,8 @@ static uint32_t measure_sleep_timer_us(void) {
 
 int main(void) {
 	test_start("CGU SCCU standby clock test");
+	test_rtc_init();
+	test_rtc_wait_second();
 
 	SCU_CLC = (2 << MOD_CLC_RMC_SHIFT);
 	uint32_t expected_us = (uint64_t) SCCU_FRAMES * SCCU_NQTZ_COUNTS * 1000000 / CPU_CLK32K_FREQ;
