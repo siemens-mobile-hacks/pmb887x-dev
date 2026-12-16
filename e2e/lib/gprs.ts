@@ -38,6 +38,12 @@ async function getRegistrationState(at: AtChannel, query: string, prefix: string
 	return { state: Number(match[1]), line: response.lines[0] };
 }
 
+export async function isRegistered(at: AtChannel) {
+	const { state, line } = await getRegistrationState(at, "AT+CREG?", "+CREG:");
+	console.log(`GSM network: ${REGISTRATION_STATES.get(state) ?? "invalid"} (${line})`);
+	return REGISTERED_STATES.has(state);
+}
+
 async function waitForRegistration(at: AtChannel, query: string, prefix: string, name: string, timeout: number) {
 	const deadline = Date.now() + timeout;
 	let lastState: number | undefined;

@@ -2844,6 +2844,7 @@
 #define	SCCU_HWWAKEUP_KPD_EN		BIT(9)						 // Enable Sleep Mode Termination by Keypad
 #define	SCCU_HWWAKEUP_SIM_EN		BIT(10)						 // Enable Sleep Mode Termination by SIM Card Insertion/Removal
 #define	SCCU_HWWAKEUP_EXT_EN		BIT(12)						 // Enable Wakeup by CAPCOM or External Interrupt Pins
+#define	SCCU_HWWAKEUP_ICU_EN		BIT(16)						 // Enable Wakeup by an Interrupt Request to the CPU
 
 /* Clock Status Register */
 #define	SCCU_SCCUCLKSTA				MMIO32(SCCU_BASE + 0x40)

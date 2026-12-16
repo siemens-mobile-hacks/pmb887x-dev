@@ -352,6 +352,9 @@ devices = ["generic-pmb8875", "generic-pmb8876"]
 [mod-clc]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
+[mod-sleep-request]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
 [mmicif]
 devices = ["generic-pmb8876", "siemens-c81"]
 
@@ -447,6 +450,15 @@ devices = ["generic-pmb8875", "generic-pmb8876"]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
 [sccu-clock]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
+[sccu-tpu]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
+[sccu-standby]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
+[sccu-wakeup]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
 [tpu]

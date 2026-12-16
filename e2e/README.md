@@ -15,4 +15,5 @@ tools/unit.py -d siemens-el71 -f EL71.bin -u e2e/gsm-ppp -- --gsm-trxmux 127.0.0
 | --- | --- |
 | `gsm-creg` | Network registration and signal level |
 | `gsm-ppp` | Network registration, GPRS attach, PPP, ping to 1.1.1.1 |
+| `standby` | The phone stays on and registered for 60 s without the data cable, when its firmware sleeps. On the phone start it with the cable unplugged and plug it in after the message |
 | `gprs-operator-proxy` | WAP and MMS through operator HTTP proxies, WAP gateways and MMS centers in the `bts/` network (emulator only) |
