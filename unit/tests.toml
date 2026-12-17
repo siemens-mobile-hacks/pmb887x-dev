@@ -461,6 +461,9 @@ devices = ["generic-pmb8875", "generic-pmb8876"]
 [gptu-clock]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
+[gptu-reload]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
 [sccu]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
