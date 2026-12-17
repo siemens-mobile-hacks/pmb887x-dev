@@ -13,6 +13,19 @@ port = { a = "ADC:M10" }
 [peripheral.FLASH0]
 flash = { vid = 0x0001, pid = [0x227E, 0x2230, 0x2200] }
 
+# The panel is on the flip; the stock firmware drives it as an S6B33B2 (display code 9) with a 128x160 window from X=2.
+[peripheral.LCD0]
+type = "s6b33b2"
+width = 128
+height = 160
+gram_y = 2
+bgr_filter = true
+
+# Flip Hall switch: the stock firmware uses the main display while CLAM_SW1 is high, the outer one while it is low.
+[peripheral.FLIP]
+type = "slider-sensor"
+out = { closed = "CLAM_SW1" }
+
 [peripheral.RF]
 type = "hd155165bp"
 port = { RFSSC = "TPU:RFSSC0", IQ_TX = "DSP:IQ_RX" }
