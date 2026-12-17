@@ -446,6 +446,9 @@ devices = ["generic-pmb8875", "generic-pmb8876"]
 [rtc-clock]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
+[rtc-retention]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
 [vic]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
