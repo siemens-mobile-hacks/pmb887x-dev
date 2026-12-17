@@ -4,12 +4,12 @@ model = "CF75"
 audio_script = "CF75-rom0602"
 extends = "include/siemens-sgl-r65.toml"
 
-# Schematic p. 8: D1203 is Intel JZ48F4000L0YTQ0 (V1) or AMD (V2); this is the AMD variant.
-[peripheral.R1039]
+[peripheral.REMOTE_KEYS_PULL_DOWN]
 type = "resistor"
 value = 100000
 port = { a = "ADC:M10" }
 
+# Schematic p. 8: D1203 is Intel JZ48F4000L0YTQ0 (V1) or AMD (V2); this is the AMD variant.
 [peripheral.FLASH0]
 flash = { vid = 0x0001, pid = [0x227E, 0x2230, 0x2200] }
 

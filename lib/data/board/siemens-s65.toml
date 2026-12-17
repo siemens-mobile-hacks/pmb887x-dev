@@ -4,7 +4,7 @@ model = "S65"
 audio_script = "S65"
 extends = "include/siemens-sgl-r65.toml"
 
-[peripheral.R1039]
+[peripheral.REMOTE_KEYS_PULL_DOWN]
 type = "resistor"
 value = 100000
 port = { a = "ADC:M10" }

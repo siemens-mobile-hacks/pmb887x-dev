@@ -20,7 +20,7 @@ type = "resistor"
 value = 0
 port = { a = "ADC:M2" }
 
-[peripheral.R1039]
+[peripheral.REMOTE_KEYS_PULL_DOWN]
 type = "resistor"
 value = 100000
 port = { a = "ADC:M10" }

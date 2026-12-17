@@ -4,12 +4,12 @@ model = "M65"
 audio_script = "M65-hwid00"
 extends = "include/siemens-sgl-r65.toml"
 
-# Same board as the CX70, so the same Sharp LS020 panel.
-[peripheral.R1039]
+[peripheral.REMOTE_KEYS_PULL_DOWN]
 type = "resistor"
 value = 100000
 port = { a = "ADC:M10" }
 
+# Same board as the CX70, so the same Sharp LS020 panel.
 [peripheral.LCD0]
 type = "lr38826"
 width = 132

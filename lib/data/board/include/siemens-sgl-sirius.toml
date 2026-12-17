@@ -7,7 +7,7 @@ platform = "siemens"
 cpu.type = "pmb8875"
 cpu.rev = 0x05
 
-[peripheral.R1039]
+[peripheral.REMOTE_KEYS_PULL_DOWN]
 type = "resistor"
 value = 100000
 port = { a = "ADC:M10" }

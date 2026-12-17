@@ -4,15 +4,11 @@
 type = "battery"
 voltage = 4000
 
-[peripheral.VSUPPLY_DIVIDER_TOP]
-type = "resistor"
-value = 390000
-port = { a = "BATTERY:vbat", b = "ADC:M8" }
-
-[peripheral.VSUPPLY_DIVIDER_BOTTOM]
-type = "resistor"
-value = 100000
-port = { a = "ADC:M8" }
+[peripheral.VSUPPLY_DIVIDER]
+type = "voltage-divider"
+top = 390000
+bottom = 100000
+port = { in = "BATTERY:vbat", out = "ADC:M8" }
 
 [peripheral.VCXO_EN_SUPPLY]
 type = "voltage-source"
@@ -35,12 +31,8 @@ port = { a = "ADC:M0" }
 type = "thermistor"
 r25 = 10000
 beta = 3375
+shunt = 22000
 temperature = 25
-port = { a = "ADC:M1" }
-
-[peripheral.RF_TEMP_SHUNT]
-type = "resistor"
-value = 22000
 port = { a = "ADC:M1" }
 
 # The current monitor gives 1.03 mV per mA

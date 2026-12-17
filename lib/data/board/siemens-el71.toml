@@ -5,7 +5,7 @@ audio_script = "EL71"
 extends = "include/siemens-sg2-elka.toml"
 aliases = ["siemens-c1f0"]
 
-[peripheral.R1039]
+[peripheral.REMOTE_KEYS_PULL_DOWN]
 value = 0
 
 [peripheral.LCD0]
