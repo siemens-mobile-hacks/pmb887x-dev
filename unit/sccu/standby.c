@@ -25,11 +25,24 @@ struct wait_case {
 	uint32_t prewakeup;
 };
 
+struct stop_case {
+	const char *name;
+	uint32_t prewakeup;
+	bool stop_before_sleep;
+};
+
 static const struct wait_case WAIT_CASES[] = {
 	{ "Longest VCXO wait", 63, 3 },
 	{ "No VCXO wait", 0, 3 },
 	{ "Short VCXO wait, one prewakeup frame", 16, 0 },
 	{ "Longest VCXO wait, one prewakeup frame", 63, 0 },
+};
+
+static const struct stop_case STOP_CASES[] = {
+	{ "SLPSTP pending before the standby", 1, true },
+	{ "SLPSTP pending before the standby, early wakeup", 3, true },
+	{ "SLPSTP in standby", 1, false },
+	{ "SLPSTP in standby, early wakeup", 3, false },
 };
 
 static uint32_t elapsed_rtc_ticks(uint32_t start) {
@@ -219,6 +232,43 @@ static void test_standby_in_prewakeup(void) {
 	test_eq_u32("UCSLP is cleared", 0, SCCU_SCCTRL);
 }
 
+static void test_stop_in_standby(const struct stop_case *test_case) {
+	const uint32_t frames = 20;
+	const uint32_t stop = SCCU_SLPCTRL_HWACTDI | SCCU_SLPCTRL_SLPSTP;
+
+	test_category(test_case->name);
+	set_wait(63, test_case->prewakeup);
+	if (test_case->stop_before_sleep)
+		SCCU_SLPCTRL = stop;
+	sccu_hw_enter_standby(frames);
+	bool standby = sccu_hw_wait_state(SCCU_SCCUMSTA_TCXO_OFF);
+	if (!test_case->stop_before_sleep)
+		SCCU_SLPCTRL = stop;
+	uint32_t standby_frame;
+	do {
+		standby_frame = SCCU_TDMOUT & SCCU_TDMOUT_TDMAOUT;
+	} while ((SCCU_SCCUMSTA & SCCU_SCCUMSTA_TCXO_OFF) != 0);
+	uint32_t wakeup_request = SCCU_WAKE_SRC & MOD_SRC_SRR;
+	while ((SCCU_SCCUMSTA & SCCU_SCCUMSTA_UC_ON) == 0)
+		;
+	uint32_t slpctrl = SCCU_SLPCTRL;
+	uint32_t awake_frame = SCCU_TDMOUT & SCCU_TDMOUT_TDMAOUT;
+	sccu_hw_wait_timer_end();
+
+	uint32_t prewakeup_frame = frames - 1 - test_case->prewakeup;
+	printf("# standby ends in frame %lu, CPU returns in frame %lu\n", standby_frame, awake_frame);
+	test_check("system enters standby", standby);
+	test_check(
+		"standby lasts until the prewakeup",
+		test_u32_in_interval(standby_frame, prewakeup_frame - 1, prewakeup_frame)
+	);
+	test_eq_u32("sleep timer requests the wakeup", MOD_SRC_SRR, wakeup_request);
+	test_eq_u32("SLPSTP waits for the CPU clock", stop | SCCU_SLPCTRL_SLPEN, slpctrl);
+	test_eq_u32("SLPSTP ends the sleep in the frame of the CPU return", awake_frame, SCCU_TDMOUT & SCCU_TDMOUT_TDMAOUT);
+	test_eq_u32("the sleep clears SLPSTP", SCCU_SLPCTRL_HWACTDI, SCCU_SLPCTRL);
+	test_watchdog_reset();
+}
+
 static void test_consecutive_sleeps(void) {
 	const uint32_t frames = 20;
 
@@ -289,6 +339,8 @@ int main(void) {
 	test_standby_without_timer("UCSLP without the sleep timer, UCWUP", SCCU_SCCTRL_UCWUP);
 	test_standby_without_timer("UCSLP without the sleep timer, SSCRST", SCCU_SCCTRL_SSCRST);
 	test_standby_in_prewakeup();
+	for (uint32_t i = 0; i < ARRAY_SIZE(STOP_CASES); i++)
+		test_stop_in_standby(&STOP_CASES[i]);
 	test_consecutive_sleeps();
 	TPU_PARAM = 0;
 	return test_finish();
