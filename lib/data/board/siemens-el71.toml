@@ -67,7 +67,7 @@ CIF_VSYNC = "CAM_VSYNC"
 CLKOUT2 = "CAM_CLKOUT"
 
 [gpio.inputs]
-# HWID 407
+# HWID 408
 HW_DET_MOB_TYPE1 = 0
 HW_DET_MOB_TYPE2 = 0
 HW_DET_MOB_TYPE3 = 0
@@ -75,14 +75,17 @@ HW_DET_MOB_TYPE4 = 1
 HW_DET_BLUETOOTH = 0
 HW_DET_BAND_SEL = 0
 
-# Slider
-OPEN_CLOSE_SW1 = 1
+# Sheet28: Hall switch S3251 drives OPEN_CLOSE_SW1; the source of OPEN_CLOSE_SW2 is not drawn.
+# The stock firmware locks the keys when SW1 is low and SW2 high.
+[peripheral.SLIDER]
+type = "slider-sensor"
+out = { open = "OPEN_CLOSE_SW2", closed = "OPEN_CLOSE_SW1" }
 
 [peripheral.KEYPAD_MATRIX]
-keys.MUSIC			= [1, 6]
-keys.PLAY_PAUSE		= [2, 6]
+keys.BROWSER		= [1, 6]
+keys.MUSIC			= [2, 6]
 
 keys.CAMERA			= [1, 10]
-keys.PTT			= [2, 10]
+keys.PLAY_PAUSE		= [2, 10]
 keys.VOLUME_UP		= [3, 10]
 keys.VOLUME_DOWN	= [4, 10]
