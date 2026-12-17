@@ -37,7 +37,7 @@ in = { ssi-gpio-cs = "DISPLAY_CS1", CD = "GIMMICK:SRS", RESET = "DISPLAY_RESET" 
 [peripheral.PMIC]
 out.VREGUSB = "USB_PORT:power"
 type = "d1094xx"
-port = { I2C = "I2C", I2S_RX = "DSP:I2S2_TX", I2S_TX = "DSP:I2S2_RX" }
+port = { I2C = "I2C", I2S_RX = "DSP:I2S2_TX", I2S_TX = "DSP:I2S2_RX", RINGIN = "CAPCOM1:CC5" }
 out.ON_OFF_OUT = "KP_IN1"
 addr = 0x31
 revision = 0xDB

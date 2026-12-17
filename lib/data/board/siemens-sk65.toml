@@ -49,7 +49,7 @@ port = { device = "USB:USB" }
 
 [peripheral.PMIC]
 type = "d1094xx"
-port = { I2C = "I2C", I2S_RX = "DSP:I2S2_TX", I2S_TX = "DSP:I2S2_RX" }
+port = { I2C = "I2C", I2S_RX = "DSP:I2S2_TX", I2S_TX = "DSP:I2S2_RX", RINGIN = "CAPCOM1:CC5" }
 addr = 0x31
 revision = 0xDB
 out.ON_OFF_OUT = ["PM_ON_OFF", "KEYPAD_EXPANDER:PX_IN0"]
