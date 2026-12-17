@@ -2,7 +2,7 @@
 vendor = "Siemens"
 model = "M65"
 audio_script = "M65-hwid00"
-extends = "include/siemens-sgl-r65-clipit.toml"
+extends = "include/siemens-sgl-r65.toml"
 
 # Same board as the CX70, so the same Sharp LS020 panel.
 [peripheral.R1039]
@@ -18,6 +18,11 @@ height = 176
 [peripheral.RF]
 type = "hd155155npeb"
 port = { RFSSC = "TPU:RFSSC0", IQ_TX = "DSP:IQ_RX" }
+
+[gpio.aliases]
+KP_IN6 = "AC_CLIPIT_DIR"
+I2S1_RX = "LIGHT_PWM3"
+RF_STR1 = "IR_AC_SEL"
 
 [gpio.inputs]
 # HWID 321

@@ -2,7 +2,7 @@
 vendor = "BenQ-Siemens"
 model = "EL71"
 audio_script = "EL71"
-extends = "include/siemens-sg2-elka-camera.toml"
+extends = "include/siemens-sg2-elka.toml"
 aliases = ["siemens-c1f0"]
 
 [peripheral.R1039]
@@ -41,6 +41,22 @@ DIF_HD = "OPEN_CLOSE_SW1"
 
 I2S2_CLK1 = "I2S2_TXCLO"
 I2S2_WA1 = "I2S2_TXWAO"
+I2S2_CLK0 = "I2S_CLK"
+I2S2_RX = "PM_I2S_ADC"
+I2S2_TX = "I2S_DAC"
+I2S2_WA0 = "I2S_WA0"
+CIF_D0 = "CAM_DAT0"
+CIF_D1 = "CAM_DAT1"
+CIF_D2 = "CAM_DAT2"
+CIF_D3 = "CAM_DAT3"
+CIF_D4 = "CAM_DAT4"
+CIF_D5 = "CAM_DAT5"
+CIF_D6 = "CAM_DAT6"
+CIF_D7 = "CAM_DAT7"
+CIF_PCLK = "CAM_PCLK"
+CIF_HSYNC = "CAM_HSYNC"
+CIF_VSYNC = "CAM_VSYNC"
+CLKOUT2 = "CAM_CLKOUT"
 
 [gpio.inputs]
 # HWID 407

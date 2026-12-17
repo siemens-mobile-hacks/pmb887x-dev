@@ -1,13 +1,15 @@
 [board]
 vendor = "LG"
 model = "KE770"
-extends = ["include/lg-sg2-capulet.toml", "include/lg-sg2-multiport.toml"]
+extends = "include/lg-sg2-capulet.toml"
+mixins = ["include/mixins/lg-sg2-usb.toml"]
 
 # DAT3 and TF_DETECT share the card pull-up and a 470 kOhm pull-down.
 [peripheral.SD_SLOT]
 out.present = ["TF_DAT3", "TF_DETECT"]
 
 [gpio.pull-resistors]
+JACK_DETECT = 1
 RPWRON = 0
 
 [gpio.aliases]

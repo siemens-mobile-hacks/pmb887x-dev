@@ -1,12 +1,14 @@
 [board]
 vendor = "LG"
 model = "KE850"
-extends = ["include/lg-sg2-sibley-dual.toml", "include/lg-sg2-multiport.toml"]
+extends = "include/lg-sg2-sibley-dual.toml"
+mixins = ["include/mixins/lg-sg2-usb.toml"]
 
 [peripheral.SD_SLOT]
 out.cd = "TF_DETECT"
 
 [gpio.pull-resistors]
+JACK_DETECT = 1
 C_RPWRON = 0
 
 [gpio.aliases]

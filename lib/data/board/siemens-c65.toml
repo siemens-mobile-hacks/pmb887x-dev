@@ -2,7 +2,7 @@
 vendor = "Siemens"
 model = "C65"
 audio_script = "C65"
-extends = "include/siemens-sgl-r65-gpio.toml"
+extends = "include/siemens-sgl-r65.toml"
 
 [peripheral.LCD0]
 type = "lh15kah2"

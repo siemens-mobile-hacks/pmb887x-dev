@@ -2,7 +2,7 @@
 vendor = "Siemens"
 model = "CF75"
 audio_script = "CF75-rom0602"
-extends = "include/siemens-sgl-r65-bt.toml"
+extends = "include/siemens-sgl-r65.toml"
 
 # Schematic p. 8: D1203 is Intel JZ48F4000L0YTQ0 (V1) or AMD (V2); this is the AMD variant.
 [peripheral.R1039]
@@ -18,6 +18,9 @@ type = "hd155165bp"
 port = { RFSSC = "TPU:RFSSC0", IQ_TX = "DSP:IQ_RX" }
 
 [gpio.aliases]
+USART1_RXD = "IR_BT_RX"
+USART1_TXD = "IR_BT_TX"
+T_OUT4 = "RF_RX_SW"
 KP_IN6 = "LIGHT_PWM7"
 USART1_RTS = "DISP_CS2"
 USART1_CTS = "CLAM_SW1"

@@ -107,10 +107,15 @@ sub loadBoard {
 		die "$config_file: too many nested extends\n" if $depth > 8;
 
 		my $config = parseToml($config_file);
-		my $bases = $config->{board}->{extends} // [];
-		for my $base (ref($bases) eq "ARRAY" ? @$bases : ($bases)) {
-			die "$config_file: expected a board path\n" if ref($base);
-			$load_config->(dirname(realpath($config_file))."/".$base, $depth + 1);
+		my $config_dir = dirname(realpath($config_file));
+		my $base = $config->{board}->{extends};
+		die "$config_file: board.extends must be a path\n" if ref($base);
+		$load_config->("$config_dir/$base", $depth + 1) if defined $base;
+
+		for my $mixin_path (@{$config->{board}->{mixins} // []}) {
+			my $mixin = parseToml("$config_dir/$mixin_path");
+			die "$config_file: mixin $mixin_path must not have a [board] table\n" if exists $mixin->{board};
+			$toml_merge->($cfg, $mixin);
 		}
 
 		$toml_merge->($cfg, $config);

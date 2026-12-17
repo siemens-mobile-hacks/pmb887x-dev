@@ -2,7 +2,7 @@
 vendor = "Siemens"
 model = "C72"
 audio_script = "C72"
-extends = "include/siemens-sgl-r65-gpio.toml"
+extends = "include/siemens-sgl-r65.toml"
 
 [peripheral.LOUDSPEAKER]
 gain = -550

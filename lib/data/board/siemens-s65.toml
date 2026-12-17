@@ -2,7 +2,7 @@
 vendor = "Siemens"
 model = "S65"
 audio_script = "S65"
-extends = "include/siemens-sgl-r65-bt.toml"
+extends = "include/siemens-sgl-r65.toml"
 
 [peripheral.R1039]
 type = "resistor"
@@ -19,6 +19,9 @@ type = "hd155155npeb"
 port = { RFSSC = "TPU:RFSSC0", IQ_TX = "DSP:IQ_RX" }
 
 [gpio.aliases]
+USART1_RXD = "IR_BT_RX"
+USART1_TXD = "IR_BT_TX"
+T_OUT4 = "RF_RX_SW"
 KP_IN6 = "BT_WAKEUP_GSM"
 USART1_RTS = "BT_RTS"
 USART1_CTS = "BT_CTS"

@@ -1,9 +1,16 @@
 [board]
-extends = "siemens-sg2-brf6150.toml"
+mixins = ["mixins/siemens-analog.toml"]
 platform = "siemens"
 hw_platform = "siemens-x85"
 cpu.type = "pmb8876"
 cpu.rev = 0x10
+
+[peripheral.BT]
+type = "brf6150"
+bus = "USART1:UART"
+port = { PCM_IN = "DSP:I2S1_TX", PCM_OUT = "DSP:I2S1_RX" }
+in = { NSHUT_DOWN = "PMIC:OUTPORT", CTS_HCI = "BT_RTS" }
+out = { RTS_HCI = "BT_CTS", TX_HCI = "BT_RX" }
 
 [peripheral.SIM_SLOT]
 type = "iso7816-slot"
@@ -57,18 +64,6 @@ port = { RFSSC = "TPU:RFSSC0", IQ_TX = "DSP:IQ_RX" }
 type = "speaker"
 port = { in = "PMIC:MONO" }
 gain = -250
-
-[peripheral.HEADSET_STEREO]
-type = "speaker"
-gain = 2300
-
-[peripheral.HEADSET_MONO]
-type = "speaker"
-gain = 2300
-
-[peripheral.MUSIC_SET]
-type = "speaker"
-gain = 1400
 
 [quirks]
 MCI = { sync_on_datactrl = true }
@@ -136,6 +131,31 @@ I2S1_WA0 = "BT_PCM_SYNC"
 
 KP_IN6 = "BT_WAKEUP_GSM"
 KP_IN5 = "KP_IN5_OUT6"
+SSC1_SCLK = "PM_SSC_SCLK"
+SSC1_MTSR = "PM_SSC_MTSR"
+SSC1_MRST = "PM_SSC_MRST"
+I2C_SCL = "I2C_CLK"
+I2C_SDA = "I2C_DAT"
+I2S2_CLK0 = "I2S2_CLK0_TX"
+I2S2_WA0 = "I2S2_WA0_TX"
+RF_STR0 = "RF_STR"
+TRACEPKT2 = "DB_TRACEPKT2"
+CIF_HSYNC = "DIF_BYPASS"
+CLKOUT2 = "DIF_RESET"
+I2S2_CLK1 = "I2S2_CLK1_RX"
+I2S2_WA1 = "I2S2_WA1_RX"
+
+[peripheral.HEADSET_STEREO]
+type = "speaker"
+gain = 2300
+
+[peripheral.HEADSET_MONO]
+type = "speaker"
+gain = 2300
+
+[peripheral.MUSIC_SET]
+type = "speaker"
+gain = 1400
 
 [peripheral.USB_PORT]
 type = "usb-slave-port"

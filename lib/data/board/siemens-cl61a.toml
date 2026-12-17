@@ -1,5 +1,5 @@
 [board]
-extends = "include/siemens-analog.toml"
+mixins = ["include/mixins/siemens-analog.toml"]
 vendor = "BenQ-Siemens"
 model = "CL61A"
 platform = "apoxi"

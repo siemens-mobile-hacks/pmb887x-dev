@@ -1,7 +1,0 @@
-[board]
-extends = "siemens-sgl-r65-gpio.toml"
-
-[gpio.aliases]
-USART1_RXD = "IR_BT_RX"
-USART1_TXD = "IR_BT_TX"
-T_OUT4 = "RF_RX_SW"

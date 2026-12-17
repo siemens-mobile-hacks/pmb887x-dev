@@ -1,5 +1,6 @@
 [board]
-extends = "include/lg-ke800-ke970.toml"
+extends = "include/lg-sg2-capulet.toml"
+mixins = ["include/mixins/apoxi-analog.toml"]
 vendor = "LG"
 model = "KE970"
 # cpu.rev = 0x10 # newer units may have 0x11, LG firmware supports both even in V10a
@@ -73,7 +74,19 @@ type = "rotary-encoder"
 out = { A = "SCROLL_KEY_A", B = "SCROLL_KEY_B" }
 steps = 4
 
+[peripheral.HW_VERSION]
+type = "resistor"
+value = 3300
+port = { a = "ADC:M7" }
+
+[gpio.pull-resistors]
+RPWRON = 0
+
+[gpio.inputs]
+SLIDE_OPEN = 1
+
 [gpio.aliases]
+CLKOUT0 = "SLIDE_OPEN"
 DIF_HD = "USB_CHG_EN"
 I2S2_RX = "SCROLL_EN"
 I2S2_TX = "HALL_EN"

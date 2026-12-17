@@ -1,5 +1,6 @@
 [board]
-extends = "include/lg-ke800-ke970.toml"
+extends = "include/lg-sg2-capulet.toml"
+mixins = ["include/mixins/apoxi-analog.toml"]
 vendor = "LG"
 model = "KE800"
 cpu.rev = 0x10
@@ -67,7 +68,16 @@ addr = 0x7C
 port = { PHONE_IN = "DSP:AFE_EPPA", LINE_IN = "DSP:AFE_EPPA" }
 
 
+[peripheral.HW_VERSION]
+type = "resistor"
+value = 3300
+port = { a = "ADC:M7" }
+
+[gpio.pull-resistors]
+RPWRON = 0
+
 [gpio.aliases]
+CLKOUT0 = "SLIDE_OPEN"
 IRDA_RX = "EL_KEY_BACKLIGHT"
 DIF_VD = "HSO_SEL"
 USIF_SCLK = "TOUCH_CLK"
@@ -92,6 +102,7 @@ I2S2_CLK1 = "WP"
 I2S1_CLK1 = "C_FLASH"
 
 [gpio.inputs]
+SLIDE_OPEN = 1
 TOUCH_CLK = 1
 
 [peripheral.KEYPAD_MATRIX]

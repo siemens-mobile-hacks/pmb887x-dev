@@ -2,7 +2,7 @@
 vendor = "Siemens"
 model = "CX70"
 audio_script = "CX70-hwid00"
-extends = "include/siemens-sgl-r65-clipit.toml"
+extends = "include/siemens-sgl-r65.toml"
 
 [peripheral.R1039]
 type = "resistor"
@@ -17,6 +17,11 @@ height = 176
 [peripheral.RF]
 type = "pmb6270"
 port = { RFSSC = "TPU:RFSSC0", IQ_TX = "DSP:IQ_RX" }
+
+[gpio.aliases]
+KP_IN6 = "AC_CLIPIT_DIR"
+I2S1_RX = "LIGHT_PWM3"
+RF_STR1 = "IR_AC_SEL"
 
 [gpio.inputs]
 # HWID 322

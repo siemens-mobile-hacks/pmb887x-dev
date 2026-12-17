@@ -1,13 +1,20 @@
 [board]
 vendor = "LG"
 model = "KE260"
-extends = ["include/lg-sg2-sibley.toml", "include/lg-ke260-ke600.toml"]
+extends = "include/lg-sg2-sibley.toml"
+mixins = ["include/mixins/lg-sg2-usb.toml"]
 
 # DAT3 and TF_DETECT share the card pull-up and a 470 kOhm pull-down.
 [peripheral.SD_SLOT]
 out.present = ["TF_DAT3", "TF_DETECT"]
 
+[gpio.pull-resistors]
+TXD_0 = 1
+RTS_0 = 1
+
 [gpio.aliases]
+T_OUT8 = "HEADSET_DETECT"
+CLKOUT0 = "SLIDE_DETECT"
 DSPOUT0 = "CAM_CTRL_ON"
 SSC1_MRST = "TF_EN"
 I2S2_CLK0 = "EOC"

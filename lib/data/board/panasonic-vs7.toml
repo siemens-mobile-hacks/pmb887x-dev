@@ -1,5 +1,5 @@
 [board]
-extends = "include/apoxi-analog.toml"
+mixins = ["include/mixins/apoxi-analog.toml"]
 vendor = "Panasonic"
 model = "VS7"
 platform = "apoxi"

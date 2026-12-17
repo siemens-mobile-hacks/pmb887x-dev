@@ -2,7 +2,7 @@
 vendor = "BenQ-Siemens"
 model = "C81"
 audio_script = "C81"
-extends = "include/siemens-sg2-x75-gpio.toml"
+extends = "include/siemens-sg2-x75.toml"
 
 [peripheral.R1039]
 type = "resistor"

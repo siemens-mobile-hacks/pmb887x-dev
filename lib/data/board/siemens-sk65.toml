@@ -1,5 +1,5 @@
 [board]
-extends = "include/siemens-sgl-bt.toml"
+mixins = ["include/mixins/siemens-analog.toml"]
 vendor = "Siemens"
 model = "SK65"
 audio_script = "SK65"
@@ -53,6 +53,9 @@ port = { I2C = "I2C", I2S_RX = "DSP:I2S2_TX", I2S_TX = "DSP:I2S2_RX" }
 addr = 0x31
 revision = 0xDB
 out.ON_OFF_OUT = ["PM_ON_OFF", "KEYPAD_EXPANDER:PX_IN0"]
+in.WDOG = "PM_WADOG"
+out.RESET_N = "SCU:RESET"
+out.PM_INT = "SCU:PM_INT"
 
 [peripheral.END_KEY]
 type = "key-switch"
@@ -184,6 +187,42 @@ I2C_SCL = 1
 I2C_SDA = 1
 
 [gpio.aliases]
+DSPOUT0 = "AC_DCD"
+DSPOUT1 = "PM_WADOG"
+T_OUT1 = "PM_CHARGE_UC"
+T_OUT9 = "DISPLAY_RESET"
+T_OUT10 = "USB_SWITCH_EN"
+USART0_TXD = "AC_TX"
+USART0_RXD = "AC_RX"
+USART0_CTS = "AC_RTS"
+USART0_RTS = "AC_CTS"
+PIPESTAT0 = "HW_DET_MOB_TYPE1"
+PIPESTAT1 = "HW_DET_MOB_TYPE2"
+PIPESTAT2 = "HW_DET_MOB_TYPE3"
+TRACEPKT0 = "HW_DET_MOB_TYPE4"
+DSPIN1 = "CIF_MRST"
+KP_IN6 = "BT_WAKEUP_GSM"
+USART1_RXD = "IR_BT_RX"
+USART1_TXD = "IR_BT_TX"
+USART1_RTS = "BT_RTS"
+USART1_CTS = "BT_CTS"
+I2C_SCL = "I2C_CLK"
+I2C_SDA = "I2C_DAT"
+I2S2_RX = "PM_I2S_ADC"
+I2S1_CLK0 = "BT_PCM_CLK"
+I2S1_RX = "BT_PCM_OUT"
+I2S1_TX = "BT_PCM_IN"
+I2S1_WA0 = "BT_PCM_SYNC"
+T_OUT0 = "RF_TXONPA"
+T_OUT2 = "RF_FE_DTR_GSM"
+T_OUT3 = "RF_FE_DTR_DCS"
+T_OUT4 = "RF_RX_SW"
+T_OUT5 = "RF_ANT_DET"
+T_OUT7 = "PM_RF2_EN"
+T_OUT8 = "RF_BAND_SW"
+RF_STR0 = "RF_STR"
+RF_STR1 = "IR_SEL"
+DSPIN0 = "CLK32"
 T_OUT6 = "PM_SSC_CS"
 DIF_DAT = "DISPLAY_DAT"
 DIF_CLK = "DISPLAY_CLK"

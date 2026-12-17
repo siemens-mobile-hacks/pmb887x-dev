@@ -1,5 +1,5 @@
 [board]
-extends = "siemens-sgl.toml"
+mixins = ["mixins/siemens-analog.toml"]
 platform = "siemens"
 cpu.type = "pmb8875"
 cpu.rev = 0x05
@@ -38,15 +38,14 @@ port = { I2C = "I2C", I2S_RX = "DSP:I2S2_TX", I2S_TX = "DSP:I2S2_RX" }
 out.ON_OFF_OUT = "KP_IN1"
 addr = 0x31
 revision = 0xDB
+in.WDOG = "PM_WADOG"
+out.RESET_N = "SCU:RESET"
+out.PM_INT = "SCU:PM_INT"
 
 [peripheral.LOUDSPEAKER]
 type = "speaker"
 port = { in = "PMIC:MONO" }
 gain = -850
-
-[peripheral.HEADSET]
-type = "speaker"
-gain = 2000
 
 [dsp]
 rom_version = 0x0602
@@ -56,6 +55,20 @@ I2C_SCL = 1
 I2C_SDA = 1
 
 [gpio.aliases]
+DSPOUT0 = "AC_DCD"
+DSPOUT1 = "PM_WADOG"
+T_OUT1 = "PM_CHARGE_UC"
+T_OUT9 = "DISPLAY_RESET"
+T_OUT10 = "USB_SWITCH_EN"
+USART0_TXD = "AC_TX"
+USART0_RXD = "AC_RX"
+USART0_CTS = "AC_RTS"
+USART0_RTS = "AC_CTS"
+PIPESTAT0 = "HW_DET_MOB_TYPE1"
+PIPESTAT1 = "HW_DET_MOB_TYPE2"
+PIPESTAT2 = "HW_DET_MOB_TYPE3"
+TRACEPKT0 = "HW_DET_MOB_TYPE4"
+DSPIN1 = "CIF_MRST"
 T_OUT6 = "PM_SSC_CS"
 T_OUT11 = "CIF_CS"
 T_OUT12 = "CIF_CS_DISPLAY"
@@ -73,6 +86,24 @@ TRACEPKT1 = "HW_DET_MOB_TYPE5"
 TRACEPKT2 = "HW_DET_RF_TYPE"
 TRACEPKT3 = "HW_DET_BAND_SEL"
 TRACEPKT4 = "HW_DET_EXT_STEPUP"
+I2C_SCL = "I2C_CLK"
+I2C_SDA = "I2C_DAT"
+I2S2_CLK0 = "PM_I2S_CLK"
+I2S2_RX = "PM_I2S_ADC"
+I2S2_TX = "PM_I2S_DAC"
+I2S2_WA0 = "PM_I2S_WA0"
+I2S3_TX = "FLASH_EN"
+T_OUT0 = "RF_TXONPA"
+T_OUT2 = "RF_FE_DTR_GSM"
+T_OUT3 = "RF_FE_DTR_DCS"
+T_OUT5 = "RF_ANT_DET"
+T_OUT7 = "PM_RF2_EN"
+T_OUT8 = "RF_BAND_SW"
+RF_STR0 = "RF_STR"
+DSPIN0 = "CLK32"
+USART1_RXD = "IR_AC_RX"
+USART1_TXD = "IR_AC_TX"
+RF_STR1 = "IR_SEL"
 
 [gpio.inputs]
 # Default state
@@ -81,6 +112,10 @@ CIF_CS_DISPLAY = 1
 CIF_RESET = 1
 DISPLAY_CS1 = 1
 DISPLAY_RESET = 1
+
+[peripheral.HEADSET]
+type = "speaker"
+gain = 2000
 
 [peripheral.USB_PORT]
 type = "usb-slave-port"

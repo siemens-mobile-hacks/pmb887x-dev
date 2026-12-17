@@ -1,9 +1,16 @@
 [board]
-extends = "siemens-sg2-brf6150.toml"
+mixins = ["mixins/siemens-analog.toml"]
 platform = "siemens"
 hw_platform = "siemens-x85"
 cpu.type = "pmb8876"
 cpu.rev = 0x10
+
+[peripheral.BT]
+type = "brf6150"
+bus = "USART1:UART"
+port = { PCM_IN = "DSP:I2S1_TX", PCM_OUT = "DSP:I2S1_RX" }
+in = { NSHUT_DOWN = "PMIC:OUTPORT", CTS_HCI = "BT_RTS" }
+out = { RTS_HCI = "BT_CTS", TX_HCI = "BT_RX" }
 
 [peripheral.GND_M2]
 type = "resistor"
@@ -44,18 +51,6 @@ out.ON_OFF_OUT = "KP_IN0"
 type = "sd-slot"
 port = { card = "MCI:CARD" }
 out = { cd = "MMC_CD" }
-
-[peripheral.HEADSET_STEREO]
-type = "speaker"
-gain = 1250
-
-[peripheral.HEADSET_MONO]
-type = "speaker"
-gain = 2300
-
-[peripheral.MUSIC_CABLE]
-type = "speaker"
-gain = 1250
 
 [peripheral.RF]
 type = "bright-6pla"
@@ -110,6 +105,24 @@ I2S1_RX = "BT_PCM_OUT"
 I2S1_TX = "BT_PCM_IN"
 I2S1_WA0 = "BT_PCM_SYNC"
 KP_IN5 = "KP_IN5_OUT6"
+DIF_D0 = "DISP_D0"
+DIF_D1 = "DISP_D1"
+DIF_D2 = "DISP_D2"
+DIF_D3 = "DISP_D3"
+DIF_D4 = "DISP_D4"
+DIF_D5 = "DISP_D5"
+DIF_D6 = "DISP_D6"
+DIF_D7 = "DISP_D7"
+DIF_CD = "DISP_CD"
+DIF_CS1 = "DISP_CS1"
+DIF_RESET1 = "DISP_RESET1"
+DIF_WR = "DISP_WR"
+DIF_RD = "DISP_RD"
+I2C_SCL = "I2C_CLK"
+I2C_SDA = "I2C_DAT"
+RF_STR0 = "RF_STR"
+I2S2_CLK1 = "I2S2_CLK0_TX"
+I2S2_WA1 = "I2S2_WA0_TX"
 
 [gpio.inputs]
 # HWID 407
@@ -119,6 +132,18 @@ HW_DET_MOB_TYPE3 = 0
 HW_DET_MOB_TYPE4 = 1
 HW_DET_BLUETOOTH = 0
 HW_DET_BAND_SEL = 0
+
+[peripheral.HEADSET_STEREO]
+type = "speaker"
+gain = 1250
+
+[peripheral.HEADSET_MONO]
+type = "speaker"
+gain = 2300
+
+[peripheral.MUSIC_CABLE]
+type = "speaker"
+gain = 1250
 
 [peripheral.USB_PORT]
 type = "usb-slave-port"
