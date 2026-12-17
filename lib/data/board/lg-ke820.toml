@@ -5,6 +5,7 @@ extends = "include/lg-sg2-sibley.toml"
 mixins = ["include/mixins/lg-sg2-usb.toml"]
 
 [peripheral.SD_SLOT]
+in.power = "TF_PWR_EN"
 out.cd = "TF_DETECT"
 
 [gpio.pull-resistors]

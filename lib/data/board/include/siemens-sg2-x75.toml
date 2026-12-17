@@ -54,6 +54,7 @@ revision = 0xED
 [peripheral.SD_SLOT]
 type = "sd-slot"
 port = { card = "MCI:CARD" }
+in = { power = "MMC_VCC_EN" }
 out = { cd = "MMC_CD" }
 
 [peripheral.RF]

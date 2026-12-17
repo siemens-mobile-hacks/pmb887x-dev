@@ -13,6 +13,9 @@ patterns = [
 	{ pattern = '"+DDLI:\"KE970\""' },
 ]
 
+[peripheral.SD_SLOT]
+in.power = "TF_PWR_EN"
+
 [peripheral.LCD0]
 type = "r61505"
 bus = "DIF"

@@ -22,6 +22,14 @@ port = { I2C = "I2C", I2S_RX = "DSP:I2S2_TX", I2S_TX = "DSP:I2S2_RX", LINE = "DS
 addr = 0x31
 revision = 0xED
 
+[peripheral.SD_SLOT]
+type = "sd-slot"
+cd-pull-up = true
+cd-active-high = true
+port = { card = "MCI:CARD" }
+in = { power = "MMC_VCC_EN" }
+out = { cd = "MMC_CD" }
+
 [peripheral.RECEIVER]
 type = "speaker"
 port = { in = "DSP:AFE_EP" }

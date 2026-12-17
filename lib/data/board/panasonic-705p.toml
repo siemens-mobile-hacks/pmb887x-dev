@@ -54,6 +54,7 @@ addr = 0x08
 [peripheral.SD_SLOT]
 type = "sd-slot"
 port = { card = "MCI:CARD" }
+in = { power = "MMC_VCC_EN" }
 
 # Unverified: no schematic yet, so the AFE outputs drive speakers directly.
 [peripheral.AFE_EP_SPEAKER]

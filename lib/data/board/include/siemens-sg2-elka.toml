@@ -50,11 +50,6 @@ out.VREGUSB = "USB_PORT:power"
 out.PM_INT = "SCU:PM_INT"
 out.ON_OFF_OUT = "KP_IN0"
 
-[peripheral.SD_SLOT]
-type = "sd-slot"
-port = { card = "MCI:CARD" }
-out = { cd = "MMC_CD" }
-
 [peripheral.RF]
 type = "bright-6pla"
 port = { RFSSC = "TPU:RFSSC0", IQ_TX = "DSP:IQ_RX" }
