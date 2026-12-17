@@ -45,6 +45,7 @@
 #define	D1094XX_TURNOFF_REASON						0x05
 #define	D1094XX_TURNOFF_REASON_WATCHDOG_LATE		BIT(1)			 // Watchdog timeout expired
 #define	D1094XX_TURNOFF_REASON_WATCHDOG_EARLY		BIT(2)			 // Watchdog serviced too early
+#define	D1094XX_TURNOFF_REASON_POWEROFF				BIT(3)			 // Shutdown requested by POWER.POWEROFF
 
 /* Primary regulator enables */
 #define	D1094XX_SUPPLY_ENABLE_1						0x06
