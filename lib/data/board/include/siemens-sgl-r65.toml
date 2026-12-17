@@ -1,5 +1,8 @@
 [board]
-mixins = ["mixins/siemens-analog.toml"]
+mixins = [
+	"mixins/siemens-analog.toml",
+	"mixins/siemens-accessory-lumberg.toml",
+]
 platform = "siemens"
 cpu.type = "pmb8875"
 cpu.rev = 0x05
@@ -62,8 +65,8 @@ T_OUT9 = "DISPLAY_RESET"
 T_OUT10 = "USB_SWITCH_EN"
 USART0_TXD = "AC_TX"
 USART0_RXD = "AC_RX"
-USART0_CTS = "AC_RTS"
-USART0_RTS = "AC_CTS"
+USART0_CTS = "AC_CTS"
+USART0_RTS = "AC_RTS"
 PIPESTAT0 = "HW_DET_MOB_TYPE1"
 PIPESTAT1 = "HW_DET_MOB_TYPE2"
 PIPESTAT2 = "HW_DET_MOB_TYPE3"
@@ -112,60 +115,6 @@ CIF_CS_DISPLAY = 1
 CIF_RESET = 1
 DISPLAY_CS1 = 1
 DISPLAY_RESET = 1
-
-[peripheral.HEADSET]
-type = "speaker"
-gain = 2000
-
-[peripheral.USB_PORT]
-type = "usb-slave-port"
-
-[peripheral.IO_CONNECTOR]
-type = "accessory-connector"
-default = "data-cable"
-unplugged = "none"
-accessories = {
-	none = {
-		gpio = { AC_RX = 0, AC_CTS = 1, AC_RTS = 1, AC_DCD = 1 },
-	},
-	data-cable = {
-		gpio = { AC_RX = 1, AC_CTS = 0, AC_RTS = 0, AC_DCD = 0 },
-	},
-	usb-cable = {
-		gpio = { AC_RX = 0, AC_CTS = 0, AC_RTS = 0, AC_DCD = 0 },
-		port = { "USB_PORT:device" = "USB:USB" },
-	},
-	boot-box = {
-		gpio = { AC_RX = 1, AC_CTS = 1, AC_RTS = 1, AC_DCD = 1 },
-	},
-	desktop-charger = {
-		gpio = { AC_RX = 0, AC_CTS = 0, AC_RTS = 1, AC_DCD = "AC_TX" },
-	},
-	tty = {
-		gpio = { AC_RX = 0, AC_CTS = 1, AC_RTS = "AC_TX", AC_DCD = 0 },
-	},
-	tty-x55 = {
-		gpio = { AC_RX = "AC_TX", AC_CTS = 0, AC_RTS = 1, AC_DCD = 0 },
-	},
-	music-set = {
-		gpio = { AC_RX = "AC_TX", AC_CTS = 1, AC_RTS = 1, AC_DCD = 0 },
-		port = { "HEADSET:in" = "PMIC:STEREO" },
-	},
-	headset-mono = {
-		gpio = { AC_RX = "AC_TX", AC_CTS = "AC_TX", AC_RTS = 0, AC_DCD = 1 },
-		port = { "HEADSET:in" = "PMIC:STEREO" },
-	},
-	headset-stereo = {
-		gpio = { AC_RX = "AC_TX", AC_CTS = 0, AC_RTS = 1, AC_DCD = "AC_TX" },
-		port = { "HEADSET:in" = "PMIC:STEREO" },
-	},
-	atc-device = {
-		gpio = { AC_RX = 1, AC_CTS = 1, AC_RTS = 1, AC_DCD = 0 },
-	},
-	a2i-device = {
-		gpio = { AC_RX = 0, AC_CTS = 0, AC_RTS = 1, AC_DCD = 1 },
-	},
-}
 
 [peripheral.END_KEY]
 type = "key-switch"

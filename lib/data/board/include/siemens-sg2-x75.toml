@@ -145,68 +145,6 @@ CLKOUT2 = "DIF_RESET"
 I2S2_CLK1 = "I2S2_CLK1_RX"
 I2S2_WA1 = "I2S2_WA1_RX"
 
-[peripheral.HEADSET_STEREO]
-type = "speaker"
-gain = 2300
-
-[peripheral.HEADSET_MONO]
-type = "speaker"
-gain = 2300
-
-[peripheral.MUSIC_SET]
-type = "speaker"
-gain = 1400
-
-[peripheral.USB_PORT]
-type = "usb-slave-port"
-
-[peripheral.IO_CONNECTOR]
-type = "accessory-connector"
-default = "data-cable"
-unplugged = "none"
-accessories = {
-	none = {
-		gpio = { AC_RX = 0, AC_CTS = 1, AC_RTS = 1, AC_DCD = 1 },
-	},
-	data-cable = {
-		gpio = { AC_RX = 1, AC_CTS = 0, AC_RTS = 0, AC_DCD = 0 },
-	},
-	usb-cable = {
-		gpio = { "PMIC:VBUS" = 1, AC_RX = 0, AC_CTS = 0, AC_RTS = 0, AC_DCD = 0 },
-		port = { "USB_PORT:device" = "USB:USB" },
-	},
-	boot-box = {
-		gpio = { AC_RX = 1, AC_CTS = 1, AC_RTS = 1, AC_DCD = 1 },
-	},
-	desktop-charger = {
-		gpio = { AC_RX = 0, AC_CTS = 1, AC_RTS = 0, AC_DCD = "AC_TX" },
-	},
-	tty = {
-		gpio = { AC_RX = 0, AC_CTS = "AC_TX", AC_RTS = 1, AC_DCD = 0 },
-	},
-	tty-x55 = {
-		gpio = { AC_RX = "AC_TX", AC_CTS = 1, AC_RTS = 0, AC_DCD = 0 },
-	},
-	music-set = {
-		gpio = { AC_RX = 0, AC_CTS = 1, AC_RTS = 1, AC_DCD = 0 },
-		port = { "MUSIC_SET:in" = "PMIC:STEREO" },
-	},
-	headset-mono = {
-		gpio = { AC_RX = "AC_TX", AC_CTS = 0, AC_RTS = "AC_TX", AC_DCD = 0 },
-		port = { "HEADSET_MONO:in" = "PMIC:STEREO" },
-	},
-	headset-stereo = {
-		gpio = { AC_RX = "AC_TX", AC_CTS = 1, AC_RTS = 0, AC_DCD = "AC_TX" },
-		port = { "HEADSET_STEREO:in" = "PMIC:STEREO" },
-	},
-	atc-device = {
-		gpio = { AC_RX = 1, AC_CTS = 1, AC_RTS = 1, AC_DCD = 0 },
-	},
-	a2i-device = {
-		gpio = { AC_RX = 0, AC_CTS = 1, AC_RTS = 0, AC_DCD = 1 },
-	},
-}
-
 [peripheral.END_KEY]
 type = "key-switch"
 key = "END_CALL"

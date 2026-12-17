@@ -3,6 +3,7 @@ vendor = "BenQ-Siemens"
 model = "C81"
 audio_script = "C81"
 extends = "include/siemens-sg2-x75.toml"
+mixins = ["include/mixins/siemens-accessory-nano.toml"]
 
 [peripheral.R1039]
 type = "resistor"

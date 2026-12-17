@@ -3,6 +3,16 @@ vendor = "Siemens"
 model = "SL75"
 audio_script = "SL75"
 extends = "include/siemens-sg2-x75.toml"
+mixins = ["include/mixins/siemens-accessory-lumberg.toml"]
+
+[peripheral.HEADSET_STEREO]
+gain = 2300
+
+[peripheral.HEADSET_MONO]
+gain = 2300
+
+[peripheral.MUSIC_SET]
+gain = 1400
 
 [peripheral.LOUDSPEAKER]
 gain = -850

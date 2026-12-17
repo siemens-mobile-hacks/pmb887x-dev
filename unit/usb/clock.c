@@ -185,14 +185,14 @@ static bool capture_bus_timers(struct usb_timing *timings) {
 	cgu_pll_set(7, 1);
 	cgu_phases_enable(CGU_PHASE4);
 #ifdef BOARD_HAS_PMIC_D1094XX
-	uint32_t cts = GPIO_PIN(GPIO_AC_CTS);
-	GPIO_PIN(GPIO_AC_CTS) = GPIO_PS_MANUAL | GPIO_DIR_IN | GPIO_PDPU_PULLDOWN;
+	uint32_t cts = GPIO_PIN(GPIO_USART0_RTS);
+	GPIO_PIN(GPIO_USART0_RTS) = GPIO_PS_MANUAL | GPIO_DIR_IN | GPIO_PDPU_PULLDOWN;
 	usb_start();
 	USB_CFG = USB_CFG_PHY_ENABLE;
 	stopwatch_msleep_wd(2);
 	bool unplug = (USB_PHY_CONTROL & USB_PHY_CONTROL_LINE_STATE) == USB_PHY_CONTROL_LINE_STATE_SE0;
 	if (unplug && !test_wait_serial_disconnect()) {
-		GPIO_PIN(GPIO_AC_CTS) = cts;
+		GPIO_PIN(GPIO_USART0_RTS) = cts;
 		return false;
 	}
 #endif
@@ -203,7 +203,7 @@ static bool capture_bus_timers(struct usb_timing *timings) {
 	}
 	USB_CFG = 0;
 #ifdef BOARD_HAS_PMIC_D1094XX
-	GPIO_PIN(GPIO_AC_CTS) = cts;
+	GPIO_PIN(GPIO_USART0_RTS) = cts;
 	if (unplug)
 		return test_wait_serial_reconnect();
 #endif
