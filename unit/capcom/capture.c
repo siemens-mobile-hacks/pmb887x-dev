@@ -21,6 +21,8 @@ static volatile uint32_t *capcom_cc_src(const capcom_t *capcom) {
 	switch (capcom->channel) {
 		case 1:
 			return &CAPCOM_CC1_SRC(capcom->base);
+		case 3:
+			return &CAPCOM_CC3_SRC(capcom->base);
 		case 5:
 			return &CAPCOM_CC5_SRC(capcom->base);
 		case 6:
@@ -204,6 +206,18 @@ int main(void) {
 	test_start("CAPCOM capture test");
 	for (uint32_t index = 0; index < ARRAY_SIZE(capcoms); index++)
 		test_instance(&capcoms[index]);
+
+#ifdef PMB8875
+	const capcom_t USART1_CTS_ROUTE = {
+		"CAPCOM1 CC3 on USART1_CTS", CAPCOM1, GPIO_USART1_CTS, GPIO_IS_ALT2, 3,
+		CAPCOM_CCM0_MOD3_RISING_EDGE,
+		CAPCOM_CCM0_MOD3_FALLING_EDGE,
+		CAPCOM_CCM0_MOD3_BOTH_EDGES,
+		CAPCOM_CCM0_ACC3_T1,
+	};
+	test_category(USART1_CTS_ROUTE.name);
+	test_both_edges(&USART1_CTS_ROUTE);
+#endif
 
 #ifdef PMB8876
 	const capcom_t FCDP_RB_ROUTE = {
