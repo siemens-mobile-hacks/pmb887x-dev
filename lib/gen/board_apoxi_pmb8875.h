@@ -10,4 +10,7 @@
 // Peripherals
 #define	BOARD_HAS_USB_PORT_USB_SLAVE_PORT	1
 
+// Port connections
+#define	BOARD_USB_PORT_DEVICE_USB_USB	1
+
 // GPIO numbers

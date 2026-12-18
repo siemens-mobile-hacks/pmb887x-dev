@@ -230,11 +230,19 @@ sub getCommonRegsHeader {
 sub getBoardPeripheralsHeader {
 	my ($peripherals) = @_;
 	my @header;
+	my @ports;
 	for my $name (sort keys %$peripherals) {
 		my $type = $peripherals->{$name}->{type};
 		push @header, ["#define", "BOARD_HAS_".getMacroName($name)."_".getMacroName($type), 1];
+		my $port = $peripherals->{$name}->{port} // {};
+		for my $port_name (sort keys %$port) {
+			my $macro = "BOARD_".getMacroName($name)."_".getMacroName($port_name)."_".getMacroName($port->{$port_name});
+			push @ports, ["#define", $macro, 1];
+		}
 	}
-	return printTable(\@header);
+	my $str = printTable(\@header);
+	$str .= "\n// Port connections\n".printTable(\@ports) if @ports;
+	return $str;
 }
 
 sub getMacroName {
