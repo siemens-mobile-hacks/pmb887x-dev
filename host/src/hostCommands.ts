@@ -9,6 +9,7 @@ import {
 	type BluetoothHost,
 } from "./bluetooth.ts";
 import { BluetoothPeer } from "./BluetoothPeer.ts";
+import { playHostTone } from "./hostAudio.ts";
 import { UsbIpClient } from "./UsbIpClient.ts";
 import type { AsyncSerialPort } from "@sie-js/serial";
 
@@ -228,6 +229,8 @@ export async function forwardOutput(
 	let stageSent = false;
 	let queued: HostCommand[] | undefined;
 	let saved: LineSettings | undefined;
+	const tones: Promise<void>[] = [];
+	let toneError: Error | undefined;
 
 	function interruptBluetooth(signal: NodeJS.Signals) {
 		btAbort?.abort(new Error(`Bluetooth test interrupted by ${signal}`));
@@ -457,6 +460,11 @@ export async function forwardOutput(
 					throw new Error("HOST-CMD RESTORE outside of a BEGIN/END block");
 				await configure(saved);
 				break;
+			case "AUDIO_PLAY":
+				tones.push(playHostTone(argument).catch((error: unknown) => {
+					toneError ??= error instanceof Error ? error : new Error(String(error));
+				}));
+				break;
 			/* The emulator runner checks these against the audio it recorded. */
 			case "AUDIO_TONE":
 			case "AUDIO_GAIN":
@@ -566,6 +574,7 @@ export async function forwardOutput(
 			closeTransport(),
 			hci ? undefined : btPeer?.close(),
 			bluetooth?.restore?.(),
+			...tones,
 		]);
 		process.off("SIGINT", interruptBluetooth);
 		process.off("SIGTERM", interruptBluetooth);
@@ -573,6 +582,8 @@ export async function forwardOutput(
 			if (result.status == "rejected")
 				throw result.reason;
 		}
+		if (toneError)
+			throw toneError;
 		btAbort?.signal.throwIfAborted();
 	}
 }

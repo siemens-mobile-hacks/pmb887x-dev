@@ -512,6 +512,10 @@ void test_audio_expect_tone(uint32_t frequency_hz, uint32_t sample_rate_hz, uint
 	printf("# HOST-CMD: AUDIO_TONE hz=%lu rate=%lu ms=%lu\n", frequency_hz, sample_rate_hz, duration_ms);
 }
 
+void test_audio_play_tone(uint32_t frequency_hz, uint32_t duration_ms, int level_db) {
+	printf("# HOST-CMD: AUDIO_PLAY hz=%lu ms=%lu db=%d\n", frequency_hz, duration_ms, level_db);
+}
+
 void test_skip(const char *name, const char *reason) {
 	state.assertions++;
 	printf("ok %u - %s%s # SKIP %s%s\n", state.assertions, COLOR_YELLOW, name, reason, COLOR_RESET);
