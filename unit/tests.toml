@@ -904,3 +904,10 @@ devices = ["siemens-cf75"]
 
 [cfi-amd-chip-erase]
 devices = ["siemens-cf75"]
+
+[cfi-amd-timing]
+devices = ["siemens-cf75"]
+timeout = 120
+
+[cfi-amd-simultaneous]
+devices = ["siemens-cf75"]
