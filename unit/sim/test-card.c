@@ -22,6 +22,8 @@
 #define SIM_TEST_NAME "SIM card latency"
 #elif defined(SIM_RW_TEST)
 #define SIM_TEST_NAME "SIM card read and write"
+#elif defined(SIM_DMA_START_TEST)
+#define SIM_TEST_NAME "SIM SELECT DMA start order"
 #elif defined(SIM_HARDWARE_T0)
 #define SIM_TEST_NAME "SIM card hardware T=0"
 #elif defined(SIM_NO_CARD)
@@ -67,13 +69,13 @@ struct apdu_response {
 	struct apdu_timing timing;
 };
 
-#if defined(SIM_HARDWARE_T0) || defined(SIM_TIMER_TEST)
+#if defined(SIM_HARDWARE_T0) || defined(SIM_TIMER_TEST) || defined(SIM_DMA_START_TEST)
 
 static const uint8_t T0_HEADER[] __attribute__((aligned(4))) = {
 	0xA0, 0xA4, 0x00, 0x00, 0x02,
 };
 
-#ifdef SIM_HARDWARE_T0
+#if defined(SIM_HARDWARE_T0) || defined(SIM_DMA_START_TEST)
 
 struct dma_lli {
 	uint32_t source;
@@ -83,7 +85,15 @@ struct dma_lli {
 };
 
 static const uint8_t T0_SELECT_MF[] __attribute__((aligned(4))) = {0x3F, 0x00};
+static const uint8_t T0_SELECT_COMMAND[] __attribute__((aligned(4))) = {
+	0xA0, 0xA4, 0x00, 0x00, 0x02, 0x3F, 0x00,
+};
 static struct dma_lli t0_data_lli __attribute__((aligned(16)));
+static const uint32_t T0_TX_CONTROL = DMAC_CH_CONTROL_SB_SIZE_SZ_4 | DMAC_CH_CONTROL_DB_SIZE_SZ_1 |
+	DMAC_CH_CONTROL_S_WIDTH_BYTE | DMAC_CH_CONTROL_D_WIDTH_BYTE |
+	SIM_DMA_TX_AHB | DMAC_CH_CONTROL_SI | SIM_DMA_PROTECTION_PRIVILEGED;
+static const uint32_t T0_TX_CONFIG = (SIM_DMA_TX_REQUEST << DMAC_CH_CONFIG_DST_PERIPH_SHIFT) |
+	DMAC_CH_CONFIG_FLOW_CTRL_MEM2PER | DMAC_CH_CONFIG_INT_MASK_ERR | DMAC_CH_CONFIG_INT_MASK_TC;
 
 #endif
 
@@ -226,39 +236,122 @@ static void sim_power_off(void) {
 	sim_supply_set(false);
 }
 
-#ifdef SIM_HARDWARE_T0
+#if defined(SIM_HARDWARE_T0) || defined(SIM_DMA_START_TEST)
 
-static bool sim_hardware_t0_select_dma(void) {
-	DMAC_CONFIG = 0;
+static void sim_dma_reset(void) {
 	DMAC_CH_CONFIG(SIM_DMA_CHANNEL) = 0;
 	DMAC_TC_CLEAR = BIT(SIM_DMA_CHANNEL);
 	DMAC_ERR_CLEAR = BIT(SIM_DMA_CHANNEL);
 	DMAC_CONFIG = DMAC_CONFIG_ENABLE;
 	DMAC_SYNC = 0;
+}
 
-	DMAC_CH_SRC_ADDR(SIM_DMA_CHANNEL) = (uint32_t) T0_HEADER;
-	DMAC_CH_DST_ADDR(SIM_DMA_CHANNEL) = (uint32_t) &SIM_TXB;
-	t0_data_lli = (struct dma_lli) {
-		.source = (uint32_t) T0_SELECT_MF,
-		.destination = (uint32_t) &SIM_TXB,
-		.next = 0,
-		.control = (
-			ARRAY_SIZE(T0_SELECT_MF) | DMAC_CH_CONTROL_SB_SIZE_SZ_4 | DMAC_CH_CONTROL_DB_SIZE_SZ_1 |
-			DMAC_CH_CONTROL_S_WIDTH_BYTE | DMAC_CH_CONTROL_D_WIDTH_BYTE |
-			SIM_DMA_TX_AHB | DMAC_CH_CONTROL_SI | SIM_DMA_PROTECTION_PRIVILEGED | DMAC_CH_CONTROL_I
-		),
-	};
-	DMAC_CH_LLI(SIM_DMA_CHANNEL) = (uint32_t) &t0_data_lli;
-	DMAC_CH_CONTROL(SIM_DMA_CHANNEL) = (
-		ARRAY_SIZE(T0_HEADER) | DMAC_CH_CONTROL_SB_SIZE_SZ_4 | DMAC_CH_CONTROL_DB_SIZE_SZ_1 |
-		DMAC_CH_CONTROL_S_WIDTH_BYTE | DMAC_CH_CONTROL_D_WIDTH_BYTE |
-		SIM_DMA_TX_AHB | DMAC_CH_CONTROL_SI | SIM_DMA_PROTECTION_PRIVILEGED
-	);
-	DMAC_CH_CONFIG(SIM_DMA_CHANNEL) = (
-		(SIM_DMA_TX_REQUEST << DMAC_CH_CONFIG_DST_PERIPH_SHIFT) |
-		DMAC_CH_CONFIG_FLOW_CTRL_MEM2PER | DMAC_CH_CONFIG_INT_MASK_ERR |
-		DMAC_CH_CONFIG_INT_MASK_TC
-	);
+static void sim_prepare_select_dma(bool split) {
+	if (split) {
+		DMAC_CH_SRC_ADDR(SIM_DMA_CHANNEL) = (uint32_t) T0_HEADER;
+		DMAC_CH_DST_ADDR(SIM_DMA_CHANNEL) = (uint32_t) &SIM_TXB;
+		t0_data_lli = (struct dma_lli) {
+			.source = (uint32_t) T0_SELECT_MF,
+			.destination = (uint32_t) &SIM_TXB,
+			.control = T0_TX_CONTROL | sizeof(T0_SELECT_MF) | DMAC_CH_CONTROL_I,
+		};
+		DMAC_CH_LLI(SIM_DMA_CHANNEL) = (uint32_t) &t0_data_lli;
+		DMAC_CH_CONTROL(SIM_DMA_CHANNEL) = T0_TX_CONTROL | sizeof(T0_HEADER);
+	} else {
+		DMAC_CH_SRC_ADDR(SIM_DMA_CHANNEL) = (uint32_t) T0_SELECT_COMMAND;
+		DMAC_CH_DST_ADDR(SIM_DMA_CHANNEL) = (uint32_t) &SIM_TXB;
+		DMAC_CH_LLI(SIM_DMA_CHANNEL) = 0;
+		DMAC_CH_CONTROL(SIM_DMA_CHANNEL) = T0_TX_CONTROL | sizeof(T0_SELECT_COMMAND) | DMAC_CH_CONTROL_I;
+	}
+}
+
+#endif
+
+#ifdef SIM_DMA_START_TEST
+
+enum dma_enable_point {
+	BEFORE_INS,
+	AFTER_INS,
+	AFTER_CHANNEL_ENABLE
+};
+
+static void sim_test_select_start(bool split, enum dma_enable_point enable_point) {
+	uint8_t atr[SIM_MAX_ATR_SIZE];
+	size_t atr_size;
+	SCU_RST_REQ |= SCU_RST_REQ_SIM;
+	SCU_RST_REQ &= ~SCU_RST_REQ_SIM;
+	bool powered = sim_power_on(SIM_CARD_RMC, atr, NULL, &atr_size);
+	if (!test_check("SIM returns ATR", powered))
+		return;
+
+	DMAC_CONFIG = 0;
+	sim_dma_reset();
+	SIM_IRQEN = SIM_IRQEN_ENOVR | SIM_IRQEN_ENT0END;
+	SIM_CON = (SIM_CON | SIM_CON_SIMT0) & ~(SIM_CON_ERROFF | SIM_CON_RPTOFF);
+	SIM_ICR = SIM_ICR_ERR | SIM_ICR_IN | SIM_ICR_OK;
+	if (enable_point == BEFORE_INS)
+		SIM_DMAE = SIM_DMAE_OK;
+	SIM_INS = 0xA4;
+	// On EL71 a back-to-back enable sometimes catches the request. Separate the writes by 1 ms.
+	stopwatch_usleep(1000);
+	if (enable_point == AFTER_INS)
+		SIM_DMAE = SIM_DMAE_OK;
+	SIM_P3 = sizeof(T0_SELECT_MF);
+	sim_prepare_select_dma(split);
+	DMAC_CH_CONFIG(SIM_DMA_CHANNEL) = T0_TX_CONFIG | DMAC_CH_CONFIG_ENABLE;
+	if (enable_point == AFTER_CHANNEL_ENABLE)
+		SIM_DMAE = SIM_DMAE_OK;
+
+	stopwatch_t start = stopwatch_get();
+	while (stopwatch_elapsed_ms(start) < 1000) {
+		if ((SIM_STAT & SIM_STAT_T0END) || (DMAC_RAW_ERR_STATUS & BIT(SIM_DMA_CHANNEL)))
+			break;
+		test_watchdog_serve();
+	}
+
+	uint32_t elapsed = stopwatch_elapsed_us(start);
+	uint32_t status = SIM_STAT;
+	uint32_t control = DMAC_CH_CONTROL(SIM_DMA_CHANNEL);
+	uint32_t next = DMAC_CH_LLI(SIM_DMA_CHANNEL);
+	uint32_t config = DMAC_CH_CONFIG(SIM_DMA_CHANNEL);
+	bool complete = DMAC_RAW_TC_STATUS & BIT(SIM_DMA_CHANNEL);
+	bool error = DMAC_RAW_ERR_STATUS & BIT(SIM_DMA_CHANNEL);
+	uint32_t remaining = control & DMAC_CH_CONTROL_TRANSFER_SIZE;
+	if (next)
+		remaining += sizeof(T0_SELECT_MF);
+	SIM_DMAE = 0;
+	DMAC_CH_CONFIG(SIM_DMA_CHANNEL) = 0;
+
+	printf("# SELECT MF after %lu us: %lu bytes remaining, DMA %s, T=0 %s\n", elapsed, remaining,
+		error ? "bus error" : complete ? "complete" : "pending", (status & SIM_STAT_T0END) ? "ended" : "pending");
+	printf("# STAT=%08lX CONTROL=%08lX LLI=%08lX CONFIG=%08lX TC=%d ERR=%d\n",
+		status, control, next, config, complete, error);
+	test_check("SELECT DMA has no bus error", !error);
+	if (enable_point != BEFORE_INS) {
+		uint32_t flags = SIM_STAT_UARTOK | SIM_STAT_PARINT | SIM_STAT_OVRRUN | SIM_STAT_CHTIMEOUT;
+		test_eq_u32("UARTOK stays set without parity, overrun or timeout errors", SIM_STAT_UARTOK, status & flags);
+		test_check("T=0 stays pending for the full second", elapsed >= 1000000 && !(status & SIM_STAT_T0END));
+		test_check("DMA channel stays enabled without terminal count", (config & DMAC_CH_CONFIG_ENABLE) && !complete);
+		test_eq_u32("All SELECT bytes remain queued", sizeof(T0_SELECT_COMMAND), remaining);
+		return;
+	}
+	test_check("All seven bytes reach DMA terminal count", complete && !remaining);
+	if (test_check("SELECT MF reaches T0END", status & SIM_STAT_T0END)) {
+		uint32_t sw1 = SIM_SW1;
+		printf("# SELECT MF status: %02lX%02X\n", sw1, (unsigned int) SIM_SW2);
+		test_check("SELECT MF succeeds", sw1 == 0x90 || sw1 == 0x9F || sw1 == 0x61);
+	}
+}
+
+#endif
+
+#ifdef SIM_HARDWARE_T0
+
+static bool sim_hardware_t0_select_dma(void) {
+	DMAC_CONFIG = 0;
+	sim_dma_reset();
+	sim_prepare_select_dma(true);
+	DMAC_CH_CONFIG(SIM_DMA_CHANNEL) = T0_TX_CONFIG;
 
 	SIM_CON |= SIM_CON_UARTON | SIM_CON_SIMT0;
 	SIM_IRQEN = SIM_IRQEN_ENOVR | SIM_IRQEN_ENT0END;
@@ -281,14 +374,6 @@ static bool sim_hardware_t0_select_dma(void) {
 }
 
 static uint8_t t0_getresp_header[5] __attribute__((aligned(4)));
-
-static void sim_dma_reset(void) {
-	DMAC_CH_CONFIG(SIM_DMA_CHANNEL) = 0;
-	DMAC_TC_CLEAR = BIT(SIM_DMA_CHANNEL);
-	DMAC_ERR_CLEAR = BIT(SIM_DMA_CHANNEL);
-	DMAC_CONFIG = DMAC_CONFIG_ENABLE;
-	DMAC_SYNC = 0;
-}
 
 static bool sim_hardware_t0_getresponse_dma(uint8_t length, struct apdu_response *response) {
 	t0_getresp_header[0] = 0xA0;
@@ -2135,6 +2220,27 @@ int main(void) {
 	test_start(SIM_TEST_NAME);
 	dmac_request_select(SIM_DMA_TX_REQUEST, SIM_DMA_TX_SELECT);
 	dmac_request_select(SIM_DMA_RX_REQUEST, SIM_DMA_RX_SELECT);
+#ifdef SIM_DMA_START_TEST
+	static const struct select_case {
+		const char *name;
+		bool split;
+		enum dma_enable_point enable_point;
+	} CASES[] = {
+		{ "7 bytes, DMAE after channel enable", false, AFTER_CHANNEL_ENABLE },
+		{ "7 bytes, DMAE before INS", false, BEFORE_INS },
+		{ "5 + 2 bytes, DMAE after channel enable", true, AFTER_CHANNEL_ENABLE },
+		{ "5 + 2 bytes, DMAE before INS", true, BEFORE_INS },
+		{ "7 bytes, DMAE between INS and P3", false, AFTER_INS },
+	};
+	for (size_t i = 0; i < ARRAY_SIZE(CASES); i++) {
+		if (i)
+			delay_ms(100);
+		test_category(CASES[i].name);
+		sim_test_select_start(CASES[i].split, CASES[i].enable_point);
+		sim_power_off();
+	}
+	return test_finish();
+#endif
 #ifdef SIM_LATENCY_TEST
 	sim_test_firmware_latency();
 	sim_power_off();

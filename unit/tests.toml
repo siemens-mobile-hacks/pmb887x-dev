@@ -836,6 +836,9 @@ devices = ["panasonic-vs7", "generic-pmb8876"]
 [sim-card-dma]
 devices = ["panasonic-vs7", "generic-pmb8876"]
 
+[sim-card-dma-start]
+devices = ["siemens-cx75", "siemens-el71"]
+
 [sim-card-timers]
 devices = ["generic-pmb8876"]
 
