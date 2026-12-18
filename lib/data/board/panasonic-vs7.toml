@@ -62,6 +62,11 @@ port = { in = "DSP:AFE_EP" }
 type = "speaker"
 port = { in = "DSP:AFE_EPPA" }
 
+# VS3 schematic p. 3: the microphone reaches PAD_MICP1/PAD_MICN1 through C576/C577.
+[peripheral.MICROPHONE]
+type = "microphone"
+port = { out = "DSP:AFE_MIC1" }
+
 [peripheral.GIMMICK]
 type = "s1d13732"
 bus = "DIF"

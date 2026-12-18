@@ -5,6 +5,9 @@
 #include "dsp/dsp-hw.h"
 #include "test.h"
 
+#define DSP_HW_PLL_LOCK_TIMEOUT_MS 100
+#define DSP_HW_PLL_CLOCK_HZ 104000000
+
 #define DSP_BOOT_PLOAD 0
 #define DSP_BOOT_DLOAD 1
 #define DSP_BOOT_BRANCH 2
@@ -154,4 +157,30 @@ bool dsp_hw_wait_shared(size_t offset, uint16_t expected, uint32_t timeout_ms) {
 		test_watchdog_serve();
 
 	return dsp_hw_shared_memory[offset] == expected;
+}
+
+bool dsp_hw_clocks_select_pll(void) {
+#ifdef PMB8875
+	CGU_OSC |= CGU_OSC_PLL_POWER_UP;
+#else
+	uint32_t pll_mask = CGU_OSC_NDIV | CGU_OSC_MDIV | CGU_OSC_PLL_POWER_UP | CGU_OSC_PLL_BYPASS_N;
+	uint32_t osc = (CGU_OSC & ~pll_mask) | (3 << CGU_OSC_NDIV_SHIFT);
+
+	CGU_CON1 &= ~(CGU_CON1_AHB_CLKSEL | CGU_CON1_FSYS_CLKSEL);
+	CGU_OSC = osc;
+	CGU_OSC = osc | CGU_OSC_PLL_POWER_UP;
+#endif
+	stopwatch_t start = stopwatch_get();
+	while ((CGU_STAT & CGU_STAT_LOCK) == 0) {
+		if (stopwatch_elapsed_ms(start) >= DSP_HW_PLL_LOCK_TIMEOUT_MS)
+			return false;
+		test_watchdog_serve();
+	}
+	CGU_OSC |= CGU_OSC_PLL_BYPASS_N;
+	CGU_CON2 = (CGU_CON2 & ~(CGU_CON2_MS_CLKSEL | CGU_CON2_DSP_CLKSEL)) |
+		CGU_CON2_MS_CLKSEL_PLL |
+		CGU_CON2_DSP_CLKSEL_PLL;
+	stopwatch_update();
+	printf("# PLL clocks: DSP %lu Hz, mixed-signal %lu Hz\n", cpu_get_dsp_freq(), cpu_get_ms_freq());
+	return cpu_get_dsp_freq() == DSP_HW_PLL_CLOCK_HZ && cpu_get_ms_freq() == DSP_HW_PLL_CLOCK_HZ;
 }

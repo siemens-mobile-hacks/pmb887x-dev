@@ -10,6 +10,7 @@ enum audio_route_scenario {
 	AUDIO_ROUTE_HEADSET_MEDIA,
 	AUDIO_ROUTE_EARPIECE_CALL,
 	AUDIO_ROUTE_SPEAKER_CALL,
+	AUDIO_ROUTE_MIC_RECORD,
 };
 
 enum audio_route_status {

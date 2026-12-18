@@ -31,6 +31,18 @@
  */
 #define AFE_ADD_RATE_HZ		32000
 #define PCM0_RESPONSE_FLAG	BIT(8)
+/*
+ * The E71 PCM recorder starts (pcm_recorder_start, a06d8e58) and stops (pcm_recorder_stop, a06d8e26) with DConfAux;
+ * the DSP hands over each block with COM flag 6 (pcm_recorder_hisr, a06d9080).
+ */
+#define RECORD_SAMPLE_RATE_HZ	8000
+#define RECORD_BLOCK_ADDRESS	0xD6DB
+#define RECORD_BLOCK_FRAMES	1280
+#define RECORD_READY_FLAG	BIT(6)
+#define RECORD_TIMEOUT_MS	1000
+#define RECORD_START_PCM	0x0010
+#define RECORD_START_GAIN	0x7FFF
+#define VM_PARAMS_WORDS		6
 #define PCM_CONFIG_WORDS_MAX	8
 #define HARDWARE_VOLUME_STEP	1
 
@@ -66,7 +78,19 @@ static uint16_t dconf_2s_profile[DCONF_2S_WORDS];
 static const uint8_t DCONF_2S_WORDS[] = { 11, 11, 20, 20, 20, 16, 16, 25 };
 #endif
 
+/* The recorder start replaces the first DSetVmPar word. */
+enum record_start_word {
+	RECORD_WORD_FORMAT,
+	RECORD_WORD_GAIN,
+	RECORD_WORD_VM_PARAMS,
+};
+
+#define RECORD_START_WORDS	(RECORD_WORD_VM_PARAMS + VM_PARAMS_WORDS - 1)
+
+static const uint16_t RECORD_STOP[] = { 0x0000 };
+
 static struct pcm_config pcm_configs[ARRAY_SIZE(PCM_COMMANDS)];
+static uint16_t vm_params[VM_PARAMS_WORDS];
 static bool output_stereo;
 
 const char *audio_board_get_name(void) {
@@ -195,6 +219,12 @@ static bool dsp_script_command_execute(const struct audio_script_command *comman
 			return pcm_configure(PCM_CHANNEL_1, command);
 		case AUDIO_SCRIPT_OP_DUSER_14:
 			return dsp_siemens_cmd_exec(2, SIEMENS_AUDIO_COMMAND_USER_14, args, command->count);
+		/* The firmware keeps DSetVmPar for the recorders instead of sending it (a04ad2bc). */
+		case AUDIO_SCRIPT_OP_DSET_VM_PAR:
+			if (command->count != VM_PARAMS_WORDS)
+				return false;
+			memcpy(vm_params, args, sizeof(vm_params));
+			return true;
 		case AUDIO_SCRIPT_OP_DAFE_VRX1:
 		case AUDIO_SCRIPT_OP_DAFE_VRX2:
 		case AUDIO_SCRIPT_OP_DAFE_VTX:
@@ -257,6 +287,7 @@ static bool route_open(enum audio_route_scenario scenario, uint32_t sample_rate_
 
 	output_stereo = stereo;
 	memset(pcm_configs, 0, sizeof(pcm_configs));
+	memset(vm_params, 0, sizeof(vm_params));
 	enum audio_route_status status = audio_route_open(&config);
 	uint8_t identification = 0;
 	pasic_register_read(D1094XX_IDENTIFICATION, &identification);
@@ -289,10 +320,19 @@ static bool i2s_route_open(void) {
 	return route_open(AUDIO_ROUTE_SPEAKER_MEDIA, I2S_SAMPLE_RATE_HZ, I2S_STEREO);
 }
 
-static bool afe_route_open(void) {
+static void afe_power_up(void) {
 	ADC_CLC = (1 << MOD_CLC_RMC_SHIFT) | MOD_CLC_EDIS;
 	ADC_ANA_CTRL |= ADC_ANA_CTRL_BG_PWUP;
 	stopwatch_usleep_wd(150);
+}
+
+static void afe_power_down(void) {
+	ADC_ANA_CTRL &= ~ADC_ANA_CTRL_BG_PWUP;
+	ADC_CLC = MOD_CLC_DISR;
+}
+
+static bool afe_route_open(void) {
+	afe_power_up();
 	if (!route_open(AUDIO_ROUTE_SPEAKER_CALL, AFE_SAMPLE_RATE_HZ, false))
 		return false;
 
@@ -342,9 +382,58 @@ bool audio_output_stop(enum audio_output output) {
 	bool stopped = pcm_command_execute(PCM_CHANNEL_0, 0);
 	bool closed = audio_route_close() == AUDIO_ROUTE_STATUS_OK;
 
-	if (output == AUDIO_OUTPUT_AFE) {
-		ADC_ANA_CTRL &= ~ADC_ANA_CTRL_BG_PWUP;
-		ADC_CLC = MOD_CLC_DISR;
+	if (output == AUDIO_OUTPUT_AFE)
+		afe_power_down();
+	return stopped && closed;
+}
+
+uint32_t audio_input_get_rate_hz(void) {
+	return RECORD_SAMPLE_RATE_HZ;
+}
+
+size_t audio_input_get_block_frames(void) {
+	return RECORD_BLOCK_FRAMES;
+}
+
+bool audio_input_start(void) {
+	afe_power_up();
+	if (!route_open(AUDIO_ROUTE_MIC_RECORD, RECORD_SAMPLE_RATE_HZ, false))
+		return false;
+
+	uint16_t start[RECORD_START_WORDS] = {
+		[RECORD_WORD_FORMAT] = RECORD_START_PCM,
+		[RECORD_WORD_GAIN] = RECORD_START_GAIN,
+	};
+	memcpy(&start[RECORD_WORD_VM_PARAMS], &vm_params[1], (VM_PARAMS_WORDS - 1) * sizeof(vm_params[0]));
+	printf("# Recorder start: DConfAux");
+	for (size_t i = 0; i < ARRAY_SIZE(start); i++)
+		printf(" %04X", start[i]);
+	printf("\n");
+	DSP_COM_CLEAR = RECORD_READY_FLAG;
+	return dsp_siemens_cmd_exec(2, SIEMENS_AUDIO_COMMAND_DCONF_AUX, start, ARRAY_SIZE(start));
+}
+
+bool audio_input_read(int16_t *samples) {
+	stopwatch_t start = stopwatch_get();
+	while ((DSP_COM_STATUS & RECORD_READY_FLAG) == 0) {
+		if (stopwatch_elapsed_ms(start) >= RECORD_TIMEOUT_MS) {
+			printf("# Recorded block did not arrive: communication=%04lX\n", (uint32_t) DSP_COM_STATUS);
+			return false;
+		}
+		test_watchdog_serve();
 	}
+
+	volatile uint16_t *block = dsp_hw_shared_memory + (RECORD_BLOCK_ADDRESS - TEAK_SHARED_RAM_BASE);
+	for (size_t i = 0; i < RECORD_BLOCK_FRAMES; i++)
+		samples[i] = (int16_t) block[i];
+	DSP_COM_CLEAR = RECORD_READY_FLAG;
+	return true;
+}
+
+bool audio_input_stop(void) {
+	bool stopped = dsp_siemens_cmd_exec(2, SIEMENS_AUDIO_COMMAND_DCONF_AUX, RECORD_STOP, ARRAY_SIZE(RECORD_STOP));
+	bool closed = audio_route_close() == AUDIO_ROUTE_STATUS_OK;
+
+	afe_power_down();
 	return stopped && closed;
 }

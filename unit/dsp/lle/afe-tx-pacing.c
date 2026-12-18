@@ -16,8 +16,6 @@
 #define SETTLE_MS 20
 #define COUNT_MS 200
 #define PACING_MS 500
-#define PLL_LOCK_TIMEOUT_MS 100
-#define PLL_CLOCK_HZ 104000000
 
 #ifdef PMB8875
 #include "afe-tx-pacing-8875.inc"
@@ -137,32 +135,6 @@ static void test_position_rates(const struct afe_rate_config *config) {
 	test_eq_u32(name, 1, largest_read_step);
 }
 
-static bool clocks_select_pll(void) {
-#ifdef PMB8875
-	CGU_OSC |= CGU_OSC_PLL_POWER_UP;
-#else
-	uint32_t pll_mask = CGU_OSC_NDIV | CGU_OSC_MDIV | CGU_OSC_PLL_POWER_UP | CGU_OSC_PLL_BYPASS_N;
-	uint32_t osc = (CGU_OSC & ~pll_mask) | (3 << CGU_OSC_NDIV_SHIFT);
-
-	CGU_CON1 &= ~(CGU_CON1_AHB_CLKSEL | CGU_CON1_FSYS_CLKSEL);
-	CGU_OSC = osc;
-	CGU_OSC = osc | CGU_OSC_PLL_POWER_UP;
-#endif
-	stopwatch_t start = stopwatch_get();
-	while ((CGU_STAT & CGU_STAT_LOCK) == 0) {
-		if (stopwatch_elapsed_ms(start) >= PLL_LOCK_TIMEOUT_MS)
-			return false;
-		test_watchdog_serve();
-	}
-	CGU_OSC |= CGU_OSC_PLL_BYPASS_N;
-	CGU_CON2 = (CGU_CON2 & ~(CGU_CON2_MS_CLKSEL | CGU_CON2_DSP_CLKSEL)) |
-		CGU_CON2_MS_CLKSEL_PLL |
-		CGU_CON2_DSP_CLKSEL_PLL;
-	stopwatch_update();
-	printf("# PLL clocks: DSP %lu Hz, mixed-signal %lu Hz\n", cpu_get_dsp_freq(), cpu_get_ms_freq());
-	return cpu_get_dsp_freq() == PLL_CLOCK_HZ && cpu_get_ms_freq() == PLL_CLOCK_HZ;
-}
-
 static void test_firmware_pacing(uint32_t expected_vbtx_hz) {
 	if (!test_check("firmware audio rates start with VBTX enabled", afe_apply_bcon(BCON_FIRMWARE_AUDIO)))
 		return;
@@ -205,7 +177,7 @@ int main(void) {
 		return test_finish();
 
 	test_clock_case(&CLK_IN_CASE);
-	if (!test_check("PLL drives the DSP and mixed-signal clocks at 104 MHz", clocks_select_pll()))
+	if (!test_check("PLL drives the DSP and mixed-signal clocks at 104 MHz", dsp_hw_clocks_select_pll()))
 		return test_finish();
 	test_clock_case(&PLL_CASE);
 	return test_finish();

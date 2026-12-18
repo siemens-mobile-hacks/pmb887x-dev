@@ -52,10 +52,12 @@ enum pmb8875_selector {
 enum pmb8876_action {
 	PMB8876_ACTION_PLAY_SPK,
 	PMB8876_ACTION_PLAY_WIRED,
+	PMB8876_ACTION_RECORD = 6,
 };
 
 enum pmb8876_format {
 	PMB8876_FORMAT_CALL = 1,
+	PMB8876_FORMAT_AMR = 2,
 	PMB8876_FORMAT_PCM0 = 10,
 };
 
@@ -112,19 +114,27 @@ static bool audio_route_selectors_set(uint8_t *selectors, const struct audio_rou
 	if (rate_index == ARRAY_SIZE(SAMPLE_RATES_HZ))
 		return false;
 
+	bool is_record = config->scenario == AUDIO_ROUTE_MIC_RECORD;
 	bool is_headset = config->scenario == AUDIO_ROUTE_HEADSET_MEDIA;
 	bool is_earpiece = config->scenario == AUDIO_ROUTE_EARPIECE_CALL;
 	bool is_call = is_earpiece || config->scenario == AUDIO_ROUTE_SPEAKER_CALL;
 	memset(selectors, 0, AUDIO_SCRIPT_SELECTORS_MAX);
 	if (audio_route_script.format == AUDIO_SCRIPT_FORMAT_PMB8876) {
-		selectors[PMB8876_SELECTOR_ACTION] = is_headset ? PMB8876_ACTION_PLAY_WIRED : PMB8876_ACTION_PLAY_SPK;
-		selectors[PMB8876_SELECTOR_FORMAT] = is_call ? PMB8876_FORMAT_CALL : PMB8876_FORMAT_PCM0;
+		if (is_record) {
+			selectors[PMB8876_SELECTOR_ACTION] = PMB8876_ACTION_RECORD;
+			selectors[PMB8876_SELECTOR_FORMAT] = PMB8876_FORMAT_AMR;
+		} else {
+			selectors[PMB8876_SELECTOR_ACTION] = is_headset ? PMB8876_ACTION_PLAY_WIRED : PMB8876_ACTION_PLAY_SPK;
+			selectors[PMB8876_SELECTOR_FORMAT] = is_call ? PMB8876_FORMAT_CALL : PMB8876_FORMAT_PCM0;
+		}
 		selectors[PMB8876_SELECTOR_MMI_OPT] = is_earpiece ? MMI_OPT_STDD_HAND : MMI_OPT_STD_HDSFRE;
 		selectors[PMB8876_SELECTOR_WIRED_ACC] = is_headset ? WIRED_ACC_HSET_ST : 0;
 		selectors[PMB8876_SELECTOR_ASP] = audio_route_asp;
 		selectors[PMB8876_SELECTOR_VOLUME] = config->volume_step;
 		selectors[PMB8876_SELECTOR_SM_VOICE] = rate_index;
 		selectors[PMB8876_SELECTOR_SAMPLE_CHN] = config->stereo;
+	} else if (is_record) {
+		return false;
 	} else if (is_call) {
 		if (config->sample_rate_hz != 8000 && config->sample_rate_hz != 16000)
 			return false;
@@ -206,6 +216,7 @@ static enum audio_route_command_result audio_route_command_execute(const struct 
 			return AUDIO_ROUTE_COMMAND_EXECUTED;
 		case AUDIO_SCRIPT_OP_DCONF_AUX:
 		case AUDIO_SCRIPT_OP_DCONF_VB_SY:
+		case AUDIO_SCRIPT_OP_DSET_VM_PAR:
 		case AUDIO_SCRIPT_OP_DCONF_2S:
 		case AUDIO_SCRIPT_OP_DSET_VOL:
 		case AUDIO_SCRIPT_OP_DSET_SCAL:
@@ -223,7 +234,6 @@ static enum audio_route_command_result audio_route_command_execute(const struct 
 				return AUDIO_ROUTE_COMMAND_SKIPPED;
 			return audio_route_config.dsp_execute(command) ? AUDIO_ROUTE_COMMAND_EXECUTED : AUDIO_ROUTE_COMMAND_FAILED;
 		case AUDIO_SCRIPT_OP_DSET_LEVELS:
-		case AUDIO_SCRIPT_OP_DSET_VM_PAR:
 		case AUDIO_SCRIPT_OP_EXT_LS_MIC:
 		case AUDIO_SCRIPT_OP_EXT_LS:
 		case AUDIO_SCRIPT_OP_EXT_MIC:

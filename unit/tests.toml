@@ -159,6 +159,10 @@ audio_capture = true
 devices = ["siemens-el71"]
 audio_capture = true
 
+[dsp-hle-mic-record]
+devices = ["siemens-el71"]
+audio_input = true
+
 [dsp-hle-startup-transport]
 devices = ["generic-pmb8875", "generic-pmb8876", "siemens-c81"]
 
@@ -281,6 +285,10 @@ devices = ["generic-pmb8875", "generic-pmb8876"]
 
 [dsp-lle-afe-tx-pacing]
 devices = ["generic-pmb8875", "generic-pmb8876"]
+
+[dsp-lle-afe-mic]
+devices = ["siemens-el71", "panasonic-vs7"]
+audio_input = true
 
 [dsp-lle-modulator-functional]
 devices = ["generic-pmb8875", "generic-pmb8876"]
