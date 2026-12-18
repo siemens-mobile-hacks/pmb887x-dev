@@ -230,14 +230,16 @@ sub genDspConfig {
 
 	my @peripherals;
 	for my $module (sort { $a->{base} <=> $b->{base} } @modules) {
-		my $type = $module->{definition};
 		my $memory = getDspPeripheralMemory($cpu_meta, $module);
 
-		# Numeric suffixes select register layouts, not QEMU peripheral implementations.
+		# Version and numeric suffixes select register layouts, not QEMU peripheral implementations.
+		my $type = $module->{definition};
+		my $version = $type =~ s/v([0-9]+)$// ? $1 : 0;
 		$type =~ s/_[0-9]+$//;
 		push @peripherals, {
 			name => $module->{name},
 			type => $type,
+			version => $version,
 			base => $module->{base},
 			size => $module->{size},
 			memory => $memory,
@@ -251,6 +253,7 @@ sub genDspConfig {
 		$str .= "\t{\n";
 		$str .= "\t\t.name = \"$peripheral->{name}\",\n";
 		$str .= "\t\t.type = PMB887X_DSP_PERIPHERAL_$peripheral->{type},\n";
+		$str .= "\t\t.version = $peripheral->{version},\n" if $peripheral->{version};
 		$str .= sprintf("\t\t.base = 0x%04X,\n", $peripheral->{base});
 		$str .= sprintf("\t\t.size = 0x%04X,\n", $peripheral->{size});
 		$str .= $memory ? "\t\t.ram_base = ${prefix}$memory->{name}_BASE,\n" : "\t\t.ram_base = 0,\n";

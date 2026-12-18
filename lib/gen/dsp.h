@@ -8,6 +8,10 @@
 #include "pmb8876_dsp.h" // IWYU pragma: export
 #endif
 
+#ifdef PMB8878
+#include "pmb8878_dsp.h" // IWYU pragma: export
+#endif
+
 // TeakLite peripheral registers
 /* Interrupt A0 flag register (read-only, modified by hardware) */
 #define	TEAK_INT_FINTA0							(TEAK_INT_BASE + 0x00)
@@ -1165,7 +1169,7 @@
 /* Branch metric reference 4 */
 #define	TEAK_CHDEC_REF_BR_BFLY7_REF4			0xF000
 #define	TEAK_CHDEC_REF_BR_BFLY7_REF4_SHIFT		12
-/* Interrupt pointer (write-only) */
+/* Interrupt pointer */
 #define	TEAK_AFE_INTPTR							(TEAK_AFE_BASE + 0x00)
 /* Receive ring-buffer interrupt position */
 #define	TEAK_AFE_INTPTR_RXINTPTR				0x003F
@@ -1250,38 +1254,12 @@
 #define	TEAK_AFE_VRXCTRL2_MODE_SHIFT			14
 /* Voice transmit control register */
 #define	TEAK_AFE_VTXCTRL						(TEAK_AFE_BASE + 0x05)
-/* Transmit ADC dither enable */
-#define	TEAK_AFE_VTXCTRL_TXDITH					0x0001
-#define	TEAK_AFE_VTXCTRL_TXDITH_SHIFT			0
-/* 3 dB gain stage enable */
-#define	TEAK_AFE_VTXCTRL_TXGAIN0				0x0002
-#define	TEAK_AFE_VTXCTRL_TXGAIN0_SHIFT			1
-/* 6 dB gain stage enable */
-#define	TEAK_AFE_VTXCTRL_TXGAIN1				0x0004
-#define	TEAK_AFE_VTXCTRL_TXGAIN1_SHIFT			2
-/* 12 dB gain stage enable */
-#define	TEAK_AFE_VTXCTRL_TXGAIN2				0x0008
-#define	TEAK_AFE_VTXCTRL_TXGAIN2_SHIFT			3
-/* 24 dB gain stage enable */
-#define	TEAK_AFE_VTXCTRL_TXGAIN3				0x0010
-#define	TEAK_AFE_VTXCTRL_TXGAIN3_SHIFT			4
-/* Transmit analog operation mode */
-#define	TEAK_AFE_VTXCTRL_TXMODE					0x0060
-#define	TEAK_AFE_VTXCTRL_TXMODE_SHIFT			5
 #define	TEAK_AFE_VTXCTRL_TXMODE_POWER_DOWN		0x0
-#define	TEAK_AFE_VTXCTRL_TXMODE_TALK			0x20
 /* Transmit input source */
 #define	TEAK_AFE_VTXCTRL_TXINSEL				0x0700
 #define	TEAK_AFE_VTXCTRL_TXINSEL_SHIFT			8
 #define	TEAK_AFE_VTXCTRL_TXINSEL_MIC2			0x200
 #define	TEAK_AFE_VTXCTRL_TXINSEL_MIC1			0x400
-/* Microphone supply voltage */
-#define	TEAK_AFE_VTXCTRL_VMIC					0x1800
-#define	TEAK_AFE_VTXCTRL_VMIC_SHIFT				11
-#define	TEAK_AFE_VTXCTRL_VMIC_POWER_DOWN		0x0
-#define	TEAK_AFE_VTXCTRL_VMIC_VOLT_1_8			0x800
-#define	TEAK_AFE_VTXCTRL_VMIC_VOLT_2_0			0x1000
-#define	TEAK_AFE_VTXCTRL_VMIC_VOLT_2_2			0x1800
 /* Ringer control register */
 #define	TEAK_AFE_RINGCTRL						(TEAK_AFE_BASE + 0x06)
 /* Alternative ringer output enable */

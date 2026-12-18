@@ -59,6 +59,16 @@
 #define	TEAK_I2S3_BASE				0xE6F0
 
 // PMB8875-specific TeakLite peripheral registers
+/* Transmit gain in 6 dB steps */
+#define	TEAK_AFE_VTXCTRL_TXGAIN			0x000E
+#define	TEAK_AFE_VTXCTRL_TXGAIN_SHIFT	1
+/* Transmit analog operation mode */
+#define	TEAK_AFE_VTXCTRL_TXMODE			0x0030
+#define	TEAK_AFE_VTXCTRL_TXMODE_SHIFT	4
+#define	TEAK_AFE_VTXCTRL_TXMODE_TALK	0x10
+/* Transmit input enable */
+#define	TEAK_AFE_VTXCTRL_TXINEN			0x0040
+#define	TEAK_AFE_VTXCTRL_TXINEN_SHIFT	6
 /* Data ROM page select */
 #define	TEAK_DSP_PAGE_DATA_PAGE			0x0001
 /* Program ROM page select */

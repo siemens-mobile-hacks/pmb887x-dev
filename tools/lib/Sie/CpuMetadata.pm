@@ -412,7 +412,7 @@ sub loadDspModules {
 
 	for my $def (@{$self->{available_dsp_modules}}) {
 		die "Invalid DSP module definition: $def->{definition}"
-			if $def->{definition} !~ /^[A-Z][A-Z0-9_]*$/;
+			if $def->{definition} !~ /^[A-Z][A-Z0-9_]*(?:v[0-9]+)?$/;
 		die "Duplicate DSP module: $def->{name}" if exists $self->{dsp_modules}->{$def->{name}};
 
 		my $module = $self->parseModule("$path/$def->{definition}.cfg", 0, 1);

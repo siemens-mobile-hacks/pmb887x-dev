@@ -67,8 +67,34 @@
 #define	TEAK_I2S3_BASE				0xDEF0
 
 // PMB8876-specific TeakLite peripheral registers
+/* Transmit analog operation mode */
+#define	TEAK_AFE_VTXCTRL_TXMODE				0x0060
+#define	TEAK_AFE_VTXCTRL_TXMODE_SHIFT		5
+#define	TEAK_AFE_VTXCTRL_TXMODE_TALK		0x20
 /* Data ROM page select */
-#define	TEAK_DSP_PAGE_DATA_PAGE			0x0003
+#define	TEAK_DSP_PAGE_DATA_PAGE				0x0003
 /* Program ROM page select */
-#define	TEAK_DSP_PAGE_PROG_PAGE			0x000C
-#define	TEAK_DSP_PAGE_PROG_PAGE_SHIFT	2
+#define	TEAK_DSP_PAGE_PROG_PAGE				0x000C
+#define	TEAK_DSP_PAGE_PROG_PAGE_SHIFT		2
+/* Transmit ADC dither enable */
+#define	TEAK_AFE_VTXCTRL_TXDITH				0x0001
+#define	TEAK_AFE_VTXCTRL_TXDITH_SHIFT		0
+/* 3 dB gain stage enable */
+#define	TEAK_AFE_VTXCTRL_TXGAIN0			0x0002
+#define	TEAK_AFE_VTXCTRL_TXGAIN0_SHIFT		1
+/* 6 dB gain stage enable */
+#define	TEAK_AFE_VTXCTRL_TXGAIN1			0x0004
+#define	TEAK_AFE_VTXCTRL_TXGAIN1_SHIFT		2
+/* 12 dB gain stage enable */
+#define	TEAK_AFE_VTXCTRL_TXGAIN2			0x0008
+#define	TEAK_AFE_VTXCTRL_TXGAIN2_SHIFT		3
+/* 24 dB gain stage enable */
+#define	TEAK_AFE_VTXCTRL_TXGAIN3			0x0010
+#define	TEAK_AFE_VTXCTRL_TXGAIN3_SHIFT		4
+/* Microphone supply voltage */
+#define	TEAK_AFE_VTXCTRL_VMIC				0x1800
+#define	TEAK_AFE_VTXCTRL_VMIC_SHIFT			11
+#define	TEAK_AFE_VTXCTRL_VMIC_POWER_DOWN	0x0
+#define	TEAK_AFE_VTXCTRL_VMIC_VOLT_1_8		0x800
+#define	TEAK_AFE_VTXCTRL_VMIC_VOLT_2_0		0x1000
+#define	TEAK_AFE_VTXCTRL_VMIC_VOLT_2_2		0x1800
