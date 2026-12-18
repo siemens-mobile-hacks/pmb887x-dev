@@ -73,8 +73,8 @@ static const struct afe_clock_case PLL_CASE = {
 	8000,
 };
 
-static uint32_t count_to_rate_hz(uint32_t count, uint32_t elapsed_ticks) {
-	return (uint64_t) count * stopwatch_ticks_per_ms() * 1000 / elapsed_ticks;
+static uint32_t count_to_rate_hz(uint32_t count, uint32_t elapsed_ns) {
+	return (uint64_t) count * NS_PER_S / elapsed_ns;
 }
 
 static bool rate_matches(uint32_t measured_hz, uint32_t expected_hz) {
@@ -120,11 +120,11 @@ static void test_position_rates(const struct afe_rate_config *config) {
 	delay_ms(COUNT_MS);
 	uint16_t read_steps = shared_counter_get(READ_STEPS_OFFSET) - start_read_steps;
 	uint16_t write_steps = shared_counter_get(WRITE_STEPS_OFFSET) - start_write_steps;
-	uint32_t elapsed_ticks = stopwatch_get() - start;
+	uint32_t elapsed_ns = stopwatch_elapsed_ns(start);
 	uint16_t largest_read_step = shared_counter_get(LARGEST_READ_STEP_OFFSET);
 
-	uint32_t read_hz = count_to_rate_hz(read_steps, elapsed_ticks);
-	uint32_t write_hz = count_to_rate_hz(write_steps, elapsed_ticks);
+	uint32_t read_hz = count_to_rate_hz(read_steps, elapsed_ns);
+	uint32_t write_hz = count_to_rate_hz(write_steps, elapsed_ns);
 	printf("# %s: RD %lu positions/s, WR %lu positions/s, largest RD step %u\n", config->name, read_hz, write_hz,
 		largest_read_step);
 	snprintf(name, sizeof(name), "%s: read pointer advances at %lu positions/s", config->name,

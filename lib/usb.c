@@ -121,12 +121,8 @@ static bool usb_wait_in_packet(void) {
 		return true;
 	if (!(USB_EP_DONE_INT_STATUS_LOW & BIT(USB_IN_ENDPOINT))) {
 		stopwatch_t start = stopwatch_get();
-		uint32_t ticks_per_ms = stopwatch_ticks_per_ms();
-		if (!ticks_per_ms)
-			ticks_per_ms = cpu_get_stm_freq() / 1000;
-		stopwatch_t timeout = (stopwatch_t) USB_FLUSH_TIMEOUT_MS * ticks_per_ms;
 		while (!(USB_EP_DONE_INT_STATUS_LOW & BIT(USB_IN_ENDPOINT))) {
-			if (stopwatch_elapsed(start) >= timeout)
+			if (stopwatch_elapsed_ms(start) >= USB_FLUSH_TIMEOUT_MS)
 				return false;
 			wdt_serve();
 		}

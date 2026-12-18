@@ -37,7 +37,7 @@ bool hci_check_status(const struct hci_event *event, uint16_t opcode, uint8_t ex
 
 bool hci_expect_complete(uint16_t opcode, uint8_t status, void *reply, size_t size, uint32_t timeout_ms) {
 	struct hci_event event;
-	stopwatch_t deadline = stopwatch_get() + (stopwatch_t) timeout_ms * stopwatch_ticks_per_ms();
+	stopwatch_t deadline = stopwatch_get() + (stopwatch_t) timeout_ms * NS_PER_MS;
 	if (!hci_receive(&event, deadline)) {
 		printf("# No valid reply to HCI command %04X (timeout %lu ms)\n", opcode, timeout_ms);
 		return false;

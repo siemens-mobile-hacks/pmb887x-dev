@@ -388,9 +388,9 @@ static uint32_t measure_loop_mcycles(void (*fn)(uint32_t iterations, uint32_t *d
 	(void) *(volatile uint32_t *) buffer;
 	stopwatch_t start = stopwatch_get();
 	fn(iterations, buffer);
-	stopwatch_t ticks = stopwatch_elapsed(start);
+	stopwatch_t elapsed_ns = stopwatch_elapsed_ns(start);
 	cpu_enable_irq(!irq_was_disabled);
-	return (uint32_t) (ticks * (cpu_get_freq() / 1000) / (stopwatch_ticks_per_s() / 1000) * 1000 / iterations);
+	return (uint32_t) (elapsed_ns * (cpu_get_freq() / 1000) / (NS_PER_S / 1000) * 1000 / iterations);
 }
 
 static uint32_t code_loop_lines(uint32_t bytes) {
@@ -458,7 +458,7 @@ static uint64_t clock_mode_iteration_ps(
 	uint32_t iterations,
 	uint32_t *data
 ) {
-	uint64_t ticks[2];
+	uint64_t elapsed_ns[2];
 
 	buffer[0] = (uint32_t) buffer;
 	for (uint32_t run = 0; run < 2; run++) {
@@ -467,10 +467,10 @@ static uint64_t clock_mode_iteration_ps(
 		dcache_clean_invalidate();
 		stopwatch_t start = stopwatch_get();
 		clock_mode_run(mode->ahb_clksel, mode->ebu_clksel, mode->cpu_divider, fn, iterations * (run + 1), data);
-		ticks[run] = stopwatch_elapsed(start);
+		elapsed_ns[run] = stopwatch_elapsed_ns(start);
 		cpu_enable_irq(!irq_was_disabled);
 	}
-	return (ticks[1] - ticks[0]) * 1000000 / iterations * 1000000 / stopwatch_ticks_per_s();
+	return (elapsed_ns[1] - elapsed_ns[0]) * 1000 / iterations;
 }
 
 /* The console divider follows the new FPI1 clock once the last character has left the shift register. */

@@ -37,7 +37,7 @@ static bool inquiry_check_filter(const struct bt_address *local) {
 
 	struct hci_event event;
 	stopwatch_t start = stopwatch_get();
-	if (!hci_receive(&event, start + 2300 * stopwatch_ticks_per_ms()))
+	if (!hci_receive(&event, start + 2300 * NS_PER_MS))
 		return test_check("Filtered inquiry completes before the deadline", false);
 	uint32_t elapsed_ms = stopwatch_elapsed_ms(start);
 	printf("# Filtered inquiry duration %lu ms\n", elapsed_ms);
@@ -51,7 +51,7 @@ static void inquiry_check_result(const struct bt_address *local, const struct bt
 	if (!test_check("Start filtered general inquiry", inquiry_start(host, INQUIRY_LENGTH)))
 		return;
 
-	stopwatch_t deadline = stopwatch_get() + (stopwatch_t) INQUIRY_TIMEOUT_MS * stopwatch_ticks_per_ms();
+	stopwatch_t deadline = stopwatch_get() + (stopwatch_t) INQUIRY_TIMEOUT_MS * NS_PER_MS;
 	struct hci_event event;
 	bool found = false;
 	while (hci_receive(&event, deadline)) {

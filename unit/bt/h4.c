@@ -58,7 +58,7 @@ static bool h4_write(const void *data, size_t size) {
 }
 
 static bool h4_read(uint8_t *bytes, size_t size, stopwatch_t deadline) {
-	stopwatch_t progress = stopwatch_get() + 400 * stopwatch_ticks_per_ms();
+	stopwatch_t progress = stopwatch_get() + 400 * NS_PER_MS;
 	for (size_t i = 0; i < size; i++) {
 		bool waiting = false;
 		while (!usart_get_rx_fifo_level(USART1)) {
@@ -67,7 +67,7 @@ static bool h4_read(uint8_t *bytes, size_t size, stopwatch_t deadline) {
 				uint32_t errors = USART_CON(USART1) & (USART_CON_FE | USART_CON_OE);
 				if (!test_check_invariant("USART1 stays free of framing errors and overruns", !errors))
 					return false;
-				next_check = now + 1000 * stopwatch_ticks_per_ms();
+				next_check = now + 1000 * NS_PER_MS;
 			}
 			if (now >= deadline) {
 				if (waiting)
@@ -79,7 +79,7 @@ static bool h4_read(uint8_t *bytes, size_t size, stopwatch_t deadline) {
 					printf("# Waiting for Bluetooth controller ");
 				waiting = true;
 				test_heartbeat();
-				progress = now + 400 * stopwatch_ticks_per_ms();
+				progress = now + 400 * NS_PER_MS;
 			}
 			test_watchdog_serve();
 		}
@@ -112,7 +112,7 @@ static bool hcill_handle(uint8_t type) {
 
 static bool hcill_read_sleep_ind(void) {
 	uint8_t type;
-	stopwatch_t deadline = stopwatch_get() + 200 * stopwatch_ticks_per_ms();
+	stopwatch_t deadline = stopwatch_get() + 200 * NS_PER_MS;
 	if (pending_type || asleep || !h4_read(&type, 1, deadline))
 		return false;
 	return type == HCILL_SLEEP_IND;
@@ -124,7 +124,7 @@ bool h4_wait_sleep(void) {
 
 bool h4_wait_peer_wake(void) {
 	uint8_t type;
-	stopwatch_t deadline = stopwatch_get() + (stopwatch_t) 6500 * stopwatch_ticks_per_ms();
+	stopwatch_t deadline = stopwatch_get() + (stopwatch_t) 6500 * NS_PER_MS;
 	if (!asleep || !h4_read(&type, 1, deadline))
 		return false;
 	return type == HCILL_WAKE_IND && hcill_handle(type);
@@ -135,7 +135,7 @@ bool h4_request_wake(bool allow_peer_wake) {
 		return false;
 	if (!allow_peer_wake && usart_get_rx_fifo_level(USART1))
 		return false;
-	stopwatch_t deadline = stopwatch_get() + 200 * stopwatch_ticks_per_ms();
+	stopwatch_t deadline = stopwatch_get() + 200 * NS_PER_MS;
 	uint8_t wake = HCILL_WAKE_IND;
 	uint8_t type;
 	if (!h4_write(&wake, 1) || !h4_read(&type, 1, deadline))
@@ -147,7 +147,7 @@ bool h4_request_wake(bool allow_peer_wake) {
 }
 
 static bool h4_wake(void) {
-	stopwatch_t deadline = stopwatch_get() + 200 * stopwatch_ticks_per_ms();
+	stopwatch_t deadline = stopwatch_get() + 200 * NS_PER_MS;
 	while (!pending_type && usart_get_rx_fifo_level(USART1)) {
 		uint8_t type;
 		if (stopwatch_get() >= deadline || !h4_read(&type, 1, deadline))
@@ -194,7 +194,7 @@ bool h4_send_before_sleep_ack(uint16_t opcode) {
 static bool hcill_resume_command(stopwatch_t deadline) {
 	/* BRF6150 on EL71 ignores an immediate WAKE_IND after Reset collides with SLEEP_IND.
 	 * After 10 ms it returns Command Complete without WAKE_ACK. */
-	stopwatch_t wake = stopwatch_get() + 10 * stopwatch_ticks_per_ms();
+	stopwatch_t wake = stopwatch_get() + 10 * NS_PER_MS;
 	if (wake >= deadline)
 		return true;
 	uint8_t type;

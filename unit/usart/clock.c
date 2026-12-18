@@ -53,7 +53,7 @@ static bool loopback_byte(uint8_t value) {
 	receive_complete = false;
 	USART_ICR(USART1) = 0xFF;
 	USART_TXB(USART1) = value;
-	stopwatch_t deadline = stopwatch_get() + (stopwatch_t) USART_WAIT_TIMEOUT_MS * stopwatch_ticks_per_ms();
+	stopwatch_t deadline = stopwatch_get() + (stopwatch_t) USART_WAIT_TIMEOUT_MS * NS_PER_MS;
 	uint32_t polls = 0;
 	while (!receive_complete) {
 		polls++;
@@ -81,7 +81,7 @@ static uint32_t get_expected_ticks(const struct usart_clock_case *usart_case) {
 	uint64_t frame_bits = (uint64_t) LOOPBACK_FRAMES * USART_FRAME_BITS;
 	uint64_t module_hz = cpu_get_fpi1_freq() / usart_case->rmc;
 	uint64_t bit_cycles = (uint64_t) USART_OVERSAMPLING * (USART_BG_RELOAD + 1) * USART_FDV_SCALE / USART_FDV_VALUE;
-	return frame_bits * bit_cycles * stopwatch_ticks_per_s() / module_hz;
+	return frame_bits * bit_cycles * cpu_get_stm_freq() / module_hz;
 }
 
 static void test_usart_case(const struct usart_clock_case *usart_case) {

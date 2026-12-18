@@ -19,21 +19,20 @@ static void mci_wait_write_gap(uint32_t mclk_hz) {
 	stopwatch_usleep_wd(MCI_WRITE_GAP_MCLK_CYCLES * 1000000 / mclk_hz + 1);
 }
 
-static uint32_t benchmark_stm_ticks(void) {
+static uint32_t measure_rtc_second_ns(void) {
 	test_rtc_init();
-	stopwatch_t first_stm = stopwatch_get();
+	stopwatch_t start = stopwatch_get();
 	test_rtc_wait_second();
 
-	return (uint32_t) stopwatch_elapsed(first_stm);
+	return (uint32_t) stopwatch_elapsed_ns(start);
 }
 
 static bool measure_mmci_frequency(
 	uint32_t expected_hz,
-	uint32_t stm_counter_hz,
-	uint32_t stm_rtc_hz,
+	uint32_t rtc_second_ns,
 	uint32_t *measured_hz,
 	uint32_t *rtc_referenced_hz,
-	uint32_t *elapsed_ticks
+	uint32_t *elapsed_ns
 ) {
 	uint32_t timeout_cycles = expected_hz / MCI_TIMEOUT_TARGET_HZ;
 	if (timeout_cycles < MCI_TIMEOUT_MIN_CYCLES)
@@ -51,39 +50,27 @@ static bool measure_mmci_frequency(
 	while ((MCI_STATUS & MCI_STATUS_DATATIMEOUT) == 0 && stopwatch_elapsed_ms(start) < MCI_TIMEOUT_WAIT_MS)
 		test_watchdog_serve();
 
-	*elapsed_ticks = (uint32_t) stopwatch_elapsed(start);
+	*elapsed_ns = (uint32_t) stopwatch_elapsed_ns(start);
 	bool completed = (MCI_STATUS & MCI_STATUS_DATATIMEOUT) != 0;
 	MCI_DATACTRL = 0;
 	MCI_CLEAR = MCI_CLEAR_DATATIMEOUTCLR;
 	if (!completed)
 		return false;
-	if (*elapsed_ticks == 0)
+	if (*elapsed_ns == 0)
 		return false;
 
-	*measured_hz = (uint64_t) timeout_cycles * stm_counter_hz / *elapsed_ticks;
-	*rtc_referenced_hz = stm_rtc_hz
-		? (uint32_t) ((uint64_t) timeout_cycles * stm_rtc_hz / *elapsed_ticks)
-		: 0;
+	*measured_hz = (uint64_t) timeout_cycles * NS_PER_S / *elapsed_ns;
+	*rtc_referenced_hz = (uint64_t) timeout_cycles * rtc_second_ns / *elapsed_ns;
 	return true;
 }
 
-/* Check the latched stopwatch rate before converting MMCI timer ticks. */
-static bool mmci_measure_time_base(uint32_t *stm_counter_hz, uint32_t *stm_rtc_hz) {
-	uint32_t counter_hz = stopwatch_ticks_per_s();
-
-	*stm_rtc_hz = benchmark_stm_ticks();
-	*stm_counter_hz = counter_hz;
-
-	printf("# STM counter: stopwatch=%lu Hz RTC=%lu Hz\n", counter_hz, *stm_rtc_hz);
-
-	if (counter_hz != cpu_get_stm_freq())
-		return false;
-
-	return test_u32_in_interval(*stm_rtc_hz, (uint64_t) counter_hz * 98 / 100,
-		(uint64_t) counter_hz * 102 / 100);
+static bool mmci_measure_time_base(uint32_t *rtc_second_ns) {
+	*rtc_second_ns = measure_rtc_second_ns();
+	printf("# RTC second: %lu ns\n", *rtc_second_ns);
+	return test_u32_in_interval(*rtc_second_ns, NS_PER_S * 98 / 100, NS_PER_S * 102 / 100);
 }
 
-static bool probe_mci_command_progress(uint32_t mclk_hz, uint32_t *elapsed_ticks) {
+static bool probe_mci_command_progress(uint32_t mclk_hz, uint32_t *elapsed_ns) {
 	MCI_COMMAND = 0;
 	MCI_CLEAR = MCI_CLEAR_CMDSENTCLR;
 	mci_wait_write_gap(mclk_hz);
@@ -91,7 +78,7 @@ static bool probe_mci_command_progress(uint32_t mclk_hz, uint32_t *elapsed_ticks
 	MCI_COMMAND = MCI_COMMAND_ENABLE;
 	while ((MCI_STATUS & MCI_STATUS_CMDSENT) == 0 && stopwatch_elapsed_ms(start) < MCI_TIMEOUT_WAIT_MS)
 		test_watchdog_serve();
-	*elapsed_ticks = (uint32_t) stopwatch_elapsed(start);
+	*elapsed_ns = (uint32_t) stopwatch_elapsed_ns(start);
 	bool completed = (MCI_STATUS & MCI_STATUS_CMDSENT) != 0;
 	MCI_COMMAND = 0;
 	MCI_CLEAR = MCI_CLEAR_CMDSENTCLR;
@@ -99,9 +86,8 @@ static bool probe_mci_command_progress(uint32_t mclk_hz, uint32_t *elapsed_ticks
 }
 
 static void test_mmci_source_frequencies(void) {
-	uint32_t stm_counter_hz = 0;
-	uint32_t stm_rtc_hz = 0;
-	bool time_base_valid = mmci_measure_time_base(&stm_counter_hz, &stm_rtc_hz);
+	uint32_t rtc_second_ns = 0;
+	bool time_base_valid = mmci_measure_time_base(&rtc_second_ns);
 	test_check("STM time base permits MMCI measurement", time_base_valid);
 	if (!time_base_valid)
 		return;
@@ -140,14 +126,14 @@ static void test_mmci_source_frequencies(void) {
 			uint32_t expected_hz = mmci_hz / 8;
 			uint32_t measured_hz = 0;
 			uint32_t rtc_referenced_hz = 0;
-			uint32_t elapsed_ticks = 0;
-			bool measured = measure_mmci_frequency(expected_hz, stm_counter_hz, stm_rtc_hz,
-				&measured_hz, &rtc_referenced_hz, &elapsed_ticks);
+			uint32_t elapsed_ns = 0;
+			bool measured = measure_mmci_frequency(expected_hz, rtc_second_ns, &measured_hz, &rtc_referenced_hz,
+				&elapsed_ns);
 
-			printf("# MMCI %s /%lu: source=%lu Hz MCLK=%lu Hz measured=%lu Hz RTC=%lu Hz, %lu STM ticks\n",
+			printf("# MMCI %s /%lu: source=%lu Hz MCLK=%lu Hz measured=%lu Hz RTC=%lu Hz, %lu ns\n",
 				sources[source].name, (uint32_t) (1U << divider), mmci_hz,
 				expected_hz, measured_hz,
-				rtc_referenced_hz, elapsed_ticks);
+				rtc_referenced_hz, elapsed_ns);
 			bool is_slowest_mode = sources[source].source == CGU_CON3_MMCI_CLKSEL_CLK32K &&
 				DIVIDERS[divider] == CGU_CON3_MMCI_CLKDIV_DIV8;
 			uint32_t tolerance_hz = expected_hz / 50;
@@ -155,11 +141,11 @@ static void test_mmci_source_frequencies(void) {
 				test_u32_in_interval(measured_hz, expected_hz - tolerance_hz, expected_hz + tolerance_hz);
 			if (is_slowest_mode) {
 				test_check("MMCI CLK32K DIV8 data timer follows the CGU model", frequency_matches);
-				uint32_t command_ticks = 0;
-				bool command_completed = probe_mci_command_progress(expected_hz, &command_ticks);
-				uint32_t command_cycles = (uint64_t) command_ticks * expected_hz / stm_counter_hz;
-				printf("# MCI CLK32K DIV8 command: completed=%lu, %lu STM ticks = %lu MCLK cycles\n",
-					(uint32_t) command_completed, command_ticks, command_cycles);
+				uint32_t command_ns = 0;
+				bool command_completed = probe_mci_command_progress(expected_hz, &command_ns);
+				uint32_t command_cycles = (uint64_t) command_ns * expected_hz / NS_PER_S;
+				printf("# MCI CLK32K DIV8 command: completed=%lu, %lu ns = %lu MCLK cycles\n",
+					(uint32_t) command_completed, command_ns, command_cycles);
 				bool is_command_on_mclk = command_completed &&
 					test_u32_in_interval(command_cycles, MCI_COMMAND_BITS, MCI_COMMAND_MAX_CYCLES);
 				test_check("MMCI CLK32K DIV8 command shifts its 48 bits at MCLK", is_command_on_mclk);
@@ -183,12 +169,12 @@ static uint32_t measure_mci_timer_hz(uint32_t cycles) {
 	MCI_DATACTRL = MCI_DATACTRL_DIRECTION_READ | MCI_DATACTRL_ENABLE;
 	while ((MCI_STATUS & MCI_STATUS_DATATIMEOUT) == 0 && stopwatch_elapsed_ms(start) < MCI_TIMEOUT_WAIT_MS)
 		test_watchdog_serve();
-	uint32_t ticks = (uint32_t) stopwatch_elapsed(start);
+	uint32_t elapsed_ns = (uint32_t) stopwatch_elapsed_ns(start);
 	bool completed = (MCI_STATUS & MCI_STATUS_DATATIMEOUT) != 0;
 	MCI_DATACTRL = 0;
-	if (!completed || ticks == 0)
+	if (!completed || elapsed_ns == 0)
 		return 0;
-	return (uint64_t) cycles * cpu_get_stm_freq() / ticks;
+	return (uint64_t) cycles * NS_PER_S / elapsed_ns;
 }
 
 static void test_mmci_clc_divider(void) {

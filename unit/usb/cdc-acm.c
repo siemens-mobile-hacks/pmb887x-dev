@@ -46,7 +46,7 @@ static bool dma_transfer(
 }
 
 static bool cdc_receive(uint8_t *data, uint32_t length) {
-	stopwatch_t deadline = stopwatch_get() + TRANSFER_TIMEOUT_MS * stopwatch_ticks_per_ms();
+	stopwatch_t deadline = stopwatch_get() + TRANSFER_TIMEOUT_MS * NS_PER_MS;
 	uint32_t config = DMAC_CH_CONFIG_FLOW_CTRL_PER2MEM | (USB_DMA_EP4_REQUEST << DMAC_CH_CONFIG_SRC_PERIPH_SHIFT);
 	while (length) {
 		uint32_t size = MIN(length, DMA_BLOCK_SIZE);
@@ -72,7 +72,7 @@ static bool cdc_receive(uint8_t *data, uint32_t length) {
 }
 
 static bool cdc_send_payload(void) {
-	stopwatch_t deadline = stopwatch_get() + TRANSFER_TIMEOUT_MS * stopwatch_ticks_per_ms();
+	stopwatch_t deadline = stopwatch_get() + TRANSFER_TIMEOUT_MS * NS_PER_MS;
 	USB_EP_DONE_INT_STATUS_LOW = BIT(CDC_DATA_IN_EP);
 	USB_EP_CONTROL(IN_SLOT) &= ~USB_EP_CONTROL_COMMIT;
 	USB_EP_CONFIG(IN_SLOT) &= ~(USB_EP_CONFIG_ZLP | USB_EP_CONFIG_NAK);

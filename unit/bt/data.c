@@ -4,7 +4,7 @@
 
 static bool receive_data(struct l2cap_channel *channel, struct bt_exchange *exchange, size_t size) {
 	struct l2cap_frame frame;
-	stopwatch_t deadline = stopwatch_get() + 2000 * stopwatch_ticks_per_ms();
+	stopwatch_t deadline = stopwatch_get() + 2000 * NS_PER_MS;
 	if (!l2cap_receive(channel, &frame, deadline) || frame.length != size)
 		return false;
 	return bt_check_data(exchange, frame.data, frame.length);

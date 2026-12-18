@@ -11,7 +11,7 @@
 #define CGU_PHASE_PROBE_CONFIG 0x22
 #define CGU_PROBE_TIMEOUT_MS 300000
 #define CGU_ACCESS_BENCHMARK_ITERATIONS 32768
-#define CGU_KERNEL_MEASURE_STM_TICKS 260000
+#define CGU_KERNEL_MEASURE_NS (10 * NS_PER_MS)
 #define CGU_FPI2_MEASURE_32K_EDGES 256
 #define CGU_SIGNAL_CLK_32K_I 0x0802
 #define CGU_SIGNAL_CLK_48M_O 0x080D
@@ -724,7 +724,7 @@ static uint32_t benchmark_register_reads(volatile uint32_t *reg, uint32_t *check
 	stopwatch_t start = stopwatch_get();
 	for (uint32_t iteration = 0; iteration < CGU_ACCESS_BENCHMARK_ITERATIONS; iteration++)
 		sum += *reg;
-	uint32_t elapsed = (uint32_t) stopwatch_elapsed(start);
+	uint32_t elapsed = (uint32_t) stopwatch_elapsed_ns(start);
 
 	*checksum = sum;
 	return elapsed;
@@ -815,8 +815,8 @@ static void probe_fpi1_fsys_access_timing(void) {
 	apply_cgu_osc(initial_osc);
 
 	printf("\n# PROBE FPI1 MMIO dependency on fSYS\n");
-	printf("# FSYS=BYPASS stm_ticks=%u checksum=%08X\n", (unsigned int) elapsed[0], (unsigned int) checksum[0]);
-	printf("# FSYS=PLL stm_ticks=%u checksum=%08X locked=%u\n", (unsigned int) elapsed[1],
+	printf("# FSYS=BYPASS elapsed=%u ns checksum=%08X\n", (unsigned int) elapsed[0], (unsigned int) checksum[0]);
+	printf("# FSYS=PLL elapsed=%u ns checksum=%08X locked=%u\n", (unsigned int) elapsed[1],
 		(unsigned int) checksum[1], locked ? 1U : 0U);
 }
 
@@ -827,7 +827,7 @@ static uint32_t measure_capcom_timer(void) {
 	CAPCOM_T0REL(CAPCOM0) = 0;
 	CAPCOM_T01CON(CAPCOM0) = CAPCOM_T01CON_T0R_ENABLED;
 	stopwatch_t start = stopwatch_get();
-	while (stopwatch_elapsed(start) < CGU_KERNEL_MEASURE_STM_TICKS)
+	while (stopwatch_elapsed_ns(start) < CGU_KERNEL_MEASURE_NS)
 		test_watchdog_serve();
 	uint32_t ticks = CAPCOM_T0(CAPCOM0) & CAPCOM_T0_T0;
 	CAPCOM_T01CON(CAPCOM0) = 0;

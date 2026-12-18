@@ -99,7 +99,7 @@ static enum hci_packet_type acl_poll(struct acl_link *link, stopwatch_t deadline
 }
 
 bool acl_wait_event(struct acl_link *link, uint8_t expected, struct hci_event *event, uint32_t timeout_ms) {
-	stopwatch_t deadline = stopwatch_get() + (stopwatch_t) timeout_ms * stopwatch_ticks_per_ms();
+	stopwatch_t deadline = stopwatch_get() + (stopwatch_t) timeout_ms * NS_PER_MS;
 	while (stopwatch_get() < deadline) {
 		enum hci_packet_type type = acl_read(link, event, deadline);
 		if (type == HCI_RX_ERROR || type == HCI_RX_IDLE)
@@ -181,13 +181,13 @@ bool acl_check_released(const struct acl_link *link) {
 	if (!hci_send(HCI_OP_DISCONNECT, &request, sizeof(request)))
 		return false;
 	struct hci_event event;
-	if (!hci_receive(&event, stopwatch_get() + 500 * stopwatch_ticks_per_ms()))
+	if (!hci_receive(&event, stopwatch_get() + 500 * NS_PER_MS))
 		return false;
 	return hci_check_status(&event, HCI_OP_DISCONNECT, HCI_ERROR_UNKNOWN_CONN_ID);
 }
 
 static bool acl_wait_credits(struct acl_link *link, uint16_t minimum) {
-	stopwatch_t deadline = stopwatch_get() + 2000 * stopwatch_ticks_per_ms();
+	stopwatch_t deadline = stopwatch_get() + 2000 * NS_PER_MS;
 	while (link->credits < minimum) {
 		enum hci_packet_type type = acl_poll(link, deadline);
 		if (type == HCI_RX_ERROR || type == HCI_RX_IDLE)
@@ -226,7 +226,7 @@ bool acl_wait_complete(struct acl_link *link) {
 }
 
 bool acl_wait_full(struct acl_link *link) {
-	stopwatch_t deadline = stopwatch_get() + 2000 * stopwatch_ticks_per_ms();
+	stopwatch_t deadline = stopwatch_get() + 2000 * NS_PER_MS;
 	while (link->queued < HOST_ACL_COUNT) {
 		enum hci_packet_type type = acl_poll(link, deadline);
 		if (type == HCI_RX_ERROR || type == HCI_RX_IDLE)
@@ -236,7 +236,7 @@ bool acl_wait_full(struct acl_link *link) {
 }
 
 bool acl_check_paused(struct acl_link *link) {
-	stopwatch_t deadline = stopwatch_get() + 150 * stopwatch_ticks_per_ms();
+	stopwatch_t deadline = stopwatch_get() + 150 * NS_PER_MS;
 	enum hci_packet_type type;
 	do {
 		type = acl_poll(link, deadline);

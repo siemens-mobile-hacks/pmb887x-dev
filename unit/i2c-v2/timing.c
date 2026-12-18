@@ -28,10 +28,6 @@ static const struct timing_config CONFIGS[] = {
 	{"slow: RMC=8 DEC=0x7F INC=1", 8, 0x7F, 1},
 };
 
-static uint32_t ticks_to_ns(stopwatch_t ticks) {
-	return (uint32_t) (ticks * 1000 / stopwatch_ticks_per_us());
-}
-
 /* Shortest of several runs, 0 if a read failed. */
 static uint32_t polled_read_ns(uint32_t size) {
 	uint8_t data[MAX_READ];
@@ -41,7 +37,7 @@ static uint32_t polled_read_ns(uint32_t size) {
 		cpu_enable_irq(false);
 		stopwatch_t start = stopwatch_get();
 		i2c_v2_result_t result = i2c_v2_smbus_read(D1094XX_I2C_ADDR, D1094XX_TURNOFF_REASON, data, size);
-		uint32_t ns = ticks_to_ns(stopwatch_elapsed(start));
+		uint32_t ns = (uint32_t) stopwatch_elapsed_ns(start);
 		cpu_enable_irq(true);
 
 		if (result != I2C_V2_DONE)
@@ -60,7 +56,7 @@ static uint32_t dma_read_ns(uint32_t size) {
 	for (uint32_t i = 0; i < TIMING_RUNS; i++) {
 		stopwatch_t start = stopwatch_get();
 		i2c_v2_result_t result = i2c_v2_dma_read(DMA_CHANNEL, D1094XX_I2C_ADDR, data, size);
-		uint32_t ns = ticks_to_ns(stopwatch_elapsed(start));
+		uint32_t ns = (uint32_t) stopwatch_elapsed_ns(start);
 
 		if (result != I2C_V2_DONE) {
 			printf("# DMA read of %lu bytes failed: result=%u protocol=%08lX error=%08lX\n", size, result,
@@ -107,8 +103,8 @@ static void test_config(const struct timing_config *config) {
 
 int main(void) {
 	test_start("I2Cv2 bus timing test");
-	printf("# CGU: OSC=%08lX CON0=%08lX CON1=%08lX CON3=%08lX; AHB_PER %lu Hz; STM %lu ticks/us\n",
-		CGU_OSC, CGU_CON0, CGU_CON1, CGU_CON3, cpu_get_ahb_per_freq(), stopwatch_ticks_per_us());
+	printf("# CGU: OSC=%08lX CON0=%08lX CON1=%08lX CON3=%08lX; AHB_PER %lu Hz\n",
+		CGU_OSC, CGU_CON0, CGU_CON1, CGU_CON3, cpu_get_ahb_per_freq());
 	i2c_v2_init();
 	DMAC_CONFIG = DMAC_CONFIG_ENABLE;
 	dmac_request_select(I2C_DMA_RX_REQUEST, I2C_DMA_RX_SELECT);

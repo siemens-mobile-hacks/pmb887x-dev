@@ -43,22 +43,12 @@ static void check_latency(const char *name, uint32_t samples[LATENCY_SAMPLES]) {
 	uint32_t median = samples[LATENCY_SAMPLES / 2];
 	uint32_t percentile95 = samples[(LATENCY_SAMPLES * 95 + 99) / 100 - 1];
 	uint32_t maximum = samples[LATENCY_SAMPLES - 1];
-	uint32_t ticks_per_second = stopwatch_ticks_per_s();
-	uint32_t percentile95_ns = (uint32_t) ((uint64_t) percentile95 * 1000000000 / ticks_per_second);
-
-	printf("# ARM-DSP-ACCESS,%s,samples=%u,ticks-min=%lu,ticks-avg=%lu,ticks-p50=%lu,ticks-p95=%lu,ticks-max=%lu\n",
+	printf("# ARM-DSP-ACCESS-NS,%s,samples=%u,min=%lu,avg=%lu,p50=%lu,p95=%lu,max=%lu\n",
 		name, LATENCY_SAMPLES, minimum, average, median, percentile95, maximum);
-	printf("# ARM-DSP-ACCESS-NS,%s,min=%lu,avg=%lu,p50=%lu,p95=%lu,max=%lu\n",
-		name,
-		(uint32_t) ((uint64_t) minimum * 1000000000 / ticks_per_second),
-		(uint32_t) ((uint64_t) average * 1000000000 / ticks_per_second),
-		(uint32_t) ((uint64_t) median * 1000000000 / ticks_per_second),
-		percentile95_ns,
-		(uint32_t) ((uint64_t) maximum * 1000000000 / ticks_per_second));
 
 	char assertion[96];
 	sprintf(assertion, "%s p95 remains below %lu ns", name, (uint32_t) LATENCY_P95_LIMIT_NS);
-	test_check(assertion, percentile95_ns <= LATENCY_P95_LIMIT_NS);
+	test_check(assertion, percentile95 <= LATENCY_P95_LIMIT_NS);
 }
 
 static bool wait_irq_ack(uint16_t sequence, stopwatch_t start) {
@@ -76,7 +66,7 @@ static void test_shared_memory_latency(void) {
 		stopwatch_t start = stopwatch_get();
 
 		dsp_hw_shared_memory[BUFFER_OFFSET] = (uint16_t) sample;
-		samples[sample] = (uint32_t) stopwatch_elapsed(start);
+		samples[sample] = (uint32_t) stopwatch_elapsed_ns(start);
 	}
 	check_latency("Shared-write16", samples);
 	test_eq_u32("timed Shared RAM writes publish the final value", LATENCY_SAMPLES - 1,
@@ -86,7 +76,7 @@ static void test_shared_memory_latency(void) {
 		stopwatch_t start = stopwatch_get();
 
 		checksum += dsp_hw_shared_memory[BUFFER_OFFSET];
-		samples[sample] = (uint32_t) stopwatch_elapsed(start);
+		samples[sample] = (uint32_t) stopwatch_elapsed_ns(start);
 	}
 	check_latency("Shared-read16", samples);
 	test_check("timed Shared RAM reads consume the published value", checksum != 0);
@@ -102,7 +92,7 @@ static void test_communication_flag_latency(void) {
 		stopwatch_t start = stopwatch_get();
 
 		DSP_COM_SET = INTERFACE_FLAG;
-		samples[sample] = (uint32_t) stopwatch_elapsed(start);
+		samples[sample] = (uint32_t) stopwatch_elapsed_ns(start);
 		valid &= (DSP_COM_STATUS & INTERFACE_FLAG) != 0;
 		DSP_COM_CLEAR = INTERFACE_FLAG;
 	}
@@ -115,7 +105,7 @@ static void test_communication_flag_latency(void) {
 		stopwatch_t start = stopwatch_get();
 
 		DSP_COM_CLEAR = INTERFACE_FLAG;
-		samples[sample] = (uint32_t) stopwatch_elapsed(start);
+		samples[sample] = (uint32_t) stopwatch_elapsed_ns(start);
 		valid &= (DSP_COM_STATUS & INTERFACE_FLAG) == 0;
 	}
 	check_latency("COM_CLEAR", samples);
@@ -126,7 +116,7 @@ static void test_communication_flag_latency(void) {
 		stopwatch_t start = stopwatch_get();
 
 		checksum += DSP_COM_STATUS;
-		samples[sample] = (uint32_t) stopwatch_elapsed(start);
+		samples[sample] = (uint32_t) stopwatch_elapsed_ns(start);
 	}
 	check_latency("COM_STATUS", samples);
 	test_check("COM_STATUS returns the current latch while DSP is busy", checksum != 0);
@@ -143,7 +133,7 @@ static void test_semaphore_latency(void) {
 		stopwatch_t start = stopwatch_get();
 
 		DSP_SEM_SET = INTERFACE_SEMAPHORE;
-		samples[sample] = (uint32_t) stopwatch_elapsed(start);
+		samples[sample] = (uint32_t) stopwatch_elapsed_ns(start);
 		valid &= (DSP_SEM_STATUS & INTERFACE_SEMAPHORE) == 0;
 		DSP_SEM_CLEAR = INTERFACE_SEMAPHORE;
 	}
@@ -156,7 +146,7 @@ static void test_semaphore_latency(void) {
 		stopwatch_t start = stopwatch_get();
 
 		DSP_SEM_CLEAR = INTERFACE_SEMAPHORE;
-		samples[sample] = (uint32_t) stopwatch_elapsed(start);
+		samples[sample] = (uint32_t) stopwatch_elapsed_ns(start);
 		valid &= (DSP_SEM_STATUS & INTERFACE_SEMAPHORE) != 0;
 	}
 	check_latency("SEM_CLEAR", samples);
@@ -166,7 +156,7 @@ static void test_semaphore_latency(void) {
 		stopwatch_t start = stopwatch_get();
 
 		checksum += DSP_SEM_STATUS;
-		samples[sample] = (uint32_t) stopwatch_elapsed(start);
+		samples[sample] = (uint32_t) stopwatch_elapsed_ns(start);
 	}
 	check_latency("SEM_STATUS", samples);
 	test_check("SEM_STATUS returns the current latch while DSP is busy", checksum != 0);
@@ -182,7 +172,7 @@ static void test_interrupt_assert_latency(void) {
 		stopwatch_t start = stopwatch_get();
 
 		SCU_DSP_INT = BIT(0);
-		samples[sample] = (uint32_t) stopwatch_elapsed(start);
+		samples[sample] = (uint32_t) stopwatch_elapsed_ns(start);
 		SCU_DSP_INT = 0;
 		completed &= wait_irq_ack(sequence, start);
 	}

@@ -13,7 +13,6 @@
 static stopwatch_t start_execution;
 static uint32_t wdt_timeout;
 static stopwatch_t last_wdt_serve;
-static uint32_t wdt_ticks_per_s;
 static uint32_t wdt_interval;
 static bool wdt_off = true;
 
@@ -135,19 +134,9 @@ uint32_t wdt_get_elapsed_us(void) {
 	return stopwatch_elapsed_us(last_wdt_serve);
 }
 
-// Timestamps taken at another STM rate cannot be compared; restarting the interval avoids an early PMIC toggle.
-static void wdt_restart_interval_on_rate_change(void) {
-	if (stopwatch_ticks_per_s() == wdt_ticks_per_s)
-		return;
-	wdt_ticks_per_s = stopwatch_ticks_per_s();
-	last_wdt_serve = stopwatch_get();
-	start_execution = last_wdt_serve;
-}
-
 static bool wdt_is_serve_due(void) {
 	if (wdt_off)
 		return false;
-	wdt_restart_interval_on_rate_change();
 	if (stopwatch_elapsed_ms(last_wdt_serve) < wdt_interval)
 		return false;
 	return wdt_timeout == 0 || stopwatch_elapsed_ms(start_execution) < wdt_timeout;

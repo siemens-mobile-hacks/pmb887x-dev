@@ -57,7 +57,7 @@ static void restore_clocks(void) {
 	stopwatch_usleep_wd(2000);
 }
 
-static uint32_t read_ticks(uint32_t size) {
+static uint32_t read_ns(uint32_t size) {
 	uint8_t data[LONG_READ];
 	uint32_t best = UINT32_MAX;
 
@@ -65,9 +65,9 @@ static uint32_t read_ticks(uint32_t size) {
 		stopwatch_t start = stopwatch_get();
 		if (i2c_v2_smbus_read(PMIC_I2C_ADDR, PMIC_READ_REGISTER, data, size) != I2C_V2_DONE)
 			return 0;
-		uint32_t ticks = (uint32_t) stopwatch_elapsed(start);
-		if (ticks < best)
-			best = ticks;
+		uint32_t ns = (uint32_t) stopwatch_elapsed_ns(start);
+		if (ns < best)
+			best = ns;
 		wdt_serve();
 	}
 	return best;
@@ -91,18 +91,18 @@ static struct clock_result measure_case(const struct clock_case *clock) {
 	I2C_CLC = clock->rmc << MOD_CLC_RMC_SHIFT;
 	I2C_FDIVCFG = (clock->dec << I2C_FDIVCFG_DEC_SHIFT) | (clock->inc << I2C_FDIVCFG_INC_SHIFT);
 	I2C_RUNCTRL = I2C_RUNCTRL_RUN;
-	uint32_t one = read_ticks(1);
-	uint32_t many = read_ticks(LONG_READ);
+	uint32_t one = read_ns(1);
+	uint32_t many = read_ns(LONG_READ);
 	restore_clocks();
 
 	result.ok = one != 0 && many > one;
 	if (result.ok) {
-		uint64_t byte_ticks = many - one;
+		uint64_t bytes_ns = many - one;
 		uint64_t scl_cycles = 2 * clock->dec + 3 * clock->inc;
 
-		result.byte_ns = (uint32_t) (byte_ticks * 1000 / stopwatch_ticks_per_us() / (LONG_READ - 1));
-		result.kernel_hz = (uint32_t) ((uint64_t) SCL_BITS_PER_BYTE * scl_cycles * stopwatch_ticks_per_s() *
-			(LONG_READ - 1) / clock->inc / byte_ticks);
+		result.byte_ns = (uint32_t) (bytes_ns / (LONG_READ - 1));
+		result.kernel_hz = (uint32_t) ((uint64_t) SCL_BITS_PER_BYTE * scl_cycles * NS_PER_S *
+			(LONG_READ - 1) / clock->inc / bytes_ns);
 	}
 	printf("# %s: %s, %lu ns per byte, I2C kernel ~%lu Hz; AHB %lu Hz, FSYS %lu Hz, FPI1 %lu Hz, "
 		"AHB_PER %lu Hz\n", clock->name, result.ok ? "read ok" : "read FAILED", result.byte_ns,
@@ -175,8 +175,8 @@ int main(void) {
 	initial_osc = CGU_OSC;
 	initial_con1 = CGU_CON1;
 	initial_con3 = CGU_CON3;
-	printf("# boot CGU: OSC=%08lX CON0=%08lX CON1=%08lX CON3=%08lX; STM %lu ticks/us\n",
-		initial_osc, CGU_CON0, initial_con1, initial_con3, stopwatch_ticks_per_us());
+	printf("# boot CGU: OSC=%08lX CON0=%08lX CON1=%08lX CON3=%08lX\n",
+		initial_osc, CGU_CON0, initial_con1, initial_con3);
 
 	test_rmc();
 	test_divider();

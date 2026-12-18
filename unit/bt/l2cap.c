@@ -270,7 +270,7 @@ bool l2cap_connect(struct l2cap_channel *channel, uint16_t psm) {
 	struct connection_request request = { psm, LOCAL_CID };
 	if (!l2cap_signal(channel->link, CONNECTION_REQUEST, 1, &request, sizeof(request)))
 		return false;
-	stopwatch_t deadline = stopwatch_get() + (stopwatch_t) 5000 * stopwatch_ticks_per_ms();
+	stopwatch_t deadline = stopwatch_get() + (stopwatch_t) 5000 * NS_PER_MS;
 	while (!channel->configured_in || !channel->configured_out) {
 		struct l2cap_frame frame;
 		if (!l2cap_read(channel->link, &frame, deadline) || frame.cid != SIGNAL_CID)

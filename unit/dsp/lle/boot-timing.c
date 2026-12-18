@@ -70,7 +70,7 @@ static bool wait_for_boot_ready(
 		bool ready = wait_for_mask_id ? is_mask_rom_ready() : (DSP_COM_STATUS & BIT(0)) == 0;
 
 		if (ready) {
-			*elapsed = stopwatch_elapsed(start);
+			*elapsed = stopwatch_elapsed_ns(start);
 			*polls = poll + 1;
 			return true;
 		}
@@ -78,7 +78,7 @@ static bool wait_for_boot_ready(
 			test_watchdog_serve();
 	}
 
-	*elapsed = stopwatch_elapsed(start);
+	*elapsed = stopwatch_elapsed_ns(start);
 	*polls = DSP_WAIT_ITERATIONS;
 	return false;
 }

@@ -80,18 +80,18 @@ static void tpu_window_start(uint32_t groups) {
 	TPU_PARAM = TPU_PARAM_TINI | TPU_PARAM_FDIS;
 }
 
-static bool wait_for_flags(uint16_t mask, uint16_t expected, uint32_t *elapsed_ticks) {
+static bool wait_for_flags(uint16_t mask, uint16_t expected, uint32_t *elapsed_ns) {
 	stopwatch_t start = stopwatch_get();
 
 	while (stopwatch_elapsed_ms(start) < DSP_NOTIFICATION_TIMEOUT_MS) {
 		if ((DSP_COM_STATUS & mask) == expected) {
-			*elapsed_ticks = (uint32_t) stopwatch_elapsed(start);
+			*elapsed_ns = (uint32_t) stopwatch_elapsed_ns(start);
 			return true;
 		}
 		test_watchdog_serve();
 	}
 
-	*elapsed_ticks = (uint32_t) stopwatch_elapsed(start);
+	*elapsed_ns = (uint32_t) stopwatch_elapsed_ns(start);
 	return false;
 }
 
@@ -154,7 +154,7 @@ static void test_fc_notifications(void) {
 		dsp_hw_shared_memory[DSP_FC_RMS_OFFSET] == DSP_FC_SENTINEL_BASE + 3 &&
 		dsp_hw_shared_memory[DSP_FC_FREQUENCY_OFFSET] == DSP_FC_SENTINEL_BASE + 4;
 	test_check("zero-input FC search publishes only its status before clearing result flags", result_complete);
-	printf("# FC notifications: samples=%lu start_max=%lu finish_max=%lu STM ticks "
+	printf("# FC notifications: samples=%lu start_max=%lu finish_max=%lu ns "
 		"status=%04lX start=%04lX quality=%04lX rms=%04lX frequency=%04lX\n",
 		completed_samples, start_max, finish_max,
 		(uint32_t) dsp_hw_shared_memory[DSP_FC_STATUS_OFFSET],

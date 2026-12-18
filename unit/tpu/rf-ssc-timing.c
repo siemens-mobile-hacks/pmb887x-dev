@@ -34,7 +34,7 @@
 static uint32_t strobe_samples[STROBE_SAMPLES];
 
 static uint32_t stm_ticks_to_ns(uint32_t ticks) {
-	return ticks * 1000 / stopwatch_ticks_per_us();
+	return (uint64_t) ticks * 1000000000 / cpu_get_stm_freq();
 }
 
 static bool within_tolerance(uint32_t actual_ns, uint32_t expected_ns) {

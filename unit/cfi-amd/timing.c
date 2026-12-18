@@ -28,16 +28,12 @@ struct timed_operation {
 	uint32_t elapsed_us;
 };
 
-static uint32_t ticks_to_us(stopwatch_t ticks) {
-	return (uint64_t) ticks * 1000000 / stopwatch_ticks_per_s();
-}
-
 static struct timed_operation wait_ready_timed(uint32_t address, stopwatch_t start, uint32_t timeout_us) {
 	stopwatch_t served = stopwatch_get();
 	uint16_t previous = MMIO16(address);
 	uint16_t status = MMIO16(address);
-	while (((status ^ previous) & AMD_STATUS_TOGGLE) != 0 && ticks_to_us(stopwatch_elapsed(start)) < timeout_us) {
-		if (ticks_to_us(stopwatch_elapsed(served)) >= WATCHDOG_SERVE_INTERVAL_US) {
+	while (((status ^ previous) & AMD_STATUS_TOGGLE) != 0 && stopwatch_elapsed_us(start) < timeout_us) {
+		if (stopwatch_elapsed_us(served) >= WATCHDOG_SERVE_INTERVAL_US) {
 			test_watchdog_serve();
 			served = stopwatch_get();
 		}
@@ -46,7 +42,7 @@ static struct timed_operation wait_ready_timed(uint32_t address, stopwatch_t sta
 	}
 	return (struct timed_operation) {
 		((status ^ previous) & AMD_STATUS_TOGGLE) == 0,
-		ticks_to_us(stopwatch_elapsed(start)),
+		stopwatch_elapsed_us(start),
 	};
 }
 
@@ -239,7 +235,7 @@ static void test_erase_suspend(const struct amd_flash *flash, uint32_t sector, u
 	stopwatch_t resumed = stopwatch_get();
 	MMIO16(bank) = AMD_CMD_ERASE_RESUME;
 	struct timed_operation operation = wait_ready_timed(sector, resumed, timeout_us(erase_limits(flash)));
-	uint32_t before_us = ticks_to_us(issued - start);
+	uint32_t before_us = (uint32_t) ((issued - start) / NS_PER_US);
 	printf("# erase ran %lu us before the suspend and %lu us after the resume\n", before_us, operation.elapsed_us);
 	test_check("suspended erase completes after resume", operation.done);
 	test_check("suspended erase leaves a blank sector", cfi_range_is_blank(sector, size));
@@ -269,7 +265,7 @@ static void test_program_suspend(const struct amd_flash *flash, uint32_t sector)
 	stopwatch_t resumed = stopwatch_get();
 	MMIO16(bank) = AMD_CMD_PROGRAM_RESUME;
 	struct timed_operation operation = wait_ready_timed(last, resumed, timeout_us(buffer_limits(flash)));
-	uint32_t before_us = ticks_to_us(issued - start);
+	uint32_t before_us = (uint32_t) ((issued - start) / NS_PER_US);
 	printf("# program ran %lu us before the suspend and %lu us after the resume\n", before_us, operation.elapsed_us);
 	test_check("suspended buffer program completes after resume", operation.done);
 	test_eq_memory("suspended buffer program writes the data", data, (const void *) address,

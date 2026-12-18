@@ -621,16 +621,14 @@ uint32_t test_stm_ticks_per_ms(void) {
 }
 
 bool test_elapsed_bound_ms(uint64_t start, uint32_t ms) {
-	uint64_t ticks = (uint64_t) ms * test_stm_ticks_per_ms();
-
-	return stopwatch_elapsed(start) >= (ticks ? ticks : 1);
+	return stopwatch_elapsed_ns(start) >= (uint64_t) ms * NS_PER_MS;
 }
 
 void test_heartbeat(void) {
 	static uint64_t last;
 	uint64_t now = stopwatch_get();
 
-	if (now - last < (uint64_t) TEST_HEARTBEAT_MS * test_stm_ticks_per_ms())
+	if (now - last < TEST_HEARTBEAT_MS * NS_PER_MS)
 		return;
 	last = now;
 	sio_putc('.');

@@ -170,7 +170,7 @@ static uint32_t blit(
 		(DMAC_RAW_ERR_STATUS & BIT(DMA_TX_CHANNEL)) == 0 && stopwatch_elapsed_ms(start) < DIF_TIMEOUT_MS)
 		test_watchdog_serve();
 	bool idle = (DMAC_RAW_TC_STATUS & BIT(DMA_TX_CHANNEL)) != 0 && wait_until_idle();
-	stopwatch_t elapsed = stopwatch_elapsed(start);
+	stopwatch_t elapsed_ns = stopwatch_elapsed_ns(start);
 	bool errors = (DMAC_RAW_ERR_STATUS & BIT(DMA_TX_CHANNEL)) != 0 || (DIF_ERRIRQSS & DIF_ERRIRQSS_TXFOFL) != 0;
 	bool ok = idle && !errors && DIF_TXFFS_STAT == 0;
 
@@ -183,7 +183,7 @@ static uint32_t blit(
 	}
 	DMAC_CH_CONFIG(DMA_TX_CHANNEL) = 0;
 	DIF_RUNCTRL = 0;
-	return ok ? (uint32_t) (elapsed * 1000000000ULL / stopwatch_ticks_per_s()) : 0;
+	return ok ? (uint32_t) elapsed_ns : 0;
 }
 
 struct dif_bus_timing dif_bus_timing_measure(const struct dif_lane_config *lane, enum dif_blit_source source,

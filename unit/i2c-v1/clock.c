@@ -40,7 +40,7 @@ static void restore_clocks(void) {
 	stopwatch_usleep_wd(2000);
 }
 
-static uint32_t read_ticks(uint32_t size, uint32_t *failures) {
+static uint32_t read_ns(uint32_t size, uint32_t *failures) {
 	uint8_t data[LONG_READ];
 	uint32_t best = UINT32_MAX;
 	uint32_t successes = 0;
@@ -48,7 +48,7 @@ static uint32_t read_ticks(uint32_t size, uint32_t *failures) {
 	for (uint32_t attempt = 0; attempt < READ_ATTEMPTS && successes < READ_RUNS; attempt++) {
 		stopwatch_t start = stopwatch_get();
 		bool ok = i2c_smbus_read(PMIC_I2C_ADDR, PMIC_LED_CONTROL_REG, size, data);
-		uint32_t ticks = (uint32_t) stopwatch_elapsed(start);
+		uint32_t ns = (uint32_t) stopwatch_elapsed_ns(start);
 
 		wdt_serve();
 		if (!ok) {
@@ -56,8 +56,8 @@ static uint32_t read_ticks(uint32_t size, uint32_t *failures) {
 			continue;
 		}
 		successes++;
-		if (ticks < best)
-			best = ticks;
+		if (ns < best)
+			best = ns;
 	}
 	return successes == READ_RUNS ? best : 0;
 }
@@ -74,18 +74,17 @@ static struct clock_result measure_case(const struct clock_case *clock) {
 	result.sys_hz = cpu_get_sys_freq();
 	result.fpi1_hz = cpu_get_fpi1_freq();
 	result.fpi2_hz = cpu_get_fpi2_freq();
-	uint32_t ticks_per_s = stopwatch_ticks_per_s();
 
 	i2c_init();
 	I2C_CLC = clock->rmc << MOD_CLC_RMC_SHIFT;
 	uint32_t failures = 0;
-	uint32_t one = read_ticks(1, &failures);
-	uint32_t many = read_ticks(LONG_READ, &failures);
+	uint32_t one = read_ns(1, &failures);
+	uint32_t many = read_ns(LONG_READ, &failures);
 	restore_clocks();
 
 	result.ok = one != 0 && many > one;
 	if (result.ok)
-		result.byte_ns = (uint32_t) ((uint64_t) (many - one) * 1000000000ULL / ticks_per_s / (LONG_READ - 1));
+		result.byte_ns = (many - one) / (LONG_READ - 1);
 	printf("# %s: %s (%lu failed reads), %lu ns per byte; AHB %lu Hz, FSYS %lu Hz, FPI1 %lu Hz, FPI2 %lu Hz\n",
 		clock->name, result.ok ? "read ok" : "read FAILED", failures, result.byte_ns, result.ahb_hz,
 		result.sys_hz, result.fpi1_hz, result.fpi2_hz);
@@ -126,8 +125,7 @@ int main(void) {
 	cpu_enable_irq(false);
 	initial_osc = CGU_OSC;
 	initial_con1 = CGU_CON1;
-	printf("# boot CGU: OSC=%08lX CON0=%08lX CON1=%08lX; STM %lu ticks/us\n", initial_osc, CGU_CON0, initial_con1,
-		stopwatch_ticks_per_us());
+	printf("# boot CGU: OSC=%08lX CON0=%08lX CON1=%08lX\n", initial_osc, CGU_CON0, initial_con1);
 
 	test_sources();
 

@@ -175,6 +175,7 @@ static void test_repetitive_mode(const struct clock_case *clock) {
 	test_eq_u32("READY comes when the buffer is full", 4, ready_after);
 
 	ADC_CTRL = SINGLE_SHOT;
+	wait_ticks(conversion);
 	uint32_t stopped_status = ADC_STAT;
 	wait_ticks(period * 2);
 	test_eq_u32("single-shot mode stops the sampling", stopped_status, ADC_STAT);
@@ -210,9 +211,9 @@ int main(void) {
 
 	test_category("Stopped clock");
 	ADC_CLK = TYPICAL_L << ADC_CLK_L_SHIFT;
-	power_up(SINGLE_SHOT, stopwatch_ticks_per_ms());
+	power_up(SINGLE_SHOT, cpu_get_stm_freq() / 1000);
 	uint32_t start = start_conversion(SINGLE_SHOT);
-	test_eq_u32("K=0 stops the ADC", 0, wait_ready(start, stopwatch_ticks_per_ms()));
+	test_eq_u32("K=0 stops the ADC", 0, wait_ready(start, cpu_get_stm_freq() / 1000));
 	ADC_CTRL = 0;
 	return test_finish();
 }

@@ -61,7 +61,7 @@ void bt_test(const struct bt_controller *controller) {
 		return;
 
 	struct hci_event event;
-	if (!test_check("Read event after wake", hci_receive(&event, stopwatch_get() + 500 * stopwatch_ticks_per_ms())))
+	if (!test_check("Read event after wake", hci_receive(&event, stopwatch_get() + 500 * NS_PER_MS)))
 		return;
 	const struct connection_request *request = (const void *) event.data;
 	if (!test_check("Receive ACL connection request",

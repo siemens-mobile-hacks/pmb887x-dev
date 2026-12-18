@@ -101,7 +101,7 @@ static struct timer_measurement measure_timer2(void) {
 static uint32_t timer_rate_hz(struct timer_measurement measurement) {
 	if (measurement.stm_ticks == 0)
 		return 0;
-	return (uint64_t) measurement.timer_ticks * stopwatch_ticks_per_s() / measurement.stm_ticks;
+	return (uint64_t) measurement.timer_ticks * cpu_get_stm_freq() / measurement.stm_ticks;
 }
 
 int main(void) {

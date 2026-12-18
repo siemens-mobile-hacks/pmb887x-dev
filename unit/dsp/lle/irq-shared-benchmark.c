@@ -132,7 +132,7 @@ static void benchmark_arm_to_dsp_irq(size_t channel) {
 		SCU_DSP_INT = BIT(channel);
 		SCU_DSP_INT = 0;
 		completed &= wait_irq_ack(sequence, start);
-		uint32_t elapsed = (uint32_t) stopwatch_elapsed(start);
+		uint32_t elapsed = (uint32_t) stopwatch_elapsed_ns(start);
 
 		samples[sample] = elapsed;
 		total += elapsed;
@@ -162,38 +162,29 @@ static void benchmark_arm_to_dsp_irq(size_t channel) {
 	uint32_t median = samples[ARM_IRQ_SAMPLES / 2];
 	uint32_t percentile95 = samples[(ARM_IRQ_SAMPLES * 95 + 99) / 100 - 1];
 	uint32_t maximum = samples[ARM_IRQ_SAMPLES - 1];
-	uint32_t ticks_per_second = stopwatch_ticks_per_s();
-	uint32_t minimum_ns = (uint32_t) ((uint64_t) minimum * 1000000000 / ticks_per_second);
-	uint32_t average_ns = (uint32_t) ((uint64_t) average * 1000000000 / ticks_per_second);
-	uint32_t median_ns = (uint32_t) ((uint64_t) median * 1000000000 / ticks_per_second);
-	uint32_t percentile95_ns = (uint32_t) ((uint64_t) percentile95 * 1000000000 / ticks_per_second);
-	uint32_t maximum_ns = (uint32_t) ((uint64_t) maximum * 1000000000 / ticks_per_second);
-
-	printf("# ARM-DSP-IRQ,MCU%lu,samples=%u,ticks-min=%lu,ticks-avg=%lu,ticks-p50=%lu,ticks-p95=%lu,ticks-max=%lu\n",
+	printf("# ARM-DSP-IRQ-NS,MCU%lu,samples=%u,min=%lu,avg=%lu,p50=%lu,p95=%lu,max=%lu\n",
 		(uint32_t) channel, ARM_IRQ_SAMPLES, minimum, average, median, percentile95, maximum);
-	printf("# ARM-DSP-IRQ-NS,MCU%lu,min=%lu,avg=%lu,p50=%lu,p95=%lu,max=%lu\n",
-		(uint32_t) channel, minimum_ns, average_ns, median_ns, percentile95_ns, maximum_ns);
 }
 
 static void print_arm_memory_score(
 	const char *name,
 	size_t operations,
 	size_t bytes,
-	stopwatch_t elapsed,
+	stopwatch_t elapsed_ns,
 	uint32_t checksum
 ) {
-	if (elapsed == 0) {
-		printf("# ARM-MEMORY,%s,accesses=%lu,ticks=0,checksum=%08lX\n",
+	if (elapsed_ns == 0) {
+		printf("# ARM-MEMORY,%s,accesses=%lu,ns=0,checksum=%08lX\n",
 			name, (uint32_t) operations, checksum);
 		return;
 	}
 
-	uint64_t bytes_per_second = (uint64_t) operations * bytes * stopwatch_ticks_per_s() / elapsed;
+	uint64_t bytes_per_second = (uint64_t) operations * bytes * NS_PER_S / elapsed_ns;
 	uint32_t mib_milli = (uint32_t) (bytes_per_second * 1000 / (1024 * 1024));
-	uint32_t ns_per_access = (uint32_t) ((uint64_t) elapsed * 1000000000 / stopwatch_ticks_per_s() / operations);
+	uint32_t ns_per_access = (uint32_t) (elapsed_ns / operations);
 
-	printf("# ARM-MEMORY,%s,accesses=%lu,ticks=%lu,MiB/s=%lu.%03lu,ns/access=%lu,checksum=%08lX\n",
-		name, (uint32_t) operations, (uint32_t) elapsed, mib_milli / 1000, mib_milli % 1000,
+	printf("# ARM-MEMORY,%s,accesses=%lu,ns=%lu,MiB/s=%lu.%03lu,ns/access=%lu,checksum=%08lX\n",
+		name, (uint32_t) operations, (uint32_t) elapsed_ns, mib_milli / 1000, mib_milli % 1000,
 		ns_per_access, checksum);
 }
 
@@ -206,13 +197,13 @@ static void benchmark_arm_shared_memory(void) {
 	stopwatch_t start = stopwatch_get();
 	for (size_t i = 0; i < ARM_MEMORY_OPERATIONS; i++)
 		checksum += words16[i & (BUFFER_WORDS - 1)];
-	stopwatch_t elapsed = stopwatch_elapsed(start);
+	stopwatch_t elapsed = stopwatch_elapsed_ns(start);
 	print_arm_memory_score("Shared-read16", ARM_MEMORY_OPERATIONS, sizeof(uint16_t), elapsed, checksum);
 
 	start = stopwatch_get();
 	for (size_t i = 0; i < ARM_MEMORY_OPERATIONS; i++)
 		words16[i & (BUFFER_WORDS - 1)] = (uint16_t) i;
-	elapsed = stopwatch_elapsed(start);
+	elapsed = stopwatch_elapsed_ns(start);
 	print_arm_memory_score("Shared-write16", ARM_MEMORY_OPERATIONS, sizeof(uint16_t), elapsed, 0);
 
 	bool write16_valid = true;
@@ -224,13 +215,13 @@ static void benchmark_arm_shared_memory(void) {
 	start = stopwatch_get();
 	for (size_t i = 0; i < ARM_MEMORY_OPERATIONS; i++)
 		checksum += words32[i & (dwords - 1)];
-	elapsed = stopwatch_elapsed(start);
+	elapsed = stopwatch_elapsed_ns(start);
 	print_arm_memory_score("Shared-read32", ARM_MEMORY_OPERATIONS, sizeof(uint32_t), elapsed, checksum);
 
 	start = stopwatch_get();
 	for (size_t i = 0; i < ARM_MEMORY_OPERATIONS; i++)
 		words32[i & (dwords - 1)] = (uint32_t) i ^ 0xA55A5AA5;
-	elapsed = stopwatch_elapsed(start);
+	elapsed = stopwatch_elapsed_ns(start);
 	print_arm_memory_score("Shared-write32", ARM_MEMORY_OPERATIONS, sizeof(uint32_t), elapsed, 0);
 
 	bool write32_valid = true;

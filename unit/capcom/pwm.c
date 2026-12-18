@@ -55,8 +55,7 @@ static bool wait_events(void) {
 }
 
 static uint32_t event_interval_us(size_t first, size_t second) {
-	stopwatch_t ticks = pwm_events[second].timestamp - pwm_events[first].timestamp;
-	return (uint32_t) (ticks * 1000000ULL / stopwatch_ticks_per_s());
+	return (uint32_t) ((pwm_events[second].timestamp - pwm_events[first].timestamp) / NS_PER_US);
 }
 
 static void test_pwm(const capcom_pwm_t *capcom) {

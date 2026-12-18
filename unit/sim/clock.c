@@ -65,7 +65,7 @@ static void sim_configure(const struct sim_tx_config *config) {
 static bool sim_tx_character(void) {
 	SIM_ICR = SIM_IRQ_MASK;
 	SIM_TXB = 0x55;
-	stopwatch_t deadline = stopwatch_get() + (stopwatch_t) SIM_TX_TIMEOUT_MS * stopwatch_ticks_per_ms();
+	stopwatch_t deadline = stopwatch_get() + (stopwatch_t) SIM_TX_TIMEOUT_MS * NS_PER_MS;
 	while ((SIM_RIS & SIM_RIS_OK) == 0) {
 		if (stopwatch_get() >= deadline)
 			return false;
@@ -93,7 +93,7 @@ static struct sim_tx_result sim_measure_tx(const struct sim_tx_config *config) {
 static uint32_t sim_expected_ticks(const struct sim_tx_config *config, uint32_t fpi1_hz) {
 	uint32_t etu_fpi1_clocks = SIM_FPI1_CLOCKS_PER_BRF_RMC_ETU * config->brf * config->rmc;
 	uint32_t fpi1_clocks = (SIM_CHARACTER_ETU + config->txspc) * etu_fpi1_clocks;
-	return (uint64_t) fpi1_clocks * stopwatch_ticks_per_ms() * 1000 / fpi1_hz;
+	return (uint64_t) fpi1_clocks * cpu_get_stm_freq() / fpi1_hz;
 }
 
 static void print_result(

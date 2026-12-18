@@ -967,7 +967,7 @@ static const uint8_t DI_DIVISORS[16] = { 0, 1, 2, 4, 8, 16, 32, 64, 12, 20 };
 
 static uint32_t sim_character_ticks(uint32_t rmc, uint32_t brf) {
 	uint32_t fpi1_clocks = SIM_CHARACTER_ETU * SIM_FPI1_CLOCKS_PER_BRF_RMC_ETU * brf * rmc;
-	return (uint64_t) fpi1_clocks * stopwatch_ticks_per_ms() * 1000 / SIM_FPI1_OSC_HZ;
+	return (uint64_t) fpi1_clocks * cpu_get_stm_freq() / SIM_FPI1_OSC_HZ;
 }
 
 #ifdef SIM_TIMING_TEST
@@ -1306,7 +1306,7 @@ static const uint8_t SAT_TERMINAL_PROFILE[] = {
 };
 
 static uint32_t ticks_to_us(uint32_t ticks) {
-	return (uint64_t) ticks * 1000 / stopwatch_ticks_per_ms();
+	return (uint64_t) ticks * 1000000 / cpu_get_stm_freq();
 }
 
 static uint32_t card_delay_us(uint32_t start_tick, uint32_t end_tick, uint32_t transfer_ticks) {

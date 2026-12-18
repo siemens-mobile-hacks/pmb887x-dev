@@ -66,7 +66,7 @@ static void test2(void) {
 			ram[ram_idx++] = new_cnt & 0xFF;
 		old_cnt = new_cnt;
 	}
-	uint32_t elapsed = stopwatch_elapsed(start);
+	uint32_t elapsed = stopwatch_elapsed_ns(start);
 	
 	printf("ram_idx=%d\n", ram_idx);
 	printf("elapsed: %d ns\n", elapsed);

@@ -6,7 +6,7 @@
 #define SHORT_BURST_WORDS 2
 #define LONG_BURST_WORDS 10
 #define TRANSFER_TIMEOUT_MS 100
-#define POLL_TICKS 300
+#define POLL_NS 11538
 
 struct ssc_clock_case {
 	const char *name;
@@ -47,15 +47,15 @@ static void configure_ssc(const struct ssc_clock_case *clock) {
 
 static uint32_t measure_burst(uint32_t words) {
 	SSC_RXFCON |= SSC_RXFCON_RXFLU;
-	stopwatch_t timeout = (stopwatch_t) TRANSFER_TIMEOUT_MS * stopwatch_ticks_per_ms();
+	stopwatch_t timeout = (stopwatch_t) TRANSFER_TIMEOUT_MS * NS_PER_MS;
 	stopwatch_t start = stopwatch_get();
 	for (uint32_t word = 0; word < words; word++)
 		SSC_TB = 0xA55A;
 	while (get_rx_level() < words) {
-		if (stopwatch_elapsed(start) > timeout)
+		if (stopwatch_elapsed_ns(start) > timeout)
 			return 0;
 	}
-	return (uint32_t) stopwatch_elapsed(start);
+	return (uint32_t) stopwatch_elapsed_ns(start);
 }
 
 static void test_clock_case(const struct ssc_clock_case *clock) {
@@ -71,17 +71,16 @@ static void test_clock_case(const struct ssc_clock_case *clock) {
 	cgu_fpi1_select(CGU_FPI1_OSC, 0);
 	test_watchdog_serve();
 
-	uint64_t ticks_per_s = stopwatch_ticks_per_s();
-	uint32_t half_bit = (clock->br + 1) * ticks_per_s / module_hz;
-	uint32_t word = clock->bits * 2 * (clock->br + 1) * ticks_per_s / module_hz;
+	uint32_t half_bit = (clock->br + 1) * NS_PER_S / module_hz;
+	uint32_t word = clock->bits * 2 * (clock->br + 1) * NS_PER_S / module_hz;
 	uint32_t measured_word = (long_burst - short_burst) / (LONG_BURST_WORDS - SHORT_BURST_WORDS);
-	printf("# one word %lu STM ticks, next words %lu, expected %lu and %lu\n",
+	printf("# one word %lu ns, next words %lu ns, expected %lu and %lu ns\n",
 		one_word, measured_word, word + half_bit, word);
 	test_check("transfers complete", one_word != 0 && short_burst != 0 && long_burst != 0);
 	test_check("word time follows the bit count and the baud rate",
 		test_u32_in_interval(measured_word, word * 98 / 100, word * 102 / 100));
 	test_check("a word after an idle line takes half a bit more",
-		test_u32_in_interval(one_word, word + half_bit, word + half_bit + POLL_TICKS));
+		test_u32_in_interval(one_word, word + half_bit, word + half_bit + POLL_NS));
 }
 
 int main(void) {

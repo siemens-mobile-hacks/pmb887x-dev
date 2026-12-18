@@ -9,7 +9,7 @@ static bool wait_host_link(const struct bt_address *local, bool connected) {
 	bt_print_address(local);
 	printf("\n# HOST-CMD: END\n");
 	stopwatch_t start = stopwatch_get();
-	stopwatch_t next_check = start + 1000 * stopwatch_ticks_per_ms();
+	stopwatch_t next_check = start + 1000 * NS_PER_MS;
 	while (!usart_get_rx_fifo_level(USART0)) {
 		stopwatch_t now = stopwatch_get();
 		if (now >= next_check) {
@@ -20,7 +20,7 @@ static bool wait_host_link(const struct bt_address *local, bool connected) {
 			}
 			if (!test_check_invariant("USART1 stays free of framing errors and overruns", !errors))
 				return false;
-			next_check = now + 1000 * stopwatch_ticks_per_ms();
+			next_check = now + 1000 * NS_PER_MS;
 		}
 		if (stopwatch_elapsed_ms(start) >= HOST_LINK_TIMEOUT_MS)
 			return false;

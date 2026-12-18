@@ -21,31 +21,23 @@ static uint16_t fixture_word(size_t index) {
 	return DSP_RUNTIME_FIXTURE_BASE ^ index;
 }
 
-static stopwatch_t microseconds_to_ticks(uint32_t microseconds) {
-	return (stopwatch_t) stopwatch_ticks_per_s() * microseconds / 1000000;
-}
-
-static uint32_t ticks_to_nanoseconds(stopwatch_t ticks) {
-	return (uint32_t) (ticks * 1000000000ULL / stopwatch_ticks_per_s());
-}
-
 static bool wait_for_command(
 	uint16_t flags,
 	stopwatch_t start,
 	uint32_t timeout_us,
-	stopwatch_t *elapsed_ticks
+	stopwatch_t *elapsed_ns
 ) {
-	stopwatch_t timeout_ticks = microseconds_to_ticks(timeout_us);
+	stopwatch_t timeout_ns = timeout_us * NS_PER_US;
 
 	while ((DSP_COM_STATUS & flags) != 0) {
-		if (stopwatch_elapsed(start) > timeout_ticks) {
-			*elapsed_ticks = stopwatch_elapsed(start);
+		if (stopwatch_elapsed_ns(start) > timeout_ns) {
+			*elapsed_ns = stopwatch_elapsed_ns(start);
 			return false;
 		}
 	}
 
-	*elapsed_ticks = stopwatch_elapsed(start);
-	return *elapsed_ticks <= timeout_ticks;
+	*elapsed_ns = stopwatch_elapsed_ns(start);
+	return *elapsed_ns <= timeout_ns;
 }
 
 static bool install_program_fixture(void) {
@@ -281,7 +273,7 @@ static void characterize_accept_latency(void) {
 			stopwatch_t start = stopwatch_get();
 			dsp_runtime_interrupt_pulse(flag);
 			bool command_complete = dsp_runtime_wait(flag);
-			uint32_t elapsed = (uint32_t) stopwatch_elapsed(start);
+			uint32_t elapsed = (uint32_t) stopwatch_elapsed_ns(start);
 			command_complete &= dsp_runtime_pipe_get(pipe_index)[0] == (uint16_t) -DSP_COMMAND_READ_PROG;
 			success &= command_complete;
 
@@ -299,10 +291,9 @@ static void characterize_accept_latency(void) {
 		sprintf(name, "runtime pipe %lu completes every timing sample", (uint32_t) pipe_index);
 		test_check(name, success);
 		sprintf(name, "runtime pipe %lu completes within firmware's 100 us timeout", (uint32_t) pipe_index);
-		test_check(name, success && ticks_to_nanoseconds(maximum) <= 100000);
+		test_check(name, success && maximum <= 100 * NS_PER_US);
 		printf("# runtime pipe %lu IRQ-to-ACK: samples=%lu min=%lu ns mean=%lu ns max=%lu ns\n",
-			(uint32_t) pipe_index, samples, ticks_to_nanoseconds(minimum),
-			ticks_to_nanoseconds(total / samples), ticks_to_nanoseconds(maximum));
+			(uint32_t) pipe_index, samples, minimum, (uint32_t) (total / samples), maximum);
 	}
 }
 
@@ -320,7 +311,7 @@ static void test_timed_command_acceptance(void) {
 	};
 
 	for (size_t pipe_index = 0; pipe_index < ARRAY_SIZE(CASES); pipe_index++) {
-		stopwatch_t maximum_ticks = 0;
+		stopwatch_t maximum_ns = 0;
 		uint32_t samples = 0;
 		bool success = true;
 
@@ -332,22 +323,22 @@ static void test_timed_command_acceptance(void) {
 			DSP_COM_SET = flag;
 			stopwatch_t start = stopwatch_get();
 			dsp_runtime_interrupt_pulse(flag);
-			stopwatch_t elapsed_ticks;
-			bool command_complete = wait_for_command(flag, start, 100, &elapsed_ticks);
+			stopwatch_t elapsed_ns;
+			bool command_complete = wait_for_command(flag, start, 100, &elapsed_ns);
 			command_complete &= dsp_runtime_pipe_get(pipe_index)[0] == (uint16_t) -CASES[pipe_index].command;
 			success &= command_complete;
 			samples++;
-			if (elapsed_ticks > maximum_ticks)
-				maximum_ticks = elapsed_ticks;
+			if (elapsed_ns > maximum_ns)
+				maximum_ns = elapsed_ns;
 			if (!command_complete)
 				break;
 		}
 
 		char name[104];
 		sprintf(name, "%s meets the 70-us acceptance deadline", CASES[pipe_index].name);
-		test_check(name, success && maximum_ticks <= microseconds_to_ticks(70));
+		test_check(name, success && maximum_ns <= 70 * NS_PER_US);
 		printf("# %s: samples=%lu max=%lu ns\n", CASES[pipe_index].name, samples,
-			ticks_to_nanoseconds(maximum_ticks));
+			(uint32_t) maximum_ns);
 	}
 }
 

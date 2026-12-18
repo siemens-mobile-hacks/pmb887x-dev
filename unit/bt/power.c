@@ -137,7 +137,7 @@ void bt_test(const struct bt_controller *controller) {
 	}
 	struct hci_event event;
 	if (!test_check("Return the ACL credit for the unallocated handle",
-		hci_receive(&event, stopwatch_get() + 200 * stopwatch_ticks_per_ms()) &&
+		hci_receive(&event, stopwatch_get() + 200 * NS_PER_MS) &&
 		event.code == HCI_EV_NUM_COMP_PKTS && event.length == sizeof(COMPLETED) &&
 		!memcmp(event.data, COMPLETED, sizeof(COMPLETED)))) {
 		return;

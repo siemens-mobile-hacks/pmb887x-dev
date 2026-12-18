@@ -68,7 +68,7 @@ static void benchmark(struct bench_t *result) {
 	wdt_serve();
 
 	uint32_t cycles = 100000;
-	uint32_t t = stopwatch_get();
+	stopwatch_t t = stopwatch_get();
 	__asm__ volatile (
 		"1: \n"
 		"SUBS %0, #1\n"

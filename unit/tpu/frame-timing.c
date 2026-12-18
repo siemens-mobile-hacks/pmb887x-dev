@@ -104,8 +104,7 @@ static uint32_t measure_wrap_us(void) {
 			if (wraps == 0)
 				first = now;
 			if (wraps == TPU_FRAME_PERIODS) {
-				uint64_t elapsed_ticks = now - first;
-				return elapsed_ticks * 1000000 / (TPU_FRAME_PERIODS * stopwatch_ticks_per_s());
+				return (now - first) / (TPU_FRAME_PERIODS * NS_PER_US);
 			}
 			wraps++;
 		}
@@ -267,7 +266,7 @@ static void gptu0_counter_stop(void) {
 }
 
 struct counter_sample {
-	stopwatch_t stm;
+	stopwatch_t time_ns;
 	uint32_t counter;
 };
 
@@ -277,7 +276,7 @@ static struct counter_sample tpu_counter_sample(void) {
 	stopwatch_t after = stopwatch_get();
 
 	return (struct counter_sample) {
-		.stm = before + (after - before) / 2,
+		.time_ns = before + (after - before) / 2,
 		.counter = counter,
 	};
 }
@@ -288,7 +287,7 @@ static struct counter_sample gptu0_counter_sample(void) {
 	stopwatch_t after = stopwatch_get();
 
 	return (struct counter_sample) {
-		.stm = before + (after - before) / 2,
+		.time_ns = before + (after - before) / 2,
 		.counter = counter,
 	};
 }
@@ -319,7 +318,6 @@ static void test_clock_agreement(void) {
 	TPU_PARAM = TPU_PARAM_TINI | TPU_PARAM_FDIS;
 	gptu0_counter_start();
 
-	uint32_t stm_hz = stopwatch_ticks_per_s();
 	uint32_t tpu_rates[TPU_CROSSCHECK_SAMPLES];
 	uint32_t gptu_rates[TPU_CROSSCHECK_SAMPLES];
 	bool counters_ran = true;
@@ -335,24 +333,24 @@ static void test_clock_agreement(void) {
 
 		struct counter_sample gptu_last = gptu0_counter_sample();
 		struct counter_sample tpu_last = tpu_counter_sample();
-		uint64_t tpu_stm_ticks = tpu_last.stm - tpu_first.stm;
-		uint64_t gptu_stm_ticks = gptu_last.stm - gptu_first.stm;
+		uint64_t tpu_ns = tpu_last.time_ns - tpu_first.time_ns;
+		uint64_t gptu_ns = gptu_last.time_ns - gptu_first.time_ns;
 		uint64_t tpu_ticks = (tpu_last.counter - tpu_first.counter) & TPU_OVERFLOW_VALUE;
 		uint64_t gptu_ticks = gptu_last.counter - gptu_first.counter;
 
-		if (tpu_stm_ticks == 0 || gptu_stm_ticks == 0 || tpu_ticks == 0 || gptu_ticks == 0) {
+		if (tpu_ns == 0 || gptu_ns == 0 || tpu_ticks == 0 || gptu_ticks == 0) {
 			counters_ran = false;
 			tpu_rates[i] = 0;
 			gptu_rates[i] = 0;
 		} else {
-			tpu_rates[i] = (uint32_t) ((uint64_t) stm_hz * tpu_ticks / tpu_stm_ticks);
-			gptu_rates[i] = (uint32_t) ((uint64_t) stm_hz * gptu_ticks / gptu_stm_ticks);
+			tpu_rates[i] = (uint32_t) (NS_PER_S * tpu_ticks / tpu_ns);
+			gptu_rates[i] = (uint32_t) (NS_PER_S * gptu_ticks / gptu_ns);
 		}
 
-		printf("# cross-check %u/%u: TPU=%u ticks/%u STM ticks, GPTU0 T0=%u ticks/%u STM ticks\n",
+		printf("# cross-check %u/%u: TPU=%u ticks/%u ns, GPTU0 T0=%u ticks/%u ns\n",
 			(unsigned int) (i + 1), (unsigned int) TPU_CROSSCHECK_SAMPLES,
-			(unsigned int) tpu_ticks, (unsigned int) tpu_stm_ticks,
-			(unsigned int) gptu_ticks, (unsigned int) gptu_stm_ticks);
+			(unsigned int) tpu_ticks, (unsigned int) tpu_ns,
+			(unsigned int) gptu_ticks, (unsigned int) gptu_ns);
 	}
 
 	gptu0_counter_stop();
@@ -360,16 +358,10 @@ static void test_clock_agreement(void) {
 
 	uint32_t f_sys = cpu_get_sys_freq();
 	uint32_t f_stm = cpu_get_stm_freq();
-	/* The stopwatch's own constant is the only unit here, and the last check is
-	   the two constants agreeing. */
 	uint32_t tpu_hz = median_u32(tpu_rates);
 	uint32_t gptu_hz = median_u32(gptu_rates);
 
-	/* Each window bounds every count below 2^32 (fSYS / 12 * 10 ms = 21667 TPU
-	   ticks; even a 208 MHz fSYS gives 2.6e6 STM ticks), and the BSP printf does
-	   not implement the length modifiers. */
-	printf("# median rates in the stopwatch's own unit: STM=%u Hz, TPU=%u Hz, GPTU0=%u Hz\n",
-		(unsigned int) stm_hz, (unsigned int) tpu_hz, (unsigned int) gptu_hz);
+	printf("# median rates: TPU=%u Hz, GPTU0=%u Hz\n", (unsigned int) tpu_hz, (unsigned int) gptu_hz);
 
 	if (!counters_ran || f_stm == 0) {
 		test_check("the three counters all ran for every sample", false);
@@ -382,7 +374,7 @@ static void test_clock_agreement(void) {
 
 	/* The STM chain against the register-derived STM and fSYS frequencies. */
 	test_check("the STM counter agrees with the register-derived frequency",
-		value_matches_ppm((uint64_t) stm_hz * f_sys, (uint64_t) gptu_hz * f_stm, TPU_CROSSCHECK_PPM));
+		value_matches_ppm(gptu_hz, f_sys, TPU_CROSSCHECK_PPM));
 
 	/* The headline: the two constants the phone disagreed about, compared with
 	   each other rather than each against its nominal. */

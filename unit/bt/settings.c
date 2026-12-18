@@ -98,17 +98,17 @@ void bt_test(const struct bt_controller *controller) {
 	stopwatch_t start = stopwatch_get();
 	if (!test_check("Start remote name request for an absent peer",
 		hci_send(HCI_OP_REMOTE_NAME_REQ, &request, sizeof(request)) &&
-		hci_receive(&event, start + 500 * stopwatch_ticks_per_ms()) &&
+		hci_receive(&event, start + 500 * NS_PER_MS) &&
 		hci_check_status(&event, HCI_OP_REMOTE_NAME_REQ, 0))) {
 		return;
 	}
 	if (!test_check("Remote name request completes within one second",
-		hci_receive(&event, start + 1000 * stopwatch_ticks_per_ms()) &&
+		hci_receive(&event, start + 1000 * NS_PER_MS) &&
 		event.code == HCI_EV_REMOTE_NAME && event.length == sizeof(struct remote_name_complete))) {
 		return;
 	}
 	const struct remote_name_complete *reply = (const struct remote_name_complete *) event.data;
 	test_check("Page timeout for the requested peer", reply->status == HCI_ERROR_PAGE_TIMEOUT &&
 		!memcmp(&reply->peer, &request.peer, sizeof(request.peer)) &&
-		stopwatch_get() - start >= slots * stopwatch_ticks_per_ms() * 5 / 8);
+		stopwatch_get() - start >= slots * NS_PER_MS * 5 / 8);
 }

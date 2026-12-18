@@ -55,7 +55,7 @@ bool inquiry_start(const struct bt_address *host, uint8_t duration) {
 		return false;
 
 	struct hci_event event;
-	if (!hci_receive(&event, stopwatch_get() + 500 * stopwatch_ticks_per_ms()))
+	if (!hci_receive(&event, stopwatch_get() + 500 * NS_PER_MS))
 		return false;
 	return hci_check_status(&event, HCI_OP_INQUIRY, 0);
 }

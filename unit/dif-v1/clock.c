@@ -44,7 +44,7 @@ static void restore_clocks(void) {
 	stopwatch_usleep_wd(2000);
 }
 
-static uint32_t burst_ticks(uint32_t words) {
+static uint32_t burst_ns(uint32_t words) {
 	uint32_t best = UINT32_MAX;
 
 	for (uint32_t i = 0; i < WORD_RUNS; i++) {
@@ -57,9 +57,9 @@ static uint32_t burst_ticks(uint32_t words) {
 			if (stopwatch_elapsed_us(start) > RECEIVE_TIMEOUT_US)
 				return 0;
 		}
-		uint32_t ticks = (uint32_t) stopwatch_elapsed(start);
-		if (ticks < best)
-			best = ticks;
+		uint32_t ns = (uint32_t) stopwatch_elapsed_ns(start);
+		if (ns < best)
+			best = ns;
 		wdt_serve();
 	}
 	return best;
@@ -75,18 +75,16 @@ static void test_clock_case(const struct clock_case *clock) {
 	uint32_t sys_hz = cpu_get_sys_freq();
 	uint32_t fpi1_hz = cpu_get_fpi1_freq();
 	uint32_t fpi2_hz = cpu_get_fpi2_freq();
-	uint32_t ticks_per_s = stopwatch_ticks_per_s();
 
 	DIF_CLC = clock->rmc << MOD_CLC_RMC_SHIFT;
 	dif_v1_configure(WORD_BITS, DIF_RXFCON_RXFEN, DIF_TXFCON_TXFEN, 0);
 	DIF_BR = BAUD_RELOAD;
-	uint32_t one = burst_ticks(1);
-	uint32_t many = burst_ticks(BURST_WORDS);
+	uint32_t one = burst_ns(1);
+	uint32_t many = burst_ns(BURST_WORDS);
 	restore_clocks();
 
 	bool ok = one != 0 && many > one;
-	uint32_t burst_delta_ticks = ok ? many - one : 0;
-	uint32_t word_ns = (uint32_t) ((uint64_t) burst_delta_ticks * 1000000000ULL / ticks_per_s / (BURST_WORDS - 1));
+	uint32_t word_ns = ok ? (many - one) / (BURST_WORDS - 1) : 0;
 	uint32_t module_hz = fpi1_hz / clock->rmc;
 	uint32_t expected_ns = WORD_BITS * 2ULL * (BAUD_RELOAD + 1) * 1000000000ULL / module_hz;
 	printf("# %s: %s, %lu ns per word, expected %lu; AHB %lu Hz, FSYS %lu Hz, FPI1 %lu Hz, FPI2 %lu Hz\n",
@@ -99,8 +97,7 @@ int main(void) {
 	cpu_enable_irq(false);
 	initial_osc = CGU_OSC;
 	initial_con1 = CGU_CON1;
-	printf("# boot CGU: OSC=%08lX CON0=%08lX CON1=%08lX; STM %lu ticks/us\n", initial_osc, CGU_CON0, initial_con1,
-		stopwatch_ticks_per_us());
+	printf("# boot CGU: OSC=%08lX CON0=%08lX CON1=%08lX\n", initial_osc, CGU_CON0, initial_con1);
 
 	test_category("CGU clock sources");
 	for (uint32_t i = 0; i < ARRAY_SIZE(CASES); i++)

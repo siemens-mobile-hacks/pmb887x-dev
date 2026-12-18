@@ -56,7 +56,7 @@ static bool loopback_byte(uint8_t value) {
 	receive_complete = false;
 	USART_ICR(USART1) = 0xFF;
 	USART_TXB(USART1) = value;
-	stopwatch_t deadline = stopwatch_get() + (stopwatch_t) USART_WAIT_TIMEOUT_MS * stopwatch_ticks_per_ms();
+	stopwatch_t deadline = stopwatch_get() + (stopwatch_t) USART_WAIT_TIMEOUT_MS * NS_PER_MS;
 	uint32_t polls = 0;
 	while (!receive_complete) {
 		polls++;
@@ -81,7 +81,7 @@ static uint32_t measure_fpi1_khz(void) {
 
 	uint64_t frame_cycles = (uint64_t) USART_FRAME_BITS * USART_OVERSAMPLING * (USART_BG_RELOAD + 1) *
 		USART_FDV_SCALE / USART_FDV_VALUE;
-	return LOOPBACK_FRAMES * frame_cycles * (stopwatch_ticks_per_s() / 1000) / elapsed_ticks;
+	return LOOPBACK_FRAMES * frame_cycles * (cpu_get_stm_freq() / 1000) / elapsed_ticks;
 }
 
 static void test_fpi1_case(const struct fpi1_case *fpi1) {

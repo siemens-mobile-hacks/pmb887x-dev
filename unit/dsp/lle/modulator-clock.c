@@ -45,10 +45,6 @@ static bool wait_events(stopwatch_t times[EVENT_COUNT]) {
 	return true;
 }
 
-static uint32_t ticks_to_us(stopwatch_t ticks) {
-	return (uint32_t) (ticks * 1000 / stopwatch_ticks_per_ms());
-}
-
 static uint32_t words_to_us(uint32_t words) {
 	return words * WORD_PERIOD_NS / 1000;
 }
@@ -94,9 +90,9 @@ static void test_codon_rate(void) {
 	if (!completed)
 		return;
 	test_interval_us("MODU at address 0x100 follows 128 reads after address 0x080", words_to_us(0x080),
-		ticks_to_us(times[1] - times[0]));
+		(uint32_t) ((times[1] - times[0]) / NS_PER_US));
 	test_interval_us("MODU at address 0x100 repeats after the 512-word ring wraps", words_to_us(0x200),
-		ticks_to_us(times[2] - times[1]));
+		(uint32_t) ((times[2] - times[1]) / NS_PER_US));
 }
 
 #ifdef PMB8876

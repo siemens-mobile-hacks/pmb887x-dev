@@ -68,8 +68,7 @@ static void test_el71_boot_wait_budget(void) {
 			test_watchdog_serve();
 	}
 
-	uint32_t test_stm_hz = stopwatch_ticks_per_s();
-	stopwatch_t timeout_ticks = (stopwatch_t) EL71_DSP_WAIT_TICKS * test_stm_hz / EL71_FIRMWARE_STM_HZ;
+	stopwatch_t timeout_ns = EL71_DSP_WAIT_TICKS * NS_PER_S / EL71_FIRMWARE_STM_HZ;
 	stopwatch_t start = stopwatch_get();
 	bool ready;
 	for (;;) {
@@ -77,17 +76,16 @@ static void test_el71_boot_wait_budget(void) {
 			ready = true;
 			break;
 		}
-		if (stopwatch_elapsed(start) > timeout_ticks) {
+		if (stopwatch_elapsed_ns(start) > timeout_ns) {
 			ready = (DSP_COM_STATUS & BOOT_FLAG) == 0;
 			break;
 		}
 		test_watchdog_serve();
 	}
-	stopwatch_t elapsed_ticks = stopwatch_elapsed(start);
+	stopwatch_t elapsed_ns = stopwatch_elapsed_ns(start);
 
-	printf("# firmware DSP wait: firmware=%lu ticks at %lu Hz, test=%lu ticks at %lu Hz, elapsed=%lu\n",
-		(uint32_t) EL71_DSP_WAIT_TICKS, (uint32_t) EL71_FIRMWARE_STM_HZ,
-		(uint32_t) timeout_ticks, test_stm_hz, (uint32_t) elapsed_ticks);
+	printf("# firmware DSP wait: firmware=%lu ticks at %lu Hz, test=%lu ns, elapsed=%lu ns\n",
+		(uint32_t) EL71_DSP_WAIT_TICKS, (uint32_t) EL71_FIRMWARE_STM_HZ, (uint32_t) timeout_ns, (uint32_t) elapsed_ns);
 	test_check("DSP reset publishes the busy communication flag", busy_seen);
 	test_check("DSP boot flag clears before the EL71 timeout assertion", ready);
 }

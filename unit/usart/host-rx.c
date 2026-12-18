@@ -184,7 +184,7 @@ static struct receive_result receive_payload(
 		.crc32 = crc32(payload, received),
 		.errors = USART_CON(USART0) & (USART_CON_PE | USART_CON_FE | USART_CON_OE),
 		.fifo_level = usart_get_rx_fifo_level(USART0),
-		.burst_us = (last_byte_time - first_byte_time) / stopwatch_ticks_per_us(),
+		.burst_us = (last_byte_time - first_byte_time) / NS_PER_US,
 	};
 	restore_usart_configuration(console);
 	request_host_trigger();

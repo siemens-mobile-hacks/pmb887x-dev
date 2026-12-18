@@ -122,7 +122,7 @@ static bool rfcomm_receive(
 	size_t capacity,
 	size_t *received
 ) {
-	stopwatch_t deadline = stopwatch_get() + (stopwatch_t) 4000 * stopwatch_ticks_per_ms();
+	stopwatch_t deadline = stopwatch_get() + (stopwatch_t) 4000 * NS_PER_MS;
 	struct l2cap_frame packet;
 	while (l2cap_receive(&session->channel, &packet, deadline)) {
 		const struct rfcomm_header *frame = (const void *) packet.data;
