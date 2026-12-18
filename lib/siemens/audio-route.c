@@ -40,6 +40,7 @@ enum pmb8875_selector {
 	PMB8875_SELECTOR_DL_PCM0_S = 6,
 	PMB8875_SELECTOR_UL_SOURCE = 7,
 	PMB8875_SELECTOR_AUDIO_MODE = 8,
+	PMB8875_SELECTOR_VOICE_MEMO = 9,
 	PMB8875_SELECTOR_MIC_MUTE = 11,
 	PMB8875_SELECTOR_VOL_SPEECH = 14,
 	PMB8875_SELECTOR_VOL_PLAYER = 15,
@@ -69,6 +70,7 @@ enum mmi_opt {
 enum pmb8875_audio_mode {
 	PMB8875_AUDIO_MODE_CALL = 1,
 	PMB8875_AUDIO_MODE_RINGING = 3,
+	PMB8875_AUDIO_MODE_VM_ONLY = 5,
 };
 
 enum pmb8875_sm_voice {
@@ -84,6 +86,7 @@ enum pmb8875_dl_dest {
 #define PMB8876_ASP_QUERY			2
 #define PMB8875_DL_PCM0_S_MP3_AAC	1
 #define PMB8875_UL_SOURCE_INT_MIC	1
+#define PMB8875_VOICE_MEMO_REC_AMR	1
 #define PMB8875_MIC_MUTE_OFF		1
 #define PMB8875_ASP_OFF				1
 #define WIRED_ACC_HSET_ST			8
@@ -134,7 +137,16 @@ static bool audio_route_selectors_set(uint8_t *selectors, const struct audio_rou
 		selectors[PMB8876_SELECTOR_SM_VOICE] = rate_index;
 		selectors[PMB8876_SELECTOR_SAMPLE_CHN] = config->stereo;
 	} else if (is_record) {
-		return false;
+		if (config->sample_rate_hz != 8000)
+			return false;
+		selectors[PMB8875_SELECTOR_MMI_OPT] = MMI_OPT_STDD_HAND;
+		selectors[PMB8875_SELECTOR_UL_SOURCE] = PMB8875_UL_SOURCE_INT_MIC;
+		selectors[PMB8875_SELECTOR_AUDIO_MODE] = PMB8875_AUDIO_MODE_VM_ONLY;
+		selectors[PMB8875_SELECTOR_VOICE_MEMO] = PMB8875_VOICE_MEMO_REC_AMR;
+		selectors[PMB8875_SELECTOR_MIC_MUTE] = PMB8875_MIC_MUTE_OFF;
+		selectors[PMB8875_SELECTOR_VOL_PLAYER] = config->volume_step;
+		selectors[PMB8875_SELECTOR_SM_VOICE] = PMB8875_SM_VOICE_VB08;
+		selectors[PMB8875_SELECTOR_ASP] = PMB8875_ASP_OFF;
 	} else if (is_call) {
 		if (config->sample_rate_hz != 8000 && config->sample_rate_hz != 16000)
 			return false;
