@@ -2712,6 +2712,13 @@ sub add_alias_family {
 	}
 }
 
+for my $value (0x6740, 0xE740) {
+	my @setup = base_setup();
+	push @setup, sprintf('mov 0x$%04X r0', $value), 'mov 0x$0000 st0';
+	add_case(sprintf('cmp long immediate after mov r0 a1l %04X', $value), \@setup,
+		[ 'mov r0 a1l', sprintf('cmp 0x$%04X a1', $value) ]);
+}
+
 sub select_alias_cases {
 	@cases = ();
 	my @base = four_accumulator_setup();
