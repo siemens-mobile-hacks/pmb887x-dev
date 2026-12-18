@@ -470,6 +470,9 @@ devices = ["generic-pmb8875", "generic-pmb8876"]
 [sccu]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
+[sccu-calibration]
+devices = ["siemens-cx75", "siemens-el71"]
+
 [sccu-clock]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
