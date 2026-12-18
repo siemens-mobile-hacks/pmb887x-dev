@@ -6,6 +6,7 @@ use File::Path qw(make_path);
 use lib dirname(__FILE__).'/lib';
 use Data::Dumper;
 use List::Util qw(min max);
+use B;
 use Sie::CpuMetadata;
 use Sie::BoardMetadata;
 use Sie::Utils;
@@ -90,23 +91,13 @@ for my $board (@{Sie::BoardMetadata::getBoards()}) {
 	$str .= "#define ".uc($board_meta->cpu()->{name})."\n";
 	$str .= "#define BOARD_NAME \"$board_meta->{name}\"\n\n";
 
-	if ($board_meta->{platform}) {
-		$str .= "// Software platform\n";
-		$str .= "#define BOARD_PLATFORM_".getMacroName($board_meta->{platform})." 1\n\n";
-	}
-
-	if ($board_meta->{hw_platform}) {
-		$str .= "// Hardware platform\n";
-		$str .= "#define BOARD_PLATFORM_".getMacroName($board_meta->{hw_platform})." 1\n\n";
-	}
-
 	if ($board_meta->{audio_script}) {
 		$str .= "// Audio routing script\n";
 		$str .= "#define BOARD_AUDIO_SCRIPT \"$board_meta->{audio_script}\"\n\n";
 	}
 
-	$str .= "// Peripherals\n";
-	$str .= getBoardPeripheralsHeader($board_meta->{peripherals});
+	$str .= "// Board config\n";
+	$str .= getBoardConfigHeader($board_meta->{config});
 	$str .= "\n";
 	
 	$str .= "// GPIO numbers\n";
@@ -227,22 +218,72 @@ sub getCommonRegsHeader {
 	});
 }
 
-sub getBoardPeripheralsHeader {
-	my ($peripherals) = @_;
-	my @header;
-	my @ports;
-	for my $name (sort keys %$peripherals) {
-		my $type = $peripherals->{$name}->{type};
-		push @header, ["#define", "BOARD_HAS_".getMacroName($name)."_".getMacroName($type), 1];
-		my $port = $peripherals->{$name}->{port} // {};
-		for my $port_name (sort keys %$port) {
-			my $macro = "BOARD_".getMacroName($name)."_".getMacroName($port_name)."_".getMacroName($port->{$port_name});
-			push @ports, ["#define", $macro, 1];
-		}
+sub getBoardConfigHeader {
+	my ($config) = @_;
+	my %macros;
+	addBoardConfigMacros(\%macros, [], $config);
+	return printTable([map { ["#define", $_, $macros{$_}] } sort keys %macros]);
+}
+
+sub addBoardConfigMacros {
+	my ($macros, $path, $value) = @_;
+	my $key = join(".", @$path);
+	return if grep { $_ eq $key } qw(
+		board.extends board.mixins board.patterns board.aliases gpio.aliases startup quirks rtc
+		peripheral.IO_CONNECTOR.accessories peripheral.KEYPAD_MATRIX.keys
+	);
+
+	if (ref($value) eq "HASH") {
+		addBoardConfigMacros($macros, [@$path, $_], $value->{$_}) for keys %$value;
+		return;
 	}
-	my $str = printTable(\@header);
-	$str .= "\n// Port connections\n".printTable(\@ports) if @ports;
-	return $str;
+	if (ref($value) eq "ARRAY" && grep { ref($_) eq "HASH" } @$value) {
+		addBoardConfigMacros($macros, [@$path, $_], $value->[$_]) for 0 .. $#$value;
+		return;
+	}
+
+	my @name_path = @$path;
+	shift @name_path if $name_path[0] eq "board" || $name_path[0] eq "peripheral";
+	my $name = join("_", "BOARD", map { getMacroName($_) } @name_path);
+
+	if (ref($value) eq "ARRAY") {
+		if (grep { isTomlString($_) } @$value) {
+			addBoardStringMacros($macros, $name, $_, $key) for @$value;
+		} elsif (@$value) {
+			addBoardMacro($macros, $name, "{ ".join(", ", map { formatTomlNumber($_) } @$value)." }", $key);
+		}
+	} elsif (ref($value) eq "JSON::PP::Boolean") {
+		addBoardMacro($macros, $name, $value ? 1 : 0, $key);
+	} elsif (isTomlString($value)) {
+		addBoardStringMacros($macros, $name, $value, $key);
+	} else {
+		addBoardMacro($macros, $name, formatTomlNumber($value), $key);
+	}
+}
+
+sub addBoardStringMacros {
+	my ($macros, $name, $value, $key) = @_;
+	die "$key: unsupported value\n" if ref($value);
+	addBoardMacro($macros, $name."_".getMacroName($value), 1, $key);
+	if ($value =~ /^([^:]+):/) {
+		addBoardMacro($macros, $name."_".getMacroName($1), 1, $key);
+	}
+}
+
+sub addBoardMacro {
+	my ($macros, $name, $value, $key) = @_;
+	die "$key: $name is already defined as $macros->{$name}\n" if exists $macros->{$name} && $macros->{$name} ne $value;
+	$macros->{$name} = $value;
+}
+
+sub isTomlString {
+	my ($value) = @_;
+	return !ref($value) && !(B::svref_2object(\$value)->FLAGS & (B::SVf_IOK | B::SVf_NOK));
+}
+
+sub formatTomlNumber {
+	my ($value) = @_;
+	return $value < 0 ? "($value)" : $value;
 }
 
 sub getMacroName {

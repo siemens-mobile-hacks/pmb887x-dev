@@ -4,9 +4,9 @@
 #include "cgu/clock.h"
 #include "test.h"
 
-#if defined(BOARD_HAS_PMIC_D1094XX)
+#if defined(BOARD_PMIC_TYPE_D1094XX)
 #include <gen/peripheral/pmic/D1094XX.h>
-#elif defined(BOARD_HAS_PMIC_PMB6812)
+#elif defined(BOARD_PMIC_TYPE_PMB6812)
 #include <gen/peripheral/pmic/PMB6812.h>
 #include <pmb681x.h>
 #endif
@@ -166,14 +166,14 @@ static void test_bus_timers(const struct usb_timing *timings) {
 }
 
 static bool enable_usb_supply(void) {
-#if defined(BOARD_HAS_PMIC_D1094XX)
+#if defined(BOARD_PMIC_TYPE_D1094XX)
 	i2c_init();
 	uint8_t supply;
 	if (!i2c_smbus_read_byte(D1094XX_I2C_ADDR, D1094XX_SUPPLY_ENABLE_2, &supply))
 		return false;
 	supply |= D1094XX_SUPPLY_ENABLE_2_VREGUSB_EN;
 	return i2c_smbus_write_byte(D1094XX_I2C_ADDR, D1094XX_SUPPLY_ENABLE_2, supply);
-#elif defined(BOARD_HAS_PMIC_PMB6812)
+#elif defined(BOARD_PMIC_TYPE_PMB6812)
 	i2c_init();
 	return pmb681x_reg_write(PMB6812_USBCTRL, PMB6812_USBCTRL_LUSBMD_ON | PMB6812_USBCTRL_PULLUP_PULLUP);
 #else
@@ -184,7 +184,7 @@ static bool enable_usb_supply(void) {
 static bool capture_bus_timers(struct usb_timing *timings) {
 	cgu_pll_set(7, 1);
 	cgu_phases_enable(CGU_PHASE4);
-#ifdef BOARD_HAS_PMIC_D1094XX
+#ifdef BOARD_PMIC_TYPE_D1094XX
 	uint32_t cts = GPIO_PIN(GPIO_USART0_RTS);
 	GPIO_PIN(GPIO_USART0_RTS) = GPIO_PS_MANUAL | GPIO_DIR_IN | GPIO_PDPU_PULLDOWN;
 	usb_start();
@@ -202,7 +202,7 @@ static bool capture_bus_timers(struct usb_timing *timings) {
 			break;
 	}
 	USB_CFG = 0;
-#ifdef BOARD_HAS_PMIC_D1094XX
+#ifdef BOARD_PMIC_TYPE_D1094XX
 	GPIO_PIN(GPIO_USART0_RTS) = cts;
 	if (unplug)
 		return test_wait_serial_reconnect();

@@ -1,10 +1,10 @@
 #include <pmb887x.h>
 #include <printf.h>
 
-#if defined(BOARD_HAS_PMIC_PMB6812)
+#if defined(BOARD_PMIC_TYPE_PMB6812)
 #include <pmic/PMB6812.h>
 #define PMIC_I2C_ADDR PMB6812_I2C_ADDR
-#elif defined(BOARD_HAS_PMIC_D1094XX)
+#elif defined(BOARD_PMIC_TYPE_D1094XX)
 #include <pmic/D1094XX.h>
 #define PMIC_I2C_ADDR D1094XX_I2C_ADDR
 #else

@@ -1,7 +1,7 @@
 #include <pmb887x.h>
-#if defined(BOARD_HAS_PMIC_PMB6812)
+#if defined(BOARD_PMIC_TYPE_PMB6812)
 #include <pmic/PMB6812.h>
-#elif defined(BOARD_HAS_PMIC_D1094XX)
+#elif defined(BOARD_PMIC_TYPE_D1094XX)
 #include <pmic/D1094XX.h>
 #endif
 
@@ -136,7 +136,7 @@ static bool sim_receive_byte(uint8_t *value, uint32_t timeout_ms) {
 }
 
 static bool sim_supply_set(bool _enabled __attribute__((unused))) {
-#if defined(BOARD_HAS_PMIC_PMB6812)
+#if defined(BOARD_PMIC_TYPE_PMB6812)
 	uint8_t control;
 
 	if (!i2c_smbus_read_byte(PMB6812_I2C_ADDR, PMB6812_PWCTRL5, &control))
@@ -144,7 +144,7 @@ static bool sim_supply_set(bool _enabled __attribute__((unused))) {
 	control &= ~PMB6812_PWCTRL5_LSIMMD;
 	control |= _enabled ? PMB6812_PWCTRL5_LSIMMD_ON : PMB6812_PWCTRL5_LSIMMD_OFF;
 	return pmb681x_reg_write(PMB6812_PWCTRL5, control);
-#elif defined(BOARD_HAS_PMIC_D1094XX)
+#elif defined(BOARD_PMIC_TYPE_D1094XX)
 	uint8_t supply_enable;
 
 	if (!i2c_smbus_read_byte(D1094XX_I2C_ADDR, D1094XX_SUPPLY_ENABLE_1, &supply_enable))
@@ -414,7 +414,7 @@ static void host_handle_set_parameters(const struct ccid_message *request) {
 
 static void phone_power_off(void) {
 	sim_power_off();
-#if defined(BOARD_HAS_PMIC_D1094XX)
+#if defined(BOARD_PMIC_TYPE_D1094XX)
 	uint8_t power;
 	if (i2c_smbus_read_byte(D1094XX_I2C_ADDR, D1094XX_POWER, &power))
 		i2c_smbus_write_byte(D1094XX_I2C_ADDR, D1094XX_POWER, power | D1094XX_POWER_POWEROFF);

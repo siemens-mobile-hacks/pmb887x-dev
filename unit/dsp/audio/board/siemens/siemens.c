@@ -381,7 +381,7 @@ bool audio_output_stop(enum audio_output output) {
 }
 
 bool audio_input_start(const struct dsp_recorder *recorder) {
-#if defined(BOARD_MICROPHONE_OUT_DSP_AFE_MIC1) || defined(BOARD_MICROPHONE_OUT_DSP_AFE_MIC2)
+#ifdef BOARD_MICROPHONE_PORT_OUT_DSP
 	afe_power_up();
 #else
 	i2s_pins_configure();
@@ -406,7 +406,7 @@ bool audio_input_stop(void) {
 	bool stopped = dsp_siemens_cmd_exec(2, SIEMENS_AUDIO_COMMAND_DCONF_AUX, RECORD_STOP, ARRAY_SIZE(RECORD_STOP));
 	bool closed = audio_route_close() == AUDIO_ROUTE_STATUS_OK;
 
-#if defined(BOARD_MICROPHONE_OUT_DSP_AFE_MIC1) || defined(BOARD_MICROPHONE_OUT_DSP_AFE_MIC2)
+#ifdef BOARD_MICROPHONE_PORT_OUT_DSP
 	afe_power_down();
 #endif
 	return stopped && closed;

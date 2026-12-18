@@ -5,7 +5,7 @@
 #include "pmb681x.h"
 #include "test.h"
 
-#ifdef BOARD_HAS_PMIC_PMB6812
+#ifdef BOARD_PMIC_TYPE_PMB6812
 
 #ifdef PMB8875
 

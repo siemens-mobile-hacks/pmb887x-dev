@@ -2,9 +2,9 @@
 
 #include <pmb887x.h>
 
-#if defined(BOARD_HAS_PMIC_D1094XX)
+#if defined(BOARD_PMIC_TYPE_D1094XX)
 #include <gen/peripheral/pmic/D1094XX.h>
-#elif defined(BOARD_HAS_PMIC_PMB6812)
+#elif defined(BOARD_PMIC_TYPE_PMB6812)
 #include <gen/peripheral/pmic/PMB6812.h>
 #include <pmb681x.h>
 #endif
@@ -36,7 +36,7 @@ static uint32_t usb_in_get_max_packet_size(void) {
 }
 
 bool usb_device_init(void) {
-#ifdef BOARD_HAS_PMIC_PMB6812
+#ifdef BOARD_PMIC_TYPE_PMB6812
 	i2c_init();
 	if (!pmb681x_reg_write(PMB6812_USBCTRL, PMB6812_USBCTRL_LUSBMD_ON))
 		return false;
@@ -55,7 +55,7 @@ bool usb_device_init(void) {
 }
 
 bool usb_device_attach(void) {
-#ifdef BOARD_HAS_PMIC_D1094XX
+#ifdef BOARD_PMIC_TYPE_D1094XX
 	i2c_init();
 	uint8_t supply;
 	if (!i2c_smbus_read_byte(D1094XX_I2C_ADDR, D1094XX_SUPPLY_ENABLE_2, &supply))
@@ -71,7 +71,7 @@ bool usb_device_attach(void) {
 	GPIO_PIN(GPIO_USB_SWITCH_EN) = GPIO_PS_MANUAL | GPIO_DIR_OUT | GPIO_DATA_LOW;
 #endif
 	USB_CFG = USB_CFG_PHY_ENABLE | USB_CFG_DRIVE_ENABLE;
-#ifdef BOARD_HAS_PMIC_PMB6812
+#ifdef BOARD_PMIC_TYPE_PMB6812
 	if (!pmb681x_reg_write(PMB6812_USBCTRL, PMB6812_USBCTRL_LUSBMD_ON | PMB6812_USBCTRL_PULLUP_PULLUP)) {
 		USB_CFG = USB_CFG_DRIVE_ENABLE;
 		return false;

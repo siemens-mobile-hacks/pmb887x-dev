@@ -8,7 +8,7 @@
 #include "eeprom.h"
 #include "dsp/hle/gsm-l1/board/gsm.h"
 
-#if defined(BOARD_PLATFORM_SIEMENS_X85)
+#if defined(BOARD_HW_PLATFORM_SIEMENS_X85)
 
 #define CGU_LOCK_TIMEOUT_MS 20
 #define CGU_TRANSITION_TIMEOUT_MS 20

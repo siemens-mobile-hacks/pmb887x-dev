@@ -4,7 +4,7 @@
 #include "cgu/clock.h"
 #include "test.h"
 
-#ifdef BOARD_HAS_PMIC_PMB6812
+#ifdef BOARD_PMIC_TYPE_PMB6812
 #include <gen/peripheral/pmic/PMB6812.h>
 #include <pmb681x.h>
 #endif
@@ -659,7 +659,7 @@ int main(void) {
 #ifdef PMB8876
 	CGU_CON3 = (CGU_CON3 & ~CGU_CON3_CLK48M_CLKDIV) | CGU_CON3_CLK48M_CLKDIV_DIV1;
 #endif
-#ifdef BOARD_HAS_PMIC_PMB6812
+#ifdef BOARD_PMIC_TYPE_PMB6812
 	i2c_init();
 	test_check(
 		"PMIC enables the USB transceiver supply",
