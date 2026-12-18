@@ -867,6 +867,13 @@ devices = ["siemens-cx75", "siemens-el71", "siemens-sl75", "lg-ke970"]
 [cfi-intel-rw]
 devices = ["siemens-cx75", "siemens-el71", "siemens-sl75", "lg-ke970"]
 
+[cfi-intel-timing]
+devices = ["siemens-cx75", "siemens-el71", "siemens-sl75", "lg-ke970"]
+timeout = 120
+
+[cfi-intel-simultaneous]
+devices = ["siemens-cx75", "siemens-el71", "siemens-sl75", "lg-ke970"]
+
 [cfi-intel-regions]
 devices = ["siemens-sl98"]
 

@@ -37,13 +37,15 @@ static uint32_t cfi_erase_region_bytes(bool v14) {
 	return PRI_ERASE_REGION_BYTES + (v14 ? PRI_V14_ERASE_REGION_BYTES : 0);
 }
 
-static void cfi_skip_pri_regions(uint32_t base, uint32_t *cursor, bool v14) {
+static uint32_t cfi_read_partition_count(uint32_t base, uint32_t *cursor, bool v14) {
+	uint32_t partitions = 0;
 	uint32_t regions = cfi_read_word(base, (*cursor)++);
 	for (uint32_t region = 0; region < regions; region++) {
-		cfi_read_bank_region_header(base, cursor, v14);
+		partitions += cfi_read_bank_region_header(base, cursor, v14);
 		uint32_t erase_regions = cfi_read_word(base, (*cursor)++);
 		*cursor += erase_regions * cfi_erase_region_bytes(v14);
 	}
+	return partitions;
 }
 
 static bool cfi_read_efa_regions(struct flash_device *flash, uint32_t *cursor, bool v14) {
@@ -99,15 +101,19 @@ static void cfi_read_extended_geometry(struct flash_device *flash) {
 	uint32_t cursor = flash->cfi.primary_address + PRI_PROTECTION_FIELDS;
 	if (flash->features & BIT(6))
 		cfi_read_protection_fields(flash, &cursor);
-	if (!(flash->features & BIT(9)) || !(flash->features & BIT(10))) {
+	flash->partitions = 1;
+	if (!(flash->features & BIT(9)))
 		return;
-	}
 
 	cursor += PRI_PAGE_MODE_BYTES;
 	uint32_t synchronous_modes = cfi_read_word(flash->base, cursor++);
 	cursor += synchronous_modes;
 	bool v14 = flash->cfi.command_set == P_ID_INTEL_PERFORMANCE;
-	cfi_skip_pri_regions(flash->base, &cursor, v14);
+	uint32_t partitions = cfi_read_partition_count(flash->base, &cursor, v14);
+	if (partitions)
+		flash->partitions = partitions;
+	if (!(flash->features & BIT(10)))
+		return;
 	if (!cfi_read_efa_regions(flash, &cursor, v14)) {
 		flash->efa_regions = 0;
 		flash->efa_size = 0;
@@ -219,6 +225,29 @@ bool cfi_find_blank_block(struct flash_device *flash, uint32_t alignment) {
 			return true;
 		}
 	}
+	return false;
+}
+
+bool cfi_find_test_flash(struct flash_device *flash, uint32_t alignment) {
+	for (uint32_t i = 0; i < FLASH_CHIP_SELECT_COUNT; i++) {
+		printf("# probing CS%lu for a blank block\n", cfi_chip_selects[i]);
+		if (!cfi_probe(cfi_chip_selects[i], flash)) {
+			continue;
+		}
+		if (cfi_find_blank_block(flash, alignment)) {
+			printf(
+				"# CS%lu %04lX:%04lX block=%08lX..%08lX buffer=%lu bytes\n",
+				flash->cs,
+				flash->manufacturer,
+				flash->device,
+				flash->test_block,
+				flash->test_block + flash->test_block_size - 1,
+				flash->cfi.write_buffer_size
+			);
+			return true;
+		}
+	}
+	cfi_disable_chip_selects();
 	return false;
 }
 

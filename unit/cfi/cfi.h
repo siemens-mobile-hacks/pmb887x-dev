@@ -19,6 +19,12 @@ struct cfi_geometry {
 	uint32_t size_exponent;
 	uint32_t size;
 	uint32_t write_buffer_size;
+	uint32_t word_program_typical_us;
+	uint32_t word_program_max_us;
+	uint32_t buffer_program_typical_us;
+	uint32_t buffer_program_max_us;
+	uint32_t block_erase_typical_ms;
+	uint32_t block_erase_max_ms;
 	uint32_t regions;
 	struct erase_region erase[CFI_MAX_ERASE_REGIONS];
 };

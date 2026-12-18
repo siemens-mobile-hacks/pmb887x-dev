@@ -51,6 +51,11 @@ bool cfi_has_query_signature(uint32_t base) {
 	);
 }
 
+static uint32_t cfi_read_timeout(uint32_t base, uint32_t offset) {
+	uint32_t exponent = cfi_read_word(base, offset);
+	return exponent ? 1u << exponent : 0;
+}
+
 void cfi_read_geometry(uint32_t base, struct cfi_geometry *geometry) {
 	geometry->command_set = cfi_read_u16(base, 0x13);
 	geometry->primary_address = cfi_read_u16(base, 0x15);
@@ -58,6 +63,12 @@ void cfi_read_geometry(uint32_t base, struct cfi_geometry *geometry) {
 	geometry->size = geometry->size_exponent < 32 ? 1u << geometry->size_exponent : 0;
 	uint32_t buffer_exponent = cfi_read_u16(base, 0x2A);
 	geometry->write_buffer_size = buffer_exponent < 32 ? 1u << buffer_exponent : 0;
+	geometry->word_program_typical_us = cfi_read_timeout(base, 0x1F);
+	geometry->word_program_max_us = geometry->word_program_typical_us << cfi_read_word(base, 0x23);
+	geometry->buffer_program_typical_us = cfi_read_timeout(base, 0x20);
+	geometry->buffer_program_max_us = geometry->buffer_program_typical_us << cfi_read_word(base, 0x24);
+	geometry->block_erase_typical_ms = cfi_read_timeout(base, 0x21);
+	geometry->block_erase_max_ms = geometry->block_erase_typical_ms << cfi_read_word(base, 0x25);
 	geometry->regions = cfi_read_word(base, 0x2C);
 	uint32_t regions = geometry->regions < CFI_MAX_ERASE_REGIONS ? geometry->regions : CFI_MAX_ERASE_REGIONS;
 	for (uint32_t region = 0; region < regions; region++) {

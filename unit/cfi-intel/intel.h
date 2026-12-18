@@ -9,6 +9,7 @@
 #define STATUS_READY BIT(7)
 #define STATUS_ERASE_SUSPEND BIT(6)
 #define STATUS_PROGRAM_SUSPEND BIT(2)
+#define STATUS_OTHER_PARTITION BIT(0)
 #define STATUS_ERRORS (BIT(1) | BIT(3) | BIT(4) | BIT(5) | BIT(8) | BIT(9))
 
 enum cfi_command_set {
@@ -62,6 +63,7 @@ struct flash_device {
 	uint32_t blank_size;
 	uint32_t test_block;
 	uint32_t test_block_size;
+	uint32_t partitions;
 	bool mapped;
 	bool split;
 	uint32_t high_cs;
@@ -77,6 +79,7 @@ bool cfi_probe(uint32_t cs, struct flash_device *flash);
 bool cfi_has_intel_flash(void);
 void cfi_sample_map(struct flash_device *flash);
 bool cfi_find_blank_block(struct flash_device *flash, uint32_t alignment);
+bool cfi_find_test_flash(struct flash_device *flash, uint32_t alignment);
 uint16_t cfi_wait_ready(uint32_t address);
 uint16_t cfi_read_lock_status(uint32_t address);
 uint16_t cfi_clear_status(uint32_t address);

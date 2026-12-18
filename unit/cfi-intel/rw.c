@@ -7,29 +7,6 @@
 
 #define SEARCH_ALIGNMENT (1u << 20)
 
-static bool find_test_flash(struct flash_device *flash) {
-	for (uint32_t i = 0; i < FLASH_CHIP_SELECT_COUNT; i++) {
-		printf("# probing CS%lu for a blank block\n", cfi_chip_selects[i]);
-		if (!cfi_probe(cfi_chip_selects[i], flash)) {
-			continue;
-		}
-		if (cfi_find_blank_block(flash, SEARCH_ALIGNMENT)) {
-			printf(
-				"# CS%lu %04lX:%04lX block=%08lX..%08lX buffer=%lu bytes\n",
-				flash->cs,
-				flash->manufacturer,
-				flash->device,
-				flash->test_block,
-				flash->test_block + flash->test_block_size - 1,
-				flash->cfi.write_buffer_size
-			);
-			return true;
-		}
-	}
-	cfi_disable_chip_selects();
-	return false;
-}
-
 static void test_operation(const char *name, uint16_t status) {
 	test_check(name, (status & STATUS_READY) != 0 && (status & STATUS_ERRORS) == 0);
 	if ((status & STATUS_READY) == 0 || (status & STATUS_ERRORS) != 0) {
@@ -228,7 +205,7 @@ int main(void) {
 		test_skip("Intel/ST CFI flash", "no Intel/ST CFI flash found");
 		return test_finish();
 	}
-	bool found = find_test_flash(&flash);
+	bool found = cfi_find_test_flash(&flash, SEARCH_ALIGNMENT);
 	test_check("blank erase block is found", found);
 	if (!found) {
 		return test_finish();
