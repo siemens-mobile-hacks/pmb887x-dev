@@ -1,4 +1,6 @@
 #include <pmb887x.h>
+
+#ifdef BOARD_AUDIO_SCRIPT
 #include <cpu.h>
 #include <gpio.h>
 #include <stopwatch.h>
@@ -11,6 +13,7 @@
 #include "dsp/audio/board.h"
 #include "dsp/audio/board/siemens/commands.h"
 #include "dsp/audio/pcm.h"
+#include "dsp/audio/recorder.h"
 #include "dsp/dsp-hw.h"
 #include "dsp/runtime.h"
 #include "test.h"
@@ -31,16 +34,6 @@
  */
 #define AFE_ADD_RATE_HZ		32000
 #define PCM0_RESPONSE_FLAG	BIT(8)
-/*
- * The E71 PCM recorder starts (pcm_recorder_start, a06d8e58) and stops (pcm_recorder_stop, a06d8e26) with DConfAux;
- * the DSP hands over each block with COM flag 6 (pcm_recorder_hisr, a06d9080).
- */
-#define RECORD_SAMPLE_RATE_HZ	8000
-#define RECORD_BLOCK_ADDRESS	0xD6DB
-#define RECORD_BLOCK_FRAMES	1280
-#define RECORD_READY_FLAG	BIT(6)
-#define RECORD_TIMEOUT_MS	1000
-#define RECORD_START_PCM	0x0010
 #define RECORD_START_GAIN	0x7FFF
 #define VM_PARAMS_WORDS		6
 #define PCM_CONFIG_WORDS_MAX	8
@@ -87,7 +80,7 @@ enum record_start_word {
 
 #define RECORD_START_WORDS	(RECORD_WORD_VM_PARAMS + VM_PARAMS_WORDS - 1)
 
-static const uint16_t RECORD_STOP[] = { 0x0000 };
+static const uint16_t RECORD_STOP[] = { DSP_SIEMENS_VM_MODE_OFF };
 
 static struct pcm_config pcm_configs[ARRAY_SIZE(PCM_COMMANDS)];
 static uint16_t vm_params[VM_PARAMS_WORDS];
@@ -387,21 +380,17 @@ bool audio_output_stop(enum audio_output output) {
 	return stopped && closed;
 }
 
-uint32_t audio_input_get_rate_hz(void) {
-	return RECORD_SAMPLE_RATE_HZ;
-}
-
-size_t audio_input_get_block_frames(void) {
-	return RECORD_BLOCK_FRAMES;
-}
-
-bool audio_input_start(void) {
+bool audio_input_start(const struct dsp_recorder *recorder) {
+#if defined(BOARD_MICROPHONE_OUT_DSP_AFE_MIC1) || defined(BOARD_MICROPHONE_OUT_DSP_AFE_MIC2)
 	afe_power_up();
-	if (!route_open(AUDIO_ROUTE_MIC_RECORD, RECORD_SAMPLE_RATE_HZ, false))
+#else
+	i2s_pins_configure();
+#endif
+	if (!route_open(AUDIO_ROUTE_MIC_RECORD, DSP_RECORDER_SAMPLE_RATE_HZ, false))
 		return false;
 
 	uint16_t start[RECORD_START_WORDS] = {
-		[RECORD_WORD_FORMAT] = RECORD_START_PCM,
+		[RECORD_WORD_FORMAT] = recorder->vm_mode,
 		[RECORD_WORD_GAIN] = RECORD_START_GAIN,
 	};
 	memcpy(&start[RECORD_WORD_VM_PARAMS], &vm_params[1], (VM_PARAMS_WORDS - 1) * sizeof(vm_params[0]));
@@ -409,31 +398,17 @@ bool audio_input_start(void) {
 	for (size_t i = 0; i < ARRAY_SIZE(start); i++)
 		printf(" %04X", start[i]);
 	printf("\n");
-	DSP_COM_CLEAR = RECORD_READY_FLAG;
+	dsp_recorder_reset(recorder);
 	return dsp_siemens_cmd_exec(2, SIEMENS_AUDIO_COMMAND_DCONF_AUX, start, ARRAY_SIZE(start));
-}
-
-bool audio_input_read(int16_t *samples) {
-	stopwatch_t start = stopwatch_get();
-	while ((DSP_COM_STATUS & RECORD_READY_FLAG) == 0) {
-		if (stopwatch_elapsed_ms(start) >= RECORD_TIMEOUT_MS) {
-			printf("# Recorded block did not arrive: communication=%04lX\n", (uint32_t) DSP_COM_STATUS);
-			return false;
-		}
-		test_watchdog_serve();
-	}
-
-	volatile uint16_t *block = dsp_hw_shared_memory + (RECORD_BLOCK_ADDRESS - TEAK_SHARED_RAM_BASE);
-	for (size_t i = 0; i < RECORD_BLOCK_FRAMES; i++)
-		samples[i] = (int16_t) block[i];
-	DSP_COM_CLEAR = RECORD_READY_FLAG;
-	return true;
 }
 
 bool audio_input_stop(void) {
 	bool stopped = dsp_siemens_cmd_exec(2, SIEMENS_AUDIO_COMMAND_DCONF_AUX, RECORD_STOP, ARRAY_SIZE(RECORD_STOP));
 	bool closed = audio_route_close() == AUDIO_ROUTE_STATUS_OK;
 
+#if defined(BOARD_MICROPHONE_OUT_DSP_AFE_MIC1) || defined(BOARD_MICROPHONE_OUT_DSP_AFE_MIC2)
 	afe_power_down();
+#endif
 	return stopped && closed;
 }
+#endif

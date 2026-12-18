@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "dsp/audio/pcm.h"
+#include "dsp/hle/user-rom.h"
 
 enum audio_output {
 	AUDIO_OUTPUT_I2S,
@@ -23,8 +24,5 @@ bool audio_output_play(
 	size_t *frames_played
 );
 bool audio_output_stop(enum audio_output output);
-uint32_t audio_input_get_rate_hz(void);
-size_t audio_input_get_block_frames(void);
-bool audio_input_start(void);
-bool audio_input_read(int16_t *samples);
+bool audio_input_start(const struct dsp_recorder *recorder);
 bool audio_input_stop(void);

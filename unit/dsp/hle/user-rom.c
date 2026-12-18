@@ -7,12 +7,23 @@
 #if defined(PMB8875) && defined(BOARD_PLATFORM_SIEMENS)
 #include "user-rom-siemens-0602.inc"
 #include "user-rom-siemens-0605.inc"
+/*
+ * Measured on CX75: the ROM accepts PCM_REC and 0x0010 without recording; ADPCM_REC raises COM flag 12 every 20 ms.
+ * The CX75 firmware records only AMR (amr_recorder_vm_cmd_start, a096b02c).
+ */
+static const struct dsp_recorder SIEMENS_0602_RECORDER = {
+	.format = DSP_RECORDER_IMA_ADPCM,
+	.vm_mode = DSP_SIEMENS_VM_MODE_ADPCM_REC,
+	.ready_flag = BIT(12),
+	.frame_address = 0xD8D7,
+};
 static const struct dsp_user_rom DSP_USER_ROMS[] = {
 	{
 		.name = "Siemens 0602",
 		.mask_id = 0x0602,
 		.container = DSP_USER_ROM_SIEMENS_0602,
 		.container_size = sizeof(DSP_USER_ROM_SIEMENS_0602),
+		.recorder = &SIEMENS_0602_RECORDER,
 	},
 	{
 		.name = "Siemens 0605",
@@ -24,6 +35,14 @@ static const struct dsp_user_rom DSP_USER_ROMS[] = {
 #elif defined(PMB8875) && defined(BOARD_PLATFORM_APOXI)
 #include "user-rom-apoxi-0603.inc"
 #include "user-rom-apoxi-0604.inc"
+/* VS7 firmware: aud_pcm_rec_handle_event (a0443ec0), aud_pcm_rec_copy_block (a044433c); COM flag 8 measured on VS7. */
+static const struct dsp_recorder APOXI_0604_RECORDER = {
+	.format = DSP_RECORDER_PCM,
+	.vm_mode = DSP_APOXI_VM_MODE_PCM_REC,
+	.ready_flag = BIT(8),
+	.frame_address = 0xDA72,
+	.block_frames = 160,
+};
 static const struct dsp_user_rom DSP_USER_ROMS[] = {
 	{
 		.name = "APOXI 0603",
@@ -36,11 +55,20 @@ static const struct dsp_user_rom DSP_USER_ROMS[] = {
 		.mask_id = 0x0604,
 		.container = DSP_USER_ROM_APOXI_0604,
 		.container_size = sizeof(DSP_USER_ROM_APOXI_0604),
+		.recorder = &APOXI_0604_RECORDER,
 	},
 };
 #elif defined(PMB8876) && defined(BOARD_PLATFORM_SIEMENS)
 #include "user-rom-siemens-0800.inc"
 #include "user-rom-siemens-0801.inc"
+/* E71 firmware: pcm_recorder_start (a06d8e58), pcm_recorder_hisr (a06d9080). */
+static const struct dsp_recorder SIEMENS_0801_RECORDER = {
+	.format = DSP_RECORDER_PCM,
+	.vm_mode = DSP_SIEMENS_VM_MODE_PCM_REC,
+	.ready_flag = BIT(6),
+	.frame_address = 0xD6DB,
+	.block_frames = 1280,
+};
 static const struct dsp_user_rom DSP_USER_ROMS[] = {
 	{
 		.name = "Siemens 0800",
@@ -57,6 +85,7 @@ static const struct dsp_user_rom DSP_USER_ROMS[] = {
 		.accepts_i2s_swap = true,
 		.supports_fc_notifications = true,
 		.uses_stm_command_timeout = true,
+		.recorder = &SIEMENS_0801_RECORDER,
 	},
 };
 #elif defined(PMB8876) && defined(BOARD_PLATFORM_APOXI)
