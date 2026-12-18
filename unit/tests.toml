@@ -160,7 +160,7 @@ devices = ["siemens-el71"]
 audio_capture = true
 
 [dsp-hle-mic-record]
-devices = ["siemens-el71"]
+devices = ["siemens-el71", "panasonic-vs7"]
 audio_input = true
 
 [dsp-hle-startup-transport]

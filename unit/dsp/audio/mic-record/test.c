@@ -10,18 +10,25 @@
 #define TONE_HZ				1000
 #define LOUD_TONE_DB		-6
 #define SOFT_TONE_DB		-26
-#define SETTLE_BLOCKS		3
-#define MEASURE_BLOCKS		5
-#define BLOCK_MS			160
-#define TONE_MS				((SETTLE_BLOCKS + MEASURE_BLOCKS) * BLOCK_MS + 200)
-#define MAX_BLOCK_FRAMES	1280
+#define SETTLE_MS			480
+#define MEASURE_MS			800
+#define TONE_MS				(SETTLE_MS + MEASURE_MS + 200)
+#define MAX_SAMPLE_RATE_HZ	8000
 #define MIN_TONE_RISE_DB	20.0f
 #define STEP_TOLERANCE_DB	3.0f
+#define SINE_CREST_DB		3.01f
+#define PURITY_TOLERANCE_DB	1.0f
 
-static int16_t samples[MEASURE_BLOCKS * MAX_BLOCK_FRAMES];
+static int16_t samples[MEASURE_MS * MAX_SAMPLE_RATE_HZ / 1000];
+
+static size_t recording_get_block_count(uint32_t duration_ms) {
+	return duration_ms * audio_input_get_rate_hz() / 1000 / audio_input_get_block_frames();
+}
 
 static bool recording_read(size_t block_count) {
 	size_t block_frames = audio_input_get_block_frames();
+	if (block_count * block_frames > ARRAY_SIZE(samples))
+		return false;
 
 	for (size_t i = 0; i < block_count; i++) {
 		if (!audio_input_read(&samples[i * block_frames]))
@@ -32,10 +39,11 @@ static bool recording_read(size_t block_count) {
 }
 
 static bool recording_measure(const char *name, struct audio_level *level, uint32_t *elapsed_ms) {
-	size_t frames = MEASURE_BLOCKS * audio_input_get_block_frames();
+	size_t block_count = recording_get_block_count(MEASURE_MS);
+	size_t frames = block_count * audio_input_get_block_frames();
 
 	stopwatch_t start = stopwatch_get();
-	if (!recording_read(MEASURE_BLOCKS))
+	if (!recording_read(block_count))
 		return false;
 	*elapsed_ms = stopwatch_elapsed_ms(start);
 
@@ -51,11 +59,11 @@ static bool tone_measure(const char *name, int level_db, struct audio_level *lev
 	uint32_t elapsed_ms;
 
 	test_audio_play_tone(TONE_HZ, TONE_MS, level_db);
-	if (!recording_read(SETTLE_BLOCKS))
+	if (!recording_read(recording_get_block_count(SETTLE_MS)))
 		return false;
 	if (!recording_measure(name, level, &elapsed_ms))
 		return false;
-	return recording_read(SETTLE_BLOCKS);
+	return recording_read(recording_get_block_count(SETTLE_MS));
 }
 
 int main(void) {
@@ -76,7 +84,7 @@ int main(void) {
 	printf("# Board: %s\n", audio_board_get_name());
 	if (!test_check("original firmware starts the PCM recorder on the microphone route", audio_input_start()))
 		return test_finish();
-	if (!test_check("recorder delivers the first blocks", recording_read(SETTLE_BLOCKS)))
+	if (!test_check("recorder delivers the first blocks", recording_read(recording_get_block_count(SETTLE_MS))))
 		return test_finish();
 
 	struct audio_level quiet;
@@ -84,7 +92,8 @@ int main(void) {
 	bool quiet_measured = recording_measure("quiet room", &quiet, &quiet_ms);
 	if (!test_check("recorder delivers blocks without the host tone", quiet_measured))
 		return test_finish();
-	uint32_t expected_ms = MEASURE_BLOCKS * audio_input_get_block_frames() * 1000 / audio_input_get_rate_hz();
+	uint32_t expected_ms = recording_get_block_count(MEASURE_MS) * audio_input_get_block_frames() * 1000 /
+		audio_input_get_rate_hz();
 	test_check("recorder delivers blocks at the 8 kHz sample rate",
 		test_u32_in_interval(quiet_ms, expected_ms * 98 / 100, expected_ms * 102 / 100));
 
@@ -101,9 +110,13 @@ int main(void) {
 	audio_level_print_db("# loud tone above the quiet room: ", rise_db);
 	audio_level_print_db(", loud over soft: ", step_db);
 	printf(" for a %d dB host step\n", LOUD_TONE_DB - SOFT_TONE_DB);
+	float excess_db = loud.rms_dbfs - (loud.tone_dbfs - SINE_CREST_DB);
+	audio_level_print_db("# loud tone RMS above a pure 1 kHz sine: ", excess_db);
+	printf("\n");
 	test_check("microphone picks up the host tone", rise_db >= MIN_TONE_RISE_DB);
 	test_check("recorded level follows the host level linearly",
 		fabsf(step_db - (LOUD_TONE_DB - SOFT_TONE_DB)) <= STEP_TOLERANCE_DB);
+	test_check("loud host tone is recorded as a clean 1 kHz sine", excess_db <= PURITY_TOLERANCE_DB);
 
 	test_check("recorder stops", audio_input_stop());
 	return test_finish();
