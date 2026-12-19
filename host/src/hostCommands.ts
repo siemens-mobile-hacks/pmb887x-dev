@@ -461,6 +461,9 @@ export async function forwardOutput(
 				await configure(saved);
 				break;
 			case "AUDIO_PLAY":
+				/* The emulator runner feeds the tone to the emulated microphone. */
+				if (process.env.PMB887X_AUDIO_INPUT)
+					break;
 				tones.push(playHostTone(argument).catch((error: unknown) => {
 					toneError ??= error instanceof Error ? error : new Error(String(error));
 				}));
