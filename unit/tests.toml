@@ -281,6 +281,9 @@ devices = ["generic-pmb8875", "generic-pmb8876"]
 [dsp-lle-i2s1-clock-select]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
+[dsp-lle-i2s1-pcm-rate]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
 [dsp-lle-i2s2-clock-select]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
