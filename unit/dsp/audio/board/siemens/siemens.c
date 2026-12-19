@@ -15,7 +15,6 @@
 #include "dsp/audio/pcm.h"
 #include "dsp/audio/recorder.h"
 #include "dsp/dsp-hw.h"
-#include "dsp/runtime.h"
 #include "test.h"
 
 #ifdef PMB8875
@@ -272,9 +271,6 @@ static const char *route_status_get_name(enum audio_route_status status) {
 }
 
 static bool route_open(enum audio_route_scenario scenario, uint32_t sample_rate_hz, bool stereo) {
-	if (!dsp_siemens_cmd_exec(0, DSP_COMMAND_IDLE, NULL, 0))
-		return false;
-
 	struct audio_route_config config = {
 		.scenario = scenario,
 		.sample_rate_hz = sample_rate_hz,
