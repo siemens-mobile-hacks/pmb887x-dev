@@ -5,10 +5,14 @@ import { crc32 } from "node:zlib";
 import {
 	checkBluetoothRemote,
 	makeBluetoothDiscoverable,
+	validateAddress,
 	waitBluetoothAcl,
 	type BluetoothHost,
 } from "./bluetooth.ts";
-import { BluetoothPeer } from "./BluetoothPeer.ts";
+import { HfpPeer } from "./HfpPeer.ts";
+import { PagePeer } from "./PagePeer.ts";
+import { PairingPeer } from "./PairingPeer.ts";
+import { TransferPeer } from "./TransferPeer.ts";
 import { playHostTone } from "./hostAudio.ts";
 import { UsbIpClient } from "./UsbIpClient.ts";
 import type { AsyncSerialPort } from "@sie-js/serial";
@@ -212,13 +216,15 @@ async function handleExpectedReset(port: AsyncSerialPort, format: SerialFormat, 
 export async function forwardOutput(
 	bootPort: AsyncSerialPort,
 	path: string,
-	hci?: BluetoothPeer,
 	rebooted = false
 ): Promise<"reboot" | undefined> {
 	const usbTimeoutMs = path.startsWith("webusb:") ? USB_RECONNECT_TIMEOUT_MS : USB_CABLE_TIMEOUT_MS;
 	let port = bootPort;
 	let bluetooth: BluetoothHost | undefined;
-	let btPeer: BluetoothPeer | undefined;
+	let btTransfer: TransferPeer | undefined;
+	let btHfp: HfpPeer | undefined;
+	let btPairing: PairingPeer | undefined;
+	let btPage: PagePeer | undefined;
 	let btError: Error | undefined;
 	let btAbort: AbortController | undefined;
 	let usbDevice: Awaited<ReturnType<typeof openUsbTest>> | undefined;
@@ -234,6 +240,14 @@ export async function forwardOutput(
 
 	function interruptBluetooth(signal: NodeJS.Signals) {
 		btAbort?.abort(new Error(`Bluetooth test interrupted by ${signal}`));
+	}
+
+	function watchBluetoothInterrupts() {
+		if (btAbort)
+			return;
+		btAbort = new AbortController();
+		process.on("SIGINT", interruptBluetooth);
+		process.on("SIGTERM", interruptBluetooth);
 	}
 
 	async function closeTransport() {
@@ -274,20 +288,24 @@ export async function forwardOutput(
 			case "BT_PAGE": {
 				if (name == "BT_DISCOVERABLE" && argument != "")
 					throw new Error("HOST-CMD BT_DISCOVERABLE takes no argument");
-				if (btPeer)
+				if (btHfp || btPage)
 					throw new Error("Bluetooth peer already active");
-				if (!btAbort) {
-					btAbort = new AbortController();
-					process.on("SIGINT", interruptBluetooth);
-					process.on("SIGTERM", interruptBluetooth);
-				}
+				watchBluetoothInterrupts();
 				try {
-					const transport = hci ?? (bluetooth ??= await makeBluetoothDiscoverable());
-					btAbort.signal.throwIfAborted();
-					if (!bluetooth || name != "BT_DISCOVERABLE") {
-						const listener = await BluetoothPeer.open(transport, name, argument);
-						bluetooth = listener.host;
-						btPeer = listener.peer;
+					const host = bluetooth ??= await makeBluetoothDiscoverable();
+					btAbort?.signal.throwIfAborted();
+					if (name == "BT_LISTEN") {
+						const [protocol, device, channel, ...extra] = argument.split(" ");
+						if (protocol != "HFP" || !device || channel != "0" || extra.length)
+							throw new Error("BT_LISTEN requires HFP, the phone address and channel 0");
+						validateAddress(device);
+						btHfp = await HfpPeer.start(host.address, device.toUpperCase());
+					} else if (name == "BT_PAGE") {
+						const [outcome, remote, ...extra] = argument.split(" ");
+						if (extra.length || !remote || (outcome != "REJECT" && outcome != "DISCONNECT"))
+							throw new Error("BT_PAGE requires REJECT or DISCONNECT and the peer address");
+						validateAddress(remote);
+						btPage = PagePeer.start(host.address, remote, outcome);
 					}
 				} catch (error) {
 					btError = error instanceof Error ? error : new Error(String(error));
@@ -302,17 +320,14 @@ export async function forwardOutput(
 				let data: Buffer;
 				try {
 					if (name == "BT_PAIR") {
-						if (btPeer) {
-							data = await btPeer.preparePairing();
-						} else {
-							const pairing = await BluetoothPeer.pairing(bluetooth.address);
-							btPeer = pairing.peer;
-							data = pairing.address;
-						}
+						btPairing = await PairingPeer.start(bluetooth.address);
+						data = btPairing.address;
+					} else if (btHfp) {
+						data = await btHfp.startPairing();
+					} else if (btPairing) {
+						data = await btPairing.startPairing();
 					} else {
-						if (!btPeer)
-							throw new Error("BT_PIN requires BT_PAIR");
-						data = await btPeer.startPairing();
+						throw new Error("BT_PIN requires BT_PAIR or BT_LISTEN HFP");
 					}
 				} catch (error) {
 					btError = error instanceof Error ? error : new Error(String(error));
@@ -321,37 +336,51 @@ export async function forwardOutput(
 				await transmit(port, format, data);
 				break;
 			}
-			case "BT_ACL":
-			case "BT_REMOTE":
-			case "BT_SCO":
-			case "BT_EXCHANGE": {
+			case "BT_SEND":
+			case "BT_RECEIVE": {
 				try {
-					if (name == "BT_ACL") {
-						if (!bluetooth)
-							throw new Error("BT_ACL requires BT_DISCOVERABLE");
-						await waitBluetoothAcl(bluetooth, argument, hci);
+					await btTransfer?.close();
+					btTransfer = undefined;
+					const [protocol, channelText, sizeText, countText, ...extra] = argument.split(" ");
+					if (!bluetooth || extra.length || (protocol != "L2CAP" && protocol != "RFCOMM"))
+						throw new Error(`${name} requires BT_DISCOVERABLE, L2CAP or RFCOMM, channel, size and count`);
+					btTransfer = await TransferPeer.start(name == "BT_SEND" ? "SEND" : "RECEIVE", protocol,
+						bluetooth.address, parseHostNumber(name, channelText ?? "", 1),
+						parseHostNumber(name, sizeText ?? "", 1), parseHostNumber(name, countText ?? "", 1));
+				} catch (error) {
+					btError = error instanceof Error ? error : new Error(String(error));
+				}
+				await transmit(port, format, Buffer.from(btError ? "N" : "R"));
+				break;
+			}
+			case "BT_RECEIVED":
+			case "BT_HFP_AUDIO":
+			case "BT_HFP_RECORD":
+			case "BT_ACL":
+			case "BT_REMOTE": {
+				try {
+					if (!bluetooth)
+						throw new Error(`${name} requires BT_DISCOVERABLE`);
+					if (name == "BT_RECEIVED") {
+						if (!btTransfer || argument)
+							throw new Error("BT_RECEIVED requires BT_RECEIVE and no arguments");
+						await btTransfer.checkReceived();
+					} else if (name == "BT_ACL") {
+						await waitBluetoothAcl(bluetooth, argument);
 					} else if (name == "BT_REMOTE") {
-						if (!bluetooth)
-							throw new Error("BT_REMOTE requires BT_DISCOVERABLE");
-						if (btPeer) {
-							await btPeer.checkRemote(argument);
-						} else {
-							await checkBluetoothRemote(bluetooth, argument);
-						}
-					} else if (!btPeer) {
-						throw new Error(`${name} requires a listener`);
-					} else if (name == "BT_SCO") {
-						await btPeer.checkSco();
+						await checkBluetoothRemote(bluetooth, argument);
+					} else if (!btHfp) {
+						throw new Error(`${name} requires BT_LISTEN HFP`);
+					} else if (name == "BT_HFP_AUDIO") {
+						await btHfp.checkAudio(parseHostNumber(name, argument, 1));
 					} else {
-						const [sizeText, countText, ...extra] = argument.split(" ");
-						const size = parseHostNumber(name, sizeText ?? "", 1);
-						const count = parseHostNumber(name, countText ?? "", 1);
-						const length = size * count;
-						if (extra.length || length > 8192)
-							throw new Error("BT_EXCHANGE requires size and count up to 8192 bytes total");
-						const data = generateXorshift32(length, 0xD321CAFE ^ length);
-						const expected = generateXorshift32(length, 0x4739ABCD ^ length);
-						await btPeer.exchange(data, size, expected);
+						const [frequencyText, durationText, ...extra] = argument.split(" ");
+						if (extra.length)
+							throw new Error("BT_HFP_RECORD requires frequency and duration");
+						await btHfp.checkTone(
+							parseHostNumber(name, frequencyText ?? "", 1),
+							parseHostNumber(name, durationText ?? "", 1)
+						);
 					}
 				} catch (error) {
 					btError = error instanceof Error ? error : new Error(String(error));
@@ -575,10 +604,13 @@ export async function forwardOutput(
 	} finally {
 		const results = await Promise.allSettled([
 			closeTransport(),
-			hci ? undefined : btPeer?.close(),
-			bluetooth?.restore?.(),
+			btTransfer?.close(),
+			btHfp?.close(),
+			btPairing?.close(),
+			btPage?.close(),
 			...tones,
 		]);
+		results.push(...await Promise.allSettled([bluetooth?.restore?.()]));
 		process.off("SIGINT", interruptBluetooth);
 		process.off("SIGTERM", interruptBluetooth);
 		for (const result of results) {

@@ -245,7 +245,7 @@ test("EXPECT_REBOOT requires a second boot and distinguishes stages", async (t) 
 
 	assert.equal(await forwardOutput(port, "test"), "reboot");
 	chunks.push("# HOST-CMD: BOOT_STAGE\n", "ok 1 - reason\n\0");
-	assert.equal(await forwardOutput(port, "test", undefined, true), undefined);
+	assert.equal(await forwardOutput(port, "test", true), undefined);
 	assert.deepEqual(write.mock.calls.map(call => call.arguments), [[Buffer.from("1")], [Buffer.from("2")]]);
 });
 

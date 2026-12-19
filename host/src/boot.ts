@@ -6,7 +6,6 @@ import { Preloader89, type AsyncSerialPort, type Preloader89CodeInfo } from "@si
 
 import { findDwdPhonePort, resetPhoneViaDwd } from "./dwd.ts";
 import { decodeHeader, type Platform } from "./header.ts";
-import { BluetoothPeer } from "./BluetoothPeer.ts";
 import { forwardOutput } from "./hostCommands.ts";
 import { DEFAULT_FORMAT, findUsbPort, openPort } from "./serial.ts";
 import { formatHex } from "./utils.ts";
@@ -64,18 +63,12 @@ export async function boot(options: BootOptions) {
 
 	const port = await openPort(options.devicePath, 115200, DEFAULT_FORMAT);
 	try {
-		const transport = process.env.BT_HOST_TRANSPORT;
-		const hci = transport ? await BluetoothPeer.connectHci(transport) : undefined;
-		try {
-			await loadPayload(port, options);
-			console.error("<------- cut here -------");
-			if (await forwardOutput(port, options.devicePath, hci) == "reboot") {
-				await port.update({ baudRate: 115200 });
-				await loadPayload(port, options, AbortSignal.timeout(10000));
-				await forwardOutput(port, options.devicePath, hci, true);
-			}
-		} finally {
-			await hci?.close();
+		await loadPayload(port, options);
+		console.error("<------- cut here -------");
+		if (await forwardOutput(port, options.devicePath) == "reboot") {
+			await port.update({ baudRate: 115200 });
+			await loadPayload(port, options, AbortSignal.timeout(10000));
+			await forwardOutput(port, options.devicePath, true);
 		}
 	} finally {
 		await port.close();

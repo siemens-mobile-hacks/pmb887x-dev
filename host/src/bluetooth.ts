@@ -2,11 +2,13 @@ import { execFile } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 
-import type { BluetoothPeer } from "./BluetoothPeer.ts";
 
 const run = promisify(execFile);
 const ADAPTER = "org.bluez.Adapter1";
 const ADDRESS = /^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}$/i;
+
+/* PSM of the bare-metal L2CAP tests (unit/bt/l2cap.h). */
+export const L2CAP_TEST_PSM = 0x10F1;
 
 export type BluetoothHost = {
 	address: string;
@@ -14,6 +16,12 @@ export type BluetoothHost = {
 	adapter?: string;
 	restore?: () => Promise<void>;
 };
+
+/* The host peer drives BlueZ and PipeWire tools, which exist only on Linux. */
+export function checkBlueZHost() {
+	if (process.platform != "linux")
+		throw new Error("Bluetooth host commands need Linux with BlueZ and PipeWire");
+}
 
 export function validateAddress(address: string) {
 	if (!ADDRESS.test(address))
@@ -92,14 +100,12 @@ export async function checkBluetoothRemote({ address, adapter: device }: Bluetoo
 		throw new Error(`Remote LMP version, features or name mismatch: expected ${expected}, received ${report}`);
 }
 
-export async function waitBluetoothAcl(host: BluetoothHost, argument: string, peer?: BluetoothPeer) {
+export async function waitBluetoothAcl(host: BluetoothHost, argument: string) {
 	const [state, remote, ...extra] = argument.split(" ");
 	if (extra.length || !remote || (state != "CONNECTED" && state != "DISCONNECTED"))
 		throw new Error("BT_ACL requires a link state and address");
 	validateAddress(remote);
 
-	if (peer)
-		return peer.waitAcl(state, remote);
 	if (!host.adapter) {
 		const { stdout } = await run("hcitool", ["dev"], { timeout: 1500 });
 		for (const line of stdout.split("\n")) {
