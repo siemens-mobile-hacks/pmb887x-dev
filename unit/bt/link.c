@@ -3,44 +3,60 @@
 #include "link.h"
 #include "test.h"
 
-static uint8_t next_byte(uint32_t *state) {
-	*state ^= *state << 13;
-	*state ^= *state >> 17;
-	*state ^= *state << 5;
-	return *state;
+/* Frames of the BlueZ l2test and rctest tools: sequence number and frame size, little-endian, then 0x7F. */
+static uint8_t bt_frame_byte(size_t offset, size_t frame_size) {
+	uint32_t seq = offset / frame_size;
+	size_t position = offset % frame_size;
+	if (position < 4)
+		return seq >> (position * 8);
+	if (position < 6)
+		return frame_size >> ((position - 4) * 8);
+	return 0x7F;
 }
 
-void bt_start_exchange(struct bt_exchange *exchange, size_t size, size_t count) {
-	exchange->rx_state = 0xD321CAFE ^ (size * count);
-	exchange->tx_state = 0x4739ABCD ^ (size * count);
-	USART_RXFCON(USART0) |= USART_RXFCON_RXFFLU;
-	printf("# HOST-CMD: BEGIN\n# HOST-CMD: BT_EXCHANGE %u %u\n# HOST-CMD: END\n", size, count);
-}
-
-bool bt_check_data(struct bt_exchange *exchange, const uint8_t *data, size_t length) {
+bool bt_check_frames(const uint8_t *data, size_t length, size_t offset, size_t frame_size) {
 	for (size_t i = 0; i < length; i++) {
-		uint8_t expected = next_byte(&exchange->rx_state);
+		uint8_t expected = bt_frame_byte(offset + i, frame_size);
 		if (data[i] != expected) {
-			printf("# Byte %u expected %02X, received %02X\n", i, expected, data[i]);
+			printf("# Byte %u expected %02X, received %02X\n", offset + i, expected, data[i]);
 			return false;
 		}
 	}
 	return true;
 }
 
-void bt_fill_data(struct bt_exchange *exchange, uint8_t *data, size_t length) {
+void bt_fill_frames(uint8_t *data, size_t length, size_t offset, size_t frame_size) {
 	for (size_t i = 0; i < length; i++)
-		data[i] = next_byte(&exchange->tx_state);
+		data[i] = bt_frame_byte(offset + i, frame_size);
 }
 
-bool bt_wait_exchange(void) {
+/* Waits for the one-byte status the host sends after a host command. */
+bool bt_wait_host(uint8_t expected) {
 	stopwatch_t start = stopwatch_get();
 	while (!usart_get_rx_fifo_level(USART0)) {
 		if (stopwatch_elapsed_ms(start) >= 2500)
 			return false;
 		test_watchdog_serve();
 	}
-	return USART_RXB(USART0) == 'K';
+	return USART_RXB(USART0) == expected;
+}
+
+/* The host starts the BlueZ tool for the transfer and answers R once it listens. */
+bool bt_host_transfer(enum bt_host_transfer transfer, const char *protocol, uint16_t channel, size_t size, size_t count) {
+	static const char *const COMMANDS[] = {
+		[BT_HOST_SENDS] = "BT_SEND",
+		[BT_HOST_RECEIVES] = "BT_RECEIVE",
+	};
+	USART_RXFCON(USART0) |= USART_RXFCON_RXFFLU;
+	printf("# HOST-CMD: BEGIN\n# HOST-CMD: %s %s %u %u %u\n# HOST-CMD: END\n", COMMANDS[transfer], protocol, channel,
+		size, count);
+	return bt_wait_host('R');
+}
+
+bool bt_host_check_received(void) {
+	USART_RXFCON(USART0) |= USART_RXFCON_RXFFLU;
+	printf("# HOST-CMD: BEGIN\n# HOST-CMD: BT_RECEIVED\n# HOST-CMD: END\n");
+	return bt_wait_host('K');
 }
 
 void bt_test_link(

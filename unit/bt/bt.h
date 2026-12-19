@@ -2,6 +2,10 @@
 
 #include "hci.h"
 
+#define BT_HOST_REPLY_SIZE 6
+
+_Static_assert(sizeof(struct bt_address) == BT_HOST_REPLY_SIZE, "Host address reply");
+
 struct bt_controller {
 	struct hci_version version;
 	struct buffer_size buffers;
@@ -15,4 +19,5 @@ bool bt_board_set_reset(bool asserted);
 bool bt_controller_init(struct bt_controller *controller);
 void bt_controller_check(const struct bt_controller *controller);
 void bt_test(const struct bt_controller *controller);
+bool bt_read_host_reply(void *bytes);
 bool bt_read_host_address(struct bt_address *address);

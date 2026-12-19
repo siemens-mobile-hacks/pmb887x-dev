@@ -20,5 +20,7 @@ struct l2cap_frame {
 };
 
 bool l2cap_connect(struct l2cap_channel *channel, uint16_t psm);
+bool l2cap_disconnect(struct l2cap_channel *channel);
 bool l2cap_send(struct l2cap_channel *channel, const void *data, size_t size);
 bool l2cap_receive(struct l2cap_channel *channel, struct l2cap_frame *frame, stopwatch_t deadline);
+bool l2cap_wait_closed(struct l2cap_channel *channel, uint32_t timeout_ms);

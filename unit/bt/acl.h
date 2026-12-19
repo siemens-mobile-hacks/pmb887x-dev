@@ -25,6 +25,8 @@ bool acl_execute(
 	size_t size
 );
 bool acl_connect(struct acl_link *link, const struct bt_address *peer);
+bool acl_accept_pairing(struct acl_link *link, const uint8_t *pin);
+bool acl_add_sco(struct acl_link *link, uint16_t *sco_handle);
 bool acl_disconnect(struct acl_link *link, uint16_t handle);
 bool acl_check_released(const struct acl_link *link);
 bool acl_wait_complete(struct acl_link *link);

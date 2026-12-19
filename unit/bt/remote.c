@@ -70,7 +70,7 @@ static void bt_remote(struct acl_link *link) {
 	for (size_t i = 0; i < sizeof(reply.name) && reply.name[i]; i++)
 		printf("%02x", reply.name[i]);
 	printf("\n# HOST-CMD: END\n");
-	test_check("Remote version, features and name match the host adapter", bt_wait_exchange());
+	test_check("Remote version, features and name match the host adapter", bt_wait_host('K'));
 
 	struct link_rssi signal;
 	if (!test_check("Read RSSI for the connected handle",

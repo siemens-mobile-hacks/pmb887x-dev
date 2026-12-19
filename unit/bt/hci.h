@@ -56,6 +56,46 @@ struct connection_complete {
 
 _Static_assert(sizeof(struct connection_complete) == 11, "Connection Complete");
 
+struct add_sco {
+	uint16_t acl_handle;
+	uint16_t packet_types;
+};
+
+_Static_assert(sizeof(struct add_sco) == 4, "Add SCO Connection");
+
+struct pin_reply {
+	struct bt_address peer;
+	uint8_t length;
+	uint8_t pin[16];
+};
+
+struct encryption_request {
+	uint16_t handle;
+	uint8_t enabled;
+} __attribute__((packed));
+
+struct link_key {
+	struct bt_address peer;
+	uint8_t key[HCI_LINK_KEY_SIZE];
+};
+
+struct key_notification {
+	struct link_key link;
+	uint8_t type;
+};
+
+struct encryption_change {
+	uint8_t status;
+	uint16_t handle;
+	uint8_t enabled;
+} __attribute__((packed));
+
+_Static_assert(sizeof(struct encryption_request) == 3, "Set Connection Encryption");
+_Static_assert(sizeof(struct link_key) == 22, "Link Key Request Reply");
+_Static_assert(sizeof(struct pin_reply) == 23, "PIN Code Request Reply");
+_Static_assert(sizeof(struct key_notification) == 23, "Link Key Notification");
+_Static_assert(sizeof(struct encryption_change) == 4, "Encryption Change");
+
 struct hci_event {
 	uint8_t code;
 	uint8_t length;

@@ -622,8 +622,7 @@ reason = "Requires a discoverable Object Transfer peer"
 
 [bt-sco]
 devices = ["siemens-el71"]
-disabled = true
-reason = "Requires a peer that supports SCO audio"
+emulator_args = ["--bt-vhci"]
 
 [bt-policy]
 devices = ["siemens-el71"]

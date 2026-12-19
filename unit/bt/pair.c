@@ -4,51 +4,6 @@
 #include "acl.h"
 #include "test.h"
 
-struct pin_reply {
-	struct bt_address peer;
-	uint8_t length;
-	uint8_t pin[16];
-};
-
-struct encryption_request {
-	uint16_t handle;
-	uint8_t enabled;
-} __attribute__((packed));
-
-struct link_key {
-	struct bt_address peer;
-	uint8_t key[HCI_LINK_KEY_SIZE];
-};
-
-struct key_notification {
-	struct link_key link;
-	uint8_t type;
-};
-
-struct encryption_change {
-	uint8_t status;
-	uint16_t handle;
-	uint8_t enabled;
-} __attribute__((packed));
-
-_Static_assert(sizeof(struct encryption_request) == 3, "Set Connection Encryption");
-_Static_assert(sizeof(struct link_key) == 22, "Link Key Request Reply");
-_Static_assert(sizeof(struct pin_reply) == 23, "PIN Code Request Reply");
-_Static_assert(sizeof(struct key_notification) == 23, "Link Key Notification");
-_Static_assert(sizeof(struct encryption_change) == 4, "Encryption Change");
-
-static bool pairing_read(uint8_t *bytes) {
-	stopwatch_t start = stopwatch_get();
-	while (usart_get_rx_fifo_level(USART0) < 6) {
-		if (stopwatch_elapsed_ms(start) >= 2400)
-			return false;
-		test_watchdog_serve();
-	}
-	usart_read(USART0, bytes, 6);
-	static const uint8_t EMPTY[6] = { 0 };
-	return memcmp(bytes, EMPTY, sizeof(EMPTY)) != 0;
-}
-
 static bool pairing_set_address(const struct bt_address *address) {
 	struct bt_address reversed;
 	for (size_t i = 0; i < sizeof(reversed.bytes); i++)
@@ -64,7 +19,7 @@ static bool pairing_set_address(const struct bt_address *address) {
 static bool pair(struct acl_link *link, struct link_key *saved) {
 	struct pin_reply reply = { .peer = link->peer, .length = 6 };
 	printf("# HOST-CMD: BEGIN\n# HOST-CMD: BT_PIN\n# HOST-CMD: END\n");
-	if (!test_check("Start pairing with a one-time PIN", pairing_read(reply.pin)))
+	if (!test_check("Start pairing with a one-time PIN", bt_read_host_reply(reply.pin)))
 		return false;
 	struct hci_event event;
 	struct bt_address peer;
@@ -147,7 +102,7 @@ void bt_test(const struct bt_controller *controller) {
 		return;
 	printf("# HOST-CMD: BEGIN\n# HOST-CMD: BT_PAIR\n# HOST-CMD: END\n");
 	struct bt_address local;
-	if (!test_check("Allocate temporary controller address", pairing_read(local.bytes)))
+	if (!test_check("Allocate temporary controller address", bt_read_host_reply(local.bytes)))
 		return;
 	printf("# Temporary address ");
 	bt_print_address(&local);

@@ -33,6 +33,23 @@ struct connection_request {
 	uint16_t source;
 };
 
+enum l2cap_signal_id {
+	CONNECT_ID = 1,
+	CONFIG_ID = 2,
+	DISCONNECT_ID = 3,
+};
+
+enum l2cap_connection_result {
+	CONNECTION_SUCCESS = 0,
+	CONNECTION_PENDING = 1,
+	CONNECTION_PSM_UNSUPPORTED = 2,
+};
+
+struct disconnect_request {
+	uint16_t destination;
+	uint16_t source;
+};
+
 struct connection_response {
 	uint16_t destination;
 	uint16_t source;
@@ -86,6 +103,7 @@ _Static_assert(sizeof(struct config_request) == 4, "L2CAP configuration request"
 _Static_assert(sizeof(struct config_mtu) == 8, "L2CAP MTU configuration");
 _Static_assert(sizeof(struct info_response) == 8, "L2CAP extended features");
 _Static_assert(sizeof(struct connection_response) == 8, "L2CAP connection response");
+_Static_assert(sizeof(struct disconnect_request) == 4, "L2CAP disconnection request");
 _Static_assert(sizeof(struct config_response) == 6, "L2CAP configuration response");
 
 static struct hci_acl packet;
@@ -201,13 +219,21 @@ static bool l2cap_configure(struct l2cap_channel *channel, const struct signal_h
 static bool l2cap_handle_signal(struct l2cap_channel *channel, const struct signal_header *signal) {
 	struct acl_link *link = channel->link;
 	switch (signal->code) {
+		case CONNECTION_REQUEST: {
+			const struct connection_request *request = (const void *) signal->data;
+			if (signal->length != sizeof(*request))
+				return false;
+			printf("# Refuse L2CAP connection to PSM %04X\n", request->psm);
+			struct connection_response reply = { .source = request->source, .result = CONNECTION_PSM_UNSUPPORTED };
+			return l2cap_signal(link, CONNECTION_RESPONSE, signal->id, &reply, sizeof(reply));
+		}
 		case CONNECTION_RESPONSE: {
 			const struct connection_response *reply = (const void *) signal->data;
-			if (signal->length != sizeof(*reply) || signal->id != 1 || reply->source != LOCAL_CID)
+			if (signal->length != sizeof(*reply) || signal->id != CONNECT_ID || reply->source != LOCAL_CID)
 				return false;
-			if (reply->result == 1)
+			if (reply->result == CONNECTION_PENDING)
 				return true;
-			if (reply->result || reply->destination < 0x40) {
+			if (reply->result != CONNECTION_SUCCESS || reply->destination < 0x40) {
 				printf("# L2CAP connection refused, result %u\n", reply->result);
 				return false;
 			}
@@ -218,13 +244,13 @@ static bool l2cap_handle_signal(struct l2cap_channel *channel, const struct sign
 				.length = sizeof(config.mtu),
 				.mtu = L2CAP_MTU,
 			};
-			return l2cap_signal(link, CONFIG_REQUEST, 2, &config, sizeof(config));
+			return l2cap_signal(link, CONFIG_REQUEST, CONFIG_ID, &config, sizeof(config));
 		}
 		case CONFIG_REQUEST:
 			return l2cap_configure(channel, signal);
 		case CONFIG_RESPONSE: {
 			const struct config_response *reply = (const void *) signal->data;
-			if (signal->length < sizeof(*reply) || signal->id != 2 || reply->source != LOCAL_CID)
+			if (signal->length < sizeof(*reply) || signal->id != CONFIG_ID || reply->source != LOCAL_CID)
 				return false;
 			channel->configured_in = !reply->flags && !reply->result;
 			return channel->configured_in;
@@ -240,9 +266,24 @@ static bool l2cap_handle_signal(struct l2cap_channel *channel, const struct sign
 		}
 		case ECHO_REQUEST:
 			return l2cap_signal(link, ECHO_RESPONSE, signal->id, signal->data, signal->length);
-		case DISCONNECT_REQUEST:
-			l2cap_signal(link, DISCONNECT_RESPONSE, signal->id, signal->data, signal->length);
-			return false;
+		case DISCONNECT_REQUEST: {
+			const struct disconnect_request *request = (const void *) signal->data;
+			if (signal->length != sizeof(*request) || request->destination != LOCAL_CID)
+				return false;
+			if (!l2cap_signal(link, DISCONNECT_RESPONSE, signal->id, signal->data, signal->length))
+				return false;
+			channel->remote = 0;
+			return true;
+		}
+		case DISCONNECT_RESPONSE: {
+			const struct disconnect_request *reply = (const void *) signal->data;
+			if (signal->length != sizeof(*reply) || signal->id != DISCONNECT_ID)
+				return false;
+			if (reply->destination != channel->remote || reply->source != LOCAL_CID)
+				return false;
+			channel->remote = 0;
+			return true;
+		}
 		default:
 			return false;
 	}
@@ -268,7 +309,7 @@ static bool l2cap_handle_signals(struct l2cap_channel *channel, const struct l2c
 
 bool l2cap_connect(struct l2cap_channel *channel, uint16_t psm) {
 	struct connection_request request = { psm, LOCAL_CID };
-	if (!l2cap_signal(channel->link, CONNECTION_REQUEST, 1, &request, sizeof(request)))
+	if (!l2cap_signal(channel->link, CONNECTION_REQUEST, CONNECT_ID, &request, sizeof(request)))
 		return false;
 	stopwatch_t deadline = stopwatch_get() + (stopwatch_t) 5000 * NS_PER_MS;
 	while (!channel->configured_in || !channel->configured_out) {
@@ -281,12 +322,37 @@ bool l2cap_connect(struct l2cap_channel *channel, uint16_t psm) {
 	return true;
 }
 
+/* Returns the next data frame; fails when the peer closes the channel. */
 bool l2cap_receive(struct l2cap_channel *channel, struct l2cap_frame *frame, stopwatch_t deadline) {
-	while (l2cap_read(channel->link, frame, deadline)) {
+	while (channel->remote && l2cap_read(channel->link, frame, deadline)) {
 		if (frame->cid == LOCAL_CID)
 			return true;
 		if (frame->cid != SIGNAL_CID || !l2cap_handle_signals(channel, frame))
 			return false;
 	}
 	return false;
+}
+
+/* Waits until the peer closes the channel, discarding data that arrives first. */
+bool l2cap_wait_closed(struct l2cap_channel *channel, uint32_t timeout_ms) {
+	stopwatch_t deadline = stopwatch_get() + (stopwatch_t) timeout_ms * NS_PER_MS;
+	struct l2cap_frame frame;
+	while (l2cap_receive(channel, &frame, deadline))
+		continue;
+	return !channel->remote;
+}
+
+bool l2cap_disconnect(struct l2cap_channel *channel) {
+	struct disconnect_request request = { channel->remote, LOCAL_CID };
+	if (!l2cap_signal(channel->link, DISCONNECT_REQUEST, DISCONNECT_ID, &request, sizeof(request)))
+		return false;
+	stopwatch_t deadline = stopwatch_get() + (stopwatch_t) 2000 * NS_PER_MS;
+	while (channel->remote) {
+		struct l2cap_frame frame;
+		if (!l2cap_read(channel->link, &frame, deadline) || frame.cid != SIGNAL_CID)
+			return false;
+		if (!l2cap_handle_signals(channel, &frame))
+			return false;
+	}
+	return true;
 }

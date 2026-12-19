@@ -165,6 +165,36 @@ bool acl_connect(struct acl_link *link, const struct bt_address *peer) {
 	return true;
 }
 
+/* Answers pairing that the peer starts with a PIN; the peer then switches encryption on. */
+bool acl_accept_pairing(struct acl_link *link, const uint8_t *pin) {
+	struct hci_event event;
+	if (!acl_wait_event(link, HCI_EV_PIN_CODE_REQ, &event, 4000))
+		return false;
+	if (event.length != sizeof(link->peer) || memcmp(&link->peer, event.data, sizeof(link->peer)))
+		return false;
+
+	struct pin_reply reply = { .peer = link->peer, .length = BT_HOST_REPLY_SIZE };
+	memcpy(reply.pin, pin, BT_HOST_REPLY_SIZE);
+	struct bt_address peer;
+	if (!acl_execute(link, HCI_OP_PIN_CODE_REPLY, &reply, sizeof(reply), HCI_EV_CMD_COMPLETE, &peer, sizeof(peer)))
+		return false;
+	if (memcmp(&link->peer, &peer, sizeof(peer)) || !acl_wait_event(link, HCI_EV_LINK_KEY_NOTIFY, &event, 4000))
+		return false;
+
+	const struct encryption_change *change = (const void *) event.data;
+	return acl_wait_event(link, HCI_EV_ENCRYPT_CHANGE, &event, 3000) && event.length == sizeof(*change) &&
+		!change->status && change->handle == link->handle && change->enabled;
+}
+
+bool acl_add_sco(struct acl_link *link, uint16_t *sco_handle) {
+	struct add_sco request = { link->handle, HCI_HV3 };
+	struct connection_complete result;
+	if (!acl_execute(link, HCI_OP_ADD_SCO, &request, sizeof(request), HCI_EV_CONN_COMPLETE, &result, sizeof(result)))
+		return false;
+	*sco_handle = result.handle;
+	return !result.status && result.type == SCO_LINK;
+}
+
 bool acl_disconnect(struct acl_link *link, uint16_t handle) {
 	struct disconnect_request request = { handle, HCI_ERROR_REMOTE_USER_TERM };
 	struct disconnection_complete result;

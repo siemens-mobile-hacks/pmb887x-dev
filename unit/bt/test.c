@@ -3,16 +3,20 @@
 #include "bt.h"
 #include "test.h"
 
-bool bt_read_host_address(struct bt_address *address) {
+bool bt_read_host_reply(void *bytes) {
 	stopwatch_t start = stopwatch_get();
-	while (usart_get_rx_fifo_level(USART0) < sizeof(*address)) {
+	while (usart_get_rx_fifo_level(USART0) < BT_HOST_REPLY_SIZE) {
 		if (stopwatch_elapsed_ms(start) >= 2500)
 			return false;
 		test_watchdog_serve();
 	}
-	usart_read(USART0, address, sizeof(*address));
-	static const struct bt_address EMPTY = { 0 };
-	if (!memcmp(&EMPTY, address, sizeof(*address)))
+	usart_read(USART0, bytes, BT_HOST_REPLY_SIZE);
+	static const uint8_t EMPTY[BT_HOST_REPLY_SIZE] = { 0 };
+	return memcmp(EMPTY, bytes, BT_HOST_REPLY_SIZE) != 0;
+}
+
+bool bt_read_host_address(struct bt_address *address) {
+	if (!bt_read_host_reply(address))
 		return false;
 	printf("# Host address ");
 	bt_print_address(address);
