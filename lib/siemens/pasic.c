@@ -1,11 +1,8 @@
 #include <pmb887x.h>
 #include <i2c.h>
-#include <stopwatch.h>
 #include <gen/peripheral/pmic/D1094XX.h>
 
 #include "pasic.h"
-
-#define PASIC_AUDIO_SUPPLY_SETTLE_US	25000
 
 enum pasic_family {
 	PASIC_FAMILY_DIALOG_MODEL_4,
@@ -65,27 +62,6 @@ bool pasic_init(void) {
 	}
 
 	pasic_revision = (identification & D1094XX_IDENTIFICATION_REVISION) >> D1094XX_IDENTIFICATION_REVISION_SHIFT;
-	return true;
-}
-
-bool pasic_audio_supply_enable(void) {
-	const uint8_t LEVEL = D1094XX_SUPPLY_VOLTAGE_2_VSIMREGA_2900MV | D1094XX_SUPPLY_VOLTAGE_2_VSIMREGB_2900MV;
-	const uint8_t ENABLE = D1094XX_SUPPLY_ENABLE_1_VSIMREGA_EN | D1094XX_SUPPLY_ENABLE_1_VSIMREGB_EN;
-	uint8_t supply_voltage;
-	uint8_t supply_enable;
-
-	if (!pasic_register_read(D1094XX_SUPPLY_VOLTAGE_2, &supply_voltage))
-		return false;
-	if (!pasic_register_read(D1094XX_SUPPLY_ENABLE_1, &supply_enable))
-		return false;
-	if ((supply_voltage & LEVEL) == LEVEL && (supply_enable & ENABLE) == ENABLE)
-		return true;
-
-	if (!pasic_register_write(D1094XX_SUPPLY_VOLTAGE_2, supply_voltage | LEVEL))
-		return false;
-	if (!pasic_register_write(D1094XX_SUPPLY_ENABLE_1, supply_enable | ENABLE))
-		return false;
-	stopwatch_usleep_wd(PASIC_AUDIO_SUPPLY_SETTLE_US);
 	return true;
 }
 

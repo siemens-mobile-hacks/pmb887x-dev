@@ -345,8 +345,6 @@ enum audio_route_status audio_route_open(const struct audio_route_config *config
 		return AUDIO_ROUTE_STATUS_NO_SCRIPT;
 	if (!pasic_init())
 		return AUDIO_ROUTE_STATUS_NO_PMIC;
-	if (!pasic_audio_supply_enable())
-		return AUDIO_ROUTE_STATUS_NO_PMIC;
 
 	audio_route_config = *config;
 	audio_route_asp = 0;

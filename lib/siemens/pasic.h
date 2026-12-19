@@ -36,7 +36,6 @@ enum pasic_switch_mux_path {
 bool pasic_init(void);
 bool pasic_register_read(uint8_t reg, uint8_t *value);
 bool pasic_register_write(uint8_t reg, uint8_t value);
-bool pasic_audio_supply_enable(void);
 bool pasic_amplifier_gain_set(enum pasic_amplifier_path path, uint8_t gain);
 bool pasic_push_pull_set(enum pasic_push_pull_path path, bool enabled, uint8_t source);
 bool pasic_switch_mux_set(enum pasic_switch_mux_path path, uint8_t value);
