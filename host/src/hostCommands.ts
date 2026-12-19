@@ -81,6 +81,12 @@ function parseHostNumber(command: string, argument: string, minimum: number) {
 	return value;
 }
 
+function parseHostLevelDb(command: string, argument: string) {
+	if (!/^(0|-[1-9][0-9]*)$/.test(argument))
+		throw new Error(`HOST-CMD ${command} level must be an integer of at most 0 dBFS`);
+	return Number(argument);
+}
+
 function parseHostString(command: string, argument: string) {
 	if (argument == "")
 		throw new Error(`HOST-CMD ${command} has no argument`);
@@ -374,17 +380,22 @@ export async function forwardOutput(
 						throw new Error(`${name} requires BT_LISTEN HFP`);
 					} else if (name == "BT_HFP_AUDIO") {
 						await btHfp.checkAudio(parseHostNumber(name, argument, 1));
-					} else {
+					} else if (name == "BT_HFP_PLAY") {
 						const [frequencyText, durationText, ...extra] = argument.split(" ");
 						if (extra.length)
 							throw new Error(`${name} requires frequency and duration`);
+						await btHfp.playTone(parseHostNumber(name, frequencyText ?? "", 1),
+							parseHostNumber(name, durationText ?? "", 1));
+					} else {
+						const [frequencyText, durationText, minText, maxText, ...extra] = argument.split(" ");
+						if (extra.length)
+							throw new Error(`${name} requires frequency, duration and the tone level window`);
 						const frequencyHz = parseHostNumber(name, frequencyText ?? "", 1);
-						const durationMs = parseHostNumber(name, durationText ?? "", 1);
-						if (name == "BT_HFP_PLAY") {
-							await btHfp.playTone(frequencyHz, durationMs);
-						} else {
-							await btHfp.checkTone(frequencyHz, durationMs);
-						}
+						const { toneDbfs, rmsDbfs } = await btHfp.checkTone(frequencyHz,
+							parseHostNumber(name, durationText ?? "", 1),
+							parseHostLevelDb(name, minText ?? ""), parseHostLevelDb(name, maxText ?? ""));
+						process.stdout.write(`# Host recorded the ${frequencyHz} Hz tone at ` +
+							`${toneDbfs.toFixed(1)} dBFS, RMS ${rmsDbfs.toFixed(1)} dBFS\n`);
 					}
 				} catch (error) {
 					btError = error instanceof Error ? error : new Error(String(error));

@@ -13,7 +13,6 @@ const run = promisify(execFile);
 const SCO_RATE_HZ = 8000;
 const NODE_TIMEOUT_MS = 5000;
 const RECORD_LEAD_MS = 500;
-const TONE_MIN_DBFS = -40;
 const TONE_MAX_EXCESS_DB = 6;
 const PLAY_LEVEL_DB = -12;
 
@@ -78,17 +77,19 @@ export class HfpPeer {
 		this.#player = player;
 	}
 
-	async checkTone(frequencyHz: number, durationMs: number) {
+	async checkTone(frequencyHz: number, durationMs: number, minDbfs: number, maxDbfs: number) {
 		await this.#pairing;
 		const node = await this.#findNode("Audio/Source");
 		await setFullVolume(node);
 		const samples = await recordNode(node, RECORD_LEAD_MS + durationMs);
 		const tail = samples.subarray(samples.length - SCO_RATE_HZ * durationMs / 1000);
-		const { toneDbfs, rmsDbfs } = measureTone(tail, SCO_RATE_HZ, frequencyHz);
-		if (toneDbfs < TONE_MIN_DBFS || rmsDbfs - toneDbfs > TONE_MAX_EXCESS_DB) {
-			throw new Error(`Headset audio has no ${frequencyHz} Hz tone: ` +
-				`tone ${toneDbfs.toFixed(1)} dBFS, RMS ${rmsDbfs.toFixed(1)} dBFS`);
+		const level = measureTone(tail, SCO_RATE_HZ, frequencyHz);
+		const inWindow = level.toneDbfs >= minDbfs && level.toneDbfs <= maxDbfs;
+		if (!inWindow || level.rmsDbfs - level.toneDbfs > TONE_MAX_EXCESS_DB) {
+			throw new Error(`Headset audio has no ${frequencyHz} Hz tone between ${minDbfs} and ${maxDbfs} dBFS: ` +
+				`tone ${level.toneDbfs.toFixed(1)} dBFS, RMS ${level.rmsDbfs.toFixed(1)} dBFS`);
 		}
+		return level;
 	}
 
 	async close() {
@@ -102,12 +103,13 @@ export class HfpPeer {
 	}
 
 	async #stopPlayer() {
-		if (!this.#player)
-			return;
-		const closed = new Promise(resolve => this.#player?.once("close", resolve));
-		this.#player.kill();
-		await closed;
+		const player = this.#player;
 		this.#player = undefined;
+		if (!player || player.exitCode !== null || player.signalCode !== null)
+			return;
+		const closed = new Promise(resolve => player.once("close", resolve));
+		player.kill();
+		await closed;
 	}
 
 	/* The visible headset node of a class shares the device.id of the transport node that carries the address. */

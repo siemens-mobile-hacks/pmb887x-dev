@@ -17,7 +17,9 @@
 #define SETTLE_MS			500
 #define MEASURE_MS			800
 #define HOST_TONE_MS		(SETTLE_MS + MEASURE_MS + 1000)
-#define TONE_MIN_DBFS		-26.0f
+#define HOST_RECORD_MIN_DBFS	-37
+#define HOST_RECORD_MAX_DBFS	-25
+#define DSP_RECORD_MIN_DBFS		-26.0f
 #define TONE_MAX_EXCESS_DB	6.0f
 
 static int16_t tone_samples[TONE_PERIOD_FRAMES_MAX];
@@ -51,7 +53,8 @@ static void phone_tone_check(struct acl_link *link) {
 	}
 	test_check("controller realigns its PCM interface to the running route", pcm_interface_reset(link));
 	USART_RXFCON(USART0) |= USART_RXFCON_RXFFLU;
-	printf("# HOST-CMD: BEGIN\n# HOST-CMD: BT_HFP_RECORD %u %u\n# HOST-CMD: END\n", TONE_HZ, HOST_RECORD_MS);
+	printf("# HOST-CMD: BEGIN\n# HOST-CMD: BT_HFP_RECORD %u %u %d %d\n# HOST-CMD: END\n",
+		TONE_HZ, HOST_RECORD_MS, HOST_RECORD_MIN_DBFS, HOST_RECORD_MAX_DBFS);
 	test_check("DSP consumes the PCM0 tone", tone_play());
 	test_check("Host records the 1 kHz PCM0 tone from the Bluetooth headset", bt_wait_host('K'));
 	test_check("firmware closes the Bluetooth call route", audio_output_stop(AUDIO_OUTPUT_BT));
@@ -87,7 +90,7 @@ static void host_tone_check(struct acl_link *link, const struct dsp_recorder *re
 			audio_level_print_db("FS, RMS without DC ", level.rms_dbfs);
 			printf("FS\n");
 			test_check("DSP records the host's 1 kHz tone from the Bluetooth headset",
-				level.tone_dbfs >= TONE_MIN_DBFS && level.rms_dbfs - level.tone_dbfs <= TONE_MAX_EXCESS_DB);
+				level.tone_dbfs >= DSP_RECORD_MIN_DBFS && level.rms_dbfs - level.tone_dbfs <= TONE_MAX_EXCESS_DB);
 		}
 	}
 	test_check("firmware stops the Bluetooth headset call route", audio_input_stop());
