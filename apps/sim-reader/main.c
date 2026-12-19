@@ -150,9 +150,9 @@ static bool sim_supply_set(bool _enabled __attribute__((unused))) {
 	if (!i2c_smbus_read_byte(D1094XX_I2C_ADDR, D1094XX_SUPPLY_ENABLE_1, &supply_enable))
 		return false;
 	if (_enabled) {
-		supply_enable |= D1094XX_SUPPLY_ENABLE_1_VAUDREGA_EN;
+		supply_enable |= D1094XX_SUPPLY_ENABLE_1_VSIMREGA_EN;
 	} else {
-		supply_enable &= ~D1094XX_SUPPLY_ENABLE_1_VAUDREGA_EN;
+		supply_enable &= ~D1094XX_SUPPLY_ENABLE_1_VSIMREGA_EN;
 	}
 	return i2c_smbus_write_byte(D1094XX_I2C_ADDR, D1094XX_SUPPLY_ENABLE_1, supply_enable);
 #else

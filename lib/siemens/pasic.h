@@ -43,4 +43,4 @@ bool pasic_switch_mux_set(enum pasic_switch_mux_path path, uint8_t value);
 bool pasic_adc_sample_rate_set(uint8_t code);
 bool pasic_dac_sample_rate_set(uint8_t code);
 bool pasic_click_configure(uint8_t level, uint8_t modulation, uint8_t duration);
-bool pasic_vlpreg_set(bool enabled);
+bool pasic_micbias_set(bool enabled);

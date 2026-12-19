@@ -17,17 +17,17 @@ bool bt_board_set_reset(bool asserted) {
 
 bool bt_board_disable_vrf3(void) {
 	uint8_t enable;
-	if (!i2c_smbus_read_byte(D1094XX_I2C_ADDR, D1094XX_RF_ENABLE, &enable))
+	if (!i2c_smbus_read_byte(D1094XX_I2C_ADDR, D1094XX_SUPPLY_ENABLE_3, &enable))
 		return false;
-	if (!(enable & D1094XX_RF_ENABLE_VRF3_EN))
+	if (!(enable & D1094XX_SUPPLY_ENABLE_3_VRF3_EN))
 		return false;
-	enable &= ~D1094XX_RF_ENABLE_VRF3_EN;
-	if (!i2c_smbus_write_byte(D1094XX_I2C_ADDR, D1094XX_RF_ENABLE, enable))
+	enable &= ~D1094XX_SUPPLY_ENABLE_3_VRF3_EN;
+	if (!i2c_smbus_write_byte(D1094XX_I2C_ADDR, D1094XX_SUPPLY_ENABLE_3, enable))
 		return false;
 	stopwatch_msleep_wd(220);
-	if (!i2c_smbus_read_byte(D1094XX_I2C_ADDR, D1094XX_RF_ENABLE, &enable))
+	if (!i2c_smbus_read_byte(D1094XX_I2C_ADDR, D1094XX_SUPPLY_ENABLE_3, &enable))
 		return false;
-	return !(enable & D1094XX_RF_ENABLE_VRF3_EN);
+	return !(enable & D1094XX_SUPPLY_ENABLE_3_VRF3_EN);
 }
 
 bool bt_board_power_on(void) {
@@ -37,14 +37,14 @@ bool bt_board_power_on(void) {
 
 	uint8_t level;
 	uint8_t enable;
-	if (!i2c_smbus_read_byte(D1094XX_I2C_ADDR, D1094XX_RF_VOLTAGE, &level))
+	if (!i2c_smbus_read_byte(D1094XX_I2C_ADDR, D1094XX_SUPPLY_VOLTAGE_3, &level))
 		return false;
-	if (!i2c_smbus_read_byte(D1094XX_I2C_ADDR, D1094XX_RF_ENABLE, &enable))
+	if (!i2c_smbus_read_byte(D1094XX_I2C_ADDR, D1094XX_SUPPLY_ENABLE_3, &enable))
 		return false;
-	level = (level & ~D1094XX_RF_VOLTAGE_VRF3_LEVEL) | (1 << D1094XX_RF_VOLTAGE_VRF3_LEVEL_SHIFT);
-	if (!i2c_smbus_write_byte(D1094XX_I2C_ADDR, D1094XX_RF_VOLTAGE, level))
+	level = (level & ~D1094XX_SUPPLY_VOLTAGE_3_VRF3) | D1094XX_SUPPLY_VOLTAGE_3_VRF3_2700MV;
+	if (!i2c_smbus_write_byte(D1094XX_I2C_ADDR, D1094XX_SUPPLY_VOLTAGE_3, level))
 		return false;
-	if (!i2c_smbus_write_byte(D1094XX_I2C_ADDR, D1094XX_RF_ENABLE, enable | D1094XX_RF_ENABLE_VRF3_EN))
+	if (!i2c_smbus_write_byte(D1094XX_I2C_ADDR, D1094XX_SUPPLY_ENABLE_3, enable | D1094XX_SUPPLY_ENABLE_3_VRF3_EN))
 		return false;
 
 	SCU_RTCIF = 0xAA;

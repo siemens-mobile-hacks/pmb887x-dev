@@ -171,7 +171,7 @@ static bool enable_usb_supply(void) {
 	uint8_t supply;
 	if (!i2c_smbus_read_byte(D1094XX_I2C_ADDR, D1094XX_SUPPLY_ENABLE_2, &supply))
 		return false;
-	supply |= D1094XX_SUPPLY_ENABLE_2_VREGUSB_EN;
+	supply |= D1094XX_SUPPLY_ENABLE_2_USBHS1_EN;
 	return i2c_smbus_write_byte(D1094XX_I2C_ADDR, D1094XX_SUPPLY_ENABLE_2, supply);
 #elif defined(BOARD_PMIC_TYPE_PMB6812)
 	i2c_init();

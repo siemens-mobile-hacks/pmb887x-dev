@@ -7,7 +7,7 @@
 #include "pasic.h"
 
 #define AUDIO_ROUTE_VOLUME_STEP_MAX	15
-#define SUPPLY_VLPREG				18
+#define SUPPLY_MICBIAS				18
 
 #ifdef BOARD_AUDIO_SCRIPT
 __asm__(
@@ -190,7 +190,7 @@ static bool audio_route_pmic_execute(const struct audio_script_command *command)
 		case AUDIO_SCRIPT_OP_ASET_DAC_SR:
 			return pasic_dac_sample_rate_set(args[0]);
 		case AUDIO_SCRIPT_OP_ASET_VOLT:
-			return args[0] == SUPPLY_VLPREG && pasic_vlpreg_set(args[1] != 0);
+			return args[0] == SUPPLY_MICBIAS && pasic_micbias_set(args[1] != 0);
 		case AUDIO_SCRIPT_OP_ACON_MODE_S:
 			return pasic_register_write(D1094XX_STEREO_MODE, args[0]);
 		case AUDIO_SCRIPT_OP_ASET_MUX_I:

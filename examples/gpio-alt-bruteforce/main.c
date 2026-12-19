@@ -287,11 +287,11 @@ static bool wait_serial(bool connected, uint32_t timeout_ms) {
 static bool scan_outputs(void) {
 	i2c_init();
 	uint8_t rail;
-	if (!i2c_smbus_read_byte(D1094XX_I2C_ADDR, D1094XX_RF_ENABLE, &rail)) {
+	if (!i2c_smbus_read_byte(D1094XX_I2C_ADDR, D1094XX_SUPPLY_ENABLE_3, &rail)) {
 		printf("Cannot read Bluetooth supply\n");
 		return false;
 	}
-	if (rail & D1094XX_RF_ENABLE_VRF3_EN) {
+	if (rail & D1094XX_SUPPLY_ENABLE_3_VRF3_EN) {
 		printf("Bluetooth supply must be off\n");
 		return false;
 	}

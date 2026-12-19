@@ -69,19 +69,19 @@ bool pasic_init(void) {
 }
 
 bool pasic_audio_supply_enable(void) {
-	const uint8_t MODE = D1094XX_SUPPLY_MODE_VAUDREGA_MODE | D1094XX_SUPPLY_MODE_VAUDREGB_MODE;
-	const uint8_t ENABLE = D1094XX_SUPPLY_ENABLE_1_VAUDREGA_EN | D1094XX_SUPPLY_ENABLE_1_VAUDREGB_EN;
-	uint8_t supply_mode;
+	const uint8_t LEVEL = D1094XX_SUPPLY_VOLTAGE_2_VSIMREGA_2900MV | D1094XX_SUPPLY_VOLTAGE_2_VSIMREGB_2900MV;
+	const uint8_t ENABLE = D1094XX_SUPPLY_ENABLE_1_VSIMREGA_EN | D1094XX_SUPPLY_ENABLE_1_VSIMREGB_EN;
+	uint8_t supply_voltage;
 	uint8_t supply_enable;
 
-	if (!pasic_register_read(D1094XX_SUPPLY_MODE, &supply_mode))
+	if (!pasic_register_read(D1094XX_SUPPLY_VOLTAGE_2, &supply_voltage))
 		return false;
 	if (!pasic_register_read(D1094XX_SUPPLY_ENABLE_1, &supply_enable))
 		return false;
-	if ((supply_mode & MODE) == MODE && (supply_enable & ENABLE) == ENABLE)
+	if ((supply_voltage & LEVEL) == LEVEL && (supply_enable & ENABLE) == ENABLE)
 		return true;
 
-	if (!pasic_register_write(D1094XX_SUPPLY_MODE, supply_mode | MODE))
+	if (!pasic_register_write(D1094XX_SUPPLY_VOLTAGE_2, supply_voltage | LEVEL))
 		return false;
 	if (!pasic_register_write(D1094XX_SUPPLY_ENABLE_1, supply_enable | ENABLE))
 		return false;
@@ -136,32 +136,32 @@ bool pasic_push_pull_set(enum pasic_push_pull_path path, bool enabled, uint8_t s
 
 	uint8_t reg;
 	uint8_t enable;
-	uint8_t source_mask;
-	uint8_t source_shift;
+	uint8_t gain_mask;
+	uint8_t gain_shift;
 	switch (path) {
 		case PASIC_PUSH_PULL_PATH_A:
 			reg = D1094XX_PP_AMPLIFIER_1;
 			enable = D1094XX_PP_AMPLIFIER_1_PATH_1_EN;
-			source_mask = D1094XX_PP_AMPLIFIER_1_PATH_1_SOURCE;
-			source_shift = D1094XX_PP_AMPLIFIER_1_PATH_1_SOURCE_SHIFT;
+			gain_mask = D1094XX_PP_AMPLIFIER_1_PATH_1_GAIN;
+			gain_shift = D1094XX_PP_AMPLIFIER_1_PATH_1_GAIN_SHIFT;
 			break;
 		case PASIC_PUSH_PULL_PATH_B:
 			reg = D1094XX_PP_AMPLIFIER_1;
 			enable = D1094XX_PP_AMPLIFIER_1_PATH_2_EN;
-			source_mask = D1094XX_PP_AMPLIFIER_1_PATH_2_SOURCE;
-			source_shift = D1094XX_PP_AMPLIFIER_1_PATH_2_SOURCE_SHIFT;
+			gain_mask = D1094XX_PP_AMPLIFIER_1_PATH_2_GAIN;
+			gain_shift = D1094XX_PP_AMPLIFIER_1_PATH_2_GAIN_SHIFT;
 			break;
 		case PASIC_PUSH_PULL_PATH_C:
 			reg = D1094XX_PP_AMPLIFIER_2;
 			enable = D1094XX_PP_AMPLIFIER_2_PATH_1_EN;
-			source_mask = D1094XX_PP_AMPLIFIER_2_PATH_1_SOURCE;
-			source_shift = D1094XX_PP_AMPLIFIER_2_PATH_1_SOURCE_SHIFT;
+			gain_mask = D1094XX_PP_AMPLIFIER_2_PATH_1_GAIN;
+			gain_shift = D1094XX_PP_AMPLIFIER_2_PATH_1_GAIN_SHIFT;
 			break;
 		case PASIC_PUSH_PULL_PATH_D:
 			reg = D1094XX_PP_AMPLIFIER_2;
 			enable = D1094XX_PP_AMPLIFIER_2_PATH_2_EN;
-			source_mask = D1094XX_PP_AMPLIFIER_2_PATH_2_SOURCE;
-			source_shift = D1094XX_PP_AMPLIFIER_2_PATH_2_SOURCE_SHIFT;
+			gain_mask = D1094XX_PP_AMPLIFIER_2_PATH_2_GAIN;
+			gain_shift = D1094XX_PP_AMPLIFIER_2_PATH_2_GAIN_SHIFT;
 			break;
 		default:
 			return false;
@@ -169,7 +169,7 @@ bool pasic_push_pull_set(enum pasic_push_pull_path path, bool enabled, uint8_t s
 
 	if (!enabled)
 		return pasic_register_update(reg, 0, enable);
-	return pasic_register_update(reg, enable | ((source / 2) << source_shift), enable | source_mask);
+	return pasic_register_update(reg, enable | ((source / 2) << gain_shift), enable | gain_mask);
 }
 
 bool pasic_switch_mux_set(enum pasic_switch_mux_path path, uint8_t value) {
@@ -177,7 +177,7 @@ bool pasic_switch_mux_set(enum pasic_switch_mux_path path, uint8_t value) {
 		case PASIC_SWITCH_MUX_PATH_1:
 			return pasic_register_write(D1094XX_SWITCH_MUX_1, value);
 		case PASIC_SWITCH_MUX_PATH_2:
-			return pasic_register_update(D1094XX_SWITCH_MUX_2, value, (uint8_t) ~D1094XX_SWITCH_MUX_2_VLPREG_EN);
+			return pasic_register_update(D1094XX_SWITCH_MUX_2, value, (uint8_t) ~D1094XX_SWITCH_MUX_2_MICBIAS_EN);
 		case PASIC_SWITCH_MUX_PATH_3:
 			return pasic_register_write(D1094XX_SWITCH_MUX_3, value);
 		case PASIC_SWITCH_MUX_PATH_4:
@@ -213,7 +213,7 @@ bool pasic_click_configure(uint8_t level, uint8_t modulation, uint8_t duration) 
 		pasic_register_write(D1094XX_TONE_CONTROL, tone_control);
 }
 
-static bool pasic_has_legacy_vlpreg(void) {
+static bool pasic_has_legacy_micbias(void) {
 	switch (pasic_family) {
 		case PASIC_FAMILY_DIALOG_MODEL_4:
 			return pasic_revision == 9 || pasic_revision == 15;
@@ -224,12 +224,12 @@ static bool pasic_has_legacy_vlpreg(void) {
 	}
 }
 
-bool pasic_vlpreg_set(bool enabled) {
+bool pasic_micbias_set(bool enabled) {
 	uint8_t reg = D1094XX_SWITCH_MUX_2;
-	uint8_t enable = D1094XX_SWITCH_MUX_2_VLPREG_EN;
-	if (pasic_has_legacy_vlpreg()) {
+	uint8_t enable = D1094XX_SWITCH_MUX_2_MICBIAS_EN;
+	if (pasic_has_legacy_micbias()) {
 		reg = D1094XX_SUPPLY_ENABLE_2;
-		enable = D1094XX_SUPPLY_ENABLE_2_VLPREG_EN;
+		enable = D1094XX_SUPPLY_ENABLE_2_MICBIAS_EN;
 	}
 	return pasic_register_update(reg, enabled ? enable : 0, enable);
 }

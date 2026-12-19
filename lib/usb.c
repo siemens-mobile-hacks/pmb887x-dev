@@ -60,7 +60,7 @@ bool usb_device_attach(void) {
 	uint8_t supply;
 	if (!i2c_smbus_read_byte(D1094XX_I2C_ADDR, D1094XX_SUPPLY_ENABLE_2, &supply))
 		return false;
-	supply |= D1094XX_SUPPLY_ENABLE_2_VREGUSB_EN;
+	supply |= D1094XX_SUPPLY_ENABLE_2_USBHS1_EN;
 	if (!i2c_smbus_write_byte(D1094XX_I2C_ADDR, D1094XX_SUPPLY_ENABLE_2, supply))
 		return false;
 #endif
