@@ -163,6 +163,10 @@ audio_capture = true
 devices = ["siemens-el71", "panasonic-vs7"]
 audio_input = true
 
+[dsp-hle-pmic-mic]
+devices = ["siemens-cx75"]
+audio_input = true
+
 [dsp-hle-startup-transport]
 devices = ["generic-pmb8875", "generic-pmb8876", "siemens-c81"]
 

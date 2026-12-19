@@ -108,6 +108,9 @@ endif()
 add_peripheral_test(dsp-hle-mic-record dsp/audio/mic-record/test.c dsp/audio/level.c dsp/audio/recorder.c
 	dsp/audio/ima-adpcm.c dsp/audio/board/apoxi/apoxi.c ${DSP_AUDIO_SOURCES})
 target_link_libraries(dsp-hle-mic-record PRIVATE pmb887x_siemens m)
+add_peripheral_test(dsp-hle-pmic-mic dsp/audio/pmic-mic/test.c dsp/audio/level.c dsp/audio/recorder.c
+	dsp/audio/ima-adpcm.c dsp/audio/board/apoxi/apoxi.c ${DSP_AUDIO_SOURCES})
+target_link_libraries(dsp-hle-pmic-mic PRIVATE pmb887x_siemens m)
 if(BOARD STREQUAL "siemens-el71")
 	add_peripheral_test(dsp-hle-afe-playback dsp/audio/afe-playback/test.c ${DSP_AUDIO_SOURCES})
 	target_link_libraries(dsp-hle-afe-playback PRIVATE pmb887x_siemens)
