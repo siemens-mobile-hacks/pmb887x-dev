@@ -27,6 +27,7 @@ enum pmb8876_selector {
 	PMB8876_SELECTOR_FORMAT = 3,
 	PMB8876_SELECTOR_MMI_OPT = 4,
 	PMB8876_SELECTOR_WIRED_ACC = 5,
+	PMB8876_SELECTOR_BT_ACC = 6,
 	PMB8876_SELECTOR_ASP = 7,
 	PMB8876_SELECTOR_VOLUME = 9,
 	PMB8876_SELECTOR_SM_VOICE = 10,
@@ -53,6 +54,7 @@ enum pmb8875_selector {
 enum pmb8876_action {
 	PMB8876_ACTION_PLAY_SPK,
 	PMB8876_ACTION_PLAY_WIRED,
+	PMB8876_ACTION_PLAY_BT_SCO,
 	PMB8876_ACTION_RECORD = 6,
 };
 
@@ -90,6 +92,7 @@ enum pmb8875_dl_dest {
 #define PMB8875_MIC_MUTE_OFF		1
 #define PMB8875_ASP_OFF				1
 #define WIRED_ACC_HSET_ST			8
+#define BT_ACC_HSET_BT				4
 
 static const uint32_t SAMPLE_RATES_HZ[] = { 8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000 };
 
@@ -120,22 +123,32 @@ static bool audio_route_selectors_set(uint8_t *selectors, const struct audio_rou
 	bool is_record = config->scenario == AUDIO_ROUTE_MIC_RECORD;
 	bool is_headset = config->scenario == AUDIO_ROUTE_HEADSET_MEDIA;
 	bool is_earpiece = config->scenario == AUDIO_ROUTE_EARPIECE_CALL;
-	bool is_call = is_earpiece || config->scenario == AUDIO_ROUTE_SPEAKER_CALL;
+	bool is_bt = config->scenario == AUDIO_ROUTE_BT_CALL || config->scenario == AUDIO_ROUTE_BT_MEDIA;
+	bool is_call = is_earpiece || config->scenario == AUDIO_ROUTE_SPEAKER_CALL || config->scenario == AUDIO_ROUTE_BT_CALL;
 	memset(selectors, 0, AUDIO_SCRIPT_SELECTORS_MAX);
 	if (audio_route_script.format == AUDIO_SCRIPT_FORMAT_PMB8876) {
 		if (is_record) {
 			selectors[PMB8876_SELECTOR_ACTION] = PMB8876_ACTION_RECORD;
 			selectors[PMB8876_SELECTOR_FORMAT] = PMB8876_FORMAT_AMR;
 		} else {
-			selectors[PMB8876_SELECTOR_ACTION] = is_headset ? PMB8876_ACTION_PLAY_WIRED : PMB8876_ACTION_PLAY_SPK;
+			if (is_bt) {
+				selectors[PMB8876_SELECTOR_ACTION] = PMB8876_ACTION_PLAY_BT_SCO;
+			} else if (is_headset) {
+				selectors[PMB8876_SELECTOR_ACTION] = PMB8876_ACTION_PLAY_WIRED;
+			} else {
+				selectors[PMB8876_SELECTOR_ACTION] = PMB8876_ACTION_PLAY_SPK;
+			}
 			selectors[PMB8876_SELECTOR_FORMAT] = is_call ? PMB8876_FORMAT_CALL : PMB8876_FORMAT_PCM0;
 		}
 		selectors[PMB8876_SELECTOR_MMI_OPT] = is_earpiece ? MMI_OPT_STDD_HAND : MMI_OPT_STD_HDSFRE;
 		selectors[PMB8876_SELECTOR_WIRED_ACC] = is_headset ? WIRED_ACC_HSET_ST : 0;
+		selectors[PMB8876_SELECTOR_BT_ACC] = is_bt ? BT_ACC_HSET_BT : 0;
 		selectors[PMB8876_SELECTOR_ASP] = audio_route_asp;
 		selectors[PMB8876_SELECTOR_VOLUME] = config->volume_step;
 		selectors[PMB8876_SELECTOR_SM_VOICE] = rate_index;
 		selectors[PMB8876_SELECTOR_SAMPLE_CHN] = config->stereo;
+	} else if (is_bt) {
+		return false;
 	} else if (is_record) {
 		if (config->sample_rate_hz != 8000)
 			return false;
@@ -361,8 +374,11 @@ enum audio_route_status audio_route_add_media(uint32_t sample_rate_hz) {
 	struct audio_route_config media = audio_route_config;
 
 	media.sample_rate_hz = sample_rate_hz;
-	if (media.scenario != AUDIO_ROUTE_HEADSET_MEDIA)
+	if (media.scenario == AUDIO_ROUTE_BT_CALL) {
+		media.scenario = AUDIO_ROUTE_BT_MEDIA;
+	} else if (media.scenario != AUDIO_ROUTE_HEADSET_MEDIA) {
 		media.scenario = AUDIO_ROUTE_SPEAKER_MEDIA;
+	}
 	return audio_route_entry_execute(&media, AUDIO_SCRIPT_ENTRY_ADD);
 }
 
