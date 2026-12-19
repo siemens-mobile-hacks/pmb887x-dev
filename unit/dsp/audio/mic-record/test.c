@@ -94,7 +94,8 @@ int main(void) {
 	}
 
 	printf("# Board: %s\n", audio_board_get_name());
-	if (!test_check("original firmware starts the PCM recorder on the microphone route", audio_input_start(recorder)))
+	bool started = audio_input_start(AUDIO_INPUT_MICROPHONE, recorder);
+	if (!test_check("original firmware starts the PCM recorder on the microphone route", started))
 		return test_finish();
 	if (!test_check("recorder delivers the first blocks", recording_read(recording_get_block_count(SETTLE_MS))))
 		return test_finish();

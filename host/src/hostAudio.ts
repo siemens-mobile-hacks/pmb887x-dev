@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const PLAYBACK_RATE_HZ = 48000;
+export const PLAYBACK_RATE_HZ = 48000;
 const FADE_MS = 10;
 const FULL_SCALE = 32767;
 const WAV_HEADER_BYTES = 44;
@@ -45,7 +45,7 @@ function decodeToneRequest(argument: string): ToneRequest {
 	return { frequencyHz, durationMs, levelDb };
 }
 
-function generateTone({ frequencyHz, durationMs, levelDb }: ToneRequest) {
+export function generateTone({ frequencyHz, durationMs, levelDb }: ToneRequest) {
 	const frameCount = Math.round(PLAYBACK_RATE_HZ * durationMs / 1000);
 	const fadeFrames = PLAYBACK_RATE_HZ * FADE_MS / 1000;
 	const amplitude = FULL_SCALE * 10 ** (levelDb / 20);

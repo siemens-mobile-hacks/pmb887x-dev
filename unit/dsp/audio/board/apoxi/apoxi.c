@@ -77,7 +77,11 @@ static bool vm_cmd_execute(const uint16_t *parameters) {
 	return dsp_runtime_command_execute(AUDIO_PIPE, DSP_COMMAND_VM_CMD, parameters, VM_CMD_PARAMETERS, true);
 }
 
-bool audio_input_start(const struct dsp_recorder *recorder) {
+bool audio_input_start(enum audio_input input, const struct dsp_recorder *recorder) {
+	if (input != AUDIO_INPUT_MICROPHONE) {
+		printf("# The APOXI driver records only the AFE microphone\n");
+		return false;
+	}
 	dsp_recorder_reset(recorder);
 #ifndef VTXCTRL_MICROPHONE
 	printf("# The board has no microphone on the AFE\n");

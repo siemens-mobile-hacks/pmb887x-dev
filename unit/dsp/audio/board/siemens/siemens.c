@@ -85,6 +85,7 @@ static const uint16_t RECORD_STOP[] = { DSP_SIEMENS_VM_MODE_OFF };
 static struct pcm_config pcm_configs[ARRAY_SIZE(PCM_COMMANDS)];
 static uint16_t vm_params[VM_PARAMS_WORDS];
 static bool output_stereo;
+static bool afe_recording;
 
 const char *audio_board_get_name(void) {
 	return BOARD_NAME;
@@ -406,13 +407,20 @@ bool audio_output_stop(enum audio_output output) {
 	return stopped && closed;
 }
 
-bool audio_input_start(const struct dsp_recorder *recorder) {
+static bool input_route_open(enum audio_input input) {
+	if (input == AUDIO_INPUT_BT)
+		return route_open(AUDIO_ROUTE_BT_CALL, DSP_RECORDER_SAMPLE_RATE_HZ, false);
 #ifdef BOARD_MICROPHONE_PORT_OUT_DSP
 	afe_power_up();
+	afe_recording = true;
 #else
 	i2s_pins_configure();
 #endif
-	if (!route_open(AUDIO_ROUTE_MIC_RECORD, DSP_RECORDER_SAMPLE_RATE_HZ, false))
+	return route_open(AUDIO_ROUTE_MIC_RECORD, DSP_RECORDER_SAMPLE_RATE_HZ, false);
+}
+
+bool audio_input_start(enum audio_input input, const struct dsp_recorder *recorder) {
+	if (!input_route_open(input))
 		return false;
 
 	uint16_t start[RECORD_START_WORDS] = {
@@ -432,9 +440,9 @@ bool audio_input_stop(void) {
 	bool stopped = dsp_siemens_cmd_exec(2, SIEMENS_AUDIO_COMMAND_DCONF_AUX, RECORD_STOP, ARRAY_SIZE(RECORD_STOP));
 	bool closed = audio_route_close() == AUDIO_ROUTE_STATUS_OK;
 
-#ifdef BOARD_MICROPHONE_PORT_OUT_DSP
-	afe_power_down();
-#endif
+	if (afe_recording)
+		afe_power_down();
+	afe_recording = false;
 	return stopped && closed;
 }
 #endif

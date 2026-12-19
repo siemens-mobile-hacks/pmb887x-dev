@@ -355,6 +355,7 @@ export async function forwardOutput(
 			}
 			case "BT_RECEIVED":
 			case "BT_HFP_AUDIO":
+			case "BT_HFP_PLAY":
 			case "BT_HFP_RECORD":
 			case "BT_ACL":
 			case "BT_REMOTE": {
@@ -376,11 +377,14 @@ export async function forwardOutput(
 					} else {
 						const [frequencyText, durationText, ...extra] = argument.split(" ");
 						if (extra.length)
-							throw new Error("BT_HFP_RECORD requires frequency and duration");
-						await btHfp.checkTone(
-							parseHostNumber(name, frequencyText ?? "", 1),
-							parseHostNumber(name, durationText ?? "", 1)
-						);
+							throw new Error(`${name} requires frequency and duration`);
+						const frequencyHz = parseHostNumber(name, frequencyText ?? "", 1);
+						const durationMs = parseHostNumber(name, durationText ?? "", 1);
+						if (name == "BT_HFP_PLAY") {
+							await btHfp.playTone(frequencyHz, durationMs);
+						} else {
+							await btHfp.checkTone(frequencyHz, durationMs);
+						}
 					}
 				} catch (error) {
 					btError = error instanceof Error ? error : new Error(String(error));

@@ -7,6 +7,11 @@
 #include "dsp/audio/pcm.h"
 #include "dsp/hle/user-rom.h"
 
+enum audio_input {
+	AUDIO_INPUT_MICROPHONE,
+	AUDIO_INPUT_BT,
+};
+
 enum audio_output {
 	AUDIO_OUTPUT_I2S,
 	AUDIO_OUTPUT_AFE,
@@ -25,5 +30,5 @@ bool audio_output_play(
 	size_t *frames_played
 );
 bool audio_output_stop(enum audio_output output);
-bool audio_input_start(const struct dsp_recorder *recorder);
+bool audio_input_start(enum audio_input input, const struct dsp_recorder *recorder);
 bool audio_input_stop(void);

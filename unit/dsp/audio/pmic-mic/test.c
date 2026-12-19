@@ -226,7 +226,8 @@ int main(void) {
 	recorder = user_rom->recorder;
 	if (!test_check("the DSP User ROM has a recorder", recorder != NULL))
 		return test_finish();
-	if (!test_check("original firmware starts the recorder on the microphone route", audio_input_start(recorder)))
+	bool started = audio_input_start(AUDIO_INPUT_MICROPHONE, recorder);
+	if (!test_check("original firmware starts the recorder on the microphone route", started))
 		return test_finish();
 	if (!test_check("recorder delivers the first blocks", recording_read(recording_get_block_count(SETTLE_MS))))
 		return test_finish();
