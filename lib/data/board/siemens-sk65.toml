@@ -54,6 +54,7 @@ addr = 0x31
 revision = 0xDB
 out.ON_OFF_OUT = ["PM_ON_OFF", "KEYPAD_EXPANDER:PX_IN0"]
 in.WDOG = "PM_WADOG"
+in.RF2EN = "PM_RF2_EN"
 out.RESET_N = "SCU:RESET"
 out.PM_INT = "SCU:PM_INT"
 
