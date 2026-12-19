@@ -624,10 +624,6 @@ reason = "Requires a discoverable Object Transfer peer"
 devices = ["siemens-el71"]
 emulator_args = ["--bt-vhci"]
 
-[bt-sco-audio]
-devices = ["siemens-el71"]
-emulator_args = ["--bt-vhci"]
-
 [bt-sco-route]
 devices = ["siemens-e71"]
 emulator_args = ["--bt-vhci"]
