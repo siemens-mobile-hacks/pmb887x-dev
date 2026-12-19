@@ -4,10 +4,10 @@
 #include "h4.h"
 #include "test.h"
 
-#define BTSB_V007_SIZE 0x2D35
-#define BTSB_V007_CRC 0xA8C7224A
 #define BTSB_HEADER_SIZE 32
-#define BTSB_MAGIC 0x42535442
+
+extern const uint8_t brf6150_init_script[];
+extern const uint8_t brf6150_init_script_end[];
 
 static const struct hci_version BT_VERSION = {
 	.hci_version = 2,
@@ -60,45 +60,7 @@ _Static_assert(sizeof(struct btsb_record) == 4, "BTSB record header");
 _Static_assert(sizeof(struct btsb_serial) == 8, "BTSB serial settings");
 _Static_assert(sizeof(struct btsb_wait) == 15, "BTSB command response");
 
-static uint32_t brf6150_script_crc(const uint8_t *data) {
-	uint32_t crc = 0xFFFFFFFF;
-	for (size_t i = 0; i < BTSB_V007_SIZE; i++) {
-		crc ^= data[i];
-		for (size_t bit = 0; bit < 8; bit++)
-			crc = (crc >> 1) ^ ((crc & 1) ? 0xEDB88320 : 0);
-	}
-	return ~crc;
-}
-
-static __SRAM const uint8_t *brf6150_find_script(void) {
-	uint32_t select = EBU_ADDRSEL(0);
-	if (!(select & EBU_ADDRSEL_REGENAB) || (select & EBU_ADDRSEL_BASE) != 0xA0000000)
-		return NULL;
-	uint32_t base = select & EBU_ADDRSEL_BASE;
-	uint32_t mask = (select & EBU_ADDRSEL_MASK) >> EBU_ADDRSEL_MASK_SHIFT;
-	size_t size = 1u << (27 - mask);
-	printf("# Searching for BRF6150 patch ");
-	const uint8_t *script = NULL;
-	for (size_t offset = 0; offset + BTSB_V007_SIZE <= size; offset += 4) {
-		if ((offset & 0xFFFF) == 0) {
-			test_heartbeat();
-			test_watchdog_serve();
-			if (!test_check_invariant("CTS stays inactive in reset", !(USART_FCSTAT(USART1) & USART_FCSTAT_CTS)))
-				return NULL;
-		}
-		uint32_t address = base + offset;
-		if (MMIO32(address) != BTSB_MAGIC || MMIO32(address + 4) != 1)
-			continue;
-		if (brf6150_script_crc((const uint8_t *) address) == BTSB_V007_CRC) {
-			script = (const uint8_t *) address;
-			break;
-		}
-	}
-	test_heartbeat_end();
-	return script;
-}
-
-static bool brf6150_load_patch(const uint8_t *script) {
+static bool brf6150_load_patch(const uint8_t *script, size_t size) {
 	if (!bt_board_set_reset(false))
 		return false;
 	if (!test_wait_for_flag(&USART_FCSTAT(USART1), USART_FCSTAT_CTS, 200)) {
@@ -108,12 +70,12 @@ static bool brf6150_load_patch(const uint8_t *script) {
 
 	const struct h4_command *command = NULL;
 	size_t offset = BTSB_HEADER_SIZE;
-	while (offset < BTSB_V007_SIZE) {
-		if (BTSB_V007_SIZE - offset < sizeof(struct btsb_record))
+	while (offset < size) {
+		if (size - offset < sizeof(struct btsb_record))
 			return false;
 		const struct btsb_record *record = (const void *) (script + offset);
 		offset += sizeof(*record);
-		if (record->length > BTSB_V007_SIZE - offset)
+		if (record->length > size - offset)
 			return false;
 		switch (record->action) {
 			case BTSB_SEND:
@@ -174,11 +136,8 @@ bool bt_controller_init(struct bt_controller *controller) {
 	static const uint8_t MAX_VOICE_CONNECTIONS = 1;
 	static const uint8_t AFH = HCI_AFH_ENABLED;
 
-	const uint8_t *script = brf6150_find_script();
-	if (!test_check("BRF6150 patch v007 matches its CRC", script != NULL))
-		return false;
-	printf("# BRF6150 patch at %08lX\n", (uint32_t) script);
-	if (!test_check("BRF6150 boots and executes the patch", brf6150_load_patch(script)))
+	size_t script_size = brf6150_init_script_end - brf6150_init_script;
+	if (!test_check("BRF6150 boots and executes the patch", brf6150_load_patch(brf6150_init_script, script_size)))
 		return false;
 
 	if (!hci_command(HCI_OP_READ_LOCAL_VERSION, NULL, 0, &controller->version, sizeof(controller->version), 500))

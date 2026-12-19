@@ -308,7 +308,10 @@ endforeach()
 add_peripheral_test(pmic-pmb681x pmic-pmb681x/test.c)
 add_peripheral_test(i2c-fm-radio i2c-fm-radio/test.c)
 if(BOARD STREQUAL "siemens-el71" OR BOARD STREQUAL "siemens-e71")
-	set(BT_SOURCES bt/test.c bt/hci.c bt/h4.c bt/brf6150.c bt/siemens.c)
+	set(BT_SOURCES bt/test.c bt/hci.c bt/h4.c bt/brf6150.c bt/brf6150-script.S bt/siemens.c)
+	set_source_files_properties(bt/brf6150-script.S PROPERTIES
+		COMPILE_OPTIONS "-Wa,-I${CMAKE_CURRENT_SOURCE_DIR}/.."
+		OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../rom/bt/brf6150/init-v007.bts")
 	add_peripheral_test(bt-init ${BT_SOURCES} bt/init.c)
 	add_peripheral_test(bt-settings ${BT_SOURCES} bt/settings.c)
 	add_peripheral_test(bt-power ${BT_SOURCES} bt/power.c)
