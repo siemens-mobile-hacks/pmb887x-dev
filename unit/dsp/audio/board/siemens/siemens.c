@@ -28,6 +28,7 @@
 #define PCM_PIPE			2
 #endif
 #define AFE_SAMPLE_RATE_HZ	8000
+#define BT_SAMPLE_RATE_HZ	8000
 /*
  * The EL71 Add entry converts PCM to 32 kHz, which the 8 kHz AFE of a real EL71 plays four times too slow.
  * Its 32 kHz row bypasses the converter; the firmware itself selects the row of the real PCM rate (a0512e44).
@@ -145,7 +146,15 @@ bool audio_board_has_mask_rom(uint16_t mask_id) {
 }
 
 uint32_t audio_output_get_rate_hz(enum audio_output output) {
-	return output == AUDIO_OUTPUT_AFE ? AFE_SAMPLE_RATE_HZ : I2S_SAMPLE_RATE_HZ;
+	switch (output) {
+		case AUDIO_OUTPUT_I2S:
+			return I2S_SAMPLE_RATE_HZ;
+		case AUDIO_OUTPUT_AFE:
+			return AFE_SAMPLE_RATE_HZ;
+		case AUDIO_OUTPUT_BT:
+			return BT_SAMPLE_RATE_HZ;
+	}
+	return 0;
 }
 
 static bool pcm_command_execute(enum pcm_channel channel, uint16_t active) {
@@ -334,8 +343,29 @@ static bool afe_route_open(void) {
 	return status == AUDIO_ROUTE_STATUS_OK;
 }
 
+/* As with a Bluetooth headset in a call: the voice band goes to the PCM interface and PCM0 is mixed into it. */
+static bool bt_route_open(void) {
+	if (!route_open(AUDIO_ROUTE_BT_CALL, BT_SAMPLE_RATE_HZ, false))
+		return false;
+
+	enum audio_route_status status = audio_route_add_media(BT_SAMPLE_RATE_HZ);
+	printf("# Audio route: media added, %s\n", route_status_get_name(status));
+	return status == AUDIO_ROUTE_STATUS_OK;
+}
+
 bool audio_output_configure(enum audio_output output) {
-	bool opened = output == AUDIO_OUTPUT_AFE ? afe_route_open() : i2s_route_open();
+	bool opened = false;
+	switch (output) {
+		case AUDIO_OUTPUT_I2S:
+			opened = i2s_route_open();
+			break;
+		case AUDIO_OUTPUT_AFE:
+			opened = afe_route_open();
+			break;
+		case AUDIO_OUTPUT_BT:
+			opened = bt_route_open();
+			break;
+	}
 	return opened && pcm_configs[PCM_CHANNEL_0].args[PCM_CONFIG_ACTIVE] != 0;
 }
 

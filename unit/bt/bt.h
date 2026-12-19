@@ -16,6 +16,7 @@ struct bt_controller {
 bool bt_board_power_on(void);
 bool bt_board_disable_vrf3(void);
 bool bt_board_set_reset(bool asserted);
+void bt_board_configure_pcm_pins(void);
 bool bt_controller_init(struct bt_controller *controller);
 void bt_controller_check(const struct bt_controller *controller);
 void bt_test(const struct bt_controller *controller);

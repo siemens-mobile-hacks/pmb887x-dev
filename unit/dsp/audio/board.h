@@ -10,6 +10,7 @@
 enum audio_output {
 	AUDIO_OUTPUT_I2S,
 	AUDIO_OUTPUT_AFE,
+	AUDIO_OUTPUT_BT,
 };
 
 const char *audio_board_get_name(void);

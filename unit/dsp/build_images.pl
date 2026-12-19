@@ -101,6 +101,7 @@ my @images = (
 		'DSP_I2S_RX_PCM_FUNCTIONAL_8875', 'pmb8875' ],
 	[ 'lle/i2s-rx-pcm-functional.asm', 'lle/i2s-rx-pcm-functional-8876.inc', 'DSP_I2S_RX_PCM_FUNCTIONAL_8876', 'pmb8876' ],
 	[ 'lle/i2s-pcm-rate.asm', 'lle/i2s-pcm-rate-8875.inc', 'DSP_I2S_PCM_RATE_8875', 'pmb8875' ],
+	[ 'lle/i2s-pcm-stream.asm', 'lle/i2s-pcm-stream-8876.inc', 'DSP_I2S_PCM_STREAM_8876', 'pmb8876' ],
 	[ 'lle/i2s-pcm-rate.asm', 'lle/i2s-pcm-rate-8876.inc', 'DSP_I2S_PCM_RATE_8876', 'pmb8876' ],
 	[ 'lle/i2s-clock-select.asm', 'lle/i2s-clock-select-8875.inc', 'DSP_I2S_CLOCK_SELECT_8875', 'pmb8875' ],
 	[ 'lle/i2s-clock-select.asm', 'lle/i2s-clock-select-8876.inc', 'DSP_I2S_CLOCK_SELECT_8876', 'pmb8876' ],

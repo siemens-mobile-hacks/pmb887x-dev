@@ -1,3 +1,4 @@
+#include <gpio.h>
 #include <pmic/D1094XX.h>
 
 #include "bt.h"
@@ -28,6 +29,17 @@ bool bt_board_disable_vrf3(void) {
 	if (!i2c_smbus_read_byte(D1094XX_I2C_ADDR, D1094XX_SUPPLY_ENABLE_3, &enable))
 		return false;
 	return !(enable & D1094XX_SUPPLY_ENABLE_3_VRF3_EN);
+}
+
+/* S-GOLD drives the PCM clock and frame sync; the Bluetooth controller is the PCM slave. */
+void bt_board_configure_pcm_pins(void) {
+	gpio_init_output(GPIO_BT_PCM_CLK, GPIO_OS_ALT0, GPIO_PS_ALT, false,
+		GPIO_PPEN_PUSHPULL, GPIO_PDPU_NONE, GPIO_ENAQ_OUTPUT_ENABLED);
+	gpio_init_input(GPIO_BT_PCM_OUT, GPIO_IS_ALT0, GPIO_PS_ALT, GPIO_PDPU_NONE, GPIO_ENAQ_OFF);
+	gpio_init_output(GPIO_BT_PCM_IN, GPIO_OS_ALT0, GPIO_PS_ALT, false,
+		GPIO_PPEN_PUSHPULL, GPIO_PDPU_NONE, GPIO_ENAQ_OUTPUT_ENABLED);
+	gpio_init_output(GPIO_BT_PCM_SYNC, GPIO_OS_ALT0, GPIO_PS_ALT, false,
+		GPIO_PPEN_PUSHPULL, GPIO_PDPU_NONE, GPIO_ENAQ_OUTPUT_ENABLED);
 }
 
 bool bt_board_power_on(void) {
