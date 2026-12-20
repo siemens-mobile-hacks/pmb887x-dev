@@ -18,12 +18,12 @@ in.power = "TF_PWR_EN"
 
 [peripheral.LCD0]
 type = "r61505"
-bus = "DIF"
+pins = { CS = "DIF_CS1" }
 width = 240
 height = 320
 rotation = 0
 bgr_filter = true
-in = { ssi-gpio-cs = "DIF_CS1", CD = "DIF_CD", WR = "DIF_WR", RESET = "DIF_RESET1" }
+in = { CD = "DIF_CD", WR = "DIF_WR", RESET = "DIF_RESET1" }
 
 [peripheral.SPEAKER_SWITCH]
 type = "audio-switch"

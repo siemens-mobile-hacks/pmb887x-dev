@@ -31,21 +31,22 @@ ram.size = 0x1000000 # 16 Mb
 
 [peripheral.GIMMICK]
 type = "s1d13732"
-bus = "DIF"
-in = { ssi-gpio-cs = "CIF_CS", SA0 = "CIF_RS", RESET = "CIF_RESET" }
+pins = { SCK = "CIF_CLK", SI = "CIF_MTSR", SO = "CIF_MRST", CS = "CIF_CS" }
+in = { SA0 = "CIF_RS", RESET = "CIF_RESET" }
 
 [peripheral.LCD0]
 type = "ssd1286"
-bus = "GIMMICK:LCD2"
-in = { ssi-gpio-cs = "DISP_CS1", CD = "GIMMICK:FPLINE" }
+pins = { SCLK = "GIMMICK:FPSCK", SDI = "GIMMICK:FPSO", CS = "DISP_CS1" }
+in = { CD = "GIMMICK:FPLINE" }
 
 [peripheral.SACC]
 type = "b00b10b"
-bus = "DIF"
-in = { ssi-gpio-cs = "AAC_CS", RESET = "AAC_RESET" }
+pins = { SCLK = "CIF_CLK", SDI = "CIF_MTSR", SDO = "CIF_MRST", CS = "AAC_CS" }
+in = { RESET = "AAC_RESET" }
 out = { INT = "AAC_INT" }
 
 # CX75/M75 L2.5 manual, baseband transmit path: the microphone signal is amplified and converted by the PMIC D1300.
+
 [peripheral.MICROPHONE]
 type = "microphone"
 port = { out = "PMIC:MIC1" }

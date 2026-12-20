@@ -5,13 +5,14 @@ extends = "include/siemens-sg2-elka.toml"
 
 [peripheral.LCD0]
 type = "jbt6k71"
-bus = "DIF"
+pins = { CS = "DIF_CS1" }
 width = 240
 height = 320
 rotation = 180
-in = { ssi-gpio-cs = "DIF_CS1", CD = "DIF_CD", WR = "DIF_WR", RD = "DIF_RD", RESET = "DIF_RESET1" }
+in = { CD = "DIF_CD", WR = "DIF_WR", RD = "DIF_RD", RESET = "DIF_RESET1" }
 
 # No schematic: the wiring follows the firmware audio route script, which matches EL71.
+
 [peripheral.PMIC]
 type = "d1094xx"
 port = { I2S_RX = "DSP:I2S2_TX", I2S_TX = "DSP:I2S2_RX", LINE = "DSP:AFE_EPPA" }

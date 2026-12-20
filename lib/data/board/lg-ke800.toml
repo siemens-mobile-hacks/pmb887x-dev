@@ -14,11 +14,11 @@ in.power = "TF_PWR_EN"
 
 [peripheral.LCD0]
 type = "r63400"
-bus = "DIF"
+pins = { CS = "DIF_CS1" }
 width = 240
 height = 320
 rotation = 0
-in = { ssi-gpio-cs = "DIF_CS1", CD = "DIF_CD", WR = "DIF_WR", RESET = "DIF_RESET1" }
+in = { CD = "DIF_CD", WR = "DIF_WR", RESET = "DIF_RESET1" }
 
 [peripheral.PMIC]
 out = { LUSB = "USB_PORT:power", PULLUP = "USB_PORT:pullup", INTOUT = "SCU:PM_INT" }

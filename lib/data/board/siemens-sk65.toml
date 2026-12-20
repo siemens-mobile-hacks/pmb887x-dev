@@ -38,10 +38,10 @@ ram.size = 0x1000000 # 16 Mb
 # No graphics companion chip: the panel hangs directly off the serial DIF.
 [peripheral.LCD0]
 type = "lr38826"
-bus = "DIF"
+pins = { SCLK = "DISPLAY_CLK", SDI = "DISPLAY_DAT", CS = "DISPLAY_CS" }
 width = 132
 height = 176
-in = { ssi-gpio-cs = "DISPLAY_CS", CD = "DISPLAY_RS", RESET = "DISPLAY_RESET" }
+in = { CD = "DISPLAY_RS", RESET = "DISPLAY_RESET" }
 
 [peripheral.USB_PORT]
 type = "usb-slave-port"

@@ -69,8 +69,7 @@ port = { out = "DSP:AFE_MIC1" }
 
 [peripheral.GIMMICK]
 type = "s1d13732"
-bus = "DIF"
-in.ssi-gpio-cs = "DIF_CS"
+pins = { SCK = "DIF_CLK", SI = "DIF_MTSR", SO = "DIF_MRST", CS = "DIF_CS" }
 in.SA0 = "DIF_RS"
 in.RESET = "AP_RST"
 
