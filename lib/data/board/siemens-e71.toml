@@ -36,6 +36,15 @@ type = "tea5761uk"
 bus = "I2C"
 addr = 0x10
 
+# Camera socket: CIF_PD enables the DVDD_CAMERA LDO, CLKOUT2 is the sensor XCLK (E71 schematic "Camera Interface").
+[peripheral.CAMERA]
+type = "ov9650"
+bus = "I2C"
+addr = 0x30
+port = { VIDEO = "CIF:CAMERA" }
+in = { DVDD = "CIF_PD" }
+clock = { XCLK = "CGU:CLKOUT2" }
+
 [peripheral.PMIC_LINE_IN]
 type = "audio-junction"
 port = { in0 = "DSP:AFE_EP", in1 = "FM:OUT" }
