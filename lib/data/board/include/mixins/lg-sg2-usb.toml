@@ -3,6 +3,7 @@ out = { LUSB = "USB_PORT:power", PULLUP = "USB_PORT:pullup", INTOUT = "SCU:PM_IN
 
 [peripheral.USB_PORT]
 type = "usb-slave-port"
+pins = { DPLUS = "USB_DPLUS", DMINUS = "USB_DMINUS", VBUS = "PMIC:VBUS" }
 
 [peripheral.IO_CONNECTOR]
 type = "accessory-connector"
@@ -13,7 +14,6 @@ accessories = {
 	data-cable = { gpio = { CTS_0 = 0 } },
 	usb-cable = {
 		gpio = { CTS_0 = 1, "PMIC:VBUS" = 1 },
-		port = { "USB_PORT:device" = "USB:USB" },
 	},
 }
 

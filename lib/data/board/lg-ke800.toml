@@ -41,6 +41,7 @@ type = "speaker"
 
 [peripheral.USB_PORT]
 type = "usb-slave-port"
+pins = { DPLUS = "USB_DPLUS", DMINUS = "USB_DMINUS", VBUS = "PMIC:VBUS" }
 
 [peripheral.IO_CONNECTOR]
 type = "accessory-connector"
@@ -55,7 +56,6 @@ accessories = {
 	},
 	usb-cable = {
 		gpio = { JACK_DETECT = 1, CTS_0 = 1, "PMIC:VBUS" = 1 },
-		port = { "USB_PORT:device" = "USB:USB" },
 	},
 	headset-stereo = {
 		gpio = { JACK_DETECT = 0, CTS_0 = 1 },

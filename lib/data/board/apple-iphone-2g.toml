@@ -19,8 +19,7 @@ ram.size = 0x200000
 
 [peripheral.SIM_SLOT]
 type = "iso7816-slot"
-bus = "SIM"
-in = { RST = "SIM:CC_RST" }
+pins = { RST = "CC_RST", CLK = "CC_CLK", IO = "CC_IO" }
 
 # PMB6812 uses BB_I2C_SDA and BB_I2C_SCL on GPIO52 and GPIO54 (radio sheets 2 and 4).
 [gpio.pull-resistors]

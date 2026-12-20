@@ -9,8 +9,7 @@ cpu.rev = 0x05
 
 [peripheral.SIM_SLOT]
 type = "iso7816-slot"
-bus = "SIM"
-in = { RST = "SIM:CC_RST" }
+pins = { RST = "CC_RST", CLK = "CC_CLK", IO = "CC_IO" }
 
 [peripheral.FLASH0]
 type = "cfi-flash"

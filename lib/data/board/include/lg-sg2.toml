@@ -7,8 +7,7 @@ format = "calendar"
 
 [peripheral.SIM_SLOT]
 type = "iso7816-slot"
-bus = "SIM"
-in = { RST = "SIM:CC_RST" }
+pins = { RST = "CC_RST", CLK = "CC_CLK", IO = "CC_IO" }
 
 [peripheral.PMIC]
 type = "pmb6812"
@@ -17,7 +16,7 @@ addr = 0x08
 
 [peripheral.SD_SLOT]
 type = "sd-slot"
-port = { card = "MCI:CARD" }
+pins = { CLK = "TF_CLK", CMD = "TF_CMD", DAT0 = "TF_DAT0", DAT1 = "TF_DAT1", DAT2 = "TF_DAT2", DAT3 = "TF_DAT3" }
 
 [peripheral.RF]
 type = "pmb6272"

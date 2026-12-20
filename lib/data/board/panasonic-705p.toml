@@ -14,8 +14,7 @@ patterns = [
 
 [peripheral.SIM_SLOT]
 type = "iso7816-slot"
-bus = "SIM"
-in = { RST = "SIM:CC_RST" }
+pins = { RST = "CC_RST", CLK = "CC_CLK", IO = "CC_IO" }
 
 [peripheral.FLASH0]
 type = "cfi-flash"
@@ -53,7 +52,7 @@ addr = 0x08
 
 [peripheral.SD_SLOT]
 type = "sd-slot"
-port = { card = "MCI:CARD" }
+pins = { CLK = "MMCI_CLK", CMD = "MMCI_CMD", DAT0 = "MMCI_DAT0", DAT1 = "MMCI_DAT1", DAT2 = "MMCI_DAT2", DAT3 = "MMCI_DAT3" }
 in = { power = "MMC_VCC_EN" }
 
 # Unverified: no schematic yet, so the AFE outputs drive speakers directly.

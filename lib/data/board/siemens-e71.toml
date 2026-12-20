@@ -26,7 +26,7 @@ revision = 0xAA
 type = "sd-slot"
 cd-pull-up = true
 cd-active-high = true
-port = { card = "MCI:CARD" }
+pins = { CLK = "MMCI_CLK", CMD = "MMCI_CMD", DAT0 = "MMCI_DAT0", DAT1 = "MMCI_DAT1", DAT2 = "MMCI_DAT2", DAT3 = "MMCI_DAT3" }
 in = { power = "MMC_VCC_EN" }
 out = { cd = "MMC_CD" }
 

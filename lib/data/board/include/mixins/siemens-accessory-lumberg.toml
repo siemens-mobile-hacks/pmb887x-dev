@@ -1,5 +1,6 @@
 [peripheral.USB_PORT]
 type = "usb-slave-port"
+pins = { DPLUS = "USB_DPLUS", DMINUS = "USB_DMINUS", VBUS = "PMIC:VBUS" }
 
 [peripheral.HEADSET_STEREO]
 type = "speaker"
@@ -26,7 +27,6 @@ accessories = {
 	},
 	usb-cable = {
 		gpio = { "PMIC:VBUS" = 1, AC_RX = 0, AC_CTS = 0, AC_RTS = 0, AC_DCD = 0 },
-		port = { "USB_PORT:device" = "USB:USB" },
 	},
 	boot-box = {
 		gpio = { AC_RX = 1, AC_CTS = 1, AC_RTS = 1, AC_DCD = 1 },
