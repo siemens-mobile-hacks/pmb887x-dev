@@ -1,0 +1,2 @@
+harvard.wav: the first three Harvard sentences of OSR_us_000_0010_8k.wav (0.3–9.9 s), American English, female speaker, 8 kHz 16-bit PCM.
+Source: Open Speech Repository, https://www.voiptroubleshooter.com/open_speech/american.html

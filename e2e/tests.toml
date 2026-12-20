@@ -19,3 +19,9 @@ timeout = 240
 emulator_args = ["--serial", "USB={pty}"]
 devices = ["siemens-el71", "siemens-cx75"]
 timeout = 150
+
+[gsm-call]
+phones = 2
+emulator_args = ["--gsm-trxmux", "127.0.0.1:5750"]
+devices = ["siemens-e71", "siemens-el71"]
+timeout = 600
