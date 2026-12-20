@@ -14,6 +14,7 @@ import { PagePeer } from "./PagePeer.ts";
 import { PairingPeer } from "./PairingPeer.ts";
 import { TransferPeer } from "./TransferPeer.ts";
 import { playHostTone } from "./hostAudio.ts";
+import { I420Image } from "./I420Image.ts";
 import { UsbIpClient } from "./UsbIpClient.ts";
 import type { AsyncSerialPort } from "@sie-js/serial";
 
@@ -33,6 +34,8 @@ const OUTPUT_TIMEOUT_MS = 1000;
 const USB_RECONNECT_TIMEOUT_MS = 5000;
 const USB_CABLE_TIMEOUT_MS = 65000;
 const HOST_COMMAND_PREFIX = "# HOST-CMD: ";
+const IMAGE_DATA_PREFIX = "# IMAGE-DATA: ";
+const IMAGE_DIRECTORY = "build/images";
 const EXECUTION_CONTINUED = "# ERROR: execution continued";
 const EXPECTED_RESET_OBSERVATION_MS = 1000;
 const EXPECTED_RESET_RELEASE = Buffer.from("R");
@@ -243,6 +246,7 @@ export async function forwardOutput(
 	let saved: LineSettings | undefined;
 	const tones: Promise<void>[] = [];
 	let toneError: Error | undefined;
+	let image: I420Image | undefined;
 
 	function interruptBluetooth(signal: NodeJS.Signals) {
 		btAbort?.abort(new Error(`Bluetooth test interrupted by ${signal}`));
@@ -504,6 +508,11 @@ export async function forwardOutput(
 					throw new Error("HOST-CMD RESTORE outside of a BEGIN/END block");
 				await configure(saved);
 				break;
+			case "IMAGE_I420":
+				if (image !== undefined)
+					throw new Error("HOST-CMD IMAGE_I420 before the previous image is complete");
+				image = I420Image.start(argument);
+				break;
 			case "AUDIO_PLAY":
 				/* The emulator runner feeds the tone to the emulated microphone. */
 				if (process.env.PMB887X_AUDIO_INPUT)
@@ -550,8 +559,16 @@ export async function forwardOutput(
 			let text = Buffer.concat([pending, data]);
 			let expectedReset: string | undefined;
 			for (let end = text.indexOf(NEWLINE); end >= 0; end = text.indexOf(NEWLINE)) {
+				const line = text.subarray(0, end).toString();
 				const command = decodeHostCommand(text.subarray(0, end));
 				text = text.subarray(end + 1);
+				if (image !== undefined && line.startsWith(IMAGE_DATA_PREFIX)) {
+					if (image.append(line.slice(IMAGE_DATA_PREFIX.length))) {
+						process.stdout.write(`# image saved: ${await image.save(IMAGE_DIRECTORY)}\n`);
+						image = undefined;
+					}
+					continue;
+				}
 				if (command === undefined)
 					continue;
 
@@ -605,6 +622,8 @@ export async function forwardOutput(
 				throw new Error("unexpected completion byte inside test output");
 			if (terminator >= 0 && queued !== undefined)
 				throw new Error("unfinished HOST-CMD block");
+			if (terminator >= 0 && image !== undefined)
+				throw new Error("incomplete HOST-CMD IMAGE_I420 data");
 			if (terminator >= 0 && btError)
 				throw btError;
 			if (terminator >= 0)

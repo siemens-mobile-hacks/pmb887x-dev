@@ -4089,28 +4089,107 @@
 
 // CIF [MOD_NUM=F052, MOD_REV=12, MOD_32BIT=C0]
 // Camera Interface
-#define	CIF_BASE	0xF7000000
+#define	CIF_BASE					0xF7000000
 /* Clock Control Register */
-#define	CIF_CLC		MMIO32(CIF_BASE + 0x00)
-
-#define	CIF_UNK0	MMIO32(CIF_BASE + 0x00)
+#define	CIF_CLC						MMIO32(CIF_BASE + 0x00)
 
 /* Module Identifier Register */
-#define	CIF_ID		MMIO32(CIF_BASE + 0x08)
+#define	CIF_ID						MMIO32(CIF_BASE + 0x08)
 
-#define	CIF_UNK1	MMIO32(CIF_BASE + 0x20)
+#define	CIF_UNK10					MMIO32(CIF_BASE + 0x10)
 
-#define	CIF_UNK2	MMIO32(CIF_BASE + 0x24)
+#define	CIF_UNK1C					MMIO32(CIF_BASE + 0x1C)
 
-#define	CIF_UNK3	MMIO32(CIF_BASE + 0x28)
+/* Control Register */
+#define	CIF_CTRL					MMIO32(CIF_BASE + 0x20)
+#define	CIF_CTRL_MODE				GENMASK(2, 1)			 // Capture mode
+#define	CIF_CTRL_MODE_SHIFT			1
+#define	CIF_CTRL_MODE_STOP			0x0
+#define	CIF_CTRL_MODE_SINGLE		0x2
+#define	CIF_CTRL_MODE_PREPARE		0x4
+#define	CIF_CTRL_MODE_CONTINUOUS	0x6
+#define	CIF_CTRL_SCALE_EN			BIT(4)					 // Enable the scaler
+#define	CIF_CTRL_FORMAT				GENMASK(7, 5)			 // Output format
+#define	CIF_CTRL_FORMAT_SHIFT		5
+#define	CIF_CTRL_FORMAT_MBL420		0x40
+#define	CIF_CTRL_FORMAT_PLANAR420	0x80
+#define	CIF_CTRL_UNK8				BIT(8)
+#define	CIF_CTRL_UNK9				BIT(9)
+#define	CIF_CTRL_UNK10				GENMASK(11, 10)
+#define	CIF_CTRL_UNK10_SHIFT		10
 
-#define	CIF_UNK4	MMIO32(CIF_BASE + 0x90)
+/* Input Configuration Register */
+#define	CIF_INPUT_CONFIG			MMIO32(CIF_BASE + 0x24)
 
-#define	CIF_UNK5	MMIO32(CIF_BASE + 0x98)
+/* Status Register */
+#define	CIF_STAT					MMIO32(CIF_BASE + 0x28)
+#define	CIF_STAT_BUSY				BIT(16)					 // Capture in progress
 
-#define	CIF_UNK6	MMIO32(CIF_BASE + 0xA4)
+/* Luma Buffer Address Register */
+#define	CIF_BUF_Y					MMIO32(CIF_BASE + 0x2C)
 
-#define	CIF_UNK7	MMIO32(CIF_BASE + 0xAC)
+/* Cb Buffer Address Register */
+#define	CIF_BUF_CB					MMIO32(CIF_BASE + 0x30)
+
+/* Cr Buffer Address Register */
+#define	CIF_BUF_CR					MMIO32(CIF_BASE + 0x34)
+
+/* Buffer Size Register */
+#define	CIF_BUF_SIZE				MMIO32(CIF_BASE + 0x38)
+
+/* Output Width Register 0 */
+#define	CIF_OUT_WIDTH0				MMIO32(CIF_BASE + 0x48)
+
+#define	CIF_UNK60					MMIO32(CIF_BASE + 0x60)
+
+/* Horizontal Scale Register */
+#define	CIF_HSCALE					MMIO32(CIF_BASE + 0x70)
+
+/* Vertical Scale Register */
+#define	CIF_VSCALE					MMIO32(CIF_BASE + 0x74)
+
+#define	CIF_UNK78					MMIO32(CIF_BASE + 0x78)
+
+/* Output Width Register 1 */
+#define	CIF_OUT_WIDTH1				MMIO32(CIF_BASE + 0x7C)
+
+/* Window X Offset Register */
+#define	CIF_WIN_X					MMIO32(CIF_BASE + 0x80)
+
+/* Window Y Offset Register */
+#define	CIF_WIN_Y					MMIO32(CIF_BASE + 0x84)
+
+/* Window Width Register */
+#define	CIF_WIN_W					MMIO32(CIF_BASE + 0x88)
+
+/* Window Height Register */
+#define	CIF_WIN_H					MMIO32(CIF_BASE + 0x8C)
+
+#define	CIF_UNK90					MMIO32(CIF_BASE + 0x90)
+
+#define	CIF_UNK94					MMIO32(CIF_BASE + 0x94)
+
+#define	CIF_UNK98					MMIO32(CIF_BASE + 0x98)
+
+#define	CIF_UNKA0					MMIO32(CIF_BASE + 0xA0)
+
+/* Interrupt Mask Register */
+#define	CIF_IMSC					MMIO32(CIF_BASE + 0xA4)
+#define	CIF_IMSC_UNK0				BIT(0)
+#define	CIF_IMSC_FRAME				BIT(1)					 // Frame complete
+#define	CIF_IMSC_ERROR				BIT(2)					 // Error
+
+/* Masked Interrupt Status Register */
+#define	CIF_MIS						MMIO32(CIF_BASE + 0xA8)
+#define	CIF_MIS_UNK0				BIT(0)
+#define	CIF_MIS_FRAME				BIT(1)					 // Frame complete
+#define	CIF_MIS_ERROR				BIT(2)					 // Error
+
+/* Interrupt Clear Register */
+#define	CIF_ICR						MMIO32(CIF_BASE + 0xAC)
+#define	CIF_ICR_UNK0				BIT(0)
+#define	CIF_ICR_FRAME				BIT(1)					 // Frame complete
+#define	CIF_ICR_ERROR				BIT(2)					 // Error
 
 
 // DIF [MOD_NUM=F043, MOD_REV=12, MOD_32BIT=C0]

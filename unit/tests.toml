@@ -764,6 +764,21 @@ devices = ["siemens-e71"]
 [pmic-pmb681x]
 devices = ["panasonic-vs7", "lg-ke970"]
 
+[cif]
+devices = ["generic-pmb8876"]
+disabled = true
+reason = "QEMU has no CIF model"
+
+[cif-clock]
+devices = ["siemens-e71"]
+disabled = true
+reason = "QEMU has no CIF and OV9650 model"
+
+[cif-camera]
+devices = ["siemens-e71"]
+disabled = true
+reason = "QEMU has no CIF and OV9650 model"
+
 [i2c-fm-radio]
 devices = ["siemens-e71"]
 
