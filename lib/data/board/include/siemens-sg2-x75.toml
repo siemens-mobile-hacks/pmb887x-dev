@@ -64,7 +64,8 @@ out = { cd = "MMC_CD" }
 
 [peripheral.RF]
 type = "hd155153np"
-port = { RFSSC = "TPU:RFSSC0", IQ_TX = "DSP:IQ_RX" }
+pins = { CLK = "RF_CLK", SDATA = "RF_DATA", LE = "RF_STR" }
+port = { IQ_TX = "DSP:IQ_RX" }
 
 [peripheral.LOUDSPEAKER]
 type = "speaker"

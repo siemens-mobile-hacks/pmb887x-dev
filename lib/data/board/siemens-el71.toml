@@ -43,7 +43,8 @@ gain = -1000
 
 [peripheral.RF]
 type = "hd155153np"
-port = { RFSSC = "TPU:RFSSC0", IQ_TX = "DSP:IQ_RX" }
+pins = { CLK = "RF_CLK", SDATA = "RF_DATA", LE = "RF_STR" }
+port = { IQ_TX = "DSP:IQ_RX" }
 
 [gpio.aliases]
 MMCI_DAT1 = "OPEN_CLOSE_SW2"

@@ -19,6 +19,7 @@ sub new {
 		dsp_modules => {},
 		gpios => {},
 		pinouts => {},
+		dedicated_pins => {},
 		dma => {},
 		monitor_signals => [],
 	} => $class;
@@ -33,6 +34,11 @@ sub new {
 sub gpios {
 	my ($self) = @_;
 	return $self->{gpios};
+}
+
+sub dedicatedPins {
+	my ($self) = @_;
+	return $self->{dedicated_pins};
 }
 
 sub dspMemory {
@@ -358,6 +364,9 @@ sub loadCPU {
 		} elsif ($line =~ /^\.pinout\b/) {
 			die "Invalid pinout: $line" unless $line =~ /^\.pinout\s+([a-z0-9-]+)$/;
 			push @packages, $1;
+		} elsif ($line =~ /^\.dedicated_pin\b/) {
+			die "Invalid dedicated pin: $line" unless $line =~ /^\.dedicated_pin\s+(\w+)\s+(\w+:\w+)\s*$/;
+			$self->{dedicated_pins}->{$1} = $2;
 		} elsif ($line =~ /^\.gpio/) {
 			my ($key, $name, $id, $alt_list) = split("\t", $line);
 			$self->{gpios}->{$name} = {

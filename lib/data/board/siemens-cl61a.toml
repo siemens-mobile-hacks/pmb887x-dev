@@ -64,7 +64,8 @@ port = { in = "DSP:AFE_EPPA" }
 
 [peripheral.RF]
 type = "pmb6272"
-port = { RFSSC = "TPU:RFSSC0", IQ_TX = "DSP:IQ_RX" }
+pins = { CLK = "RF_CLK", DA = "RF_DATA", EN = "RF_STR0" }
+port = { IQ_TX = "DSP:IQ_RX" }
 
 [dsp]
 rom_version = 0x0801

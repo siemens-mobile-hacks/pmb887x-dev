@@ -75,7 +75,8 @@ gain = -700
 
 [peripheral.RF]
 type = "hd155155npeb"
-port = { RFSSC = "TPU:RFSSC0", IQ_TX = "DSP:IQ_RX" }
+pins = { CLK = "RF_CLK", SDATA = "RF_DATA", LE = "RF_STR" }
+port = { IQ_TX = "DSP:IQ_RX" }
 
 [dsp]
 rom_version = 0x0602

@@ -9,7 +9,8 @@ type = "lh15kah2"
 
 [peripheral.RF]
 type = "hd155155npeb"
-port = { RFSSC = "TPU:RFSSC0", IQ_TX = "DSP:IQ_RX" }
+pins = { CLK = "RF_CLK", SDATA = "RF_DATA", LE = "RF_STR" }
+port = { IQ_TX = "DSP:IQ_RX" }
 
 [gpio.inputs]
 # HWID 341

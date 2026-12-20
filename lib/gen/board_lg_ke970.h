@@ -98,10 +98,11 @@
 #define	BOARD_PMIC_PINS_SCL_SCL								1
 #define	BOARD_PMIC_PINS_SDA_SDA								1
 #define	BOARD_PMIC_TYPE_PMB6812								1
+#define	BOARD_RF_PINS_CLK_RF_CLK							1
+#define	BOARD_RF_PINS_DA_RF_DATA							1
+#define	BOARD_RF_PINS_EN_RF_EN								1
 #define	BOARD_RF_PORT_IQ_TX_DSP								1
 #define	BOARD_RF_PORT_IQ_TX_DSP_IQ_RX						1
-#define	BOARD_RF_PORT_RFSSC_TPU								1
-#define	BOARD_RF_PORT_RFSSC_TPU_RFSSC0						1
 #define	BOARD_RF_TEMP_BETA									3375
 #define	BOARD_RF_TEMP_PORT_A_ADC							1
 #define	BOARD_RF_TEMP_PORT_A_ADC_M1							1

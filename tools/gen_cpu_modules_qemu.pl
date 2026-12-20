@@ -152,6 +152,21 @@ sub genCpuModulesList {
 	$str .= printTable(\@modules, "\t{", "},");
 	$str .= "};\n\n";
 
+	my @dedicated_pins;
+	for my $pin_name (sort keys %{$cpu_meta->dedicatedPins()}) {
+		my ($module_name, $line) = split(/:/, $cpu_meta->dedicatedPins()->{$pin_name});
+		my $module = $cpu_meta->{modules}->{$module_name};
+		die "Unknown module $module_name for pin $pin_name" if !$module;
+		die "GPIO line $line not found in $module_name" if !grep { $_ eq $line } @{$module->{gpio_lines}};
+		push @dedicated_pins, ['"'.$pin_name.'",', '"'.$module->{name}.'",', '"'.$line.'"'];
+	}
+	my $dedicated_pins_var = $cpu_meta->{name}."_dedicated_pins";
+	if (@dedicated_pins) {
+		$str .= "static const pmb887x_cpu_dedicated_pin_t $dedicated_pins_var\[] = {\n";
+		$str .= printTable(\@dedicated_pins, "\t{", "},");
+		$str .= "};\n\n";
+	}
+
 	my @gpio_reset;
 	for my $gpio_name (getSortedKeys($cpu_meta->gpios(), 'id')) {
 		my $gpio = $cpu_meta->gpios()->{$gpio_name};
@@ -170,6 +185,8 @@ sub genCpuModulesList {
 	$str .= "static const pmb887x_cpu_t ".$cpu_meta->{name}."_cpu = {\n";
 	$str .= "\t.modules = ".$cpu_meta->{name}."_modules,\n";
 	$str .= "\t.modules_count = ARRAY_SIZE(".$cpu_meta->{name}."_modules),\n";
+	$str .= "\t.dedicated_pins = ".(@dedicated_pins ? $dedicated_pins_var : "NULL").",\n";
+	$str .= "\t.dedicated_pins_count = ".(@dedicated_pins ? "ARRAY_SIZE($dedicated_pins_var)" : "0").",\n";
 	$str .= "\t.gpio_reset = ".(@gpio_reset ? $gpio_reset_var : "NULL").",\n";
 	$str .= "\t.gpio_reset_count = ".(@gpio_reset ? "ARRAY_SIZE($gpio_reset_var)" : "0").",\n";
 	$str .= "\t.dsp_config = ".(defined($dsp_config) ? "&".$cpu_meta->{name}."_dsp_config" : "NULL").",\n";

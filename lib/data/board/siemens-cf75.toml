@@ -28,7 +28,8 @@ out = { closed = "CLAM_SW1" }
 
 [peripheral.RF]
 type = "hd155165bp"
-port = { RFSSC = "TPU:RFSSC0", IQ_TX = "DSP:IQ_RX" }
+pins = { CLK = "RF_CLK", SDATA = "RF_DATA", LE = "RF_STR" }
+port = { IQ_TX = "DSP:IQ_RX" }
 
 [gpio.aliases]
 USART1_RXD = "IR_BT_RX"

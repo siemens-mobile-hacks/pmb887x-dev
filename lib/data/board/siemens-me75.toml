@@ -6,7 +6,8 @@ extends = "include/siemens-sgl-r65.toml"
 
 [peripheral.RF]
 type = "hd155165bp"
-port = { RFSSC = "TPU:RFSSC0", IQ_TX = "DSP:IQ_RX" }
+pins = { CLK = "RF_CLK", SDATA = "RF_DATA", LE = "RF_STR" }
+port = { IQ_TX = "DSP:IQ_RX" }
 
 [gpio.inputs]
 # HWID 5004

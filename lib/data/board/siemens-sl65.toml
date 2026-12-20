@@ -12,7 +12,8 @@ type = "l2f50250"
 
 [peripheral.RF]
 type = "hd155155npeb"
-port = { RFSSC = "TPU:RFSSC0", IQ_TX = "DSP:IQ_RX" }
+pins = { CLK = "RF_CLK", SDATA = "RF_DATA", LE = "RF_STR" }
+port = { IQ_TX = "DSP:IQ_RX" }
 
 [gpio.aliases]
 # DIF_CS (A6) is left open; the display CS comes from CLKOUT0 (DISP_CS_18).

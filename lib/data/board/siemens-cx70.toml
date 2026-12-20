@@ -16,7 +16,8 @@ height = 176
 
 [peripheral.RF]
 type = "pmb6270"
-port = { RFSSC = "TPU:RFSSC0", IQ_TX = "DSP:IQ_RX" }
+pins = { CLK = "RF_CLK", DA = "RF_DATA", EN = "RF_STR" }
+port = { IQ_TX = "DSP:IQ_RX" }
 
 [gpio.aliases]
 KP_IN6 = "AC_CLIPIT_DIR"

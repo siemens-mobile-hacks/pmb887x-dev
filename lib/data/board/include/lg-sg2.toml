@@ -21,7 +21,8 @@ port = { card = "MCI:CARD" }
 
 [peripheral.RF]
 type = "pmb6272"
-port = { RFSSC = "TPU:RFSSC0", IQ_TX = "DSP:IQ_RX" }
+pins = { CLK = "RF_CLK", DA = "RF_DATA", EN = "RF_EN" }
+port = { IQ_TX = "DSP:IQ_RX" }
 
 [peripheral.END_KEY]
 type = "key-switch"
