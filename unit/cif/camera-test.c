@@ -28,7 +28,7 @@ static void test_photo(void) {
 		return;
 	test_eq_u32("single capture returns to STOP", CIF_CTRL_MODE_STOP, CIF_CTRL & CIF_CTRL_MODE);
 	test_eq_u32("capture is no longer busy", 0, CIF_STAT & CIF_STAT_BUSY);
-	test_eq_u32("no error during the frame", 0, status & CIF_MIS_ERROR);
+	test_eq_u32("no error during the frame", 0, status & CIF_MIS_ERR);
 
 	uint32_t written = cif_frame_count_written(frame);
 	printf("# written %lu of %u bytes\n", written, CIF_FRAME_SIZE);

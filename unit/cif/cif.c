@@ -5,7 +5,6 @@
 #include "cif.h"
 #include "test.h"
 
-#define CIF_INPUT_CONFIG_FIRMWARE	0x511
 #define CIF_SCALE_FRACTION_BITS		22
 #define CIF_FRAME_TIMEOUT_US		2000000
 #define CIF_FRAME_FILL				0x5A
@@ -29,13 +28,22 @@ void cif_enable(void) {
 	GPIO_PIN(GPIO_CIF_VSYNC) = GPIO_IS_ALT0;
 
 	CIF_CLC = 1 << MOD_CLC_RMC_SHIFT;
-	CIF_INPUT_CONFIG = CIF_INPUT_CONFIG_FIRMWARE;
-	CIF_ICR = CIF_ICR_UNK0 | CIF_ICR_FRAME | CIF_ICR_ERROR;
-	/* The firmware enable sequence; what these bits control is unknown. */
-	CIF_UNK90 &= ~7;
-	CIF_UNK98 |= 7;
-	CIF_UNK90 |= 6;
-	CIF_IMSC = CIF_IMSC_UNK0 | CIF_IMSC_FRAME | CIF_IMSC_ERROR;
+	/* The firmware value 0x511; UNK4 has no effect seen on the E71. */
+	CIF_INPUT_CONFIG = (
+		CIF_INPUT_CONFIG_EN |
+		CIF_INPUT_CONFIG_HREF_POL_HIGH |
+		CIF_INPUT_CONFIG_VSYNC_POL_LOW |
+		CIF_INPUT_CONFIG_UNK4 |
+		CIF_INPUT_CONFIG_ORDER_YCBYCR |
+		CIF_INPUT_CONFIG_MODE_YUV |
+		CIF_INPUT_CONFIG_SYNC_PCLK
+	);
+	CIF_ICR = CIF_ICR_MBL | CIF_ICR_FRAME | CIF_ICR_ERR;
+	/* INPUT_END is set at the end of every captured frame, so the firmware leaves it disabled. */
+	CIF_ERRIRQSM = 0;
+	CIF_ERRIRQSC = CIF_ERRIRQSC_INPUT_END | CIF_ERRIRQSC_OVERRUN | CIF_ERRIRQSC_UNK2;
+	CIF_ERRIRQSM = CIF_ERRIRQSM_OVERRUN | CIF_ERRIRQSM_UNK2;
+	CIF_IMSC = CIF_IMSC_MBL | CIF_IMSC_FRAME | CIF_IMSC_ERR;
 }
 
 void cif_configure_mbl420(const struct cif_window *window) {
@@ -47,7 +55,7 @@ void cif_configure_mbl420(const struct cif_window *window) {
 	CIF_VSCALE = (CIF_FRAME_HEIGHT << CIF_SCALE_FRACTION_BITS) / window->height;
 	CIF_OUT_WIDTH0 = CIF_FRAME_WIDTH;
 	CIF_OUT_WIDTH1 = CIF_FRAME_WIDTH;
-	CIF_CTRL = (1 << CIF_CTRL_UNK10_SHIFT) | CIF_CTRL_UNK8 | CIF_CTRL_FORMAT_MBL420 | CIF_CTRL_SCALE_EN;
+	CIF_CTRL = CIF_CTRL_PLANES_ONE | CIF_CTRL_WIN_EN | CIF_CTRL_FORMAT_MBL420 | CIF_CTRL_SCALE_EN;
 }
 
 static void cif_set_buffer(uint8_t *buffer) {
