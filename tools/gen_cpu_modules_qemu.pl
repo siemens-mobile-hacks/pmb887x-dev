@@ -9,6 +9,9 @@ use Sie::CpuMetadata;
 use Sie::BoardMetadata;
 use Sie::Utils;
 
+# Pad control value of the pads that hardware tests read as a pulled-down manual input after reset.
+my $GPIO_RESET_DEFAULT = 0xC100;
+
 my %GPIO_DIRECTIONS = (
 	I	=> "PMB887X_GPIO_DIR_IN",
 	O	=> "PMB887X_GPIO_DIR_OUT",
@@ -148,9 +151,27 @@ sub genCpuModulesList {
 	$str .= "static const pmb887x_cpu_module_t ".$cpu_meta->{name}."_modules[] = {\n";
 	$str .= printTable(\@modules, "\t{", "},");
 	$str .= "};\n\n";
+
+	my @gpio_reset;
+	for my $gpio_name (getSortedKeys($cpu_meta->gpios(), 'id')) {
+		my $gpio = $cpu_meta->gpios()->{$gpio_name};
+		$gpio_reset[$gpio->{id}] = $gpio->{reset} // $GPIO_RESET_DEFAULT;
+	}
+	my $gpio_reset_var = $cpu_meta->{name}."_gpio_reset";
+	if (@gpio_reset) {
+		$str .= "static const uint32_t $gpio_reset_var\[] = {\n";
+		for (my $i = 0; $i < @gpio_reset; $i += 8) {
+			my $end = $i + 7 < $#gpio_reset ? $i + 7 : $#gpio_reset;
+			$str .= "\t".join(", ", map { sprintf("0x%04X", $_) } @gpio_reset[$i..$end]).",\n";
+		}
+		$str .= "};\n\n";
+	}
+
 	$str .= "static const pmb887x_cpu_t ".$cpu_meta->{name}."_cpu = {\n";
 	$str .= "\t.modules = ".$cpu_meta->{name}."_modules,\n";
 	$str .= "\t.modules_count = ARRAY_SIZE(".$cpu_meta->{name}."_modules),\n";
+	$str .= "\t.gpio_reset = ".(@gpio_reset ? $gpio_reset_var : "NULL").",\n";
+	$str .= "\t.gpio_reset_count = ".(@gpio_reset ? "ARRAY_SIZE($gpio_reset_var)" : "0").",\n";
 	$str .= "\t.dsp_config = ".(defined($dsp_config) ? "&".$cpu_meta->{name}."_dsp_config" : "NULL").",\n";
 	$str .= "};\n\n";
 

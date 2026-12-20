@@ -363,6 +363,7 @@ sub loadCPU {
 			$self->{gpios}->{$name} = {
 				id		=> parseAnyInt($id),
 				name	=> $name,
+				reset	=> undef,
 				group	=> undef,
 				alias	=> undef,
 				mode	=> "none",
@@ -372,7 +373,10 @@ sub loadCPU {
 			
 			if ($alt_list) {
 				for my $alt (split(/\s*,\s*/, $alt_list)) {
-					if ($alt =~ /^ALT(\d+)_(I|O|IO)S=(\w+):(\w+)$/i) {
+					if ($alt =~ /^RESET=(0x[0-9A-F]+)$/i) {
+						my $reset = $1;
+						$self->{gpios}->{$name}->{reset} = parseAnyInt($reset);
+					} elsif ($alt =~ /^ALT(\d+)_(I|O|IO)S=(\w+):(\w+)$/i) {
 						push @{$self->{gpios}->{$name}->{alt}}, {
 							id		=> int($1) + 1,
 							group	=> gpioAltGroup($3, $4),

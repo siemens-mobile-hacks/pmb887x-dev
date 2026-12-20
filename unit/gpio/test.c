@@ -41,6 +41,63 @@ static void test_pad_register_width(void) {
 	test_check("all pad-control registers are 16 bits wide", registers_are_16_bit);
 }
 
+struct pad_reset {
+	uint32_t pin;
+	uint32_t value;
+};
+
+/* Pads read after BROM on CX75 (PMB8875), C81 and E71 (PMB8876); every other pad reads 0xC100. */
+static const struct pad_reset PAD_RESET[] = {
+#ifdef PMB8875
+	{ 0, 0xA100 }, { 1, 0xA100 }, { 2, 0xA100 }, { 3, 0xA100 }, { 4, 0xA100 }, { 5, 0xA100 },
+	{ 6, 0xA100 }, { 7, 0xA100 }, { 8, 0xA100 }, { 9, 0xA100 }, { 10, 0xA100 }, { 13, 0xA100 },
+	{ 14, 0xA100 }, { 15, 0xA100 }, { 26, 0xA100 }, { 28, 0x8100 }, { 29, 0x8100 }, { 30, 0x0810 },
+	{ 42, 0xC801 }, { 47, 0xA100 }, { 53, 0xA100 }, { 54, 0xA100 }, { 55, 0xA100 }, { 58, 0xC900 },
+	{ 59, 0x8900 }, { 60, 0x0010 }, { 63, 0xA100 }, { 64, 0x0811 }, { 65, 0x0811 }, { 66, 0x0811 },
+	{ 67, 0x0811 }, { 68, 0x0811 }, { 69, 0x0811 }, { 70, 0x0811 }, { 71, 0x0811 }, { 72, 0x0811 },
+	{ 73, 0x0811 }, { 74, 0x0811 }, { 75, 0x0811 }, { 76, 0x0811 },
+#else
+	{ 0, 0xA100 }, { 1, 0xA100 }, { 2, 0xA100 }, { 3, 0xA100 }, { 4, 0xA100 }, { 5, 0xA100 },
+	{ 6, 0xA100 }, { 7, 0xA100 }, { 8, 0xA100 }, { 9, 0xA100 }, { 10, 0xA100 }, { 13, 0xA100 },
+	{ 14, 0xA100 }, { 15, 0xA100 }, { 25, 0xA100 }, { 26, 0xA100 }, { 28, 0x8100 }, { 29, 0x8100 },
+	{ 42, 0xC801 }, { 47, 0xA100 }, { 53, 0xA100 }, { 54, 0xA100 }, { 55, 0xA100 }, { 58, 0xC900 },
+	{ 59, 0x8900 }, { 60, 0x0010 }, { 63, 0xA100 }, { 64, 0x0811 }, { 65, 0x0811 }, { 66, 0x0811 },
+	{ 67, 0x0811 }, { 68, 0x0811 }, { 69, 0x0811 }, { 70, 0x0811 }, { 71, 0x0811 }, { 72, 0x0811 },
+	{ 73, 0x0811 }, { 74, 0x0811 }, { 75, 0x0811 }, { 76, 0x0811 }, { 77, 0xA100 }, { 96, 0xA100 },
+	{ 97, 0xA100 }, { 98, 0xA100 }, { 111, 0xA100 },
+#endif
+};
+
+#define PAD_RESET_DEFAULT 0xC100
+
+static uint32_t pad_reset_value(uint32_t pin) {
+	for (size_t i = 0; i < ARRAY_SIZE(PAD_RESET); i++) {
+		if (PAD_RESET[i].pin == pin)
+			return PAD_RESET[i].value;
+	}
+	return PAD_RESET_DEFAULT;
+}
+
+/* BROM configures the USART0 pads 11 and 12, the preloader the watchdog pad 62. */
+static bool pad_is_set_by_boot(uint32_t pin) {
+	return pin == 11 || pin == 12 || pin == 62;
+}
+
+static void test_pad_start_state(void) {
+	uint32_t mismatches = 0;
+	for (uint32_t pin = 0; pin < GPIO_PIN_COUNT; pin++) {
+		if (pad_is_set_by_boot(pin))
+			continue;
+		uint32_t value = GPIO_PIN(pin) & ~GPIO_DATA;
+		if (value != pad_reset_value(pin)) {
+			printf("# GPIO%u=%04X, expected %04X\n", (unsigned int) pin, (unsigned int) value,
+				(unsigned int) pad_reset_value(pin));
+			mismatches++;
+		}
+	}
+	test_eq_u32("pads start with their reset configuration", 0, mismatches);
+}
+
 static void test_unused_input_pad(void) {
 	uint32_t initial = GPIO_PIN(PROBE_PIN);
 
@@ -86,6 +143,8 @@ int main(void) {
 
 	test_category("Reset values");
 	test_reset_values();
+	test_category("Pad state at test start");
+	test_pad_start_state();
 	test_category("Register layout");
 	test_register_layout();
 	test_category("Pad register width");
