@@ -38,54 +38,80 @@ void cif_enable(void) {
 		CIF_INPUT_CONFIG_MODE_YUV |
 		CIF_INPUT_CONFIG_SYNC_PCLK
 	);
-	CIF_ICR = CIF_ICR_MBL | CIF_ICR_FRAME | CIF_ICR_ERR;
+	CIF_ICR = CIF_ICR_ALL;
 	/* INPUT_END is set at the end of every captured frame, so the firmware leaves it disabled. */
 	CIF_ERRIRQSM = 0;
-	CIF_ERRIRQSC = CIF_ERRIRQSC_INPUT_END | CIF_ERRIRQSC_OVERRUN | CIF_ERRIRQSC_UNK2;
+	CIF_ERRIRQSC = CIF_ERRIRQSC_ALL;
 	CIF_ERRIRQSM = CIF_ERRIRQSM_OVERRUN | CIF_ERRIRQSM_UNK2;
 	CIF_IMSC = CIF_IMSC_MBL | CIF_IMSC_FRAME | CIF_IMSC_ERR;
 }
 
-void cif_configure_mbl420(const struct cif_window *window) {
+void cif_configure_output(const struct cif_window *window, const struct cif_output *output) {
 	CIF_WIN_X = window->x;
 	CIF_WIN_Y = window->y;
 	CIF_WIN_W = window->width;
 	CIF_WIN_H = window->height;
-	CIF_HSCALE = (CIF_FRAME_WIDTH << CIF_SCALE_FRACTION_BITS) / window->width;
-	CIF_VSCALE = (CIF_FRAME_HEIGHT << CIF_SCALE_FRACTION_BITS) / window->height;
-	CIF_OUT_WIDTH0 = CIF_FRAME_WIDTH;
-	CIF_OUT_WIDTH1 = CIF_FRAME_WIDTH;
-	CIF_CTRL = CIF_CTRL_PLANES_ONE | CIF_CTRL_WIN_EN | CIF_CTRL_FORMAT_MBL420 | CIF_CTRL_SCALE_EN;
+	CIF_HSCALE = (output->width << CIF_SCALE_FRACTION_BITS) / window->width;
+	CIF_VSCALE = (output->height << CIF_SCALE_FRACTION_BITS) / window->height;
+	CIF_OUT_WIDTH0 = output->width;
+	CIF_OUT_WIDTH1 = output->width;
+	CIF_CTRL = CIF_CTRL_WIN_EN | CIF_CTRL_SCALE_EN | output->ctrl;
 }
 
-static void cif_set_buffer(uint8_t *buffer) {
+void cif_set_buffers(uint32_t y, uint32_t cb, uint32_t cr, uint32_t size) {
+	CIF_BUF_Y = y;
+	CIF_BUF_CB = cb;
+	CIF_BUF_CR = cr;
+	CIF_BUF_SIZE = size;
+}
+
+void cif_set_frame_buffer(uint8_t *buffer) {
 	uint32_t address = (uint32_t) buffer;
 	uint32_t luma_size = CIF_FRAME_WIDTH * CIF_FRAME_HEIGHT;
-	CIF_BUF_Y = address;
-	CIF_BUF_CB = address + luma_size;
-	CIF_BUF_CR = address + luma_size + luma_size / 4;
-	CIF_BUF_SIZE = CIF_FRAME_SIZE;
+	cif_set_buffers(address, address + luma_size, address + luma_size + luma_size / 4, CIF_FRAME_SIZE);
 }
 
 static void cif_set_mode(uint32_t mode) {
 	CIF_CTRL = (CIF_CTRL & ~CIF_CTRL_MODE) | mode;
 }
 
-static bool cif_wait_frame(uint32_t *status) {
-	*status = 0;
+void cif_start(uint32_t mode) {
+	CIF_ICR = CIF_ICR_ALL;
+	cif_set_mode(mode);
+}
+
+bool cif_wait_raw_status(uint32_t status, uint32_t timeout_us) {
 	stopwatch_t start = stopwatch_get();
-	while ((*status & CIF_MIS_FRAME) == 0) {
-		if (stopwatch_elapsed_us(start) >= CIF_FRAME_TIMEOUT_US)
+	while ((CIF_RIS & status) == 0) {
+		if (stopwatch_elapsed_us(start) >= timeout_us)
 			return false;
 		test_watchdog_serve();
-		uint32_t pending = CIF_MIS;
-		CIF_ICR = pending;
-		*status |= pending;
 	}
 	return true;
 }
 
-static bool cif_wait_idle(void) {
+bool cif_wait_frame_end(struct cif_frame_events *events) {
+	stopwatch_t start = stopwatch_get();
+	while ((events->ris & CIF_RIS_FRAME) == 0) {
+		if (stopwatch_elapsed_us(start) >= CIF_FRAME_TIMEOUT_US)
+			return false;
+		test_watchdog_serve();
+		uint32_t pending = CIF_RIS;
+		CIF_ICR = pending;
+		events->ris |= pending;
+		events->mbl_count += (pending & CIF_RIS_MBL) != 0;
+	}
+	return true;
+}
+
+bool cif_run_frame(uint32_t mode, struct cif_frame_events *events) {
+	*events = (struct cif_frame_events) { 0, 0 };
+	cif_start(mode);
+	return cif_wait_frame_end(events);
+}
+
+bool cif_stop(void) {
+	cif_set_mode(CIF_CTRL_MODE_STOP);
 	stopwatch_t start = stopwatch_get();
 	while (CIF_STAT & CIF_STAT_BUSY) {
 		if (stopwatch_elapsed_us(start) >= CIF_FRAME_TIMEOUT_US)
@@ -101,31 +127,30 @@ static void cif_frame_fill(uint8_t *buffer) {
 
 bool cif_capture_single(uint8_t *buffer, uint32_t *status) {
 	cif_frame_fill(buffer);
-	cif_set_buffer(buffer);
-	cif_set_mode(CIF_CTRL_MODE_SINGLE);
-	return cif_wait_frame(status);
+	cif_set_frame_buffer(buffer);
+	struct cif_frame_events events;
+	bool is_captured = cif_run_frame(CIF_CTRL_MODE_SINGLE, &events);
+	*status = events.ris;
+	return is_captured;
 }
 
 bool cif_measure_frame_interval(uint8_t *buffer, uint32_t frames, uint32_t *shortest_us, uint32_t *longest_us) {
-	cif_set_buffer(buffer);
-	cif_set_mode(CIF_CTRL_MODE_CONTINUOUS);
-
-	uint32_t status;
-	bool is_running = cif_wait_frame(&status);
+	cif_set_frame_buffer(buffer);
+	struct cif_frame_events events;
+	bool is_running = cif_run_frame(CIF_CTRL_MODE_CONTINUOUS, &events);
 	stopwatch_t previous = stopwatch_get();
 	*shortest_us = UINT32_MAX;
 	*longest_us = 0;
 	for (uint32_t i = 0; is_running && i < frames; i++) {
-		is_running = cif_wait_frame(&status);
+		events = (struct cif_frame_events) { 0, 0 };
+		is_running = cif_wait_frame_end(&events);
 		stopwatch_t now = stopwatch_get();
 		uint32_t interval_us = (now - previous) / NS_PER_US;
 		previous = now;
 		*shortest_us = MIN(*shortest_us, interval_us);
 		*longest_us = MAX(*longest_us, interval_us);
 	}
-
-	cif_set_mode(CIF_CTRL_MODE_STOP);
-	return cif_wait_idle() && is_running;
+	return cif_stop() && is_running;
 }
 
 uint32_t cif_frame_count_written(const uint8_t *buffer) {

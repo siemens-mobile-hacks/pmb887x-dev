@@ -18,15 +18,30 @@
 #define OV9650_CLKRC_PRESCALER		GENMASK(5, 0)
 #define OV9650_EXHCH_DUMMY_PIXELS	GENMASK(6, 4)
 #define OV9650_EXHCH_DUMMY_PIXELS_SHIFT	4
+#define OV9650_COM1_AEC_LSB			GENMASK(1, 0)
+#define OV9650_COM8_AUTO_CONTROLS	(BIT(2) | BIT(1) | BIT(0))
+#define OV9650_COM10_VSYNC_NEGATIVE	BIT(1)
+#define OV9650_COM10_HREF_REVERSE	BIT(3)
+#define OV9650_COM10_PCLK_GATED		BIT(5)
+#define OV9650_COM10_HSYNC			BIT(6)
+#define OV9650_COM23_COLOR_BAR		BIT(4)
+#define OV9650_AECHM_AEC_MSB		GENMASK(5, 0)
 
 enum ov9650_register {
+	OV9650_GAIN = 0x00,
+	OV9650_COM1 = 0x04,
 	OV9650_PID = 0x0A,
 	OV9650_VER = 0x0B,
+	OV9650_AECH = 0x10,
 	OV9650_CLKRC = 0x11,
+	OV9650_COM8 = 0x13,
+	OV9650_COM10 = 0x15,
 	OV9650_EXHCH = 0x2A,
 	OV9650_EXHCL = 0x2B,
 	OV9650_ADVFL = 0x2D,
 	OV9650_ADVFH = 0x2E,
+	OV9650_COM23 = 0x8D,
+	OV9650_AECHM = 0xA1,
 };
 
 struct ov9650_register_value {
@@ -120,7 +135,41 @@ static bool ov9650_set_clock_divider(uint32_t divider) {
 	return ov9650_write(OV9650_CLKRC, OV9650_CLKRC_DOUBLE_CLOCK | (divider - 1));
 }
 
-static bool ov9650_get_frame_period_ns(uint32_t xclk_hz, uint32_t *period_ns) {
+static bool ov9650_update(uint8_t reg, uint8_t clear, uint8_t set) {
+	uint8_t value;
+	return ov9650_read(reg, &value) && ov9650_write(reg, (value & ~clear) | set);
+}
+
+static bool ov9650_set_sync(const struct camera_sensor_sync *sync) {
+	uint8_t com10 = 0;
+	if (!sync->is_vsync_high)
+		com10 |= OV9650_COM10_VSYNC_NEGATIVE;
+	if (sync->is_href_low)
+		com10 |= OV9650_COM10_HREF_REVERSE;
+	if (sync->is_hsync)
+		com10 |= OV9650_COM10_HSYNC;
+	if (sync->is_pclk_gated)
+		com10 |= OV9650_COM10_PCLK_GATED;
+	return ov9650_write(OV9650_COM10, com10);
+}
+
+/* The colour bar is added to the scene (COM23[4]), so the pattern stops AEC/AGC/AWB at zero exposure and gain. */
+static bool ov9650_set_test_pattern(bool enable) {
+	if (!enable) {
+		return ov9650_update(OV9650_COM23, OV9650_COM23_COLOR_BAR, 0) &&
+			ov9650_update(OV9650_COM8, 0, OV9650_COM8_AUTO_CONTROLS);
+	}
+	return (
+		ov9650_update(OV9650_COM8, OV9650_COM8_AUTO_CONTROLS, 0) &&
+		ov9650_write(OV9650_GAIN, 0) &&
+		ov9650_write(OV9650_AECH, 0) &&
+		ov9650_update(OV9650_AECHM, OV9650_AECHM_AEC_MSB, 0) &&
+		ov9650_update(OV9650_COM1, OV9650_COM1_AEC_LSB, 0) &&
+		ov9650_update(OV9650_COM23, 0, OV9650_COM23_COLOR_BAR)
+	);
+}
+
+static bool ov9650_get_timing(uint32_t xclk_hz, struct camera_sensor_timing *timing) {
 	uint8_t clkrc;
 	uint8_t exhch;
 	uint8_t exhcl;
@@ -138,15 +187,13 @@ static bool ov9650_get_frame_period_ns(uint32_t xclk_hz, uint32_t *period_ns) {
 
 	uint32_t dummy_pixels = (((exhch & OV9650_EXHCH_DUMMY_PIXELS) >> OV9650_EXHCH_DUMMY_PIXELS_SHIFT) << 8) | exhcl;
 	uint32_t dummy_lines = (advfh << 8) | advfl;
-	uint64_t pclk_per_frame = (
-		(uint64_t) OV9650_YUV_PCLK_PER_PIXEL *
-		(OV9650_SXGA_LINE_PIXELS + dummy_pixels) *
-		(OV9650_SXGA_FRAME_LINES + dummy_lines)
-	);
+	uint64_t pclk_per_line = (uint64_t) OV9650_YUV_PCLK_PER_PIXEL * (OV9650_SXGA_LINE_PIXELS + dummy_pixels);
 	/* Guide 3.3.1: the input clock is halved unless CLKRC[7] doubles it back, then divided by CLKRC[5:0] + 1. */
 	uint32_t clock_halving = (clkrc & OV9650_CLKRC_DOUBLE_CLOCK) ? 1 : 2;
 	uint64_t divider = (uint64_t) ((clkrc & OV9650_CLKRC_PRESCALER) + 1) * clock_halving;
-	*period_ns = pclk_per_frame * divider * 1000000000ULL / ((uint64_t) xclk_hz * OV9650_PLL_MULTIPLIER);
+	uint64_t pclk_hz = (uint64_t) xclk_hz * OV9650_PLL_MULTIPLIER;
+	timing->line_ns = pclk_per_line * divider * NS_PER_S / pclk_hz;
+	timing->frame_ns = pclk_per_line * (OV9650_SXGA_FRAME_LINES + dummy_lines) * divider * NS_PER_S / pclk_hz;
 	return true;
 }
 
@@ -158,5 +205,7 @@ const struct camera_sensor camera_sensor_ov9650 = {
 	.probe = ov9650_probe,
 	.initialize = ov9650_initialize,
 	.set_clock_divider = ov9650_set_clock_divider,
-	.get_frame_period_ns = ov9650_get_frame_period_ns,
+	.get_timing = ov9650_get_timing,
+	.set_sync = ov9650_set_sync,
+	.set_test_pattern = ov9650_set_test_pattern,
 };

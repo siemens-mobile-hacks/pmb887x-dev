@@ -41,6 +41,23 @@ static const uint32_t UNMAPPED_OFFSETS[] = {
 	0x0C, 0x14, 0x18, 0x3C, 0x40, 0x44, 0x4C, 0x50, 0x54, 0x58, 0x5C, 0x64, 0x68, 0x6C, 0x9C, 0xB4,
 };
 
+static const struct cif_read_only {
+	const char *name;
+	volatile uint32_t *reg;
+} READ_ONLY_REGISTERS[] = {
+	{ "END_ADDR write aborts", &CIF_END_ADDR },
+	{ "ERRIRQSS write aborts", &CIF_ERRIRQSS },
+	{ "RIS write aborts", &CIF_RIS },
+};
+
+static bool write_faults(volatile uint32_t *reg) {
+	bool fault = test_fault_guard();
+	if (!fault)
+		*reg = 0;
+	test_fault_guard_end();
+	return fault;
+}
+
 static bool read_faults(volatile uint32_t *reg) {
 	bool fault = test_fault_guard();
 	if (!fault)
@@ -72,6 +89,12 @@ static void test_unmapped_offsets(void) {
 	test_check("reads of unmapped offsets abort", is_aborting);
 }
 
+static void test_read_only(void) {
+	test_category("Read-only registers");
+	for (uint32_t i = 0; i < ARRAY_SIZE(READ_ONLY_REGISTERS); i++)
+		test_check(READ_ONLY_REGISTERS[i].name, write_faults(READ_ONLY_REGISTERS[i].reg));
+}
+
 static void test_interrupt_set(void) {
 	test_category("Interrupt set");
 	CIF_IMSC = 0;
@@ -88,6 +111,7 @@ int main(void) {
 	test_start("CIF test");
 	test_reset_values();
 	test_unmapped_offsets();
+	test_read_only();
 	test_interrupt_set();
 	return test_finish();
 }

@@ -28,7 +28,7 @@ static void test_photo(void) {
 		return;
 	test_eq_u32("single capture returns to STOP", CIF_CTRL_MODE_STOP, CIF_CTRL & CIF_CTRL_MODE);
 	test_eq_u32("capture is no longer busy", 0, CIF_STAT & CIF_STAT_BUSY);
-	test_eq_u32("no error during the frame", 0, status & CIF_MIS_ERR);
+	test_eq_u32("no error during the frame", 0, status & CIF_RIS_ERR);
 
 	uint32_t written = cif_frame_count_written(frame);
 	printf("# written %lu of %u bytes\n", written, CIF_FRAME_SIZE);
@@ -41,9 +41,8 @@ static void test_frame_period(const struct camera_sensor *sensor) {
 	test_category("Frame period");
 	for (uint32_t i = 0; i < ARRAY_SIZE(CLOCK_DIVIDERS); i++) {
 		uint32_t divider = CLOCK_DIVIDERS[i];
-		uint32_t expected_ns;
-		bool is_set = sensor->set_clock_divider(divider) &&
-			sensor->get_frame_period_ns(cpu_get_clkout2_freq(), &expected_ns);
+		struct camera_sensor_timing timing;
+		bool is_set = sensor->set_clock_divider(divider) && sensor->get_timing(cpu_get_clkout2_freq(), &timing);
 		if (!test_check("sensor accepts the clock divider", is_set))
 			return;
 		settle(SETTLE_FRAMES);
@@ -51,7 +50,7 @@ static void test_frame_period(const struct camera_sensor *sensor) {
 		uint32_t shortest_us;
 		uint32_t longest_us;
 		bool is_measured = cif_measure_frame_interval(frame, MEASURED_FRAMES, &shortest_us, &longest_us);
-		uint32_t expected_us = expected_ns / NS_PER_US;
+		uint32_t expected_us = timing.frame_ns / NS_PER_US;
 		uint32_t tolerance_us = expected_us * FRAME_PERIOD_TOLERANCE_PERCENT / 100;
 		printf("# pixel clock divider %lu: expected %lu us, measured %lu..%lu us\n", divider, expected_us,
 			shortest_us, longest_us);

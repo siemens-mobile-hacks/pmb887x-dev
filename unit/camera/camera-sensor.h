@@ -3,6 +3,18 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+struct camera_sensor_sync {
+	bool is_vsync_high;
+	bool is_href_low;
+	bool is_hsync;
+	bool is_pclk_gated;
+};
+
+struct camera_sensor_timing {
+	uint32_t line_ns;
+	uint32_t frame_ns;
+};
+
 struct camera_sensor {
 	const char *name;
 	uint32_t id;
@@ -11,7 +23,9 @@ struct camera_sensor {
 	bool (*probe)(uint32_t *id);
 	bool (*initialize)(void);
 	bool (*set_clock_divider)(uint32_t divider);
-	bool (*get_frame_period_ns)(uint32_t xclk_hz, uint32_t *period_ns);
+	bool (*get_timing)(uint32_t xclk_hz, struct camera_sensor_timing *timing);
+	bool (*set_sync)(const struct camera_sensor_sync *sync);
+	bool (*set_test_pattern)(bool enable);
 };
 
 extern const struct camera_sensor camera_sensor_ov9650;

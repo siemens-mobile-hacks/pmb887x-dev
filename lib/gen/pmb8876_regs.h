@@ -4118,9 +4118,11 @@
 #define	CIF_CTRL_FORMAT					GENMASK(7, 5)			 // Output format
 #define	CIF_CTRL_FORMAT_SHIFT			5
 #define	CIF_CTRL_FORMAT_YCBYCR422		0x0
-#define	CIF_CTRL_FORMAT_Y16				0x20
+#define	CIF_CTRL_FORMAT_YCBYCR420		0x20
 #define	CIF_CTRL_FORMAT_MBL420			0x40
+#define	CIF_CTRL_FORMAT_UNK3			0x60
 #define	CIF_CTRL_FORMAT_PLANAR420		0x80
+#define	CIF_CTRL_FORMAT_UNK5			0xA0
 #define	CIF_CTRL_FORMAT_YCBCR444		0xC0
 #define	CIF_CTRL_FORMAT_NONE			0xE0
 #define	CIF_CTRL_WIN_EN					BIT(8)					 // Crop the input to WIN_X/Y/W/H
@@ -4129,7 +4131,6 @@
 #define	CIF_CTRL_PLANES_SHIFT			10
 #define	CIF_CTRL_PLANES_ONE				0x400
 #define	CIF_CTRL_PLANES_THREE			0x800
-#define	CIF_CTRL_PLANES_LUMA			0xC00
 
 /* Input Configuration Register */
 #define	CIF_INPUT_CONFIG				MMIO32(CIF_BASE + 0x24)

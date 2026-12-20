@@ -779,6 +779,26 @@ devices = ["siemens-e71"]
 disabled = true
 reason = "QEMU has no CIF and OV9650 model"
 
+[cif-irq]
+devices = ["siemens-e71"]
+disabled = true
+reason = "QEMU has no CIF and OV9650 model"
+
+[cif-control]
+devices = ["siemens-e71"]
+disabled = true
+reason = "QEMU has no CIF and OV9650 model"
+
+[cif-format]
+devices = ["siemens-e71"]
+disabled = true
+reason = "QEMU has no CIF and OV9650 model"
+
+[cif-input]
+devices = ["siemens-e71"]
+disabled = true
+reason = "QEMU has no CIF and OV9650 model"
+
 [i2c-fm-radio]
 devices = ["siemens-e71"]
 
