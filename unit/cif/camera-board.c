@@ -3,7 +3,7 @@
 #include "camera/camera-bus.h"
 #include "camera-board.h"
 
-#if defined(GPIO_CIF_PD) && defined(GPIO_I2C_2_CLK)
+#if defined(GPIO_CIF_PD) && defined(GPIO_CAM_CLKOUT) && defined(GPIO_I2C_2_CLK)
 
 #define CAMERA_POWER_SETTLE_US	10000
 #define CAMERA_CLOCK_SETTLE_US	30000
@@ -27,7 +27,7 @@ void camera_board_power_on(void) {
 		GPIO_ENAQ_OFF
 	);
 	stopwatch_usleep_wd(CAMERA_POWER_SETTLE_US);
-	GPIO_PIN(GPIO_CLKOUT2) = GPIO_OS_ALT0 | GPIO_PS_ALT;
+	GPIO_PIN(GPIO_CAM_CLKOUT) = GPIO_OS_ALT0 | GPIO_PS_ALT;
 	CGU_CON3 = (CGU_CON3 & ~CGU_CON3_CLKOUT2_CLKDIV) | CGU_CON3_CLKOUT2_EN | CGU_CON3_CLKOUT2_CLKDIV_DIV8;
 	stopwatch_usleep_wd(CAMERA_CLOCK_SETTLE_US);
 	i2c_init();
