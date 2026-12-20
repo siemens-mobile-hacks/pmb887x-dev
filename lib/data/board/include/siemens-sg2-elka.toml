@@ -44,7 +44,7 @@ ram.size = 0x1000000 # 16 Mb
 
 [peripheral.PMIC]
 in.WDOG = "PM_WADOG"
-port.RINGIN = "CAPCOM1:CC5"
+pins.RINGIN = "PM_RINGIN"
 out.RESET_N = "SCU:RESET"
 out.VREGUSB = "USB_PORT:power"
 out.USBHS1 = "USB_PORT:pullup"

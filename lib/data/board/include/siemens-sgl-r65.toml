@@ -39,7 +39,8 @@ out.VREGUSB = "USB_PORT:power"
 out.USBHS1 = "USB_PORT:pullup"
 in.RF2EN = "PM_RF2_EN"
 type = "d1094xx"
-port = { I2C = "I2C", I2S_RX = "DSP:I2S2_TX", I2S_TX = "DSP:I2S2_RX", RINGIN = "CAPCOM1:CC5" }
+port = { I2C = "I2C", I2S_RX = "DSP:I2S2_TX", I2S_TX = "DSP:I2S2_RX" }
+pins.RINGIN = "PM_RINGIN"
 out.ON_OFF_OUT = "KP_IN1"
 addr = 0x31
 revision = 0xDB
@@ -60,6 +61,7 @@ I2C_SCL = 1
 I2C_SDA = 1
 
 [gpio.aliases]
+CC_VZ = "PM_RINGIN"
 DSPOUT0 = "AC_DCD"
 DSPOUT1 = "PM_WADOG"
 T_OUT1 = "PM_CHARGE_UC"

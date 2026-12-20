@@ -33,7 +33,7 @@
 #define	GPIO_DIF_RESET	27
 #define	GPIO_I2C_SCL	28
 #define	GPIO_I2C_SDA	29
-#define	GPIO_PIN30		30
+#define	GPIO_CC_VZ		30
 #define	GPIO_I2S2_CLK0	31
 #define	GPIO_I2S2_RX	32
 #define	GPIO_I2S2_TX	33
