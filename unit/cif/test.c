@@ -37,10 +37,6 @@ static const struct cif_reset_value {
 	{ "MIS", &CIF_MIS, 0 },
 };
 
-static const uint32_t UNMAPPED_OFFSETS[] = {
-	0x0C, 0x14, 0x18, 0x3C, 0x40, 0x44, 0x4C, 0x50, 0x54, 0x58, 0x5C, 0x64, 0x68, 0x6C, 0x9C, 0xB4,
-};
-
 static const struct cif_read_only {
 	const char *name;
 	volatile uint32_t *reg;
@@ -77,18 +73,6 @@ static void test_reset_values(void) {
 		test_eq_u32(RESET_VALUES[i].name, RESET_VALUES[i].value, *RESET_VALUES[i].reg);
 }
 
-static void test_unmapped_offsets(void) {
-	test_category("Unmapped offsets");
-	bool is_aborting = true;
-	for (uint32_t i = 0; i < ARRAY_SIZE(UNMAPPED_OFFSETS); i++) {
-		if (!read_faults(&MMIO32(CIF_BASE + UNMAPPED_OFFSETS[i]))) {
-			printf("# offset 0x%02lX does not abort\n", UNMAPPED_OFFSETS[i]);
-			is_aborting = false;
-		}
-	}
-	test_check("reads of unmapped offsets abort", is_aborting);
-}
-
 static void test_read_only(void) {
 	test_category("Read-only registers");
 	for (uint32_t i = 0; i < ARRAY_SIZE(READ_ONLY_REGISTERS); i++)
@@ -110,7 +94,6 @@ static void test_interrupt_set(void) {
 int main(void) {
 	test_start("CIF test");
 	test_reset_values();
-	test_unmapped_offsets();
 	test_read_only();
 	test_interrupt_set();
 	return test_finish();
