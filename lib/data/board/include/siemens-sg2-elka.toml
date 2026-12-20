@@ -183,4 +183,4 @@ keys = ["END_CALL"]
 
 [startup.EMERGENCY]
 duration = 5
-keys = ["END_CALL", "STAR", "HASH"]
+keys = ["END_CALL", "STAR"]
