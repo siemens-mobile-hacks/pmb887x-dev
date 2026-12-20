@@ -14,7 +14,9 @@ in = { CD = "DIF_CD", WR = "DIF_WR", RD = "DIF_RD", RESET = "DIF_RESET1" }
 
 [peripheral.PMIC]
 type = "d1094xx"
-port = { I2S_RX = "DSP:I2S2_TX", I2S_TX = "DSP:I2S2_RX", LINE = "PMIC_LINE_IN:out" }
+port = { LINE = "PMIC_LINE_IN:out" }
+pins.I2S_RX = "I2S_DAC"
+pins.I2S_TX = "PM_I2S_ADC"
 pins.SCL = "I2C_CLK"
 pins.SDA = "I2C_DAT"
 addr = 0x31
@@ -41,11 +43,24 @@ addr = 0x10
 # Camera socket: CIF_PD enables the DVDD_CAMERA LDO, CLKOUT2 is the sensor XCLK (E71 schematic "Camera Interface").
 [peripheral.CAMERA]
 type = "ov9650"
-pins = { SCL = "I2C_2_CLK", SDA = "I2C_2_DAT" }
+pins = {
+	SCL = "I2C_2_CLK",
+	SDA = "I2C_2_DAT",
+	XCLK = "CAM_CLKOUT",
+	PCLK = "CAM_PCLK",
+	HREF = "CAM_HSYNC",
+	VSYNC = "CAM_VSYNC",
+	D0 = "CAM_DAT0",
+	D1 = "CAM_DAT1",
+	D2 = "CAM_DAT2",
+	D3 = "CAM_DAT3",
+	D4 = "CAM_DAT4",
+	D5 = "CAM_DAT5",
+	D6 = "CAM_DAT6",
+	D7 = "CAM_DAT7",
+}
 addr = 0x30
-port = { VIDEO = "CIF:CAMERA" }
 in = { DVDD = "CIF_PD" }
-clock = { XCLK = "CGU:CLKOUT2" }
 
 [peripheral.PMIC_LINE_IN]
 type = "audio-junction"

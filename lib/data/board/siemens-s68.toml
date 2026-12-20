@@ -15,7 +15,9 @@ in = { CD = "DIF_CD", WR = "DIF_WR", RD = "DIF_RD", RESET = "DIF_RESET1" }
 
 [peripheral.PMIC]
 type = "d1094xx"
-port = { I2S_RX = "DSP:I2S2_TX", I2S_TX = "DSP:I2S2_RX", LINE = "DSP:AFE_EPPA" }
+port = { LINE = "DSP:AFE_EPPA" }
+pins.I2S_RX = "I2S2_TX"
+pins.I2S_TX = "I2S2_RX"
 pins.SCL = "I2C_CLK"
 pins.SDA = "I2C_DAT"
 addr = 0x31

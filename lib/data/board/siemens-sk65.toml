@@ -49,7 +49,8 @@ port = { device = "USB:USB" }
 
 [peripheral.PMIC]
 type = "d1094xx"
-port = { I2S_RX = "DSP:I2S2_TX", I2S_TX = "DSP:I2S2_RX" }
+pins.I2S_RX = "PM_I2S_DAC"
+pins.I2S_TX = "PM_I2S_ADC"
 pins.SCL = "I2C_CLK"
 pins.SDA = "I2C_DAT"
 pins.RINGIN = "PM_RINGIN"
