@@ -49,7 +49,9 @@ port = { device = "USB:USB" }
 
 [peripheral.PMIC]
 type = "d1094xx"
-port = { I2C = "I2C", I2S_RX = "DSP:I2S2_TX", I2S_TX = "DSP:I2S2_RX" }
+port = { I2S_RX = "DSP:I2S2_TX", I2S_TX = "DSP:I2S2_RX" }
+pins.SCL = "I2C_CLK"
+pins.SDA = "I2C_DAT"
 pins.RINGIN = "PM_RINGIN"
 addr = 0x31
 revision = 0xDB
@@ -68,7 +70,7 @@ out = { out = "PMIC:ON_OFF" }
 # Sheet 34: a COP8TAC5XLQ8 (D3401) scans the phone keypad and the slide-out QWERTY
 [peripheral.KEYPAD_EXPANDER]
 type = "siemens-keypad-expander"
-bus = "I2C"
+pins = { SCL = "I2C_CLK", SDA = "I2C_DAT" }
 addr = 0x51
 in = { PX_RESET = "PEXT_WAKE_UP" }
 out = { PX_INT_OUT = "PEXT_INT" }

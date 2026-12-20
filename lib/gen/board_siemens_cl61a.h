@@ -69,7 +69,8 @@
 #define	BOARD_MODEL_CL61A							1
 #define	BOARD_PLATFORM_APOXI						1
 #define	BOARD_PMIC_ADDR								8
-#define	BOARD_PMIC_BUS_I2C							1
+#define	BOARD_PMIC_PINS_SCL_I2C_SCL					1
+#define	BOARD_PMIC_PINS_SDA_I2C_SDA					1
 #define	BOARD_PMIC_TYPE_PMB6812						1
 #define	BOARD_RF_PORT_IQ_TX_DSP						1
 #define	BOARD_RF_PORT_IQ_TX_DSP_IQ_RX				1

@@ -48,7 +48,7 @@ port = { device = "USB:USB" }
 [peripheral.PMIC]
 type = "pmb6812"
 out = { LUSB = "USB_PORT:power", PULLUP = "USB_PORT:pullup" }
-bus = "I2C"
+pins = { SCL = "I2C_SCL", SDA = "I2C_SDA" }
 addr = 0x08
 
 [peripheral.SD_SLOT]

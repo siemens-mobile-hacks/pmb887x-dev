@@ -6,7 +6,8 @@
 
 // Board config
 #define	BOARD_AMP_ADDR										124
-#define	BOARD_AMP_BUS_I2C									1
+#define	BOARD_AMP_PINS_SCL_SCL								1
+#define	BOARD_AMP_PINS_SDA_SDA								1
 #define	BOARD_AMP_PORT_LINE_IN_DSP							1
 #define	BOARD_AMP_PORT_LINE_IN_DSP_AFE_EPPA					1
 #define	BOARD_AMP_PORT_PHONE_IN_DSP							1
@@ -96,13 +97,14 @@
 #define	BOARD_MODEL_KE800									1
 #define	BOARD_PLATFORM_APOXI								1
 #define	BOARD_PMIC_ADDR										8
-#define	BOARD_PMIC_BUS_I2C									1
 #define	BOARD_PMIC_OUT_INTOUT_SCU							1
 #define	BOARD_PMIC_OUT_INTOUT_SCU_PM_INT					1
 #define	BOARD_PMIC_OUT_LUSB_USB_PORT						1
 #define	BOARD_PMIC_OUT_LUSB_USB_PORT_POWER					1
 #define	BOARD_PMIC_OUT_PULLUP_USB_PORT						1
 #define	BOARD_PMIC_OUT_PULLUP_USB_PORT_PULLUP				1
+#define	BOARD_PMIC_PINS_SCL_SCL								1
+#define	BOARD_PMIC_PINS_SDA_SDA								1
 #define	BOARD_PMIC_TYPE_PMB6812								1
 #define	BOARD_RECEIVER_PORT_IN_DSP							1
 #define	BOARD_RECEIVER_PORT_IN_DSP_AFE_EP					1

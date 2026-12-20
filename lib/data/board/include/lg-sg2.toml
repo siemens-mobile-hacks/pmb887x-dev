@@ -12,7 +12,7 @@ in = { RST = "SIM:CC_RST" }
 
 [peripheral.PMIC]
 type = "pmb6812"
-bus = "I2C"
+pins = { SCL = "SCL", SDA = "SDA" }
 addr = 0x08
 
 [peripheral.SD_SLOT]

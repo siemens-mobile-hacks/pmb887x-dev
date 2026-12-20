@@ -65,7 +65,7 @@ accessories = {
 
 [peripheral.AMP]
 type = "lm4946"
-bus = "I2C"
+pins = { SCL = "SCL", SDA = "SDA" }
 addr = 0x7D
 port = { LINE_IN = "DSP:AFE_EPPA" }
 
