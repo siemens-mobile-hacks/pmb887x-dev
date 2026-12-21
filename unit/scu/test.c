@@ -169,6 +169,10 @@ static void test_reset_requests(void) {
 	}
 
 	DMAC_CH_SRC_ADDR(7) = 0x12345678;
+	pulse_reset_request("DMA2 reset request asserts", SCU_RST_REQ_DMA2);
+	test_eq_u32("DMA2 reset keeps the DMAC", 0x12345678, DMAC_CH_SRC_ADDR(7));
+	pulse_reset_request("DMA3 reset request asserts", SCU_RST_REQ_DMA3);
+	test_eq_u32("DMA3 reset keeps the DMAC", 0x12345678, DMAC_CH_SRC_ADDR(7));
 	pulse_reset_request("DMA1 reset request asserts", SCU_RST_REQ_DMA1);
 	test_eq_u32("DMAC channel returns to reset value", 0, DMAC_CH_SRC_ADDR(7));
 
