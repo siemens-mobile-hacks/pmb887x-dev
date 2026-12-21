@@ -172,4 +172,3 @@
 #ifdef BOARD_SIEMENS_SL98
 #include "board_siemens_sl98.h" // IWYU pragma: export
 #endif
-

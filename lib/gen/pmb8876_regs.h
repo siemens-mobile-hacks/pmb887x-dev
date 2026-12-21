@@ -869,7 +869,7 @@
 
 
 // SSC [MOD_NUM=0045, MOD_REV=31, MOD_32BIT=00]
-// SSC (see SSC0 in lantiq)
+// SSC, an SPI controller (see SSC0 in lantiq)
 #define	SSC_BASE				0xF1100000
 /* Clock Control Register */
 #define	SSC_CLC					MMIO32(SSC_BASE + 0x00)
@@ -3605,7 +3605,7 @@
 
 
 // STM [MOD_NUM=0000, MOD_REV=11, MOD_32BIT=C0]
-// System Timer (see STM in TC1766 datasheet)
+// System Timer with a 56-bit counter (see STM in TC1766 datasheet)
 #define	STM_BASE			0xF4B00000
 /* Clock Control Register */
 #define	STM_CLC				MMIO32(STM_BASE + 0x00)
@@ -4872,12 +4872,15 @@
 
 // MMCI [MOD_NUM=F041, MOD_REV=22, MOD_32BIT=C0]
 // Module wrapper for AMBA PL180 (MMC/SD controller)
-#define	MMCI_BASE	0xF7300000
+#define	MMCI_BASE			0xF7300000
+#define	MMCI_KERNEL_BASE	(MMCI_BASE + 0x1000)
+#define	MMCI_KERNEL_SIZE	0x7000
+
 /* Clock Control Register */
-#define	MMCI_CLC	MMIO32(MMCI_BASE + 0x00)
+#define	MMCI_CLC			MMIO32(MMCI_BASE + 0x00)
 
 /* Module Identifier Register */
-#define	MMCI_ID		MMIO32(MMCI_BASE + 0x08)
+#define	MMCI_ID				MMIO32(MMCI_BASE + 0x08)
 
 
 // MCI [AMBA PL180]

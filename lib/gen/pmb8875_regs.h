@@ -802,7 +802,7 @@
 
 
 // SSC [MOD_NUM=0045, MOD_REV=25, MOD_32BIT=00]
-// SSC (see SSC0 in lantiq)
+// SSC, an SPI controller (see SSC0 in lantiq)
 #define	SSC_BASE				0xF1100000
 /* Clock Control Register */
 #define	SSC_CLC					MMIO32(SSC_BASE + 0x00)
@@ -3991,7 +3991,7 @@
 
 
 // STM [MOD_NUM=0000, MOD_REV=02, MOD_32BIT=C0]
-// System Timer (see STM in TC1766 datasheet)
+// System Timer with a 56-bit counter (see STM in TC1766 datasheet)
 #define	STM_BASE			0xF4B00000
 /* Clock Control Register */
 #define	STM_CLC				MMIO32(STM_BASE + 0x00)
