@@ -14,28 +14,14 @@ my %COMMON_REGS_HEADERS = (
 	AMBA	=> "hw/amba/primecell-regs.h",
 );
 
-if (@ARGV) {
-	die "Usage: $0 [--peripherals QEMU_ROOT | --modules QEMU_ROOT]\n" if @ARGV != 2;
-	if ($ARGV[0] eq "--peripherals") {
-		genPeripheralHeaders($ARGV[1]);
-	} elsif ($ARGV[0] eq "--modules") {
-		genModuleHeaders($ARGV[1]);
-	} else {
-		die "Unknown mode: $ARGV[0]\n";
-	}
-	exit;
+die "Usage: $0 --peripherals QEMU_ROOT | --modules QEMU_ROOT\n" if @ARGV != 2;
+if ($ARGV[0] eq "--peripherals") {
+	genPeripheralHeaders($ARGV[1]);
+} elsif ($ARGV[0] eq "--modules") {
+	genModuleHeaders($ARGV[1]);
+} else {
+	die "Unknown mode: $ARGV[0]\n";
 }
-
-my $str = "#pragma once\n\n";
-
-my $cpu_id = 0;
-for my $cpu (@{Sie::CpuMetadata::getCpus()}) {
-	my $cpu_meta = Sie::CpuMetadata->new($cpu);
-	$str .= genCpuHeader($cpu_meta, $cpu_id);
-	$cpu_id++;
-}
-
-print $str;
 
 sub genModuleHeaders {
 	my ($qemu_root) = @_;
@@ -157,55 +143,6 @@ sub getCommonRegsHeader {
 		regs		=> $regs,
 		common		=> 1
 	});
-}
-
-sub genCpuHeader {
-	my ($cpu_meta, $cpu_id) = @_;
-	
-	my @header;
-	push @header, "/* CPU: ".$cpu_meta->{name}." */";
-	
-	push @header, ["#define CPU_".uc($cpu_meta->{name}), $cpu_id];
-	
-	my $irqs = {};
-	for my $id (@{$cpu_meta->getModuleNames()}) {
-		my $module = $cpu_meta->{modules}->{$id};
-		
-		push @header, ["#define ".uc($cpu_meta->{name})."_".$module->{name}."_BASE", sprintf("0x%08X", $module->{base})];
-		
-		for my $irq_name (keys %{$module->{irqs}}) {
-			$irqs->{uc($cpu_meta->{name})."_".$module->{name}.($irq_name ? "_".$irq_name : "")."_IRQ"} = $module->{irqs}->{$irq_name};
-		}
-	}
-	
-	push @header, "";
-	
-	for my $gpio_name (getSortedKeys($cpu_meta->gpios(), 'id')) {
-		my $gpio = $cpu_meta->gpios()->{$gpio_name};
-		push @header, [
-			"#define ".uc($cpu_meta->{name})."_GPIO_PIN".$gpio->{id},
-			$gpio->{id}
-		];
-	}
-	
-	push @header, "";
-	
-	for my $gpio_name (getSortedKeys($cpu_meta->gpios(), 'id')) {
-		my $gpio = $cpu_meta->gpios()->{$gpio_name};
-		next if $gpio->{name} =~ /^PIN(\d+)$/;
-		push @header, [
-			"#define ".uc($cpu_meta->{name})."_GPIO_".$gpio->{name},
-			uc($cpu_meta->{name})."_GPIO_PIN".$gpio->{id}
-		];
-	}
-	
-	push @header, "";
-	
-	for my $irq_name (getSortedKeys($irqs)) {
-		push @header, ["#define $irq_name", $irqs->{$irq_name}];
-	}
-	
-	return printTable(\@header)."\n";
 }
 
 sub genModuleHeader {
