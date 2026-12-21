@@ -4,6 +4,8 @@
 
 #define TCM_SIZE (8 * 1024)
 #define TCM_REGION_SIZE_8K (4 << 2)
+#define TCM_REGION_SIZE_1M (11 << 2)
+#define TCM_REGION_SIZE_MASK (0xF << 2)
 #define TCM_REGION_ENABLE BIT(0)
 #define ITCM_BASE 0x01000000
 #define DTCM_BASE 0x01002000
@@ -138,6 +140,23 @@ static void test_itcm_overlay(void) {
 	test_eq_u32("ITCM disable restores system instructions", 0xA5, tcm_execute_with_resume(ITCM_OVERLAY_BASE));
 }
 
+static void test_region_size_is_fixed(
+	const char *name,
+	void (*write_region)(uint32_t value),
+	uint32_t (*read_region)(void),
+	uint32_t base
+) {
+	uint32_t beyond_tcm = base + TCM_SIZE;
+
+	test_category(name);
+	MMIO32(beyond_tcm) = 0x11223344;
+	write_region(base | TCM_REGION_SIZE_1M | TCM_REGION_ENABLE);
+	test_eq_u32("size field reports 8 KiB", TCM_REGION_SIZE_8K, read_region() & TCM_REGION_SIZE_MASK);
+	MMIO32(beyond_tcm) = 0xA5C39669;
+	write_region(TCM_REGION_SIZE_8K);
+	test_eq_u32("access beyond 8 KiB uses system memory", 0xA5C39669, MMIO32(beyond_tcm));
+}
+
 int main(void) {
 	test_start("ARM TCM test");
 
@@ -193,6 +212,9 @@ int main(void) {
 	test_category("Overlay behavior");
 	test_dtcm_overlay();
 	test_itcm_overlay();
+
+	test_region_size_is_fixed("ITCM region size", write_itcm, read_itcm, ITCM_OVERLAY_BASE);
+	test_region_size_is_fixed("DTCM region size", write_dtcm, read_dtcm, DTCM_OVERLAY_BASE);
 
 	return test_finish();
 }
