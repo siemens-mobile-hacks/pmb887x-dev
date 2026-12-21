@@ -19,9 +19,9 @@ my %GPIO_DIRECTIONS = (
 );
 
 my %GPIO_PULLS = (
-	""			=> "PMB887X_GPIO_PULL_NONE",
-	pullup		=> "PMB887X_GPIO_PULL_UP",
-	pulldown	=> "PMB887X_GPIO_PULL_DOWN",
+	""			=> "IFX_GPIO_PULL_NONE",
+	pullup		=> "IFX_GPIO_PULL_UP",
+	pulldown	=> "IFX_GPIO_PULL_DOWN",
 );
 
 print qq|#include "hw/arm/pmb887x/gen/cpu_modules.h"
@@ -285,13 +285,13 @@ sub genDspConfig {
 			regs => "ifx_dsp_".lc($module->{definition})."_debug_regs",
 		};
 	}
-	my $str = "static const pmb887x_dsp_peripheral_config_t ${cpu}_dsp_peripherals[] = {\n";
+	my $str = "static const IfxDspPeripheralConfig ${cpu}_dsp_peripherals[] = {\n";
 	for my $peripheral (@peripherals) {
 		my $memory = $peripheral->{memory};
 
 		$str .= "\t{\n";
 		$str .= "\t\t.name = \"$peripheral->{name}\",\n";
-		$str .= "\t\t.type = PMB887X_DSP_PERIPHERAL_$peripheral->{type},\n";
+		$str .= "\t\t.type = IFX_DSP_PERIPHERAL_$peripheral->{type},\n";
 		$str .= "\t\t.version = $peripheral->{version},\n" if $peripheral->{version};
 		$str .= sprintf("\t\t.base = 0x%04X,\n", $peripheral->{base});
 		$str .= sprintf("\t\t.size = 0x%04X,\n", $peripheral->{size});
@@ -302,7 +302,7 @@ sub genDspConfig {
 	}
 	$str .= "};\n\n";
 
-	$str .= sprintf(qq|static const pmb887x_dsp_config_t ${cpu}_dsp_config = {
+	$str .= sprintf(qq|static const IfxDspConfig ${cpu}_dsp_config = {
 	.name = "$cpu",
 	.default_rom_version = 0x%04X,
 	.hardware_version = 0x%04X,
