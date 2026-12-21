@@ -24,12 +24,12 @@ pins = { RST = "CC_RST", CLK = "CC_CLK", IO = "CC_IO" }
 [peripheral.FLASH0]
 type = "cfi-flash"
 pins = { CE = "EBU_CS0" }
-flash = { vid = 0x0089, pid = 0x880D }
+props = { vid = 0x0089, pid = 0x880D }
 
 [peripheral.FLASH1]
 type = "cfi-flash"
 pins = { CE = "EBU_CS2" }
-flash = { vid = 0x0089, pid = 0x881C }
+props = { vid = 0x0089, pid = 0x881C }
 
 [peripheral.SDRAM]
 type = "sdram"
@@ -169,7 +169,7 @@ I2S2_WA1 = "I2S2_WA1_RX"
 [peripheral.END_KEY]
 type = "key-switch"
 key = "END_CALL"
-level = 0
+props = { level = false }
 pins = { OUT = "PMIC:ON_OFF" }
 
 [peripheral.KEYPAD_MATRIX]

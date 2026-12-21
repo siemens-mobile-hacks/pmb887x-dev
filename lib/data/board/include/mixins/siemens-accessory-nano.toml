@@ -16,8 +16,7 @@ props = { gain = 1250 }
 
 [peripheral.IO_CONNECTOR]
 type = "accessory-connector"
-default = "data-cable"
-props = { unplugged = "none" }
+props = { accessory = "data-cable", unplugged = "none" }
 accessories = {
 	none = {
 		gpio = { AC_RX = 0, AC_CTS = 0, AC_RTS = 1, AC_DCD = 1 },

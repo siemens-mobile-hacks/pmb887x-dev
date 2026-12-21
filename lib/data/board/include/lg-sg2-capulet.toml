@@ -8,7 +8,7 @@ pins = { A = "EBU_CS0", B = "EBU_CS2" }
 
 [peripheral.FLASH0]
 type = "cfi-flash"
-flash = { vid = 0x0089, pid = 0x88B0 }
+props = { vid = 0x0089, pid = 0x88B0 }
 pins = { CE = "U102:Y", A25 = "EBU_CS0" }
 
 [peripheral.SDRAM]

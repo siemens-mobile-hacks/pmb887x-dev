@@ -9,7 +9,7 @@ use Test::More;
 my $board = Sie::BoardMetadata->new("apple-iphone-2g");
 my $flash = $board->{peripherals}->{FLASH0};
 is($flash->{ebu}->{cs}, 0, "M68 radio U1 NOR uses CS0");
-is_deeply($flash->{flash}, { vid => 0x0089, pid => 0x8862 }, "M68 uses the top-parameter W18");
+is_deeply($flash->{props}, { vid => 0x0089, pid => 0x8862 }, "M68 uses the top-parameter W18");
 
 my ($chip) = grep { $_->{vid} == 0x0089 && $_->{pid}->[0] == 0x8862 } Sie::CFI::loadFlashes();
 my $cfi = $chip->{cfi};

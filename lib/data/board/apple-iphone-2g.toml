@@ -7,7 +7,7 @@ cpu.type = "pmb8876"
 [peripheral.FLASH0]
 type = "cfi-flash"
 pins = { CE = "EBU_CS0" }
-flash = { vid = 0x0089, pid = 0x8862 }
+props = { vid = 0x0089, pid = 0x8862 }
 
 # The EBU RAM model represents the 2 MiB PSRAM on CS1.
 [peripheral.PSRAM]

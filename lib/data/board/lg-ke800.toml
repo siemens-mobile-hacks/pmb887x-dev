@@ -47,8 +47,7 @@ pins = { DPLUS = "USB_DPLUS", DMINUS = "USB_DMINUS", VBUS = "PMIC:VBUS" }
 
 [peripheral.IO_CONNECTOR]
 type = "accessory-connector"
-default = "data-cable"
-props = { unplugged = "none" }
+props = { accessory = "data-cable", unplugged = "none" }
 accessories = {
 	none = {
 		gpio = { JACK_DETECT = 1, CTS_0 = 1 },

@@ -36,17 +36,17 @@ props = {
 [peripheral.FLASH0]
 type = "cfi-flash"
 pins = { CE = "EBU_CS0" }
-flash = { vid = 0x0089, pid = 0x880D }
+props = { vid = 0x0089, pid = 0x880D }
 
 [peripheral.FLASH1]
 type = "cfi-flash"
 pins = { CE = "EBU_CS2" }
-flash = { vid = 0x0089, pid = 0x8819 }
+props = { vid = 0x0089, pid = 0x8819 }
 
 [peripheral.FLASH2]
 type = "cfi-flash"
 pins = { CE = "EBU_CS3" }
-flash = { vid = 0x0089, pid = 0x881C }
+props = { vid = 0x0089, pid = 0x881C }
 
 [gpio.aliases]
 MMCI_DAT1 = "OPEN_CLOSE_SW2"

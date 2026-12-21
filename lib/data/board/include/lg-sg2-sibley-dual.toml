@@ -6,7 +6,7 @@ extends = "lg-sg2-sibley.toml"
 [peripheral.FLASH1]
 type = "cfi-flash"
 pins = { CE = "EBU_CS2" }
-flash = { vid = 0x0089, pid = 0x887E }
+props = { vid = 0x0089, pid = 0x887E }
 
 [peripheral.SDRAM]
 props = { size = 0x2000000 } # 32 MiB

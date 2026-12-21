@@ -33,7 +33,7 @@ port = { IQ_TX = "DSP:IQ_RX" }
 [peripheral.END_KEY]
 type = "key-switch"
 key = "END_CALL"
-level = 1
+props = { level = true }
 pins = { OUT = "PMIC:ON" }
 
 [dsp]

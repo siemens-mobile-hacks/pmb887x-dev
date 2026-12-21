@@ -5,7 +5,7 @@ extends = "siemens-el71.toml"
 aliases = []
 
 [peripheral.FLASH0]
-flash = { vid = 0x0089, pid = 0x88B0 }
+props = { vid = 0x0089, pid = 0x88B0 }
 
 [peripheral.SDRAM]
 props = { size = 0x2000000 } # 32 MiB

@@ -37,7 +37,7 @@ pins = { RST = "CC_RST", CLK = "CC_CLK", IO = "CC_IO" }
 [peripheral.FLASH0]
 type = "cfi-flash"
 pins = { CE = "EBU_CS0" }
-flash = { vid = 0x0020, pid = 0x8819 }
+props = { vid = 0x0020, pid = 0x8819 }
 
 [peripheral.SDRAM]
 type = "sdram"
@@ -145,7 +145,7 @@ HW_DET_BAND_SEL = 0
 [peripheral.END_KEY]
 type = "key-switch"
 key = "END_CALL"
-level = 0
+props = { level = false }
 pins = { OUT = "PMIC:ON_OFF" }
 
 [peripheral.KEYPAD_MATRIX]

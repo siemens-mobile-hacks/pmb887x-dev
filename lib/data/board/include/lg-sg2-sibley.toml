@@ -5,7 +5,7 @@ extends = "lg-sg2.toml"
 [peripheral.FLASH0]
 type = "cfi-flash"
 pins = { CE = "EBU_CS0" }
-flash = { vid = 0x0089, pid = 0x887E }
+props = { vid = 0x0089, pid = 0x887E }
 
 [peripheral.SDRAM]
 type = "sdram"

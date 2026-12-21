@@ -54,8 +54,7 @@ pins = { DPLUS = "USB_DPLUS", DMINUS = "USB_DMINUS" }
 
 [peripheral.IO_CONNECTOR]
 type = "accessory-connector"
-default = "none"
-props = { unplugged = "none" }
+props = { accessory = "none", unplugged = "none" }
 accessories = {
 	none = {
 		gpio = { JACK_DETECT = 1 },
@@ -117,13 +116,13 @@ DIF_VD = "LCD_VSYNC"
 [peripheral.SCROLL_CW_KEY]
 type = "key-switch"
 key = "NAV_UP"
-level = 1
+props = { level = true }
 pins = { OUT = "SCROLL:CW" }
 
 [peripheral.SCROLL_CCW_KEY]
 type = "key-switch"
 key = "NAV_DOWN"
-level = 1
+props = { level = true }
 pins = { OUT = "SCROLL:CCW" }
 
 [peripheral.KEYPAD_MATRIX]

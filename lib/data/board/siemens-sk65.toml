@@ -19,12 +19,12 @@ pins = { RST = "CC_RST", CLK = "CC_CLK", IO = "CC_IO" }
 [peripheral.FLASH0]
 type = "cfi-flash"
 pins = { CE = "EBU_CS0" }
-flash = { vid = 0x0089, pid = 0x880D }
+props = { vid = 0x0089, pid = 0x880D }
 
 [peripheral.FLASH1]
 type = "cfi-flash"
 pins = { CE = "EBU_CS2" }
-flash = { vid = 0x0089, pid = 0x881C }
+props = { vid = 0x0089, pid = 0x881C }
 
 [peripheral.SDRAM]
 type = "sdram"
@@ -64,7 +64,7 @@ props = { addr = 0x31, revision = 0xDB }
 [peripheral.END_KEY]
 type = "key-switch"
 key = "END_CALL"
-level = 0
+props = { level = false }
 pins = { OUT = "PMIC:ON_OFF" }
 
 # Sheet 34: a COP8TAC5XLQ8 (D3401) scans the phone keypad and the slide-out QWERTY
