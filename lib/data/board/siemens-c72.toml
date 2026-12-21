@@ -5,7 +5,7 @@ audio_script = "C72"
 extends = "include/siemens-sgl-r65.toml"
 
 [peripheral.LOUDSPEAKER]
-gain = -550
+props = { gain = -550 }
 
 [peripheral.LCD0]
 type = "lh15kah2"

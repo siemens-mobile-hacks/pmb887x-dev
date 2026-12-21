@@ -6,8 +6,7 @@ mixins = ["include/mixins/lg-sg2-usb.toml"]
 
 # DAT3 and TF_DETECT share the card pull-up and a 470 kOhm pull-down.
 [peripheral.SD_SLOT]
-cd-pull-up = true
-cd-active-high = true
+props = { cd-pull-up = true, cd-active-high = true }
 pins.POWER = "TF_EN"
 pins.CD = ["TF_DAT3", "TF_DETECT"]
 

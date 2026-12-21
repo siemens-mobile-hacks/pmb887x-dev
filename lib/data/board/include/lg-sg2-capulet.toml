@@ -14,7 +14,7 @@ pins = { CE = "U102:Y", A25 = "EBU_CS0" }
 [peripheral.SDRAM]
 type = "sdram"
 pins = { CE = "EBU_CS1" }
-size = 0x2000000 # 32 MiB
+props = { size = 0x2000000 } # 32 MiB
 
 [gpio.aliases]
 T_OUT8 = "JACK_DETECT"

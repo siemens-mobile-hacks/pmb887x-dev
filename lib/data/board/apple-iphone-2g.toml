@@ -13,7 +13,7 @@ flash = { vid = 0x0089, pid = 0x8862 }
 [peripheral.PSRAM]
 type = "sdram"
 pins = { CE = "EBU_CS1" }
-size = 0x200000
+props = { size = 0x200000 }
 
 [peripheral.SIM_SLOT]
 type = "iso7816-slot"

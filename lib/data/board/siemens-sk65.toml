@@ -9,7 +9,7 @@ cpu.rev = 0x05
 
 [peripheral.REMOTE_KEYS_PULL_DOWN]
 type = "resistor"
-value = 100000
+props = { value = 100000 }
 port = { A = "ADC:M10" }
 
 [peripheral.SIM_SLOT]
@@ -29,7 +29,7 @@ flash = { vid = 0x0089, pid = 0x881C }
 [peripheral.SDRAM]
 type = "sdram"
 pins = { CE = "EBU_CS1" }
-size = 0x1000000 # 16 Mb
+props = { size = 0x1000000 } # 16 Mb
 
 # No graphics companion chip: the panel hangs directly off the serial DIF.
 [peripheral.LCD0]
@@ -41,8 +41,7 @@ pins = {
 	CD = "DISPLAY_RS",
 	RESET = "DISPLAY_RESET",
 }
-width = 132
-height = 176
+props = { width = 132, height = 176 }
 
 [peripheral.USB_PORT]
 type = "usb-slave-port"
@@ -60,8 +59,7 @@ pins.WDOG = "PM_WADOG"
 pins.RF2EN = "PM_RF2_EN"
 pins.RESET_N = "SCU:RESET"
 pins.PM_INT = "SCU:PM_INT"
-addr = 0x31
-revision = 0xDB
+props = { addr = 0x31, revision = 0xDB }
 
 [peripheral.END_KEY]
 type = "key-switch"
@@ -72,8 +70,13 @@ pins = { OUT = "PMIC:ON_OFF" }
 # Sheet 34: a COP8TAC5XLQ8 (D3401) scans the phone keypad and the slide-out QWERTY
 [peripheral.KEYPAD_EXPANDER]
 type = "siemens-keypad-expander"
-pins = { SCL = "I2C_CLK", SDA = "I2C_DAT", PX_RESET = "PEXT_WAKE_UP", PX_INT_OUT = "PEXT_INT" }
-addr = 0x51
+pins = {
+	SCL = "I2C_CLK",
+	SDA = "I2C_DAT",
+	PX_RESET = "PEXT_WAKE_UP",
+	PX_INT_OUT = "PEXT_INT",
+}
+props = { addr = 0x51 }
 
 # Sheet 9, OPEN_CLOSE_DETECTION: two TLE4913 Hall switches (S3251, S3252) under the rotating keyboard magnet
 [peripheral.SLIDER]
@@ -170,12 +173,12 @@ keys.QWERTY_SHIFT_RIGHT	= [0, 4]
 [peripheral.LOUDSPEAKER]
 type = "speaker"
 port = { IN = "PMIC:MONO" }
-gain = -1150
+props = { gain = -1150 }
 
 [peripheral.HEADSET]
 type = "speaker"
 port = { IN = "PMIC:STEREO" }
-gain = 2000
+props = { gain = 2000 }
 
 [peripheral.RF]
 type = "hd155155npeb"

@@ -6,7 +6,7 @@ extends = "include/siemens-sgl-r65.toml"
 
 [peripheral.REMOTE_KEYS_PULL_DOWN]
 type = "resistor"
-value = 100000
+props = { value = 100000 }
 port = { A = "ADC:M10" }
 
 # Schematic p. 8: D1203 is Intel JZ48F4000L0YTQ0 (V1) or AMD (V2); this is the AMD variant.
@@ -16,10 +16,12 @@ flash = { vid = 0x0001, pid = [0x227E, 0x2230, 0x2200] }
 # The panel is on the flip; the stock firmware drives it as an S6B33B2 (display code 9) with a 128x160 window from X=2.
 [peripheral.LCD0]
 type = "s6b33b2"
-width = 128
-height = 160
-gram_y = 2
-bgr_filter = true
+props = {
+	width = 128,
+	height = 160,
+	gram_y = 2,
+	bgr_filter = true,
+}
 
 # Flip Hall switch: the stock firmware uses the main display while CLAM_SW1 is high, the outer one while it is low.
 [peripheral.FLIP]

@@ -9,7 +9,7 @@ cpu.rev = 0x05
 
 [peripheral.REMOTE_KEYS_PULL_DOWN]
 type = "resistor"
-value = 100000
+props = { value = 100000 }
 port = { A = "ADC:M10" }
 
 [peripheral.SIM_SLOT]
@@ -24,7 +24,7 @@ flash = { vid = 0x0089, pid = 0x880D }
 [peripheral.SDRAM]
 type = "sdram"
 pins = { CE = "EBU_CS1" }
-size = 0x1000000 # 16 Mb
+props = { size = 0x1000000 } # 16 Mb
 
 [peripheral.GIMMICK]
 type = "s1d13732"
@@ -39,7 +39,12 @@ pins = {
 
 [peripheral.LCD0]
 type = "ssd1286"
-pins = { SCLK = "GIMMICK:FPSCK", SDI = "GIMMICK:FPSO", CS = "DISP_CS1", CD = "GIMMICK:FPLINE" }
+pins = {
+	SCLK = "GIMMICK:FPSCK",
+	SDI = "GIMMICK:FPSO",
+	CS = "DISP_CS1",
+	CD = "GIMMICK:FPLINE",
+}
 
 [peripheral.SACC]
 type = "b00b10b"
@@ -58,7 +63,7 @@ pins = {
 type = "microphone"
 port = { OUT = "PMIC:MIC1" }
 # CX75 bench: the firmware recording route records the -36 dBFS host tone at -40.9 dBFS.
-gain = 880
+props = { gain = 880 }
 
 [peripheral.PMIC]
 pins.VREGUSB = "USB_PORT:POWER"
@@ -74,13 +79,12 @@ pins.WDOG = "PM_WADOG"
 pins.RESET_N = "SCU:RESET"
 pins.PM_INT = "SCU:PM_INT"
 type = "d1094xx"
-addr = 0x31
-revision = 0xEC
+props = { addr = 0x31, revision = 0xEC }
 
 [peripheral.LOUDSPEAKER]
 type = "speaker"
 port = { IN = "PMIC:MONO" }
-gain = -700
+props = { gain = -700 }
 
 [peripheral.RF]
 type = "hd155155npeb"

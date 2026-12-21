@@ -6,14 +6,18 @@ extends = "include/siemens-sg2-elka.toml"
 aliases = ["siemens-c1f0"]
 
 [peripheral.REMOTE_KEYS_PULL_DOWN]
-value = 0
+props = { value = 0 }
 
 [peripheral.LCD0]
 type = "jbt6k71"
-pins = { CS = "DIF_CS1", CD = "DIF_CD", WR = "DIF_WR", RD = "DIF_RD", RESET = "DIF_RESET1" }
-width = 240
-height = 320
-rotation = 180
+pins = {
+	CS = "DIF_CS1",
+	CD = "DIF_CD",
+	WR = "DIF_WR",
+	RD = "DIF_RD",
+	RESET = "DIF_RESET1",
+}
+props = { width = 240, height = 320, rotation = 180 }
 
 [peripheral.PMIC]
 type = "d1094xx"
@@ -22,13 +26,11 @@ pins.I2S_RX = "I2S_DAC"
 pins.I2S_TX = "PM_I2S_ADC"
 pins.SCL = "I2C_CLK"
 pins.SDA = "I2C_DAT"
-addr = 0x31
-revision = 0xED
+props = { addr = 0x31, revision = 0xED }
 
 [peripheral.SD_SLOT]
 type = "sd-slot"
-cd-pull-up = true
-cd-active-high = true
+props = { cd-pull-up = true, cd-active-high = true }
 pins = {
 	CLK = "MMCI_CLK",
 	CMD = "MMCI_CMD",
@@ -46,7 +48,7 @@ port = { IN = "DSP:AFE_EP" }
 [peripheral.LOUDSPEAKER]
 type = "speaker"
 port = { IN = "PMIC:MONO" }
-gain = -1000
+props = { gain = -1000 }
 
 [peripheral.RF]
 type = "hd155153np"

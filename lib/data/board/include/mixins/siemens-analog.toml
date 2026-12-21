@@ -1,30 +1,30 @@
 [peripheral.BATTERY]
 type = "battery"
-voltage = 3700
-bsi = 14500
+props = { voltage = 3700, bsi = 14500 }
 port = { BSI = "ADC:M7" }
 
 [peripheral.VBAT_DIVIDER]
 type = "voltage-divider"
-top = 330000
-bottom = 220000
+props = { top = 330000, bottom = 220000 }
 port = { IN = "BATTERY:VBAT", OUT = "ADC:M1" }
 
 # Also used as the battery temperature
 [peripheral.VCXO_TEMP]
 type = "thermistor"
-r25 = 22000
-beta = 4400
-shunt = 15000
-temperature = 25
+props = {
+	r25 = 22000,
+	beta = 4400,
+	shunt = 15000,
+	temperature = 25,
+}
 port = { A = "ADC:M0" }
 
 [peripheral.BREF_LOAD]
 type = "resistor"
-value = 15000
+props = { value = 15000 }
 port = { A = "ADC:M9" }
 
 [peripheral.GND_M8]
 type = "resistor"
-value = 0
+props = { value = 0 }
 port = { A = "ADC:M8" }

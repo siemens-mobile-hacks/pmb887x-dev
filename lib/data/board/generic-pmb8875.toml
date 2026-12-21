@@ -20,7 +20,7 @@ flash = { vid = 0x0020, pid = 0x8819 }
 [peripheral.SDRAM]
 type = "sdram"
 pins = { CE = "EBU_CS1" }
-size = 0x2000000 # 32 MiB
+props = { size = 0x2000000 } # 32 MiB
 
 [dsp]
 rom_version = 0x0604

@@ -6,11 +6,19 @@ extends = "include/siemens-sg2-elka.toml"
 
 [peripheral.LCD0]
 type = "l2f50333t"
-pins = { CS = "DIF_CS1", CD = "DIF_CD", WR = "DIF_WR", RD = "DIF_RD", RESET = "DIF_RESET1" }
-width = 132
-height = 176
-bgr_filter = true
-rotation = 180
+pins = {
+	CS = "DIF_CS1",
+	CD = "DIF_CD",
+	WR = "DIF_WR",
+	RD = "DIF_RD",
+	RESET = "DIF_RESET1",
+}
+props = {
+	width = 132,
+	height = 176,
+	bgr_filter = true,
+	rotation = 180,
+}
 
 [peripheral.PMIC]
 type = "d1094xx"
@@ -19,13 +27,12 @@ pins.I2S_RX = "I2S2_TX"
 pins.I2S_TX = "I2S2_RX"
 pins.SCL = "I2C_CLK"
 pins.SDA = "I2C_DAT"
-addr = 0x31
-revision = 0xED
+props = { addr = 0x31, revision = 0xED }
 
 [peripheral.LOUDSPEAKER]
 type = "speaker"
 port = { IN = "PMIC:MONO" }
-gain = -700
+props = { gain = -700 }
 
 [peripheral.RECEIVER]
 type = "speaker"

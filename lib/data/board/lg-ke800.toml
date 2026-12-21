@@ -14,10 +14,13 @@ pins.POWER = "TF_PWR_EN"
 
 [peripheral.LCD0]
 type = "r63400"
-pins = { CS = "DIF_CS1", CD = "DIF_CD", WR = "DIF_WR", RESET = "DIF_RESET1" }
-width = 240
-height = 320
-rotation = 0
+pins = {
+	CS = "DIF_CS1",
+	CD = "DIF_CD",
+	WR = "DIF_WR",
+	RESET = "DIF_RESET1",
+}
+props = { width = 240, height = 320, rotation = 0 }
 
 [peripheral.PMIC]
 pins = { LUSB = "USB_PORT:POWER", PULLUP = "USB_PORT:PULLUP", INTOUT = "SCU:PM_INT" }
@@ -45,7 +48,7 @@ pins = { DPLUS = "USB_DPLUS", DMINUS = "USB_DMINUS", VBUS = "PMIC:VBUS" }
 [peripheral.IO_CONNECTOR]
 type = "accessory-connector"
 default = "data-cable"
-unplugged = "none"
+props = { unplugged = "none" }
 accessories = {
 	none = {
 		gpio = { JACK_DETECT = 1, CTS_0 = 1 },
@@ -66,13 +69,13 @@ accessories = {
 [peripheral.AMP]
 type = "lm4946"
 pins = { SCL = "SCL", SDA = "SDA" }
-addr = 0x7C
+props = { addr = 0x7C }
 port = { PHONE_IN = "DSP:AFE_EPPA", LINE_IN = "DSP:AFE_EPPA" }
 
 
 [peripheral.HW_VERSION]
 type = "resistor"
-value = 3300
+props = { value = 3300 }
 port = { A = "ADC:M7" }
 
 [gpio.pull-resistors]

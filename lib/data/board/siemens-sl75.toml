@@ -6,24 +6,32 @@ extends = "include/siemens-sg2-x75.toml"
 mixins = ["include/mixins/siemens-accessory-lumberg.toml"]
 
 [peripheral.HEADSET_STEREO]
-gain = 2300
+props = { gain = 2300 }
 
 [peripheral.HEADSET_MONO]
-gain = 2300
+props = { gain = 2300 }
 
 [peripheral.MUSIC_SET]
-gain = 1400
+props = { gain = 1400 }
 
 [peripheral.LOUDSPEAKER]
-gain = -850
+props = { gain = -850 }
 
 [peripheral.LCD0]
 type = "l2f50333t"
-pins = { CS = "DIF_CS1", CD = "DIF_CD", WR = "DIF_WR", RD = "DIF_RD", RESET = "DIF_RESET1" }
-width = 132
-height = 176
-bgr_filter = true
-rotation = 180
+pins = {
+	CS = "DIF_CS1",
+	CD = "DIF_CD",
+	WR = "DIF_WR",
+	RD = "DIF_RD",
+	RESET = "DIF_RESET1",
+}
+props = {
+	width = 132,
+	height = 176,
+	bgr_filter = true,
+	rotation = 180,
+}
 
 [peripheral.FLASH0]
 type = "cfi-flash"

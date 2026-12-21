@@ -22,12 +22,12 @@ pins = {
 
 [peripheral.GND_M2]
 type = "resistor"
-value = 0
+props = { value = 0 }
 port = { A = "ADC:M2" }
 
 [peripheral.REMOTE_KEYS_PULL_DOWN]
 type = "resistor"
-value = 100000
+props = { value = 100000 }
 port = { A = "ADC:M10" }
 
 [peripheral.SIM_SLOT]
@@ -42,7 +42,7 @@ flash = { vid = 0x0020, pid = 0x8819 }
 [peripheral.SDRAM]
 type = "sdram"
 pins = { CE = "EBU_CS1" }
-size = 0x1000000 # 16 Mb
+props = { size = 0x1000000 } # 16 Mb
 
 [peripheral.PMIC]
 pins.WDOG = "PM_WADOG"

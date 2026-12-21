@@ -5,7 +5,7 @@ audio_script = "SL65"
 extends = "include/siemens-sgl-r65.toml"
 
 [peripheral.LOUDSPEAKER]
-gain = -1150
+props = { gain = -1150 }
 
 [peripheral.LCD0]
 type = "l2f50250"

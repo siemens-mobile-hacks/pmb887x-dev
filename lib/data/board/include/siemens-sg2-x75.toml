@@ -34,11 +34,17 @@ flash = { vid = 0x0089, pid = 0x881C }
 [peripheral.SDRAM]
 type = "sdram"
 pins = { CE = "EBU_CS1" }
-size = 0x1000000 # 16 Mb
+props = { size = 0x1000000 } # 16 Mb
 
 [peripheral.LCD0]
 type = "ssd1286"
-pins = { CS = "DIF_CS1", CD = "DIF_CD", WR = "DIF_WR", RD = "DIF_RD", RESET = "DIF_RESET1" }
+pins = {
+	CS = "DIF_CS1",
+	CD = "DIF_CD",
+	WR = "DIF_WR",
+	RD = "DIF_RD",
+	RESET = "DIF_RESET1",
+}
 
 [peripheral.PMIC]
 pins.WDOG = "PM_WADOG"
@@ -55,8 +61,7 @@ pins.RINGIN = "PM_RINGIN"
 pins.ON_OFF_OUT = "KP_IN0"
 type = "d1094xx"
 port = { LINE = "DSP:AFE_EPPA" }
-addr = 0x31
-revision = 0xED
+props = { addr = 0x31, revision = 0xED }
 
 [peripheral.SD_SLOT]
 type = "sd-slot"
@@ -79,7 +84,7 @@ port = { IQ_TX = "DSP:IQ_RX" }
 [peripheral.LOUDSPEAKER]
 type = "speaker"
 port = { IN = "PMIC:MONO" }
-gain = -250
+props = { gain = -250 }
 
 [quirks]
 MCI = { sync_on_datactrl = true }

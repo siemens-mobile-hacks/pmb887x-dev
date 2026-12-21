@@ -4,20 +4,20 @@ pins = { DPLUS = "USB_DPLUS", DMINUS = "USB_DMINUS", VBUS = "PMIC:VBUS" }
 
 [peripheral.HEADSET_STEREO]
 type = "speaker"
-gain = 1250
+props = { gain = 1250 }
 
 [peripheral.HEADSET_MONO]
 type = "speaker"
-gain = 2300
+props = { gain = 2300 }
 
 [peripheral.MUSIC_CABLE]
 type = "speaker"
-gain = 1250
+props = { gain = 1250 }
 
 [peripheral.IO_CONNECTOR]
 type = "accessory-connector"
 default = "data-cable"
-unplugged = "none"
+props = { unplugged = "none" }
 accessories = {
 	none = {
 		gpio = { AC_RX = 0, AC_CTS = 0, AC_RTS = 1, AC_DCD = 1 },

@@ -18,11 +18,18 @@ pins.POWER = "TF_PWR_EN"
 
 [peripheral.LCD0]
 type = "r61505"
-pins = { CS = "DIF_CS1", CD = "DIF_CD", WR = "DIF_WR", RESET = "DIF_RESET1" }
-width = 240
-height = 320
-rotation = 0
-bgr_filter = true
+pins = {
+	CS = "DIF_CS1",
+	CD = "DIF_CD",
+	WR = "DIF_WR",
+	RESET = "DIF_RESET1",
+}
+props = {
+	width = 240,
+	height = 320,
+	rotation = 0,
+	bgr_filter = true,
+}
 
 [peripheral.SPEAKER_SWITCH]
 type = "audio-switch"
@@ -48,7 +55,7 @@ pins = { DPLUS = "USB_DPLUS", DMINUS = "USB_DMINUS" }
 [peripheral.IO_CONNECTOR]
 type = "accessory-connector"
 default = "none"
-unplugged = "none"
+props = { unplugged = "none" }
 accessories = {
 	none = {
 		gpio = { JACK_DETECT = 1 },
@@ -65,7 +72,7 @@ accessories = {
 [peripheral.AMP]
 type = "lm4946"
 pins = { SCL = "SCL", SDA = "SDA" }
-addr = 0x7D
+props = { addr = 0x7D }
 port = { LINE_IN = "DSP:AFE_EPPA" }
 
 [peripheral.SCROLL]
@@ -74,11 +81,11 @@ port = { LINE_IN = "DSP:AFE_EPPA" }
 # SCROLL_KEY_B: read as a level
 type = "rotary-encoder"
 pins = { A = "SCROLL_KEY_A", B = "SCROLL_KEY_B" }
-steps = 4
+props = { steps = 4 }
 
 [peripheral.HW_VERSION]
 type = "resistor"
-value = 3300
+props = { value = 3300 }
 port = { A = "ADC:M7" }
 
 [gpio.pull-resistors]

@@ -10,4 +10,4 @@ flash = { vid = 0x0089, pid = 0x887E }
 [peripheral.SDRAM]
 type = "sdram"
 pins = { CE = "EBU_CS1" }
-size = 0x1000000 # 16 MiB
+props = { size = 0x1000000 } # 16 MiB

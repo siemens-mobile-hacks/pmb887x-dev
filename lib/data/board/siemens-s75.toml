@@ -6,17 +6,17 @@ extends = "include/siemens-sg2-x75.toml"
 mixins = ["include/mixins/siemens-accessory-lumberg.toml"]
 
 [peripheral.HEADSET_STEREO]
-gain = 2300
+props = { gain = 2300 }
 
 [peripheral.HEADSET_MONO]
-gain = 2300
+props = { gain = 2300 }
 
 [peripheral.MUSIC_SET]
-gain = 1400
+props = { gain = 1400 }
 
 [peripheral.REMOTE_KEYS_PULL_DOWN]
 type = "resistor"
-value = 100000
+props = { value = 100000 }
 port = { A = "ADC:M10" }
 
 [gpio.aliases]

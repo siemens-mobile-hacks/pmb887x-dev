@@ -12,10 +12,14 @@ patterns = [
 
 [peripheral.LCD0]
 type = "jbt6k71"
-pins = { CS = "DIF_CS1", CD = "DIF_CD", WR = "DIF_WR", RD = "DIF_RD", RESET = "DIF_RESET1" }
-width = 240
-height = 320
-rotation = 180
+pins = {
+	CS = "DIF_CS1",
+	CD = "DIF_CD",
+	WR = "DIF_WR",
+	RD = "DIF_RD",
+	RESET = "DIF_RESET1",
+}
+props = { width = 240, height = 320, rotation = 180 }
 
 [peripheral.SIM_SLOT]
 type = "iso7816-slot"
@@ -34,7 +38,7 @@ flash = { vid = 0x0089, pid = 0x887E }
 [peripheral.SDRAM]
 type = "sdram"
 pins = { CE = "EBU_CS1" }
-size = 0x2000000 # 32 Mb
+props = { size = 0x2000000 } # 32 Mb
 
 # No schematic: the wiring follows the firmware audio routes.
 [peripheral.USB_PORT]
@@ -44,7 +48,7 @@ pins = { DPLUS = "USB_DPLUS", DMINUS = "USB_DMINUS" }
 [peripheral.PMIC]
 type = "pmb6812"
 pins = { SCL = "I2C_SCL", SDA = "I2C_SDA" }
-addr = 0x08
+props = { addr = 0x08 }
 port = { IN = "DSP:AFE_EPPA" }
 
 [peripheral.SD_SLOT]

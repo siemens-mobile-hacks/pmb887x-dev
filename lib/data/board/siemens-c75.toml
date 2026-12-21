@@ -6,12 +6,12 @@ extends = "include/siemens-sgl-r65.toml"
 
 [peripheral.REMOTE_KEYS_PULL_DOWN]
 type = "resistor"
-value = 100000
+props = { value = 100000 }
 port = { A = "ADC:M10" }
 
 [peripheral.PMIC]
 type = "d1094xx"
-revision = 0xDB
+props = { revision = 0xDB }
 
 [peripheral.RF]
 type = "hd155165bp"

@@ -9,4 +9,4 @@ pins = { CE = "EBU_CS2" }
 flash = { vid = 0x0089, pid = 0x887E }
 
 [peripheral.SDRAM]
-size = 0x2000000 # 32 MiB
+props = { size = 0x2000000 } # 32 MiB

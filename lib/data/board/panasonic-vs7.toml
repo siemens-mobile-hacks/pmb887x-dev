@@ -12,12 +12,12 @@ patterns = [
 
 [peripheral.LIGHT_SENSE]
 type = "resistor"
-value = 100000
+props = { value = 100000 }
 port = { A = "ADC:M7" }
 
 [peripheral.PCB_ID]
 type = "resistor"
-value = 100000
+props = { value = 100000 }
 port = { A = "ADC:M10" }
 
 [peripheral.SIM_SLOT]
@@ -37,7 +37,7 @@ flash = { vid = 0x0089, pid = 0x881C }
 [peripheral.SDRAM]
 type = "sdram"
 pins = { CE = "EBU_CS1" }
-size = 0x1000000 # 16 Mb
+props = { size = 0x1000000 } # 16 Mb
 
 [peripheral.USB_PORT]
 type = "usb-slave-port"
@@ -45,8 +45,13 @@ pins = { DPLUS = "USB_DPLUS", DMINUS = "USB_DMINUS" }
 
 [peripheral.PMIC]
 type = "pmb6812"
-pins = { LUSB = "USB_PORT:POWER", PULLUP = "USB_PORT:PULLUP", SCL = "I2C_SCL", SDA = "I2C_SDA" }
-addr = 0x08
+pins = {
+	LUSB = "USB_PORT:POWER",
+	PULLUP = "USB_PORT:PULLUP",
+	SCL = "I2C_SCL",
+	SDA = "I2C_SDA",
+}
+props = { addr = 0x08 }
 
 # Unverified: no schematic yet, so the AFE outputs drive speakers directly.
 [peripheral.AFE_EP_SPEAKER]
@@ -64,7 +69,14 @@ port = { OUT = "DSP:AFE_MIC1" }
 
 [peripheral.GIMMICK]
 type = "s1d13732"
-pins = { SCK = "DIF_CLK", SI = "DIF_MTSR", SO = "DIF_MRST", CS = "DIF_CS", SA0 = "DIF_RS", RESET = "AP_RST" }
+pins = {
+	SCK = "DIF_CLK",
+	SI = "DIF_MTSR",
+	SO = "DIF_MRST",
+	CS = "DIF_CS",
+	SA0 = "DIF_RS",
+	RESET = "AP_RST",
+}
 
 [dsp]
 rom_version = 0x0604

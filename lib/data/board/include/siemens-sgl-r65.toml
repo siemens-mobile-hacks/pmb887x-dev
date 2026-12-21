@@ -19,7 +19,7 @@ flash = { vid = 0x0089, pid = 0x880D }
 [peripheral.SDRAM]
 type = "sdram"
 pins = { CE = "EBU_CS1" }
-size = 0x800000 # 8 Mb
+props = { size = 0x800000 } # 8 Mb
 
 [peripheral.GIMMICK]
 type = "s1d13716"
@@ -57,13 +57,12 @@ pins.WDOG = "PM_WADOG"
 pins.RESET_N = "SCU:RESET"
 pins.PM_INT = "SCU:PM_INT"
 type = "d1094xx"
-addr = 0x31
-revision = 0xDB
+props = { addr = 0x31, revision = 0xDB }
 
 [peripheral.LOUDSPEAKER]
 type = "speaker"
 port = { IN = "PMIC:MONO" }
-gain = -850
+props = { gain = -850 }
 
 [dsp]
 rom_version = 0x0602

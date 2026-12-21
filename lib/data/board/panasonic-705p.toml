@@ -33,7 +33,7 @@ pins = { CE = "EBU_CS3", IRQ = "UMTS_IRQ" }
 [peripheral.SDRAM]
 type = "sdram"
 pins = { CE = "EBU_CS1" }
-size = 0x2000000 # 32 Mb
+props = { size = 0x2000000 } # 32 Mb
 
 [peripheral.USB_PORT]
 type = "usb-slave-port"
@@ -41,8 +41,13 @@ pins = { DPLUS = "USB_DPLUS", DMINUS = "USB_DMINUS" }
 
 [peripheral.PMIC]
 type = "pmb6812"
-pins = { LUSB = "USB_PORT:POWER", PULLUP = "USB_PORT:PULLUP", SCL = "I2C_SCL", SDA = "I2C_SDA" }
-addr = 0x08
+pins = {
+	LUSB = "USB_PORT:POWER",
+	PULLUP = "USB_PORT:PULLUP",
+	SCL = "I2C_SCL",
+	SDA = "I2C_SDA",
+}
+props = { addr = 0x08 }
 
 [peripheral.SD_SLOT]
 type = "sd-slot"
