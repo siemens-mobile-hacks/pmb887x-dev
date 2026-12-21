@@ -19,9 +19,9 @@ my %GPIO_DIRECTIONS = (
 );
 
 my %GPIO_PULLS = (
-	""			=> "IFX_GPIO_PULL_NONE",
-	pullup		=> "IFX_GPIO_PULL_UP",
-	pulldown	=> "IFX_GPIO_PULL_DOWN",
+	""			=> "PMB887X_GPIO_PULL_NONE",
+	pullup		=> "PMB887X_GPIO_PULL_UP",
+	pulldown	=> "PMB887X_GPIO_PULL_DOWN",
 );
 
 print qq|#include "hw/arm/pmb887x/gen/cpu_modules.h"
