@@ -4,6 +4,7 @@ use strict;
 use File::Basename;
 use File::Slurp qw(read_file write_file);
 use lib dirname(__FILE__).'/tools/lib';
+use lib dirname(__FILE__).'/../hwdb/tools/lib';
 use Sie::SerialPort;
 use Sie::Utils;
 use Sie::Boot;

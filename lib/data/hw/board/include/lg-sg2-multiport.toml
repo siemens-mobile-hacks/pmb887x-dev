@@ -1,6 +1,0 @@
-unused = [
-	"SSC1_MRST", "I2S2_WA1",
-]
-tp = {
-	EBU_A0 = "TP101"
-}

@@ -1,8 +1,0 @@
-name = "EM-0781-T5"
-package = "SON-4"
-
-[pins]
-1 = "VDD"
-2 = "OUT"
-3 = "NC"
-4 = "VSS"

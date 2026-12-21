@@ -1,7 +1,0 @@
-name = "2450MHZ"
-package = "SMD-3"
-
-[pins]
-1 = "GND"
-2 = "OUT"
-3 = "IN"

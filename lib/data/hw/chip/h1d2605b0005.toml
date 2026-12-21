@@ -1,8 +1,0 @@
-name = "H1D2605B0005"
-package = "SMD 3.2x2.5 mm"
-
-[pins]
-1 = "VC"
-2 = "GND"
-3 = "OUTPUT"
-4 = "+DC"

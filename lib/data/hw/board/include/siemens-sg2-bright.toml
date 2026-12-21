@@ -1,6 +1,0 @@
-unused = [
-	"FLOCK",
-]
-tp = {
-	TXON = "TP3802" # via R3905 (100R)
-}

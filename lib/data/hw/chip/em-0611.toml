@@ -1,8 +1,0 @@
-name = "EM-0611"
-package = "SMD 1.8x1.2 mm"
-
-[pins]
-1 = "VDD"
-2 = "VSS"
-3 = "PDN"
-4 = "OUT"

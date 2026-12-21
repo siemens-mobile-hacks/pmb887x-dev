@@ -1,8 +1,0 @@
-name = "LFB212G45SG8A166"
-package = "SMD 2.0x1.25 mm"
-
-[pins]
-1 = "GND"
-2 = "OUT"
-3 = "GND"
-4 = "IN"

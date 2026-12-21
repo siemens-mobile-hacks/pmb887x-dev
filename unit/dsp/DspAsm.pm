@@ -5,6 +5,7 @@ use warnings;
 use Exporter qw(import);
 use File::Basename qw(dirname);
 use lib dirname(__FILE__).'/../../tools/lib';
+use lib dirname(__FILE__).'/../../../hwdb/tools/lib';
 use Sie::CpuMetadata;
 use Sie::Utils;
 

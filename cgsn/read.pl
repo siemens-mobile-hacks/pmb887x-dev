@@ -3,6 +3,7 @@ use warnings;
 use strict;
 use File::Basename;
 use lib dirname(__FILE__).'/../tools/lib';
+use lib dirname(__FILE__).'/../../hwdb/tools/lib';
 use lib dirname(__FILE__);
 use Device::SerialPort;
 use Data::Dumper;

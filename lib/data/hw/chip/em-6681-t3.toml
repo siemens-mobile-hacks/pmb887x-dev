@@ -1,3 +1,0 @@
-name = "EM-6681-T3"
-package = "SOT-23-3"
-unnumbered = ["VDD", "OUT", "GND"]

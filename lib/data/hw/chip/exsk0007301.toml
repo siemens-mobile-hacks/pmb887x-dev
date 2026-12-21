@@ -1,8 +1,0 @@
-name = "EXSK0007301"
-package = "SMD 3.2x2.5 mm"
-
-[pins]
-1 = "VCONT"
-2 = "GND"
-3 = "OUT"
-4 = "VCC"

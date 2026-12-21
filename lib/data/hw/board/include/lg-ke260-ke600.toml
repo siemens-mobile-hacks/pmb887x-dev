@@ -1,4 +1,0 @@
-unused = [
-	"I2S2_RX", "I2S2_TX", "I2S2_WA0", "I2S2_WA1", "EBU_CS3",
-	"M_2",
-]
