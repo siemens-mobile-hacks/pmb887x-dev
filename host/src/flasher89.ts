@@ -198,7 +198,7 @@ addRangeOptions(program.command("search").description("find a byte pattern in a 
 		};
 	});
 program.command("dump-cfi")
-	.description("print the CFI dump of a flash chip in the hwdb/cfi format")
+	.description("print the CFI dump of a flash chip in the hwdb/chip/flash/cfi format")
 	.addOption(new Option("-a, --addr <address>", "any address inside the chip (default: first chip)")
 		.argParser(parseAddress))
 	.action((options: { addr?: number }) => {
