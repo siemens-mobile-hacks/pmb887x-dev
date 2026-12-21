@@ -237,7 +237,6 @@ sub genChip {
 	$str .= sprintf("\t.sram_mirrors_end = 0x%08X,\n", $mirror_end);
 	$str .= sprintf("\t.sram_mirrors_step = 0x%X,\n", $mirror_step);
 	$str .= sprintf("\t.brom_base = 0x%08X,\n", parseAnyInt(socValue($cpu_meta, "brom", 1)->[0]));
-	$str .= sprintf("\t.brom_mirror_base = 0x%08X,\n", parseAnyInt(socValue($cpu_meta, "brom_mirror", 1)->[0]));
 	$str .= sprintf("\t.dsp_hardware_version = 0x%04X,\n", $cpu_meta->dspHardwareVersion());
 	$str .= "\t.modules = ${cpu}_modules,\n";
 	$str .= "\t.modules_count = ARRAY_SIZE(${cpu}_modules),\n";

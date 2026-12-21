@@ -343,7 +343,7 @@ sub loadCPU {
 				base		=> parseAnyInt($base),
 				definition	=> $definition,
 			};
-		} elsif ($line =~ /^\.(icache|chip_id|default_rev|default_uid|sram|sram_mirrors|brom|brom_mirror|realize)\s+(.+)$/) {
+		} elsif ($line =~ /^\.(icache|chip_id|default_rev|default_uid|sram|sram_mirrors|brom|realize)\s+(.+)$/) {
 			die "Duplicate .$1: $line" if exists $self->{soc}->{$1};
 			$self->{soc}->{$1} = [split(/\s+/, $2)];
 		} elsif ($line =~ /^\.(connect|clock|link|mmio)\s+(.+)$/) {
