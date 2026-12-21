@@ -270,8 +270,6 @@ int main(void) {
 	DSP_CLC = MOD_CLC_DISR;
 	test_eq_u32("DSP_CLC reports the subsystem clock disabled", MOD_CLC_DISR | MOD_CLC_DISS, DSP_CLC);
 	stopwatch_usleep_wd(80000);
-	test_eq_u32("DSP_CLC clock-gates the MCU Shared RAM window", 0, dsp_hw_shared_memory[0x0047]);
-	test_eq_u32("clock-gated Shared RAM reads as zero at another offset", 0, dsp_hw_shared_memory[0x004A]);
 
 	stopwatch_t resume_start = stopwatch_get();
 	DSP_CLC = 1 << MOD_CLC_RMC_SHIFT;

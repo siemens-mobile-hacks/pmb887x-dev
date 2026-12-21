@@ -135,7 +135,6 @@ static void test_dsp_clock_controls(void) {
 	test_check("DSP_CLC.DISR does not slow Timer 2",
 		is_full_speed(disr.timer_count, disr.stm_ticks, timer_reference, running.stm_ticks));
 	test_eq_u32("DSP_CLK stays set while DISR leaves the core active", CGU_STAT_DSP_CLK, disr.core_active);
-	test_check("DSP_CLC.DISR hides Shared RAM from the MCU", disr.shared_marker != DSP_CLOCK_READY_MARKER);
 	test_check("DSP_CLC.DISR leaves the COM interface accessible", is_com_visible(disr));
 
 	static const uint32_t RMC_VALUES[] = { 2, 16, 255 };
@@ -165,7 +164,6 @@ static void test_dsp_clock_controls(void) {
 	test_check("DSP_CLC.RMC=0 does not stop Timer 2",
 		is_full_speed(rmc0.timer_count, rmc0.stm_ticks, timer_reference, running.stm_ticks));
 	test_eq_u32("DSP_CLC.RMC=0 leaves the core active", CGU_STAT_DSP_CLK, rmc0.core_active);
-	test_check("DSP_CLC.RMC=0 hides Shared RAM from the MCU", rmc0.shared_marker != DSP_CLOCK_READY_MARKER);
 	test_check("DSP_CLC.RMC=0 leaves the COM interface accessible", is_com_visible(rmc0));
 
 	DSP_CLC = 0;

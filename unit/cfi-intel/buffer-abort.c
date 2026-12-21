@@ -124,6 +124,10 @@ static bool block_is_usable(const struct flash_device *flash, const flash_block_
 	if ((cfi_read_lock_status(block->base) & BIT(1)) != 0)
 		return false;
 
+	cfi_enter_read_array(neighbor->base);
+	if (MMIO16(abort_address) != UINT16_MAX)
+		return false;
+
 	cfi_enter_read_array(block->base);
 	return cfi_range_is_blank(block->base, block->size);
 }
