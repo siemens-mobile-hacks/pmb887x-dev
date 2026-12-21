@@ -14,15 +14,13 @@ pins = { RST = "CC_RST", CLK = "CC_CLK", IO = "CC_IO" }
 
 [peripheral.FLASH0]
 type = "cfi-flash"
-bus = "EBU"
-ebu.cs = 0
+pins = { CE = "EBU_CS0" }
 flash = { vid = 0x0020, pid = 0x8819 }
 
 [peripheral.SDRAM]
 type = "sdram"
-bus = "EBU"
-ebu.cs = 1
-ram.size = 0x2000000 # 32 MiB
+pins = { CE = "EBU_CS1" }
+size = 0x2000000 # 32 MiB
 
 [dsp]
 rom_version = 0x0801

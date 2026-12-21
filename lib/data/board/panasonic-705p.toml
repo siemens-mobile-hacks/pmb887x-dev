@@ -18,27 +18,23 @@ pins = { RST = "CC_RST", CLK = "CC_CLK", IO = "CC_IO" }
 
 [peripheral.FLASH0]
 type = "cfi-flash"
-bus = "EBU"
-ebu.cs = 0
+pins = { CE = "EBU_CS0" }
 flash = { vid = 0x0001, pid = [0x227E, 0x2230, 0x2200] }
 
 [peripheral.FLASH1]
 type = "cfi-flash"
-bus = "EBU"
-ebu.cs = 2
+pins = { CE = "EBU_CS2" }
 flash = { vid = 0x0001, pid = [0x227E, 0x2230, 0x2200] }
 
 [peripheral.UMTS]
 type = "bcm2141"
-bus = "EBU"
-ebu.cs = 3
+pins = { CE = "EBU_CS3" }
 out = { IRQ = "UMTS_IRQ" }
 
 [peripheral.SDRAM]
 type = "sdram"
-bus = "EBU"
-ebu.cs = 1
-ram.size = 0x2000000 # 32 Mb
+pins = { CE = "EBU_CS1" }
+size = 0x2000000 # 32 Mb
 
 [peripheral.USB_PORT]
 type = "usb-slave-port"

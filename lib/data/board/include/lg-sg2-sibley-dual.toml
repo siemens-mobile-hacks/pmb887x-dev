@@ -5,9 +5,8 @@ extends = "lg-sg2-sibley.toml"
 # KE850 BOM p. 165 fits R207 and R208 for separate chip selects.
 [peripheral.FLASH1]
 type = "cfi-flash"
-bus = "EBU"
-ebu.cs = 2
+pins = { CE = "EBU_CS2" }
 flash = { vid = 0x0089, pid = 0x887E }
 
 [peripheral.SDRAM]
-ram.size = 0x2000000 # 32 MiB
+size = 0x2000000 # 32 MiB

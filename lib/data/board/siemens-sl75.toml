@@ -28,20 +28,17 @@ in = { CD = "DIF_CD", WR = "DIF_WR", RD = "DIF_RD", RESET = "DIF_RESET1" }
 
 [peripheral.FLASH0]
 type = "cfi-flash"
-bus = "EBU"
-ebu.cs = 0
+pins = { CE = "EBU_CS0" }
 flash = { vid = 0x0089, pid = 0x880D }
 
 [peripheral.FLASH1]
 type = "cfi-flash"
-bus = "EBU"
-ebu.cs = 2
+pins = { CE = "EBU_CS2" }
 flash = { vid = 0x0089, pid = 0x8819 }
 
 [peripheral.FLASH2]
 type = "cfi-flash"
-bus = "EBU"
-ebu.cs = 3
+pins = { CE = "EBU_CS3" }
 flash = { vid = 0x0089, pid = 0x881C }
 
 [gpio.aliases]

@@ -18,15 +18,13 @@ pins = { RST = "CC_RST", CLK = "CC_CLK", IO = "CC_IO" }
 
 [peripheral.FLASH0]
 type = "cfi-flash"
-bus = "EBU"
-ebu.cs = 0
+pins = { CE = "EBU_CS0" }
 flash = { vid = 0x0089, pid = 0x880D }
 
 [peripheral.SDRAM]
 type = "sdram"
-bus = "EBU"
-ebu.cs = 1
-ram.size = 0x1000000 # 16 Mb
+pins = { CE = "EBU_CS1" }
+size = 0x1000000 # 16 Mb
 
 [peripheral.GIMMICK]
 type = "s1d13732"
