@@ -8,8 +8,8 @@ mixins = ["include/mixins/lg-sg2-usb.toml"]
 [peripheral.SD_SLOT]
 cd-pull-up = true
 cd-active-high = true
-in.power = "TF_EN"
-out.cd = ["TF_DAT3", "TF_DETECT"]
+pins.POWER = "TF_EN"
+pins.CD = ["TF_DAT3", "TF_DETECT"]
 
 [gpio.pull-resistors]
 TXD_0 = 1

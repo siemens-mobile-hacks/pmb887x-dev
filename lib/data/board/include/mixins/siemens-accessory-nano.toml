@@ -39,15 +39,15 @@ accessories = {
 	},
 	music-cable = {
 		gpio = { AC_RX = "AC_TX", AC_CTS = "AC_TX", AC_RTS = 0, AC_DCD = "AC_TX" },
-		port = { "MUSIC_CABLE:in" = "PMIC:STEREO" },
+		port = { "MUSIC_CABLE:IN" = "PMIC:STEREO" },
 	},
 	headset-mono = {
 		gpio = { AC_RX = "AC_TX", AC_CTS = "AC_TX", AC_RTS = 0, AC_DCD = 1 },
-		port = { "HEADSET_MONO:in" = "PMIC:STEREO" },
+		port = { "HEADSET_MONO:IN" = "PMIC:STEREO" },
 	},
 	headset-stereo = {
 		gpio = { AC_RX = 0, AC_CTS = "AC_TX", AC_RTS = 0, AC_DCD = 1 },
-		port = { "HEADSET_STEREO:in" = "PMIC:STEREO" },
+		port = { "HEADSET_STEREO:IN" = "PMIC:STEREO" },
 	},
 	atc-device = {
 		gpio = { AC_RX = 1, AC_CTS = 1, AC_RTS = 1, AC_DCD = 0 },

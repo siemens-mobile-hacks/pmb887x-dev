@@ -5,7 +5,7 @@ audio_script = "CX75"
 extends = "include/siemens-sgl-sirius.toml"
 
 [peripheral.GIMMICK]
-out = { FPDAT0 = "DISP_CS1" }
+pins = { FPDAT0 = "DISP_CS1" }
 
 [peripheral.LCD0]
 type = "pcf8882"

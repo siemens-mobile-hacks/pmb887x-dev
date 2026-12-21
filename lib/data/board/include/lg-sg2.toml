@@ -16,7 +16,14 @@ addr = 0x08
 
 [peripheral.SD_SLOT]
 type = "sd-slot"
-pins = { CLK = "TF_CLK", CMD = "TF_CMD", DAT0 = "TF_DAT0", DAT1 = "TF_DAT1", DAT2 = "TF_DAT2", DAT3 = "TF_DAT3" }
+pins = {
+	CLK = "TF_CLK",
+	CMD = "TF_CMD",
+	DAT0 = "TF_DAT0",
+	DAT1 = "TF_DAT1",
+	DAT2 = "TF_DAT2",
+	DAT3 = "TF_DAT3",
+}
 
 [peripheral.RF]
 type = "pmb6272"
@@ -27,7 +34,7 @@ port = { IQ_TX = "DSP:IQ_RX" }
 type = "key-switch"
 key = "END_CALL"
 level = 1
-out = { out = "PMIC:ON" }
+pins = { OUT = "PMIC:ON" }
 
 [dsp]
 rom_version = 0x0801

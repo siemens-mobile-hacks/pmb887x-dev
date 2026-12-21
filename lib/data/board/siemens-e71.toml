@@ -6,15 +6,14 @@ extends = "include/siemens-sg2-elka.toml"
 
 [peripheral.LCD0]
 type = "jbt6k71"
-pins = { CS = "DIF_CS1" }
+pins = { CS = "DIF_CS1", CD = "DIF_CD", WR = "DIF_WR", RD = "DIF_RD", RESET = "DIF_RESET1" }
 width = 240
 height = 320
 rotation = 180
-in = { CD = "DIF_CD", WR = "DIF_WR", RD = "DIF_RD", RESET = "DIF_RESET1" }
 
 [peripheral.PMIC]
 type = "d1094xx"
-port = { LINE = "PMIC_LINE_IN:out" }
+port = { LINE = "PMIC_LINE_IN:OUT" }
 pins.I2S_RX = "I2S_DAC"
 pins.I2S_TX = "PM_I2S_ADC"
 pins.SCL = "I2C_CLK"
@@ -26,13 +25,20 @@ revision = 0xAA
 type = "sd-slot"
 cd-pull-up = true
 cd-active-high = true
-pins = { CLK = "MMCI_CLK", CMD = "MMCI_CMD", DAT0 = "MMCI_DAT0", DAT1 = "MMCI_DAT1", DAT2 = "MMCI_DAT2", DAT3 = "MMCI_DAT3" }
-in = { power = "MMC_VCC_EN" }
-out = { cd = "MMC_CD" }
+pins = {
+	CLK = "MMCI_CLK",
+	CMD = "MMCI_CMD",
+	DAT0 = "MMCI_DAT0",
+	DAT1 = "MMCI_DAT1",
+	DAT2 = "MMCI_DAT2",
+	DAT3 = "MMCI_DAT3",
+	POWER = "MMC_VCC_EN",
+	CD = "MMC_CD",
+}
 
 [peripheral.LOUDSPEAKER]
 type = "speaker"
-port = { in = "PMIC:MONO" }
+port = { IN = "PMIC:MONO" }
 gain = -250
 
 [peripheral.FM]
@@ -58,13 +64,13 @@ pins = {
 	D5 = "CAM_DAT5",
 	D6 = "CAM_DAT6",
 	D7 = "CAM_DAT7",
+	DVDD = "CIF_PD",
 }
 addr = 0x30
-in = { DVDD = "CIF_PD" }
 
 [peripheral.PMIC_LINE_IN]
 type = "audio-junction"
-port = { in0 = "DSP:AFE_EP", in1 = "FM:OUT" }
+port = { IN0 = "DSP:AFE_EP", IN1 = "FM:OUT" }
 
 [gpio.aliases]
 DIF_HD = "HW_DET_FM_RADIO"

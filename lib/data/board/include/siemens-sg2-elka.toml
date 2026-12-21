@@ -10,19 +10,25 @@ cpu.rev = 0x10
 
 [peripheral.BT]
 type = "brf6150"
-in = { NSHUT_DOWN = "PMIC:OUTPORT", CTS_HCI = "BT_RTS" }
-out = { RTS_HCI = "BT_CTS", TX_HCI = "BT_RX" }
-pins = { RX_HCI = "BT_TX", PCM_IN = "BT_PCM_IN", PCM_OUT = "BT_PCM_OUT" }
+pins = {
+	NSHUT_DOWN = "PMIC:OUTPORT",
+	CTS_HCI = "BT_RTS",
+	RTS_HCI = "BT_CTS",
+	TX_HCI = "BT_RX",
+	RX_HCI = "BT_TX",
+	PCM_IN = "BT_PCM_IN",
+	PCM_OUT = "BT_PCM_OUT",
+}
 
 [peripheral.GND_M2]
 type = "resistor"
 value = 0
-port = { a = "ADC:M2" }
+port = { A = "ADC:M2" }
 
 [peripheral.REMOTE_KEYS_PULL_DOWN]
 type = "resistor"
 value = 100000
-port = { a = "ADC:M10" }
+port = { A = "ADC:M10" }
 
 [peripheral.SIM_SLOT]
 type = "iso7816-slot"
@@ -39,15 +45,15 @@ pins = { CE = "EBU_CS1" }
 size = 0x1000000 # 16 Mb
 
 [peripheral.PMIC]
-in.WDOG = "PM_WADOG"
+pins.WDOG = "PM_WADOG"
 pins.RINGIN = "PM_RINGIN"
-out.RESET_N = "SCU:RESET"
-out.VREGUSB = "USB_PORT:power"
-out.USBHS1 = "USB_PORT:pullup"
-out.POWER_ON = "PMIC:RF3EN"
-in.RF2EN = "PM_RF2_EN"
-out.PM_INT = "SCU:PM_INT"
-out.ON_OFF_OUT = "KP_IN0"
+pins.RESET_N = "SCU:RESET"
+pins.VREGUSB = "USB_PORT:POWER"
+pins.USBHS1 = "USB_PORT:PULLUP"
+pins.POWER_ON = "PMIC:RF3EN"
+pins.RF2EN = "PM_RF2_EN"
+pins.PM_INT = "SCU:PM_INT"
+pins.ON_OFF_OUT = "KP_IN0"
 
 [peripheral.RF]
 type = "bright-6pla"
@@ -57,7 +63,7 @@ port = { IQ_TX = "DSP:IQ_RX" }
 # EL71 L3 manual 12.1, E71 schematic: microphone XG2001 (MIC1A, MIC1B) on AFE MICP1/MICN1, biased by VMICP.
 [peripheral.MICROPHONE]
 type = "microphone"
-port = { out = "DSP:AFE_MIC1" }
+port = { OUT = "DSP:AFE_MIC1" }
 
 [quirks]
 MCI = { sync_on_datactrl = true }
@@ -140,12 +146,23 @@ HW_DET_BAND_SEL = 0
 type = "key-switch"
 key = "END_CALL"
 level = 0
-out = { out = "PMIC:ON_OFF" }
+pins = { OUT = "PMIC:ON_OFF" }
 
 [peripheral.KEYPAD_MATRIX]
 type = "key-matrix"
-in = { in0 = "KP_OUT0", in1 = "KP_OUT1", in2 = "KP_OUT2", in3 = "KP_OUT3", in6 = "KP_IN5_OUT6", in10 = "GND" }
-out = { out0 = "KP_IN0", out1 = "KP_IN1", out2 = "KP_IN2", out3 = "KP_IN3", out4 = "KP_IN4" }
+pins = {
+	IN0 = "KP_OUT0",
+	IN1 = "KP_OUT1",
+	IN2 = "KP_OUT2",
+	IN3 = "KP_OUT3",
+	IN6 = "KP_IN5_OUT6",
+	IN10 = "GND",
+	OUT0 = "KP_IN0",
+	OUT1 = "KP_IN1",
+	OUT2 = "KP_IN2",
+	OUT3 = "KP_IN3",
+	OUT4 = "KP_IN4",
+}
 # keys.NAME = [out, in]
 keys.NAV_UP			= [0, 3]
 keys.NAV_RIGHT		= [1, 3]

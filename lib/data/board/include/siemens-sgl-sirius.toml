@@ -10,7 +10,7 @@ cpu.rev = 0x05
 [peripheral.REMOTE_KEYS_PULL_DOWN]
 type = "resistor"
 value = 100000
-port = { a = "ADC:M10" }
+port = { A = "ADC:M10" }
 
 [peripheral.SIM_SLOT]
 type = "iso7816-slot"
@@ -28,48 +28,58 @@ size = 0x1000000 # 16 Mb
 
 [peripheral.GIMMICK]
 type = "s1d13732"
-pins = { SCK = "CIF_CLK", SI = "CIF_MTSR", SO = "CIF_MRST", CS = "CIF_CS" }
-in = { SA0 = "CIF_RS", RESET = "CIF_RESET" }
+pins = {
+	SCK = "CIF_CLK",
+	SI = "CIF_MTSR",
+	SO = "CIF_MRST",
+	CS = "CIF_CS",
+	SA0 = "CIF_RS",
+	RESET = "CIF_RESET",
+}
 
 [peripheral.LCD0]
 type = "ssd1286"
-pins = { SCLK = "GIMMICK:FPSCK", SDI = "GIMMICK:FPSO", CS = "DISP_CS1" }
-in = { CD = "GIMMICK:FPLINE" }
+pins = { SCLK = "GIMMICK:FPSCK", SDI = "GIMMICK:FPSO", CS = "DISP_CS1", CD = "GIMMICK:FPLINE" }
 
 [peripheral.SACC]
 type = "b00b10b"
-pins = { SCLK = "CIF_CLK", SDI = "CIF_MTSR", SDO = "CIF_MRST", CS = "AAC_CS" }
-in = { RESET = "AAC_RESET" }
-out = { INT = "AAC_INT" }
+pins = {
+	SCLK = "CIF_CLK",
+	SDI = "CIF_MTSR",
+	SDO = "CIF_MRST",
+	CS = "AAC_CS",
+	RESET = "AAC_RESET",
+	INT = "AAC_INT",
+}
 
 # CX75/M75 L2.5 manual, baseband transmit path: the microphone signal is amplified and converted by the PMIC D1300.
 
 [peripheral.MICROPHONE]
 type = "microphone"
-port = { out = "PMIC:MIC1" }
+port = { OUT = "PMIC:MIC1" }
 # CX75 bench: the firmware recording route records the -36 dBFS host tone at -40.9 dBFS.
 gain = 880
 
 [peripheral.PMIC]
-out.VREGUSB = "USB_PORT:power"
-out.USBHS1 = "USB_PORT:pullup"
-in.RF2EN = "PM_RF2_EN"
-type = "d1094xx"
+pins.VREGUSB = "USB_PORT:POWER"
+pins.USBHS1 = "USB_PORT:PULLUP"
+pins.RF2EN = "PM_RF2_EN"
 pins.I2S_RX = "I2S_DAC"
 pins.I2S_TX = "PM_I2S_ADC"
 pins.SCL = "I2C_CLK"
 pins.SDA = "I2C_DAT"
 pins.RINGIN = "CC_VZ"
-out.ON_OFF_OUT = "KP_IN1"
+pins.ON_OFF_OUT = "KP_IN1"
+pins.WDOG = "PM_WADOG"
+pins.RESET_N = "SCU:RESET"
+pins.PM_INT = "SCU:PM_INT"
+type = "d1094xx"
 addr = 0x31
 revision = 0xEC
-in.WDOG = "PM_WADOG"
-out.RESET_N = "SCU:RESET"
-out.PM_INT = "SCU:PM_INT"
 
 [peripheral.LOUDSPEAKER]
 type = "speaker"
-port = { in = "PMIC:MONO" }
+port = { IN = "PMIC:MONO" }
 gain = -700
 
 [peripheral.RF]
@@ -159,12 +169,22 @@ AC_RX = 1
 type = "key-switch"
 key = "END_CALL"
 level = 0
-out = { out = "PMIC:ON_OFF" }
+pins = { OUT = "PMIC:ON_OFF" }
 
 [peripheral.KEYPAD_MATRIX]
 type = "key-matrix"
-in = { in0 = "KP_OUT0", in1 = "KP_OUT1", in2 = "KP_OUT2", in3 = "KP_OUT3", in10 = "GND" }
-out = { out0 = "KP_IN0", out1 = "KP_IN1", out2 = "KP_IN2", out3 = "KP_IN3", out4 = "KP_IN4" }
+pins = {
+	IN0 = "KP_OUT0",
+	IN1 = "KP_OUT1",
+	IN2 = "KP_OUT2",
+	IN3 = "KP_OUT3",
+	IN10 = "GND",
+	OUT0 = "KP_IN0",
+	OUT1 = "KP_IN1",
+	OUT2 = "KP_IN2",
+	OUT3 = "KP_IN3",
+	OUT4 = "KP_IN4",
+}
 # keys.NAME = [out, in]
 # The keypad is a 5x3 matrix: only KP_IN0..4 and KP_OUT0..2 reach the MMI board
 # (X2705, sheet27). KP_OUT3 never leaves the main board, it is the common pin of

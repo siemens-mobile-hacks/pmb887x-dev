@@ -1,5 +1,5 @@
 [peripheral.PMIC]
-out = { LUSB = "USB_PORT:power", PULLUP = "USB_PORT:pullup", INTOUT = "SCU:PM_INT" }
+pins = { LUSB = "USB_PORT:POWER", PULLUP = "USB_PORT:PULLUP", INTOUT = "SCU:PM_INT" }
 
 [peripheral.USB_PORT]
 type = "usb-slave-port"

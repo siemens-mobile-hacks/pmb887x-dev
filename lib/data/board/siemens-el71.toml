@@ -10,11 +10,10 @@ value = 0
 
 [peripheral.LCD0]
 type = "jbt6k71"
-pins = { CS = "DIF_CS1" }
+pins = { CS = "DIF_CS1", CD = "DIF_CD", WR = "DIF_WR", RD = "DIF_RD", RESET = "DIF_RESET1" }
 width = 240
 height = 320
 rotation = 180
-in = { CD = "DIF_CD", WR = "DIF_WR", RD = "DIF_RD", RESET = "DIF_RESET1" }
 
 [peripheral.PMIC]
 type = "d1094xx"
@@ -30,17 +29,23 @@ revision = 0xED
 type = "sd-slot"
 cd-pull-up = true
 cd-active-high = true
-pins = { CLK = "MMCI_CLK", CMD = "MMCI_CMD", DAT0 = "MMCI_DAT0", DAT2 = "MMCI_DAT2", DAT3 = "MMCI_DAT3" }
-in = { power = "MMC_VCC_EN" }
-out = { cd = "MMC_CD" }
+pins = {
+	CLK = "MMCI_CLK",
+	CMD = "MMCI_CMD",
+	DAT0 = "MMCI_DAT0",
+	DAT2 = "MMCI_DAT2",
+	DAT3 = "MMCI_DAT3",
+	POWER = "MMC_VCC_EN",
+	CD = "MMC_CD",
+}
 
 [peripheral.RECEIVER]
 type = "speaker"
-port = { in = "DSP:AFE_EP" }
+port = { IN = "DSP:AFE_EP" }
 
 [peripheral.LOUDSPEAKER]
 type = "speaker"
-port = { in = "PMIC:MONO" }
+port = { IN = "PMIC:MONO" }
 gain = -1000
 
 [peripheral.RF]
@@ -84,7 +89,7 @@ HW_DET_BAND_SEL = 0
 # The stock firmware locks the keys when SW1 is low and SW2 high.
 [peripheral.SLIDER]
 type = "slider-sensor"
-out = { open = "OPEN_CLOSE_SW2", closed = "OPEN_CLOSE_SW1" }
+pins = { OPEN = "OPEN_CLOSE_SW2", CLOSED = "OPEN_CLOSE_SW1" }
 
 [peripheral.KEYPAD_MATRIX]
 keys.BROWSER		= [1, 6]

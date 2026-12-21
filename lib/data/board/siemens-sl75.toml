@@ -19,12 +19,11 @@ gain = -850
 
 [peripheral.LCD0]
 type = "l2f50333t"
-pins = { CS = "DIF_CS1" }
+pins = { CS = "DIF_CS1", CD = "DIF_CD", WR = "DIF_WR", RD = "DIF_RD", RESET = "DIF_RESET1" }
 width = 132
 height = 176
 bgr_filter = true
 rotation = 180
-in = { CD = "DIF_CD", WR = "DIF_WR", RD = "DIF_RD", RESET = "DIF_RESET1" }
 
 [peripheral.FLASH0]
 type = "cfi-flash"

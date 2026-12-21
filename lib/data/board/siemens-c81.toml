@@ -8,7 +8,7 @@ mixins = ["include/mixins/siemens-accessory-nano.toml"]
 [peripheral.REMOTE_KEYS_PULL_DOWN]
 type = "resistor"
 value = 100000
-port = { a = "ADC:M10" }
+port = { A = "ADC:M10" }
 
 [gpio.aliases]
 DIF_RESET1 = "LCD_RESET"

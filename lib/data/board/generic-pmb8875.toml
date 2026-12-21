@@ -6,7 +6,7 @@ platform = "apoxi"
 
 [peripheral.USB_PORT]
 type = "usb-slave-port"
-port = { device = "USB:USB" }
+pins = { DPLUS = "USB_DPLUS", DMINUS = "USB_DMINUS" }
 
 [peripheral.SIM_SLOT]
 type = "iso7816-slot"

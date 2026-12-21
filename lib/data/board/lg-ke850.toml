@@ -5,8 +5,8 @@ extends = "include/lg-sg2-sibley-dual.toml"
 mixins = ["include/mixins/lg-sg2-usb.toml"]
 
 [peripheral.SD_SLOT]
-in.power = "TF_PWR_EN"
-out.cd = "TF_DETECT"
+pins.POWER = "TF_PWR_EN"
+pins.CD = "TF_DETECT"
 
 [peripheral.RF]
 pins = { CLK = "CLK", DA = "RF_DATA", EN = "EN" }

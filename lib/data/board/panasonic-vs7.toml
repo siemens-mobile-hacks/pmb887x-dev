@@ -13,12 +13,12 @@ patterns = [
 [peripheral.LIGHT_SENSE]
 type = "resistor"
 value = 100000
-port = { a = "ADC:M7" }
+port = { A = "ADC:M7" }
 
 [peripheral.PCB_ID]
 type = "resistor"
 value = 100000
-port = { a = "ADC:M10" }
+port = { A = "ADC:M10" }
 
 [peripheral.SIM_SLOT]
 type = "iso7816-slot"
@@ -41,33 +41,30 @@ size = 0x1000000 # 16 Mb
 
 [peripheral.USB_PORT]
 type = "usb-slave-port"
-port = { device = "USB:USB" }
+pins = { DPLUS = "USB_DPLUS", DMINUS = "USB_DMINUS" }
 
 [peripheral.PMIC]
 type = "pmb6812"
-out = { LUSB = "USB_PORT:power", PULLUP = "USB_PORT:pullup" }
-pins = { SCL = "I2C_SCL", SDA = "I2C_SDA" }
+pins = { LUSB = "USB_PORT:POWER", PULLUP = "USB_PORT:PULLUP", SCL = "I2C_SCL", SDA = "I2C_SDA" }
 addr = 0x08
 
 # Unverified: no schematic yet, so the AFE outputs drive speakers directly.
 [peripheral.AFE_EP_SPEAKER]
 type = "speaker"
-port = { in = "DSP:AFE_EP" }
+port = { IN = "DSP:AFE_EP" }
 
 [peripheral.AFE_EPPA_SPEAKER]
 type = "speaker"
-port = { in = "DSP:AFE_EPPA" }
+port = { IN = "DSP:AFE_EPPA" }
 
 # VS3 schematic p. 3: the microphone reaches PAD_MICP1/PAD_MICN1 through C576/C577.
 [peripheral.MICROPHONE]
 type = "microphone"
-port = { out = "DSP:AFE_MIC1" }
+port = { OUT = "DSP:AFE_MIC1" }
 
 [peripheral.GIMMICK]
 type = "s1d13732"
-pins = { SCK = "DIF_CLK", SI = "DIF_MTSR", SO = "DIF_MRST", CS = "DIF_CS" }
-in.SA0 = "DIF_RS"
-in.RESET = "AP_RST"
+pins = { SCK = "DIF_CLK", SI = "DIF_MTSR", SO = "DIF_MRST", CS = "DIF_CS", SA0 = "DIF_RS", RESET = "AP_RST" }
 
 [dsp]
 rom_version = 0x0604
@@ -100,25 +97,23 @@ KP_IN4 = "KEYOUT7"
 type = "key-switch"
 key = "END_CALL"
 level = 1
-out = { out = "PMIC:ON" }
+pins = { OUT = "PMIC:ON" }
 
 [peripheral.KEYPAD_MATRIX]
 type = "key-matrix"
-in = {
-	in0 = "KEYOUT0",
-	in1 = "KEYOUT1",
-	in2 = "KEYOUT2",
-	in3 = "KEYOUT3",
-	in5 = "KEYOUT5",
-	in6 = "KEYOUT6",
-	in7 = "KEYOUT7",
-}
-out = {
-	out0 = "KEYIN0",
-	out1 = "KEYIN1",
-	out2 = "KEYIN2",
-	out3 = "KEYIN3",
-	out4 = "KEYIN4",
+pins = {
+	IN0 = "KEYOUT0",
+	IN1 = "KEYOUT1",
+	IN2 = "KEYOUT2",
+	IN3 = "KEYOUT3",
+	IN5 = "KEYOUT5",
+	IN6 = "KEYOUT6",
+	IN7 = "KEYOUT7",
+	OUT0 = "KEYIN0",
+	OUT1 = "KEYIN1",
+	OUT2 = "KEYIN2",
+	OUT3 = "KEYIN3",
+	OUT4 = "KEYIN4",
 }
 # keys.NAME = [out, in]
 keys.SOFT_LEFT		= [3, 5]

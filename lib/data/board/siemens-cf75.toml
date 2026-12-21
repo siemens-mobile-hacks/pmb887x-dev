@@ -7,7 +7,7 @@ extends = "include/siemens-sgl-r65.toml"
 [peripheral.REMOTE_KEYS_PULL_DOWN]
 type = "resistor"
 value = 100000
-port = { a = "ADC:M10" }
+port = { A = "ADC:M10" }
 
 # Schematic p. 8: D1203 is Intel JZ48F4000L0YTQ0 (V1) or AMD (V2); this is the AMD variant.
 [peripheral.FLASH0]
@@ -24,7 +24,7 @@ bgr_filter = true
 # Flip Hall switch: the stock firmware uses the main display while CLAM_SW1 is high, the outer one while it is low.
 [peripheral.FLIP]
 type = "slider-sensor"
-out = { closed = "CLAM_SW1" }
+pins = { CLOSED = "CLAM_SW1" }
 
 [peripheral.RF]
 type = "hd155165bp"

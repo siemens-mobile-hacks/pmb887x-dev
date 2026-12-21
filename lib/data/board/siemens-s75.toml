@@ -17,7 +17,7 @@ gain = 1400
 [peripheral.REMOTE_KEYS_PULL_DOWN]
 type = "resistor"
 value = 100000
-port = { a = "ADC:M10" }
+port = { A = "ADC:M10" }
 
 [gpio.aliases]
 USART1_TXD = "IR_TX"

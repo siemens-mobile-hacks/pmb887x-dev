@@ -5,11 +5,10 @@ extends = "include/siemens-sg2-elka.toml"
 
 [peripheral.LCD0]
 type = "jbt6k71"
-pins = { CS = "DIF_CS1" }
+pins = { CS = "DIF_CS1", CD = "DIF_CD", WR = "DIF_WR", RD = "DIF_RD", RESET = "DIF_RESET1" }
 width = 240
 height = 320
 rotation = 180
-in = { CD = "DIF_CD", WR = "DIF_WR", RD = "DIF_RD", RESET = "DIF_RESET1" }
 
 # No schematic: the wiring follows the firmware audio route script, which matches EL71.
 
@@ -27,18 +26,25 @@ revision = 0xAA
 type = "sd-slot"
 cd-pull-up = true
 cd-active-high = true
-pins = { CLK = "MMCI_CLK", CMD = "MMCI_CMD", DAT0 = "MMCI_DAT0", DAT1 = "MMCI_DAT1", DAT2 = "MMCI_DAT2", DAT3 = "MMCI_DAT3" }
-in = { power = "MMC_VCC_EN" }
-out = { cd = "MMC_CD" }
+pins = {
+	CLK = "MMCI_CLK",
+	CMD = "MMCI_CMD",
+	DAT0 = "MMCI_DAT0",
+	DAT1 = "MMCI_DAT1",
+	DAT2 = "MMCI_DAT2",
+	DAT3 = "MMCI_DAT3",
+	POWER = "MMC_VCC_EN",
+	CD = "MMC_CD",
+}
 
 [peripheral.LOUDSPEAKER]
 type = "speaker"
-port = { in = "PMIC:MONO" }
+port = { IN = "PMIC:MONO" }
 gain = -700
 
 [peripheral.RECEIVER]
 type = "speaker"
-port = { in = "DSP:AFE_EP" }
+port = { IN = "DSP:AFE_EP" }
 
 [gpio.inputs]
 # HWID 407

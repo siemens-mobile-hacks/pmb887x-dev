@@ -10,7 +10,7 @@ cpu.rev = 0x05
 [peripheral.REMOTE_KEYS_PULL_DOWN]
 type = "resistor"
 value = 100000
-port = { a = "ADC:M10" }
+port = { A = "ADC:M10" }
 
 [peripheral.SIM_SLOT]
 type = "iso7816-slot"
@@ -34,14 +34,19 @@ size = 0x1000000 # 16 Mb
 # No graphics companion chip: the panel hangs directly off the serial DIF.
 [peripheral.LCD0]
 type = "lr38826"
-pins = { SCLK = "DISPLAY_CLK", SDI = "DISPLAY_DAT", CS = "DISPLAY_CS" }
+pins = {
+	SCLK = "DISPLAY_CLK",
+	SDI = "DISPLAY_DAT",
+	CS = "DISPLAY_CS",
+	CD = "DISPLAY_RS",
+	RESET = "DISPLAY_RESET",
+}
 width = 132
 height = 176
-in = { CD = "DISPLAY_RS", RESET = "DISPLAY_RESET" }
 
 [peripheral.USB_PORT]
 type = "usb-slave-port"
-port = { device = "USB:USB" }
+pins = { DPLUS = "USB_DPLUS", DMINUS = "USB_DMINUS" }
 
 [peripheral.PMIC]
 type = "d1094xx"
@@ -50,55 +55,51 @@ pins.I2S_TX = "PM_I2S_ADC"
 pins.SCL = "I2C_CLK"
 pins.SDA = "I2C_DAT"
 pins.RINGIN = "PM_RINGIN"
+pins.ON_OFF_OUT = ["PM_ON_OFF", "KEYPAD_EXPANDER:PX_IN0"]
+pins.WDOG = "PM_WADOG"
+pins.RF2EN = "PM_RF2_EN"
+pins.RESET_N = "SCU:RESET"
+pins.PM_INT = "SCU:PM_INT"
 addr = 0x31
 revision = 0xDB
-out.ON_OFF_OUT = ["PM_ON_OFF", "KEYPAD_EXPANDER:PX_IN0"]
-in.WDOG = "PM_WADOG"
-in.RF2EN = "PM_RF2_EN"
-out.RESET_N = "SCU:RESET"
-out.PM_INT = "SCU:PM_INT"
 
 [peripheral.END_KEY]
 type = "key-switch"
 key = "END_CALL"
 level = 0
-out = { out = "PMIC:ON_OFF" }
+pins = { OUT = "PMIC:ON_OFF" }
 
 # Sheet 34: a COP8TAC5XLQ8 (D3401) scans the phone keypad and the slide-out QWERTY
 [peripheral.KEYPAD_EXPANDER]
 type = "siemens-keypad-expander"
-pins = { SCL = "I2C_CLK", SDA = "I2C_DAT" }
+pins = { SCL = "I2C_CLK", SDA = "I2C_DAT", PX_RESET = "PEXT_WAKE_UP", PX_INT_OUT = "PEXT_INT" }
 addr = 0x51
-in = { PX_RESET = "PEXT_WAKE_UP" }
-out = { PX_INT_OUT = "PEXT_INT" }
 
 # Sheet 9, OPEN_CLOSE_DETECTION: two TLE4913 Hall switches (S3251, S3252) under the rotating keyboard magnet
 [peripheral.SLIDER]
 type = "slider-sensor"
-out = { open = "SLIDER_SW2", closed = "SLIDER_SW1" }
+pins = { OPEN = "SLIDER_SW2", CLOSED = "SLIDER_SW1" }
 
 [peripheral.KEYPAD_MATRIX]
 type = "key-matrix"
-in = {
-	in0 = "KEYPAD_EXPANDER:PX_OUT0",
-	in1 = "KEYPAD_EXPANDER:PX_OUT1",
-	in2 = "KEYPAD_EXPANDER:PX_OUT2",
-	in3 = "KEYPAD_EXPANDER:PX_OUT3",
-	in4 = "KEYPAD_EXPANDER:PX_OUT4",
-	in5 = "KEYPAD_EXPANDER:PX_OUT5",
-	in6 = "KEYPAD_EXPANDER:PX_OUT6",
-	in7 = "KEYPAD_EXPANDER:PX_OUT7",
-	in10 = "GND",
-}
-out = {
-	out0 = "KEYPAD_EXPANDER:PX_IN0",
-	out1 = "KEYPAD_EXPANDER:PX_IN1",
-	out2 = "KEYPAD_EXPANDER:PX_IN2",
-	out3 = "KEYPAD_EXPANDER:PX_IN3",
-	out4 = "KEYPAD_EXPANDER:PX_IN4",
-	out5 = "KEYPAD_EXPANDER:PX_IN5",
-	out6 = "KEYPAD_EXPANDER:PX_IN6",
-	out7 = "KEYPAD_EXPANDER:PX_IN7",
+pins = {
+	IN0 = "KEYPAD_EXPANDER:PX_OUT0",
+	IN1 = "KEYPAD_EXPANDER:PX_OUT1",
+	IN2 = "KEYPAD_EXPANDER:PX_OUT2",
+	IN3 = "KEYPAD_EXPANDER:PX_OUT3",
+	IN4 = "KEYPAD_EXPANDER:PX_OUT4",
+	IN5 = "KEYPAD_EXPANDER:PX_OUT5",
+	IN6 = "KEYPAD_EXPANDER:PX_OUT6",
+	IN7 = "KEYPAD_EXPANDER:PX_OUT7",
+	IN10 = "GND",
+	OUT0 = "KEYPAD_EXPANDER:PX_IN0",
+	OUT1 = "KEYPAD_EXPANDER:PX_IN1",
+	OUT2 = "KEYPAD_EXPANDER:PX_IN2",
+	OUT3 = "KEYPAD_EXPANDER:PX_IN3",
+	OUT4 = "KEYPAD_EXPANDER:PX_IN4",
+	OUT5 = "KEYPAD_EXPANDER:PX_IN5",
+	OUT6 = "KEYPAD_EXPANDER:PX_IN6",
+	OUT7 = "KEYPAD_EXPANDER:PX_IN7",
 }
 # keys.NAME = [out, in]
 keys.SOFT_LEFT			= [6, 5]
@@ -168,12 +169,12 @@ keys.QWERTY_SHIFT_RIGHT	= [0, 4]
 
 [peripheral.LOUDSPEAKER]
 type = "speaker"
-port = { in = "PMIC:MONO" }
+port = { IN = "PMIC:MONO" }
 gain = -1150
 
 [peripheral.HEADSET]
 type = "speaker"
-port = { in = "PMIC:STEREO" }
+port = { IN = "PMIC:STEREO" }
 gain = 2000
 
 [peripheral.RF]
