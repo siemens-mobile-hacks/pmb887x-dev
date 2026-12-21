@@ -4,7 +4,6 @@ use strict;
 use File::Basename;
 use lib dirname(__FILE__).'/lib';
 use Data::Dumper;
-use List::Util qw(min max);
 use Sie::CpuMetadata;
 use Sie::BoardMetadata;
 use Sie::Utils;
@@ -28,8 +27,6 @@ print qq|#include "hw/arm/pmb887x/gen/cpu_modules.h"
 
 #include "hw/arm/pmb887x/gen/cpu_meta.h"
 #include "hw/arm/pmb887x/gen/cpu_regs.h"
-#include "hw/arm/pmb887x/gen/dsp.h"
-#include "hw/ifx/dsp/peripheral/regs.h"
 
 #include "hw/core/hw-error.h"
 
@@ -57,8 +54,7 @@ print qq|		default:
 sub genCpuModulesList {
 	my ($cpu_meta) = @_;
 
-	my $dsp_config = genDspConfig($cpu_meta);
-	my $str = $dsp_config // "";
+	my $str = "";
 
 	my @modules;
 	for my $module_id (@{$cpu_meta->getModuleNames()}) {
@@ -190,141 +186,8 @@ sub genCpuModulesList {
 	$str .= "\t.dedicated_pins_count = ".(@dedicated_pins ? "ARRAY_SIZE($dedicated_pins_var)" : "0").",\n";
 	$str .= "\t.gpio_reset = ".(@gpio_reset ? $gpio_reset_var : "NULL").",\n";
 	$str .= "\t.gpio_reset_count = ".(@gpio_reset ? "ARRAY_SIZE($gpio_reset_var)" : "0").",\n";
-	$str .= "\t.dsp_config = ".(defined($dsp_config) ? "&".$cpu_meta->{name}."_dsp_config" : "NULL").",\n";
+	$str .= sprintf("\t.dsp_hardware_version = 0x%04X,\n", $cpu_meta->dspHardwareVersion() // 0);
 	$str .= "};\n\n";
 
-	return $str;
-}
-
-sub getDspMemory {
-	my ($cpu_meta, $space, $name) = @_;
-	my @matches = grep { $_->{space} eq $space && $_->{name} eq $name } @{$cpu_meta->dspMemory()};
-	die "Missing $cpu_meta->{name} DSP $space:$name memory" if @matches != 1;
-	return $matches[0];
-}
-
-sub getDspPages {
-	my ($cpu_meta, $space, $prefix) = @_;
-	my @pages = grep { $_->{space} eq $space && $_->{name} =~ /^\Q$prefix\E\d+$/ } @{$cpu_meta->dspMemory()};
-	@pages = sort { $a->{page} <=> $b->{page} } @pages;
-	for (my $i = 0; $i < @pages; $i++) {
-		die "Invalid $cpu_meta->{name} DSP $space:$prefix page index" if $pages[$i]->{page} != $i;
-	}
-	return @pages;
-}
-
-sub getDspPeripheralMemory {
-	my ($cpu_meta, $module) = @_;
-	my @names = ($module->{name}."_RAM", $module->{base_name}."_RAM");
-	push @names, "DEMODULATOR_RAM" if $module->{definition} eq "BASEBAND";
-
-	for my $name (@names) {
-		my @matches = grep { $_->{space} eq "D" && $_->{name} eq $name } @{$cpu_meta->dspMemory()};
-		return $matches[0] if @matches == 1;
-	}
-	return undef;
-}
-
-sub getPageMask {
-	my ($count) = @_;
-	my $mask = 0;
-	$mask = ($mask << 1) | 1 while $mask + 1 < $count;
-	return $mask;
-}
-
-sub genDspConfig {
-	my ($cpu_meta) = @_;
-	return undef if !defined($cpu_meta->dspRomVersion()) && !@{$cpu_meta->dspMemory()} &&
-		!keys %{$cpu_meta->dspModules()};
-
-	my $cpu = $cpu_meta->{name};
-	my $prefix = uc($cpu)."_TEAK_";
-	getDspMemory($cpu_meta, "P", "PROM_FIXED");
-	getDspMemory($cpu_meta, "D", "SHARED_RAM");
-	getDspMemory($cpu_meta, "D", "DEMODULATOR_RAM");
-	getDspMemory($cpu_meta, "D", "YRAM");
-	my @program_pages = getDspPages($cpu_meta, "P", "PROM_PAGE");
-	my @data_pages = getDspPages($cpu_meta, "D", "DROM_PAGE");
-	die "Missing $cpu DSP ROM version" if !defined($cpu_meta->dspRomVersion());
-	die "Missing $cpu DSP hardware version" if !defined($cpu_meta->dspHardwareVersion());
-	die "Missing $cpu DSP ROM pages" if !@program_pages || !@data_pages;
-	# A CPU without a fixed data ROM pages its whole data ROM window.
-	my $has_data_fixed = grep { $_->{space} eq "D" && $_->{name} eq "DROM_FIXED" } @{$cpu_meta->dspMemory()};
-	my $data_rom_base = $has_data_fixed ? "DROM_FIXED_BASE" : "DROM_PAGE0_BASE";
-
-	my $page_mask = getPageMask(max(scalar(@program_pages), scalar(@data_pages)));
-	my $program_page_shift = 0;
-	my $mask = $page_mask;
-	while ($mask != 0) {
-		$program_page_shift++;
-		$mask >>= 1;
-	}
-
-	my @modules = values %{$cpu_meta->dspModules()};
-	die "Missing $cpu DSP modules" if !@modules;
-	my $mmio_base = min(map { $_->{base} } @modules);
-	my $mmio_end = max(map { $_->{base} + $_->{size} } @modules);
-	die "Invalid $cpu DSP interrupt module base" if $cpu_meta->dspModules()->{INT}->{base} != $mmio_base;
-	$mmio_end = ($mmio_end + 0xFF) & ~0xFF;
-
-	my @peripherals;
-	for my $module (sort { $a->{base} <=> $b->{base} } @modules) {
-		my $memory = getDspPeripheralMemory($cpu_meta, $module);
-
-		# Version and numeric suffixes select register layouts, not QEMU peripheral implementations.
-		my $type = $module->{definition};
-		my $version = $type =~ s/v([0-9]+)$// ? $1 : 0;
-		$type =~ s/_[0-9]+$//;
-		push @peripherals, {
-			name => $module->{name},
-			type => $type,
-			version => $version,
-			base => $module->{base},
-			size => $module->{size},
-			memory => $memory,
-			regs => "ifx_dsp_".lc($module->{definition})."_debug_regs",
-		};
-	}
-	my $str = "static const IfxDspPeripheralConfig ${cpu}_dsp_peripherals[] = {\n";
-	for my $peripheral (@peripherals) {
-		my $memory = $peripheral->{memory};
-
-		$str .= "\t{\n";
-		$str .= "\t\t.name = \"$peripheral->{name}\",\n";
-		$str .= "\t\t.type = IFX_DSP_PERIPHERAL_$peripheral->{type},\n";
-		$str .= "\t\t.version = $peripheral->{version},\n" if $peripheral->{version};
-		$str .= sprintf("\t\t.base = 0x%04X,\n", $peripheral->{base});
-		$str .= sprintf("\t\t.size = 0x%04X,\n", $peripheral->{size});
-		$str .= $memory ? "\t\t.ram_base = ${prefix}$memory->{name}_BASE,\n" : "\t\t.ram_base = 0,\n";
-		$str .= $memory ? "\t\t.ram_size = ${prefix}$memory->{name}_SIZE,\n" : "\t\t.ram_size = 0,\n";
-		$str .= "\t\t.regs = &$peripheral->{regs},\n";
-		$str .= "\t},\n";
-	}
-	$str .= "};\n\n";
-
-	$str .= sprintf(qq|static const IfxDspConfig ${cpu}_dsp_config = {
-	.name = "$cpu",
-	.default_rom_version = 0x%04X,
-	.hardware_version = 0x%04X,
-	.page_field_mask = 0x%04X,
-	.program_page_shift = %u,
-	.program_rom_base = ${prefix}PROM_FIXED_BASE,
-	.program_bank_base = ${prefix}PROM_PAGE0_BASE,
-	.program_bank_count = %u,
-	.data_rom_base = ${prefix}$data_rom_base,
-	.data_bank_base = ${prefix}DROM_PAGE0_BASE,
-	.data_bank_count = %u,
-	.shared_base = ${prefix}SHARED_RAM_BASE,
-	.shared_size = ${prefix}SHARED_RAM_SIZE,
-	.y_space_base = ${prefix}YRAM_BASE,
-	.mmio_base = ${prefix}INT_BASE,
-	.mmio_size = 0x%04X,
-	.peripherals = ${cpu}_dsp_peripherals,
-	.peripheral_count = ARRAY_SIZE(${cpu}_dsp_peripherals),
-};
-
-|, $cpu_meta->dspRomVersion(), $cpu_meta->dspHardwareVersion(), $page_mask, $program_page_shift,
-		scalar(@program_pages), scalar(@data_pages),
-		$mmio_end - $mmio_base);
 	return $str;
 }

@@ -9,12 +9,12 @@ use Sie::Utils;
 
 my $output_dir = dirname(__FILE__).'/../lib/gen';
 my $qemu = 0;
-my ($qemu_cpu_header, $qemu_regs_header);
+my $qemu_regs_header;
 
 if (@ARGV) {
-	die "Usage: $0 [--qemu CPU_HEADER REGS_HEADER]\n" if @ARGV != 3 || $ARGV[0] ne '--qemu';
+	die "Usage: $0 [--qemu REGS_HEADER]\n" if @ARGV != 2 || $ARGV[0] ne '--qemu';
 	$qemu = 1;
-	($qemu_cpu_header, $qemu_regs_header) = @ARGV[1, 2];
+	$qemu_regs_header = $ARGV[1];
 }
 
 my @cpus = sort @{Sie::CpuMetadata::getCpus()};
@@ -22,8 +22,6 @@ my @cpu_metadata = map { Sie::CpuMetadata->new($_) } @cpus;
 my ($register_header, $cpu_register_headers) = genRegisterHeaders(\@cpu_metadata, !$qemu, $qemu);
 
 if ($qemu) {
-	my $cpu_registers = join("", map { $cpu_register_headers->{$_->{name}} } @cpu_metadata);
-	writeFile($qemu_cpu_header, genQemuHeader(\@cpu_metadata).$cpu_registers);
 	my %definitions = map { $_->{definition} => 1 } map { values %{$_->dspModules()} } @cpu_metadata;
 	my $debug_regs = join("", map { "extern const DebugRegs ifx_dsp_".lc($_)."_debug_regs;\n" } sort keys %definitions);
 	writeFile($qemu_regs_header, tabsToSpaces("#pragma once\n\n#include \"qemu/debug-regs.h\"\n".$register_header.
@@ -83,18 +81,6 @@ sub genBspCpuHeader {
 	$register_header =~ s/^\n//;
 
 	my $str = printTable(\@header).$register_header;
-	$str =~ s/\s+\z/\n/;
-	return $str;
-}
-
-sub genQemuHeader {
-	my ($cpu_metadata) = @_;
-	my @header = ("#pragma once", "");
-	for my $cpu_meta (@$cpu_metadata) {
-		appendCpuMap(\@header, $cpu_meta, uc($cpu_meta->{name})."_TEAK_");
-	}
-
-	my $str = printTable(\@header);
 	$str =~ s/\s+\z/\n/;
 	return $str;
 }
@@ -318,9 +304,8 @@ sub genRegisterHeaders {
 			my $cpu = $cpu_meta->{name};
 			my $define = $cpu_defines{$cpu}->{$name};
 			next if !$define;
-			my $specific_name = $qemu_output ? uc($cpu)."_".$name : $name;
-			$specific_defines{$cpu}->{$specific_name} = $define;
-			push @{$specific_order{$cpu}}, $specific_name;
+			$specific_defines{$cpu}->{$name} = $define;
+			push @{$specific_order{$cpu}}, $name;
 		}
 	}
 
