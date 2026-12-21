@@ -30,7 +30,7 @@ my %ICACHE_SIZES = (
 die "Usage: $0 CHIPS_SOURCE DSP_CONFIGS_SOURCE\n" if @ARGV != 2;
 my ($chips_file, $dsp_configs_file) = @ARGV;
 
-my @chips = grep { $_->{soc}->{realize} } map { Sie::CpuMetadata->new($_) } @{Sie::CpuMetadata::getCpus()};
+my @chips = grep { $_->{soc}->{icache} } map { Sie::CpuMetadata->new($_) } @{Sie::CpuMetadata::getCpus()};
 die "No CPU config describes a QEMU SoC" if !@chips;
 
 my $chips = "#include \"qemu/osdep.h\"\n#include \"chip.h\"\n\n";
@@ -81,16 +81,8 @@ sub genChip {
 	my $str = "";
 
 	my %wrappers = map { $_->[1] => $_->[0] } @{$cpu_meta->{soc_wiring}->{kernel} // []};
-	my @order;
-	for my $name (@{socValue($cpu_meta, "realize")}) {
-		die "$cpu.cfg: kernel $name is realized by its wrapper, not in .realize" if $wrappers{$name};
-		push @order, $name, grep { $wrappers{$_} eq $name } sort keys %wrappers;
-	}
+	my @order = getRealizeOrder($cpu_meta, \%wrappers);
 	my %realized = map { $_ => 1 } @order;
-	for my $module (values %{$cpu_meta->{modules}}) {
-		next if !$module->{qemu};
-		die "$cpu.cfg: module $module->{name} is missing in .realize" if !$realized{$module->{name}};
-	}
 	for my $kernel_name (sort keys %wrappers) {
 		die "$cpu.cfg: .kernel names unknown module $kernel_name" if !$cpu_meta->{modules}->{$kernel_name};
 		my $wrapper = $cpu_meta->{modules}->{$wrappers{$kernel_name}};
@@ -103,7 +95,6 @@ sub genChip {
 	my @modules;
 	for my $name (@order) {
 		my $module = $cpu_meta->{modules}->{$name};
-		die "$cpu.cfg: .realize names unknown module $name" if !$module || !$module->{qemu};
 		my $var = lc("${cpu}_$module->{name}");
 
 		my @irqs = map { $module->{irqs}->{$_} } grep { exists $module->{irqs}->{$_} } @{$module->{irqs_needed}};
@@ -266,6 +257,41 @@ sub genChip {
 	$str .= "\t.mmio_count = ".(@mmio ? "ARRAY_SIZE(${cpu}_mmio)" : "0").",\n";
 	$str .= "};\n\n";
 	return $str;
+}
+
+# A module realizes after the modules whose clocks it reads; a kernel realizes with its wrapper, right after it.
+sub getRealizeOrder {
+	my ($cpu_meta, $wrappers) = @_;
+	my $cpu = $cpu_meta->{name};
+	my @names = grep { $cpu_meta->{modules}->{$_}->{qemu} } @{$cpu_meta->getModuleNames()};
+	my $unit = sub { $wrappers->{$_[0]} // $_[0] };
+
+	my %prerequisites;
+	my $add_prerequisite = sub {
+		my ($module, $prerequisite) = map { $unit->($_) } @_;
+		$prerequisites{$module}->{$prerequisite} = 1 if $module ne $prerequisite;
+	};
+	for my $name (@names) {
+		$add_prerequisite->($name, "CGU") if $cpu_meta->{modules}->{$name}->{clock};
+	}
+	for my $wire (@{$cpu_meta->{soc_wiring}->{clock} // []}) {
+		my ($out_device) = split(/:/, $wire->[0]);
+		my ($in_device) = split(/:/, $wire->[1]);
+		$add_prerequisite->($in_device, $out_device) if $out_device ne "CPU";
+	}
+
+	my @units = grep { !$wrappers->{$_} } @names;
+	my (@order, %placed);
+	while (@order < @units) {
+		my ($next) = grep {
+			my $name = $_;
+			!$placed{$name} && !grep { !$placed{$_} } keys %{$prerequisites{$name} // {}}
+		} @units;
+		die "$cpu.cfg: clock dependencies between modules form a cycle" if !defined($next);
+		$placed{$next} = 1;
+		push @order, $next;
+	}
+	return map { my $name = $_; ($name, grep { ($wrappers->{$_} // "") eq $name } @names) } @order;
 }
 
 sub getDspMemory {
