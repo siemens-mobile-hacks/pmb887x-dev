@@ -80,11 +80,24 @@ sub genChip {
 	my $cpu = $cpu_meta->{name};
 	my $str = "";
 
-	my @order = @{socValue($cpu_meta, "realize")};
+	my %wrappers = map { $_->[1] => $_->[0] } @{$cpu_meta->{soc_wiring}->{kernel} // []};
+	my @order;
+	for my $name (@{socValue($cpu_meta, "realize")}) {
+		die "$cpu.cfg: kernel $name is realized by its wrapper, not in .realize" if $wrappers{$name};
+		push @order, $name, grep { $wrappers{$_} eq $name } sort keys %wrappers;
+	}
 	my %realized = map { $_ => 1 } @order;
 	for my $module (values %{$cpu_meta->{modules}}) {
 		next if !$module->{qemu};
 		die "$cpu.cfg: module $module->{name} is missing in .realize" if !$realized{$module->{name}};
+	}
+	for my $kernel_name (sort keys %wrappers) {
+		die "$cpu.cfg: .kernel names unknown module $kernel_name" if !$cpu_meta->{modules}->{$kernel_name};
+		my $wrapper = $cpu_meta->{modules}->{$wrappers{$kernel_name}};
+		my $region = $wrapper->{regions}->{KERNEL};
+		die "$cpu.cfg: wrapper $wrapper->{name} has no KERNEL region" if !$region;
+		die "$cpu.cfg: kernel $kernel_name is not at the KERNEL region of $wrapper->{name}"
+			if $cpu_meta->{modules}->{$kernel_name}->{base} != $wrapper->{base} + $region->{start};
 	}
 
 	my @modules;
@@ -141,6 +154,7 @@ sub genChip {
 			sprintf("0x%08X,", $module->{base}),
 			cString($module->{clock}).",",
 			cString($module->{bus}).",",
+			cString($wrappers{$name}).",",
 			@irqs ? "${var}_irqs," : "NULL,",
 			@irqs ? "ARRAY_SIZE(${var}_irqs)," : "0,",
 			@functions ? "${var}_gpios," : "NULL,",
