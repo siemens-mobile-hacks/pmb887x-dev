@@ -674,7 +674,7 @@ sub parseModule {
 					push @{$module->{gpio_lines}}, $gpio_line;
 					$module->{gpio_line_pulls}->{$gpio_line} = $gpio_pull if defined($gpio_pull);
 				} else {
-					if ($key eq "type" || $key eq "name" || $key eq "descr" || $key eq "qemu" || $key eq "qemu_dir") {
+					if ($key eq "type" || $key eq "name" || $key eq "descr" || $key eq "qemu" || $key eq "qemu_dir" || $key eq "qemu_file") {
 						$module->{$key} = $value;
 					} elsif ($key eq "id") {
 						$module->{ids} = [map { parseAnyInt($_) } split(/\s*,\s*/, $value)];

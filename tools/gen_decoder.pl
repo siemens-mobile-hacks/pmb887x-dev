@@ -11,7 +11,6 @@ use Sie::Utils;
 
 my $cpu_meta = Sie::CpuMetadata->new("generic");
 my $all_peripherals = $cpu_meta->getAllPeripherals();
-my $peripherals = [grep { !$_->{qemu_dir} } @$all_peripherals];
 my @cpu_metadata = map { Sie::CpuMetadata->new($_) } @{Sie::CpuMetadata::getCpus()};
 my %dsp_definitions;
 
@@ -26,25 +25,21 @@ if (@ARGV == 2 && $ARGV[0] eq "--peripherals") {
 	exit;
 }
 
-if (@ARGV) {
-	die "Usage: $0 [--header | --peripherals QEMU_ROOT]\n" if @ARGV != 1 || $ARGV[0] ne "--header";
-	print genDecoderHeader($cpu_meta, $peripherals, \%dsp_definitions);
+if (@ARGV == 3 && $ARGV[0] eq "--modules") {
+	genModuleRegs($ARGV[1]);
+	genDspModuleRegs($ARGV[2]);
 	exit;
 }
 
-my $str = "#include \"hw/arm/pmb887x/gen/cpu_meta.h\"\n#include \"hw/arm/pmb887x/gen/cpu_regs.h\"\n\n";
-
-for my $module (@{$cpu_meta->getAllModules()}) {
-	$str .= genModuleHeader($cpu_meta, $module);
+if (@ARGV) {
+	die "Usage: $0 [--header | --peripherals QEMU_ROOT | --modules QEMU_ROOT DSP_REGS_SOURCE]\n"
+		if @ARGV != 1 || $ARGV[0] ne "--header";
+	print genDecoderHeader();
+	exit;
 }
 
-for my $peripheral (@$peripherals) {
-	$str .= genPeripheralHeader($peripheral);
-}
-
-for my $definition (sort keys %dsp_definitions) {
-	$str .= genDspModuleHeader($dsp_definitions{$definition});
-}
+my $str = "#include \"hw/arm/pmb887x/gen/cpu_meta.h\"\n#include \"hw/arm/pmb887x/gen/cpu_regs.h\"\n".
+	"#include \"hw/ifx/vic/regs.h\"\n\n";
 
 my @cpus;
 
@@ -109,9 +104,7 @@ const pmb887x_cpu_meta_t *pmb887x_get_cpu_meta(int cpu) {
 print $str;
 
 sub genDecoderHeader {
-	my ($cpu_meta, $peripherals, $dsp_definitions) = @_;
-
-	my $str = <<'HEADER';
+	return <<'HEADER';
 #pragma once
 
 #include "qemu/osdep.h"
@@ -145,20 +138,36 @@ struct pmb887x_cpu_meta_t {
 };
 
 const pmb887x_cpu_meta_t *pmb887x_get_cpu_meta(int cpu);
-
 HEADER
+}
 
-	for my $module (@{$cpu_meta->getAllModules()}) {
-		$str .= "extern const DebugRegs ".exportedRegsVar(lc($module->{name})).";\n";
-	}
-	for my $peripheral (@$peripherals) {
-		$str .= "extern const DebugRegs ".exportedRegsVar(peripheralVar($peripheral)).";\n";
-	}
-	for my $definition (sort keys %$dsp_definitions) {
-		$str .= "extern const DebugRegs ".exportedRegsVar(dspModuleVar($dsp_definitions->{$definition})).";\n";
-	}
+sub genModuleRegs {
+	my ($qemu_root) = @_;
 
-	return $str;
+	for my $module (grep { $_->{qemu_dir} } @{$cpu_meta->getAllModules()}) {
+		my $name = $module->{qemu_file} // "regs";
+		my $str = "#include \"qemu/osdep.h\"\n#include \"$name.h\"\n\n".genModuleHeader($cpu_meta, $module);
+		$str =~ s/\n+\z/\n/;
+		writeFile("$qemu_root/$module->{qemu_dir}/$name.c", tabsToSpaces($str));
+	}
+}
+
+sub genDspModuleRegs {
+	my ($file) = @_;
+
+	my $str = "#include \"qemu/osdep.h\"\n#include \"regs.h\"\n\n";
+	for my $definition (sort keys %dsp_definitions) {
+		$str .= genDspModuleHeader($dsp_definitions{$definition});
+	}
+	$str =~ s/\n+\z/\n/;
+	writeFile($file, tabsToSpaces($str));
+}
+
+sub writeFile {
+	my ($file, $data) = @_;
+	open my $fp, ">", $file or die "open($file): $!";
+	print $fp $data;
+	close $fp;
 }
 
 sub genModuleHeader {
@@ -266,7 +275,7 @@ sub genModuleHeader {
 		$str .= printTable(\@regions, "\t{", "},");
 		$str .= "};\n\n";
 	}
-	$str .= genExportedRegs(lc($module->{name}), 4, 8, @regions ? $regions_var : undef);
+	$str .= genExportedRegs(lc($module->{name}), 4, 8, @regions ? $regions_var : undef, qemuModuleRegsVar($module));
 	
 	return $str."\n";
 }
@@ -276,11 +285,12 @@ sub genModelPeripheralRegs {
 
 	for my $peripheral (grep { $_->{qemu_dir} } @$all_peripherals) {
 		my $var = peripheralVar($peripheral);
-		my $file = "$qemu_root/$peripheral->{qemu_dir}/regs.c";
+		my $name = $peripheral->{qemu_file} // "regs";
+		my $file = "$qemu_root/$peripheral->{qemu_dir}/$name.c";
 		open my $fp, ">", $file or die "open($file): $!";
 		my $str = genPeripheralHeader($peripheral, $var, undef, "${var}_debug_regs", 1);
 		$str =~ s/\n+\z/\n/;
-		print $fp "#include \"qemu/osdep.h\"\n#include \"regs.h\"\n\n".tabsToSpaces($str);
+		print $fp "#include \"qemu/osdep.h\"\n#include \"$name.h\"\n\n".tabsToSpaces($str);
 		close $fp;
 	}
 }
@@ -379,7 +389,7 @@ sub genExportedRegs {
 
 sub exportedRegsVar {
 	my ($var) = @_;
-	return "pmb887x_${var}_regs";
+	return "ifx_${var}_debug_regs";
 }
 
 sub dspModuleVar {

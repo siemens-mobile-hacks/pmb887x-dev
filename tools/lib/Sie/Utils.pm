@@ -8,7 +8,7 @@ use File::Slurp qw(read_file);
 use List::Util qw(min max);
 use POSIX qw(ceil);
 
-our @EXPORT = qw|getDataDir parseAnyInt getSortedKeys printTable tabsToSpaces peripheralFieldMacro peripheralValueMacro bin2hex hex2bin parseIniFile hexdump|;
+our @EXPORT = qw|getDataDir parseAnyInt getSortedKeys printTable tabsToSpaces qemuModuleRegsVar peripheralFieldMacro peripheralValueMacro bin2hex hex2bin parseIniFile hexdump|;
 
 sub bin2hex($) {
 	my ($text) = @_;
@@ -74,6 +74,15 @@ sub peripheralValueMacro {
 	$name =~ s/{field}/$field_name/g;
 	$name =~ s/{value}/$value_name/g;
 	return $peripheral->{id}."_".$name;
+}
+
+sub qemuModuleRegsVar {
+	my ($module) = @_;
+	if ($module->{qemu_dir} =~ m{^hw/amba/([\w-]+)$}) {
+		(my $name = $1) =~ s/-/_/g;
+		return "${name}_debug_regs";
+	}
+	return "ifx_".lc($module->{name})."_debug_regs";
 }
 
 sub tabsToSpaces {

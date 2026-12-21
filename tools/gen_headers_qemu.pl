@@ -2,7 +2,6 @@
 use warnings;
 use strict;
 use File::Basename;
-use File::Path qw(make_path);
 use lib dirname(__FILE__).'/lib';
 use Data::Dumper;
 use List::Util qw(min max);
@@ -10,9 +9,20 @@ use Sie::CpuMetadata;
 use Sie::BoardMetadata;
 use Sie::Utils;
 
+my %COMMON_REGS_HEADERS = (
+	MOD		=> "hw/ifx/mod-regs.h",
+	AMBA	=> "hw/amba/primecell-regs.h",
+);
+
 if (@ARGV) {
-	die "Usage: $0 [--peripherals GEN_DIR QEMU_ROOT]\n" if @ARGV != 3 || $ARGV[0] ne "--peripherals";
-	genPeripheralHeaders($ARGV[1], $ARGV[2]);
+	die "Usage: $0 [--peripherals QEMU_ROOT | --modules QEMU_ROOT]\n" if @ARGV != 2;
+	if ($ARGV[0] eq "--peripherals") {
+		genPeripheralHeaders($ARGV[1]);
+	} elsif ($ARGV[0] eq "--modules") {
+		genModuleHeaders($ARGV[1]);
+	} else {
+		die "Unknown mode: $ARGV[0]\n";
+	}
 	exit;
 }
 
@@ -25,27 +35,52 @@ for my $cpu (@{Sie::CpuMetadata::getCpus()}) {
 	$cpu_id++;
 }
 
-my $cpu_meta = Sie::CpuMetadata->new("generic");
-$str .= getCommonRegsHeader($cpu_meta, $cpu_meta->{common});
-for my $module (@{$cpu_meta->getAllModules()}) {
-	$str .= genModuleHeader($cpu_meta, $module);
+print $str;
+
+sub genModuleHeaders {
+	my ($qemu_root) = @_;
+	my $cpu_meta = Sie::CpuMetadata->new("generic");
+
+	for my $group (sort keys %COMMON_REGS_HEADERS) {
+		my %regs = map { $_ => $cpu_meta->{common}->{$_} } grep { /^${group}_/ } keys %{$cpu_meta->{common}};
+		my $str = "#pragma once\n\n".getCommonRegsHeader($cpu_meta, \%regs);
+		$str =~ s/\s+\z/\n/;
+		writeFile("$qemu_root/include/$COMMON_REGS_HEADERS{$group}", tabsToSpaces($str));
+	}
+
+	for my $module (@{$cpu_meta->getAllModules()}) {
+		die "Module $module->{name} has no .qemu_dir" if $module->{qemu} && !$module->{qemu_dir};
+		next if !$module->{qemu_dir};
+
+		my %groups = map { (split(/_/, $_->{common}))[0] => 1 } grep { $_->{common} } values %{$module->{regs}};
+		my $str = "#pragma once\n\n#include \"qemu/debug-regs.h\"\n";
+		for my $group (sort keys %groups) {
+			die "Unknown common register group $group" if !exists $COMMON_REGS_HEADERS{$group};
+			$str .= "#include \"$COMMON_REGS_HEADERS{$group}\"\n";
+		}
+		my $body = genModuleHeader($cpu_meta, $module);
+		$body =~ s/\s+\z/\n/;
+		$str .= "\n".$body."\nextern const DebugRegs ".qemuModuleRegsVar($module).";\n";
+		my $file = "$qemu_root/$module->{qemu_dir}/".($module->{qemu_file} // "regs").".h";
+		writeFile($file, tabsToSpaces($str));
+	}
 }
 
-print $str."\n";
+sub writeFile {
+	my ($file, $data) = @_;
+	open my $fp, ">", $file or die "open($file): $!";
+	print $fp $data;
+	close $fp;
+}
 
 sub genPeripheralHeaders {
-	my ($gen_dir, $qemu_root) = @_;
+	my ($qemu_root) = @_;
 	my $cpu_meta = Sie::CpuMetadata->new("generic");
-	make_path($gen_dir);
 
 	for my $peripheral (@{$cpu_meta->getAllPeripherals()}) {
-		my $file = $peripheral->{qemu_dir} ?
-			"$qemu_root/$peripheral->{qemu_dir}/regs.h" : "$gen_dir/$peripheral->{id}.h";
-		my $str = genPeripheralHeader($peripheral);
-		$str = tabsToSpaces($str) if $peripheral->{qemu_dir};
-		open my $fp, ">", $file or die "open($file): $!";
-		print $fp $str;
-		close $fp;
+		next if !$peripheral->{qemu_dir};
+		my $file = "$qemu_root/$peripheral->{qemu_dir}/".($peripheral->{qemu_file} // "regs").".h";
+		writeFile($file, tabsToSpaces(genPeripheralHeader($peripheral)));
 	}
 }
 
@@ -62,7 +97,7 @@ sub genPeripheralHeader {
 	push @header, "#pragma once";
 	push @header, "";
 	push @header, "#include \"qemu/bitops.h\"";
-	push @header, "#include \"qemu/debug-regs.h\"" if $peripheral->{qemu_dir};
+	push @header, "#include \"qemu/debug-regs.h\"";
 	push @header, "";
 	push @header, "// ".$peripheral->{id};
 	push @header, "// ".$peripheral->{descr} if $peripheral->{descr};
@@ -96,7 +131,7 @@ sub genPeripheralHeader {
 				push @header, ["#define", $field_macro."_SHIFT", $field->{start}];
 			} else {
 				push @header, ["#define", $field_macro, "BIT(".$field->{start}.")", $descr];
-				push @header, ["#define", $field_macro."_SHIFT", $field->{start}] if $peripheral->{qemu_dir};
+				push @header, ["#define", $field_macro."_SHIFT", $field->{start}];
 			}
 
 			for my $value_name (getSortedKeys($field->{values})) {
@@ -108,7 +143,7 @@ sub genPeripheralHeader {
 		push @header, [];
 	}
 
-	push @header, "extern const DebugRegs ".lc($peripheral->{id})."_debug_regs;" if $peripheral->{qemu_dir};
+	push @header, "extern const DebugRegs ".lc($peripheral->{id})."_debug_regs;";
 
 	my $str = printTable(\@header);
 	$str =~ s/\s+\z/\n/;

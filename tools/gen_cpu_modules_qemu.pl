@@ -29,6 +29,7 @@ print qq|#include "hw/arm/pmb887x/gen/cpu_modules.h"
 #include "hw/arm/pmb887x/gen/cpu_meta.h"
 #include "hw/arm/pmb887x/gen/cpu_regs.h"
 #include "hw/arm/pmb887x/gen/dsp.h"
+#include "hw/ifx/dsp/peripheral/regs.h"
 
 #include "hw/core/hw-error.h"
 
@@ -281,7 +282,7 @@ sub genDspConfig {
 			base => $module->{base},
 			size => $module->{size},
 			memory => $memory,
-			regs => "pmb887x_dsp_".lc($module->{definition})."_regs",
+			regs => "ifx_dsp_".lc($module->{definition})."_debug_regs",
 		};
 	}
 	my $str = "static const pmb887x_dsp_peripheral_config_t ${cpu}_dsp_peripherals[] = {\n";
