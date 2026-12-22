@@ -869,6 +869,24 @@ devices = ["siemens-cx75"]
 [s1d13732-memory-port]
 devices = ["siemens-cx75"]
 
+[s1d13732-clock]
+devices = ["siemens-cx75"]
+
+[s1d13732-irq]
+devices = ["siemens-cx75"]
+
+[s1d13732-gpio]
+devices = ["siemens-cx75"]
+
+[s1d13732-bypass]
+devices = ["siemens-cx75"]
+
+[s1d13732-serial-bypass]
+devices = ["siemens-cx75"]
+
+[s1d13732-lcd-if]
+devices = ["siemens-cx75"]
+
 [usart]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 

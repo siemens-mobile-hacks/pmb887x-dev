@@ -19,6 +19,11 @@ enum s1d13732_command {
 	S1D13732_COMMAND_BYPASS_STREAM = 0xD000,
 };
 
+enum s1d13732_bypass_mode {
+	S1D13732_BYPASS_MODE_LCD1_PARALLEL = 2,
+	S1D13732_BYPASS_MODE_LCD2_SERIAL = 6,
+};
+
 void s1d13732_host_init(void);
 void s1d13732_host_select(bool selected);
 void s1d13732_host_send_command(uint16_t command);

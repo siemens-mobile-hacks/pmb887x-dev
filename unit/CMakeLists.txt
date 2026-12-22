@@ -421,6 +421,44 @@ add_peripheral_test(
 	s1d/s1d13732/common/s1d13732-board.c
 	s1d/s1d13732/common/s1d13732-host.c
 )
+add_peripheral_test(
+	s1d13732-clock
+	s1d/s1d13732/clock/clock.c
+	s1d/s1d13732/common/s1d13732-board.c
+	s1d/s1d13732/common/s1d13732-host.c
+	s1d/s1d13732/common/s1d13732-rgb.c
+)
+add_peripheral_test(
+	s1d13732-irq
+	s1d/s1d13732/irq/irq.c
+	s1d/s1d13732/common/s1d13732-board.c
+	s1d/s1d13732/common/s1d13732-host.c
+	s1d/s1d13732/common/s1d13732-rgb.c
+)
+add_peripheral_test(
+	s1d13732-gpio
+	s1d/s1d13732/gpio/gpio.c
+	s1d/s1d13732/common/s1d13732-board.c
+	s1d/s1d13732/common/s1d13732-host.c
+)
+add_peripheral_test(
+	s1d13732-bypass
+	s1d/s1d13732/bypass/bypass.c
+	s1d/s1d13732/common/s1d13732-board.c
+	s1d/s1d13732/common/s1d13732-host.c
+)
+add_peripheral_test(
+	s1d13732-serial-bypass
+	s1d/s1d13732/serial-bypass/serial-bypass.c
+	s1d/s1d13732/common/s1d13732-board.c
+	s1d/s1d13732/common/s1d13732-host.c
+)
+add_peripheral_test(
+	s1d13732-lcd-if
+	s1d/s1d13732/lcd-if/lcd-if.c
+	s1d/s1d13732/common/s1d13732-board.c
+	s1d/s1d13732/common/s1d13732-host.c
+)
 add_peripheral_test(usart usart/test.c usart/usart.c)
 add_peripheral_test(usart-dma usart/test-dma.c usart/usart.c)
 add_peripheral_test(usart-dma-requests usart/dma-requests.c)

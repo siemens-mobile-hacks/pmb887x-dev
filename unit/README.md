@@ -137,6 +137,12 @@ success.
 | `s1d-memory` | Epson S1D graphics chip: SRAM blocks at the start, across a 64 KiB page and at the end, and a single word between its neighbours |
 | `s1d13732-host` | S1D13732 host protocol: identification, hardware and software reset, held chip select, burst on one register, and interrupted commands; fails in QEMU because the model is incomplete |
 | `s1d13732-memory-port` | S1D13732 SRAM port: address latch, increment and wrap, access against the selected direction, rectangles, DMA, and power save; fails in QEMU because the model is incomplete |
+| `s1d13732-clock` | S1D13732 PLL, system and pixel clock dividers measured by the panel frame time, power save, and operation from the input clock; fails in QEMU because the model is incomplete |
+| `s1d13732-irq` | S1D13732 interrupt line: every manual request with its mask, memory read error, and panel frame event; fails in QEMU because the model is incomplete |
+| `s1d13732-gpio` | S1D13732 GPIO outputs in power save and in operation, software reset, and input pull-down; fails in QEMU because the model is incomplete |
+| `s1d13732-bypass` | S1D13732 parallel panel bypass sampled on FPDAT0: command and data frames, 16 and 18 bpp streams, and register access after a stream; fails in QEMU because the model is incomplete |
+| `s1d13732-serial-bypass` | S1D13732 panel words sent with the panel chip select do not reach or disturb the registers |
+| `s1d13732-lcd-if` | S1D13732 panel interface: frame time of parallel and serial data formats, busy and completion flags, pixel data on FPDAT0, and synchronization input; fails in QEMU because the model is incomplete |
 | `ati-host` | ATI host window: config registers, status port, auto-increment, BAM byte/word/dword/pre-fetch, MM halfword writes, soft reset, CIF_CNTL byte swapping, address increment/sustain/wrap modes for channels A and B, rectangle access, SEL_BE byte writes, BUS_CNTL bit 2 parameter capture, channel B writes and reads, SCRATCH config field, SRAM and unmapped chip memory |
 | `ati-clock` | ATI PLL32 and PLL2 setup with VCO calibration, VCLK source and divider, timer rate, clock-test counts, and the STATUS power mode |
 | `ati-power` | ATI firmware standby modes 3 and 6: PWM and the 2D engine keep running; wake by an index access and a dummy write |
