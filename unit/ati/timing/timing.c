@@ -14,6 +14,10 @@
 #define FILL_PS_PER_PIXEL 47000U
 #define COPY_PS_PER_PIXEL 95000U
 #define E2_ADD_PS_PER_PIXEL 103000U
+#define SCLK_XTAL_DIV_9 (8U << W218X_SCLK_CNTL_SCLK_POST_DIV_SLOW_SHIFT)
+#define SCLK_PLL2_DIV_9 (W218X_SCLK_CNTL_SCLK_SRC_SEL_PLL2 | (8U << W218X_SCLK_CNTL_SCLK_POST_DIV_FAST_SHIFT))
+#define SCLK_PLL2_DIV_16 (W218X_SCLK_CNTL_SCLK_SRC_SEL_PLL2 | (15U << W218X_SCLK_CNTL_SCLK_POST_DIV_FAST_SHIFT))
+#define PLL2_START_US 2000U
 #define E2_UNITY_INCREMENT \
 	((0x1000U << W218X_SRC_INC_SRC_XINC_SHIFT) | (0x1000U << W218X_SRC_INC_SRC_YINC_SHIFT))
 #define E2_GLOBAL_ALPHA_HALF 0x080808U
@@ -173,6 +177,28 @@ static void test_fill_time(void) {
 	uint32_t slope_ps = engine_ps_per_pixel("fill", engine_configure_fill, &E2_UNITY);
 	test_check("a 16 bpp solid fill takes 47 ns per pixel +- 15% at the reset clocks",
 		test_u32_in_interval(slope_ps, FILL_PS_PER_PIXEL * 85 / 100, FILL_PS_PER_PIXEL * 115 / 100));
+}
+
+static uint32_t copy_ps_per_pixel_with(uint32_t sclk_cntl) {
+	ati_mm_update(W218X_SCLK_CNTL, W218X_SCLK_CNTL_SCLK_SRC_SEL | W218X_SCLK_CNTL_SCLK_POST_DIV_FAST |
+		W218X_SCLK_CNTL_SCLK_POST_DIV_SLOW, sclk_cntl);
+	return engine_ps_per_pixel("SRCCOPY", engine_configure_copy, &E2_UNITY);
+}
+
+static void test_sclk_dividers(void) {
+	test_category("SCLK dividers");
+	ati_pll2_start();
+	stopwatch_usleep_wd(PLL2_START_US);
+	uint32_t reset_ps = copy_ps_per_pixel_with(0);
+	uint32_t xtal_div_9_ps = copy_ps_per_pixel_with(SCLK_XTAL_DIV_9);
+	uint32_t pll2_div_9_ps = copy_ps_per_pixel_with(SCLK_PLL2_DIV_9);
+	uint32_t pll2_div_16_ps = copy_ps_per_pixel_with(SCLK_PLL2_DIV_16);
+	ati_mm_update(W218X_SCLK_CNTL, W218X_SCLK_CNTL_SCLK_SRC_SEL | W218X_SCLK_CNTL_SCLK_POST_DIV_FAST |
+		W218X_SCLK_CNTL_SCLK_POST_DIV_SLOW, 0);
+	test_check("SCLK_POST_DIV_SLOW 8 divides the reference clock by 9",
+		test_u32_in_interval(xtal_div_9_ps, reset_ps * 85 / 10, reset_ps * 95 / 10));
+	test_check("SCLK_POST_DIV_FAST 8 divides PLL2 by 9, 15 by 16",
+		test_u32_in_interval(pll2_div_16_ps, pll2_div_9_ps * 16 / 9 * 90 / 100, pll2_div_9_ps * 16 / 9 * 110 / 100));
 }
 
 static void test_copy_time(void) {
@@ -342,6 +368,7 @@ int main(void) {
 	test_e2_time();
 	test_cp_time();
 	test_me_insn_time();
+	test_sclk_dividers();
 	test_check("no read timed out", ati_read_timeouts == 0);
 	return test_finish();
 }

@@ -393,15 +393,13 @@
 #define	W218X_SCLK_CNTL_SCLK_SRC_SEL								GENMASK(1, 0)			 // Marvin map; writable on the W2182
 #define	W218X_SCLK_CNTL_SCLK_SRC_SEL_SHIFT							0
 #define	W218X_SCLK_CNTL_SCLK_SRC_SEL_PLL2							0x1
-#define	W218X_SCLK_CNTL_UNK2										GENMASK(3, 2)			 // Writable, reset 0x0
+#define	W218X_SCLK_CNTL_UNK2										GENMASK(5, 2)			 // Writable, reset 0x0
 #define	W218X_SCLK_CNTL_UNK2_SHIFT									2
-#define	W218X_SCLK_CNTL_SCLK_POST_DIV_FAST							GENMASK(6, 4)			 // Marvin map; writable on the W2182
-#define	W218X_SCLK_CNTL_SCLK_POST_DIV_FAST_SHIFT					4
-#define	W218X_SCLK_CNTL_UNK7										GENMASK(10, 7)			 // Writable, reset 0x0
-#define	W218X_SCLK_CNTL_UNK7_SHIFT									7
-#define	W218X_SCLK_CNTL_SCLK_POST_DIV_SLOW							GENMASK(13, 11)			 // Marvin map; writable on the W2182
+#define	W218X_SCLK_CNTL_SCLK_POST_DIV_FAST							GENMASK(9, 6)			 // Divider minus 1 with SCLK from PLL2 (2D fill time on a W2182)
+#define	W218X_SCLK_CNTL_SCLK_POST_DIV_FAST_SHIFT					6
+#define	W218X_SCLK_CNTL_UNK10										BIT(10)					 // Writable, reset 0
+#define	W218X_SCLK_CNTL_SCLK_POST_DIV_SLOW							GENMASK(14, 11)			 // Divider minus 1 with SCLK from the reference clock (2D fill time on a W2182)
 #define	W218X_SCLK_CNTL_SCLK_POST_DIV_SLOW_SHIFT					11
-#define	W218X_SCLK_CNTL_UNK14										BIT(14)					 // Writable, reset 0
 #define	W218X_SCLK_CNTL_DISP_CG_OK2SWITCH_EN						BIT(15)					 // Marvin map; writable on the W2182
 #define	W218X_SCLK_CNTL_SCLK_FORCE_MUX								GENMASK(21, 16)			 // Marvin map; writable on the W2182
 #define	W218X_SCLK_CNTL_SCLK_FORCE_MUX_SHIFT						16
@@ -680,10 +678,10 @@
 #define	W218X_RBBM_STATUS_HIRQ_IN_RTBUF								BIT(11)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_RBBM_STATUS_CPRQ_IN_RTBUF								BIT(12)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_RBBM_STATUS_CFRQ_IN_RTBUF								BIT(13)					 // Marvin map; reads 0 after writes on the W2182
-#define	W218X_RBBM_STATUS_CF_PIPE_BUSY								BIT(14)					 // 1 while WAIT_UNTIL holds the command FIFO
+#define	W218X_RBBM_STATUS_CF_PIPE_BUSY								BIT(14)					 // 1 while WAIT_UNTIL or a 2D operation holds the command FIFO
 #define	W218X_RBBM_STATUS_ENG_EV_BUSY								BIT(15)					 // 1 while WAIT_UNTIL holds the command FIFO
 #define	W218X_RBBM_STATUS_CP_CMDSTRM_BUSY							BIT(16)					 // 1 while the CP has a packet
-#define	W218X_RBBM_STATUS_E2_BUSY									BIT(17)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RBBM_STATUS_E2_BUSY									BIT(17)					 // 1 while a 2D operation runs or unused host data is left
 #define	W218X_RBBM_STATUS_JM_BUSY									BIT(18)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_RBBM_STATUS_BM_NOT_CLEAN								BIT(19)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_RBBM_STATUS_E3_BUSY									BIT(20)					 // Marvin map; reads 0 after writes on the W2182
@@ -4072,14 +4070,14 @@
 
 /* Destination chip address */
 #define	W218X_DST_OFFSET											0x2004
-#define	W218X_DST_OFFSET_DST_OFFSET									GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
+#define	W218X_DST_OFFSET_DST_OFFSET									GENMASK(23, 0)			 // Bits 3:0 read 0
 #define	W218X_DST_OFFSET_DST_OFFSET_SHIFT							0
 #define	W218X_DST_OFFSET_UNK24										GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_DST_OFFSET_UNK24_SHIFT								24
 
 /* Destination pitch in pixels */
 #define	W218X_DST_PITCH												0x2008
-#define	W218X_DST_PITCH_DST_PITCH									GENMASK(13, 0)			 // Marvin map; partly writable on the W2182
+#define	W218X_DST_PITCH_DST_PITCH									GENMASK(13, 0)			 // Bits 2:0 read 0
 #define	W218X_DST_PITCH_DST_PITCH_SHIFT								0
 #define	W218X_DST_PITCH_MC_DST_PITCH_MUL							GENMASK(15, 14)			 // Marvin map; writable on the W2182
 #define	W218X_DST_PITCH_MC_DST_PITCH_MUL_SHIFT						14
@@ -4153,7 +4151,7 @@
 #define	W218X_SRC_INC_UNK30											GENMASK(31, 30)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SRC_INC_UNK30_SHIFT									30
 
-/* Second source position */
+/* Second source position; E2 scaling takes quarter pixels, start of the lower row of every pixel */
 #define	W218X_SRC2_X_Y												0x2058
 #define	W218X_SRC2_X_Y_SRC_Y										GENMASK(13, 0)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_SRC2_X_Y_SRC_Y_SHIFT									0
@@ -4166,21 +4164,21 @@
 
 /* Second source chip address */
 #define	W218X_SRC2_OFFSET											0x2060
-#define	W218X_SRC2_OFFSET_SRC2_OFFSET								GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
+#define	W218X_SRC2_OFFSET_SRC2_OFFSET								GENMASK(23, 0)			 // Bits 3:0 read 0
 #define	W218X_SRC2_OFFSET_SRC2_OFFSET_SHIFT							0
 #define	W218X_SRC2_OFFSET_UNK24										GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SRC2_OFFSET_UNK24_SHIFT								24
 
 /* Second source pitch in pixels */
 #define	W218X_SRC2_PITCH											0x2064
-#define	W218X_SRC2_PITCH_SRC2_PITCH									GENMASK(13, 0)			 // Marvin map; partly writable on the W2182
+#define	W218X_SRC2_PITCH_SRC2_PITCH									GENMASK(13, 0)			 // Bits 2:0 read 0
 #define	W218X_SRC2_PITCH_SRC2_PITCH_SHIFT							0
 #define	W218X_SRC2_PITCH_SRC2_PITCH_MUL								GENMASK(15, 14)			 // Marvin map; writable on the W2182
 #define	W218X_SRC2_PITCH_SRC2_PITCH_MUL_SHIFT						14
 #define	W218X_SRC2_PITCH_UNK16										GENMASK(31, 16)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SRC2_PITCH_UNK16_SHIFT								16
 
-/* 2D operation setup */
+/* 2D operation setup; a write also sets DST_X_DIR and DST_Y_DIR */
 #define	W218X_DP_GUI_MASTER_CNTL									0x206C
 #define	W218X_DP_GUI_MASTER_CNTL_GMC_SRC_PITCH_OFFSET_CNTL			BIT(0)					 // Take the source from SRC_OFFSET and SRC_PITCH
 #define	W218X_DP_GUI_MASTER_CNTL_GMC_DST_PITCH_OFFSET_CNTL			BIT(1)					 // Take the destination from DST_OFFSET and DST_PITCH
@@ -4274,7 +4272,7 @@
 
 /* Brush pattern chip address */
 #define	W218X_BRUSH_OFFSET											0x208C
-#define	W218X_BRUSH_OFFSET_BRUSH_OFFSET								GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
+#define	W218X_BRUSH_OFFSET_BRUSH_OFFSET								GENMASK(23, 0)			 // Bits 3:0 read 0; an 8x8 brush also ignores the bits below its size (ati-2d)
 #define	W218X_BRUSH_OFFSET_BRUSH_OFFSET_SHIFT						0
 #define	W218X_BRUSH_OFFSET_UNK24									GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_BRUSH_OFFSET_UNK24_SHIFT								24
@@ -4336,7 +4334,7 @@
 #define	W218X_DST_HEIGHT_WIDTH_8_DST_HEIGHT							GENMASK(31, 24)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_DST_HEIGHT_WIDTH_8_DST_HEIGHT_SHIFT					24
 
-/* Source position, X in bits 31:16 */
+/* Source position, X in bits 31:16; E2 scaling takes quarter pixels */
 #define	W218X_SRC_X_Y												0x2190
 #define	W218X_SRC_X_Y_SRC_Y											GENMASK(13, 0)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_SRC_X_Y_SRC_Y_SHIFT									0
@@ -4384,14 +4382,14 @@
 
 /* Source chip address */
 #define	W218X_SRC_OFFSET											0x21AC
-#define	W218X_SRC_OFFSET_SRC_OFFSET									GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
+#define	W218X_SRC_OFFSET_SRC_OFFSET									GENMASK(23, 0)			 // Bits 3:0 read 0
 #define	W218X_SRC_OFFSET_SRC_OFFSET_SHIFT							0
 #define	W218X_SRC_OFFSET_UNK24										GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SRC_OFFSET_UNK24_SHIFT								24
 
 /* Source pitch in pixels */
 #define	W218X_SRC_PITCH												0x21B0
-#define	W218X_SRC_PITCH_SRC_PITCH									GENMASK(13, 0)			 // Marvin map; partly writable on the W2182
+#define	W218X_SRC_PITCH_SRC_PITCH									GENMASK(13, 0)			 // Bits 2:0 read 0
 #define	W218X_SRC_PITCH_SRC_PITCH_SHIFT								0
 #define	W218X_SRC_PITCH_SRC_PITCH_MUL								GENMASK(15, 14)			 // Marvin map; writable on the W2182
 #define	W218X_SRC_PITCH_SRC_PITCH_MUL_SHIFT							14
@@ -4442,7 +4440,7 @@
 #define	W218X_DP_CNTL_UNK6											GENMASK(31, 6)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_DP_CNTL_UNK6_SHIFT									6
 
-/* Copy directions: bit 31 left to right, bit 15 top to bottom */
+/* Destination directions of DP_CNTL */
 #define	W218X_DP_CNTL_DST_DIR										0x21CC
 #define	W218X_DP_CNTL_DST_DIR_UNK0									GENMASK(14, 0)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_DP_CNTL_DST_DIR_UNK0_SHIFT							0
@@ -4642,7 +4640,7 @@
 #define	W218X_HOST_DATA_HOST_DATA									GENMASK(31, 0)
 #define	W218X_HOST_DATA_HOST_DATA_SHIFT								0
 
-/* Last host data dword of an operation */
+/* Host data like HOST_DATA; an operation ends with its last pixel, not with this write */
 #define	W218X_HOST_DATA_LAST										0x23E0
 #define	W218X_HOST_DATA_LAST_HOST_DATA_LAST							GENMASK(31, 0)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_HOST_DATA_LAST_HOST_DATA_LAST_SHIFT					0
@@ -4680,9 +4678,9 @@
 #define	W218X_WAIT_UNTIL_WAIT_CMDFIFO								BIT(10)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_WAIT_UNTIL_UNK11										GENMASK(13, 11)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_WAIT_UNTIL_UNK11_SHIFT								11
-#define	W218X_WAIT_UNTIL_WAIT_2D_IDLE								BIT(14)					 // Marvin map; reads 1 after writes on the W2182
+#define	W218X_WAIT_UNTIL_WAIT_2D_IDLE								BIT(14)					 // Stall until the 2D engine is idle
 #define	W218X_WAIT_UNTIL_WAIT_3D_IDLECLEAN							BIT(15)					 // Marvin map; reads 1 after writes on the W2182
-#define	W218X_WAIT_UNTIL_WAIT_2D_IDLECLEAN							BIT(16)					 // Marvin map; reads 1 after writes on the W2182
+#define	W218X_WAIT_UNTIL_WAIT_2D_IDLECLEAN							BIT(16)					 // Stall until the 2D engine is idle
 #define	W218X_WAIT_UNTIL_UNK17										BIT(17)					 // Reads 1 after writing ones or zeros
 #define	W218X_WAIT_UNTIL_WAIT_BM_CLEAN								BIT(18)					 // Marvin map; reads 1 after writes on the W2182
 #define	W218X_WAIT_UNTIL_UNK19										BIT(19)					 // Reads 1 after writing ones or zeros

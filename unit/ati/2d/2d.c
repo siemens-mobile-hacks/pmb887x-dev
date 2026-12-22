@@ -133,6 +133,11 @@ int main(void) {
 	test_hilite();
 	test_alpha_plane();
 	test_alpha_plane_memory_source();
+	test_engine_queue();
+	test_surplus_host_data();
+	test_direction_registers();
+	test_surface_addresses();
+	test_scale_positions();
 	test_pm4_paint();
 	test_pm4_bitblt();
 	test_pm4_smalltext();

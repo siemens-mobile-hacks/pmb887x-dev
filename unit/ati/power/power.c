@@ -41,7 +41,7 @@ static uint32_t pwm3_edges(uint32_t us) {
 /* ati_set_power_state (a03b9e98), modes 3 (standby) and 6 (standby with PLL_32 off). */
 static void suspend_enter(bool pll32_off) {
 	ati_mm_update(W218X_MC_DEBUG, 0, W218X_MC_DEBUG_UNK0);
-	ati_mm_update(W218X_SCLK_CNTL, W218X_SCLK_CNTL_SCLK_POST_DIV_SLOW | W218X_SCLK_CNTL_UNK14, 0);
+	ati_mm_update(W218X_SCLK_CNTL, W218X_SCLK_CNTL_SCLK_POST_DIV_SLOW, 0);
 	if (pll32_off)
 		ati_mm_update(W218X_PLL_32_CNTL, W218X_PLL_32_CNTL_PLL_32_PM_EN, 0);
 	uint32_t pll32_flag = pll32_off ? W218X_PWRMGT_CNTL_2_UNK10 : 0;
