@@ -134,6 +134,11 @@ success.
 | `cfi-st-regions` | ST M58PR512 0020:8819 program region, lock, command sequence, and erase suspend errors |
 | `cfi-intel-efa-rw` | Intel/ST extended flash array program and erase operations |
 | `cfi-intel-otp-rw` | Irreversible Intel/ST OTP program and freeze operations; a frozen group is only checked for rejection |
+| `ati-host` | ATI host window: config registers, status port, auto-increment, BAM byte/word/dword/pre-fetch, MM halfword writes, soft reset, CIF_CNTL byte swapping, address increment/sustain/wrap modes for channels A and B, rectangle access, SEL_BE byte writes, BUS_CNTL bit 2 parameter capture, channel B writes and reads, SCRATCH config field, SRAM and unmapped chip memory |
+| `ati-clock` | ATI PLL32 and PLL2 setup with VCO calibration, VCLK source and divider, timer rate, clock-test counts, and the STATUS power mode |
+| `ati-power` | ATI firmware standby modes 3 and 6: PWM and the 2D engine keep running; wake by an index access and a dummy write |
+| `ati-gpio` | ATI GPIO output, receiver enable, and input on the pins the board leaves unconnected; PWM channel 4 period and duty on GPIO19 |
+| `ati-i2c` | ATI I2C master: reset values, bus held low by the unpowered camera, NACK from an absent address, prescale timing, camera sensor ID read, VIPCLKO gating |
 
 `ebu-flash` uses CFI query and read-array commands without programming or erasing flash.
 On the CF75 and E71, either writable window accepts commands where CS0 and CS4 coincide.

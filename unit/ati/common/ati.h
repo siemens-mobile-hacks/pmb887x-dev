@@ -1,0 +1,32 @@
+#pragma once
+
+#include <gen/peripheral/gpu/W218X.h>
+#include <gen/peripheral/gpu/W218X_CFG.h>
+#include <gen/peripheral/gpu/W218X_HOST.h>
+#include <pmb887x.h>
+#include <stdbool.h>
+#include <stdint.h>
+
+#define ATI_MM_BASE 0x00010000U
+#define ATI_CHIP_ID 0x574B1002U
+#define ATI_SRAM_BASE 0x00100000U
+#define ATI_SRAM_SIZE 0x00020000U
+
+extern uint32_t ati_read_timeouts;
+
+bool ati_power_on(void);
+void ati_select(uint32_t index, uint32_t bam);
+uint32_t ati_status_read(void);
+uint8_t ati_cfg_read(uint32_t index);
+void ati_cfg_write(uint32_t index, uint8_t value);
+bool ati_wait_read_ready(void);
+void ati_address_write(uint32_t bam, uint32_t address);
+bool ati_read32(uint32_t address, uint32_t *value);
+uint32_t ati_read(uint32_t address);
+void ati_write32(uint32_t address, uint32_t value);
+uint32_t ati_mm_read(uint32_t offset);
+void ati_mm_write(uint32_t offset, uint32_t value);
+void ati_mm_update(uint32_t offset, uint32_t clear, uint32_t set);
+void ati_soft_reset(void);
+void ati_pll2_start(void);
+bool ati_engine_wait_idle(stopwatch_t started, uint32_t timeout_us);

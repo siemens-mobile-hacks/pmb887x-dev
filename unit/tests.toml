@@ -376,6 +376,21 @@ devices = ["generic-pmb8875", "generic-pmb8876"]
 [mmicif]
 devices = ["generic-pmb8876", "siemens-c81"]
 
+[ati-host]
+devices = ["siemens-c81"]
+
+[ati-clock]
+devices = ["siemens-c81"]
+
+[ati-power]
+devices = ["siemens-c81"]
+
+[ati-gpio]
+devices = ["siemens-c81"]
+
+[ati-i2c]
+devices = ["siemens-c81"]
+
 [scu]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
