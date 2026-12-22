@@ -8,6 +8,11 @@
 #define PLL2_IOFFSET_STEPS 3U
 #define PLL2_PVG_STEPS 7U
 #define PLL2_TARGET_COUNT 152U
+#define PLL2_FAST_FB_DIV_INT 31U
+#define PLL2_FAST_LOCK_TIME 9U
+#define PLL2_FAST_COUNT 160U
+#define PLL2_FAST_PVG 2U
+#define PLL2_FAST_IOFFSET 1U
 #define CLOCK_TEST_INVALID 0x100U
 #define PLL32_FB_DIV 365U
 
@@ -147,6 +152,26 @@ static void test_vclk(void) {
 		clock_test_count(W218X_CLK_TEST_CNTL_TESTCLK_SEL_VCLK));
 }
 
+static void test_pll2_range(void) {
+	test_category("PLL2 at 16 times the reference");
+	ati_mm_update(W218X_SCLK_CNTL, W218X_SCLK_CNTL_SCLK_SRC_SEL, 0);
+	ati_mm_update(W218X_PLL_CNTL, W218X_PLL_CNTL_PLL_DACTAL | W218X_PLL_CNTL_PLL_PVG | W218X_PLL_CNTL_PLL_IOFFSET, 0);
+	ati_mm_update(W218X_PLL_REF_FB_DIV, W218X_PLL_REF_FB_DIV_PLL_FB_DIV_INT | W218X_PLL_REF_FB_DIV_PLL_LOCK_TIME,
+		(PLL2_FAST_FB_DIV_INT << W218X_PLL_REF_FB_DIV_PLL_FB_DIV_INT_SHIFT) |
+			(PLL2_FAST_LOCK_TIME << W218X_PLL_REF_FB_DIV_PLL_LOCK_TIME_SHIFT));
+	stopwatch_usleep_wd(1000);
+	check_count("clock test: the lock time field 9 makes the window 10 reference periods", 10, 1,
+		clock_test_count(W218X_CLK_TEST_CNTL_TESTCLK_SEL_XTAL));
+	uint32_t count = clock_test_count(W218X_CLK_TEST_CNTL_TESTCLK_SEL_PLL2);
+	printf("# PLL2 count with VCO gain 0: %lu\n", count);
+	test_check("VCO gain 0 cannot reach the frequency", count > 0 && count < PLL2_FAST_COUNT * 9 / 10);
+	ati_mm_update(W218X_PLL_CNTL, 0, (PLL2_FAST_PVG << W218X_PLL_CNTL_PLL_PVG_SHIFT) |
+		(PLL2_FAST_IOFFSET << W218X_PLL_CNTL_PLL_IOFFSET_SHIFT));
+	stopwatch_usleep_wd(1000);
+	check_count("clock test: a higher VCO gain lets PLL2 reach it", PLL2_FAST_COUNT, 3,
+		clock_test_count(W218X_CLK_TEST_CNTL_TESTCLK_SEL_PLL2));
+}
+
 int main(void) {
 	test_start("ATI clocks");
 	if (!test_check("ATI answers after power-up", ati_power_on()))
@@ -154,6 +179,7 @@ int main(void) {
 	test_reference();
 	test_pll2();
 	test_vclk();
+	test_pll2_range();
 	test_check("no read timed out", ati_read_timeouts == 0);
 	return test_finish();
 }

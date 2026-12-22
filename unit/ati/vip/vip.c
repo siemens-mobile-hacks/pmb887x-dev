@@ -44,6 +44,23 @@
 	(W218X_RTDMA_VP_WR_BUF_NUM_OF_PLANES_PLANAR | W218X_RTDMA_VP_WR_BUF_BUF_FORMAT_YUV420)
 #define RTDMA_VP_WR_ENABLE (W218X_RTDMA_VP_WR_INT_CNTRL_INT_EN | W218X_RTDMA_VP_WR_INT_CNTRL_UNK8)
 #define SHUTTER_ROWS 64U
+#define VP_RD_BUF_UNK16_FIRMWARE 8U
+#define ZOOM_INPUT 10U
+#define ZOOM_INPUT_WIDTH 80U
+#define ZOOM_OUTPUT_WIDTH (ZOOM_INPUT_WIDTH * RTDMA_BLOCK / ZOOM_INPUT)
+#define ZOOM_OUTPUT_LINES 48U
+#define ZOOM_INPUT_LINES (ZOOM_OUTPUT_LINES * ZOOM_INPUT / RTDMA_BLOCK)
+#define ZOOM_PLANE_BYTES (ZOOM_INPUT_WIDTH * PLANE_LINES)
+#define ZOOM_SOURCE0_Y BUFFER
+#define ZOOM_SOURCE0_U (ZOOM_SOURCE0_Y + ZOOM_PLANE_BYTES)
+#define ZOOM_SOURCE0_V (ZOOM_SOURCE0_U + ZOOM_PLANE_BYTES / 2)
+#define ZOOM_SOURCE1_Y (ZOOM_SOURCE0_V + ZOOM_PLANE_BYTES / 2)
+#define ZOOM_SOURCE1_U (ZOOM_SOURCE1_Y + ZOOM_PLANE_BYTES)
+#define ZOOM_SOURCE1_V (ZOOM_SOURCE1_U + ZOOM_PLANE_BYTES / 2)
+#define ZOOM_BUFFERS_PER_FRAME 2U
+#define ZOOM_FRAMES 4U
+#define ZOOM_ROUTE_FIRMWARE ((2U << W218X_MMREG_13EC_UNK0_SHIFT) | (1U << W218X_MMREG_13EC_UNK2_SHIFT) | \
+	(1U << W218X_MMREG_13EC_UNK4_SHIFT) | (1U << W218X_MMREG_13EC_UNK6_SHIFT))
 #define SCALED_Y 0x112800U
 #define SCALED_U 0x112C80U
 #define SCALED_V 0x112E00U
@@ -369,6 +386,72 @@ static void test_continuous_frames(void) {
 	ati_mm_write(W218X_VIP_CAPTURE_CNTL, 0);
 }
 
+static uint32_t preview_image_count(void) {
+	return (ati_mm_read(W218X_RTDMA_VP_WR_STA_ACK) & W218X_RTDMA_VP_WR_STA_ACK_FRAME_COUNT) >>
+		W218X_RTDMA_VP_WR_STA_ACK_FRAME_COUNT_SHIFT;
+}
+
+static void zoom_configure(void) {
+	jpeg_reset();
+	capture_configure(CAPTURE_CONF_STILL);
+	ati_mm_write(W218X_VIP_V_WINDOW, (ZOOM_INPUT_LINES - 1) << W218X_VIP_V_WINDOW_END_SHIFT);
+	ati_mm_write(W218X_VIP_H_WINDOW, (ZOOM_INPUT_WIDTH * 2) << W218X_VIP_H_WINDOW_WIDTH_SHIFT);
+	ati_mm_write(W218X_RTDMA_VIP_BUF, (1U << W218X_RTDMA_VIP_BUF_NUM_OF_BUF_SHIFT) |
+		W218X_RTDMA_VIP_BUF_NUM_OF_PLANES_PLANAR | W218X_RTDMA_VIP_BUF_BUF_FORMAT_YUV422);
+	ati_mm_write(W218X_RTDMA_VIP_BUF_PITCH, ZOOM_INPUT_WIDTH);
+	ati_mm_write(W218X_RTDMA_VIP_PLANE_SIZE, plane_size(ZOOM_INPUT_WIDTH, PLANE_LINES));
+	jpeg_configure_source(RTDMA_VP_RD_BUF_YUV422_PLANAR | W218X_RTDMA_VP_RD_BUF_FOLLOW_VIP |
+		W218X_RTDMA_VP_RD_BUF_FIFO_MODE | (VP_RD_BUF_UNK16_FIRMWARE << W218X_RTDMA_VP_RD_BUF_UNK16_SHIFT));
+	ati_mm_write(W218X_RTDMA_VIP_BUF0_Y_PNTR, ZOOM_SOURCE0_Y);
+	ati_mm_write(W218X_RTDMA_VIP_BUF0_U_PNTR, ZOOM_SOURCE0_U);
+	ati_mm_write(W218X_RTDMA_VIP_BUF0_V_PNTR, ZOOM_SOURCE0_V);
+	ati_mm_write(W218X_RTDMA_VIP_BUF1_Y_PNTR, ZOOM_SOURCE1_Y);
+	ati_mm_write(W218X_RTDMA_VIP_BUF1_U_PNTR, ZOOM_SOURCE1_U);
+	ati_mm_write(W218X_RTDMA_VIP_BUF1_V_PNTR, ZOOM_SOURCE1_V);
+	ati_mm_write(W218X_RTDMA_VP_RD_BUF0_Y_PNTR, ZOOM_SOURCE0_Y);
+	ati_mm_write(W218X_RTDMA_VP_RD_BUF0_U_PNTR, ZOOM_SOURCE0_U);
+	ati_mm_write(W218X_RTDMA_VP_RD_BUF0_V_PNTR, ZOOM_SOURCE0_V);
+	ati_mm_write(W218X_RTDMA_VP_RD_BUF1_Y_PNTR, ZOOM_SOURCE1_Y);
+	ati_mm_write(W218X_RTDMA_VP_RD_BUF1_U_PNTR, ZOOM_SOURCE1_U);
+	ati_mm_write(W218X_RTDMA_VP_RD_BUF1_V_PNTR, ZOOM_SOURCE1_V);
+	ati_mm_write(W218X_RTDMA_VP_RD_BUF_PITCH, ZOOM_INPUT_WIDTH);
+	ati_mm_write(W218X_RTDMA_VP_RD_PLANE_SIZE, plane_size(ZOOM_INPUT_WIDTH, ZOOM_INPUT_LINES));
+	ati_mm_write(W218X_RTDMA_VP_RD_BLOCK_SIZE, block_size(ZOOM_INPUT, ZOOM_INPUT));
+	ati_mm_write(W218X_JM_IMAGE_CNTRL, jm_image_size(ZOOM_OUTPUT_WIDTH, ZOOM_OUTPUT_LINES));
+	ati_mm_write(W218X_DZ_CNTL, W218X_DZ_CNTL_ENABLE | (ZOOM_INPUT << W218X_DZ_CNTL_ZOOM_SHIFT));
+	ati_mm_write(W218X_MMREG_13EC, ZOOM_ROUTE_FIRMWARE);
+	ati_mm_write(W218X_RTDMA_VP_WR_BUF, RTDMA_VP_WR_BUF_YUV420_PLANAR);
+	ati_mm_write(W218X_RTDMA_VP_WR_BUF0_Y_PNTR, SCALED_Y);
+	ati_mm_write(W218X_RTDMA_VP_WR_BUF0_U_PNTR, SCALED_U);
+	ati_mm_write(W218X_RTDMA_VP_WR_BUF0_V_PNTR, SCALED_V);
+	ati_mm_write(W218X_RTDMA_VP_WR_BUF_PITCH, PLANE_WIDTH);
+	ati_mm_write(W218X_RTDMA_VP_WR_PLANE_SIZE, plane_size(ZOOM_OUTPUT_WIDTH / 4, ZOOM_OUTPUT_LINES / 4));
+	ati_mm_write(W218X_RTDMA_VP_WR_BLOCK_SIZE, block_size(RTDMA_BLOCK / 4, RTDMA_BLOCK / 4));
+	ati_mm_write(W218X_RTDMA_VP_WR_WATERMARK, RTDMA_WATERMARK);
+	ati_mm_write(W218X_RTDMA_VP_WR_INT_CNTRL, 0);
+	ati_mm_write(W218X_JM_CONTROL, JM_CONTROL_FIRMWARE_FIELDS | (2U << W218X_JM_CONTROL_JM_DECODE_SCALE_SHIFT) |
+		W218X_JM_CONTROL_JM_CTL_MODE_JPEG_PREVIEW | W218X_JM_CONTROL_JM_CTL_INPUT_FMT_YUV422 |
+		W218X_JM_CONTROL_JM_CTL_FMT_CONV_YUV420);
+}
+
+static void test_zoomed_preview(void) {
+	test_category("Zoomed preview from the capture buffers");
+	zoom_configure();
+	ati_mm_write(W218X_VIP_CAPTURE_CNTL, W218X_VIP_CAPTURE_CNTL_START);
+	bool is_aligned = true;
+	for (uint32_t frame = 1; frame <= ZOOM_FRAMES; frame++) {
+		stopwatch_t started = stopwatch_get();
+		while (preview_image_count() < frame && stopwatch_elapsed_us(started) < FRAME_TIMEOUT_US)
+			test_watchdog_serve();
+		is_aligned &= preview_image_count() == frame && frame_count() == frame * ZOOM_BUFFERS_PER_FRAME;
+	}
+	test_check("blocks of 10 lines cross the ends of the 16-line buffers: every frame gives one image", is_aligned);
+	ati_mm_write(W218X_VIP_CAPTURE_CNTL, 0);
+	jpeg_reset();
+	ati_mm_write(W218X_DZ_CNTL, 0);
+	ati_mm_write(W218X_MMREG_13EC, 0);
+}
+
 static void test_frame_period(const struct camera_sensor *sensor) {
 	test_category("Frame period follows the sensor");
 	static const uint16_t BLANKING_ROWS[] = { 100, 400, 700 };
@@ -568,6 +651,7 @@ int main(void) {
 	if (sensor != NULL) {
 		test_one_frame();
 		test_continuous_frames();
+		test_zoomed_preview();
 		test_frame_period(sensor);
 		test_jpeg_route();
 		test_jpeg_camera_frame();
