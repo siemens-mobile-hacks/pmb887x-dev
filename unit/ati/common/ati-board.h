@@ -12,5 +12,13 @@
 #error No ATI wiring for this board
 #endif
 
+enum ati_board_panel {
+	ATI_BOARD_PANEL_TYPE_0,
+	ATI_BOARD_PANEL_TYPE_1,
+	ATI_BOARD_PANEL_TYPE_2,
+	ATI_BOARD_PANEL_INVALID,
+};
+
 void ati_board_power_up(void);
+enum ati_board_panel ati_board_panel_detect(void);
 void ati_board_camera_power_set(bool enabled);

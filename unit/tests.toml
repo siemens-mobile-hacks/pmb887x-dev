@@ -409,6 +409,12 @@ devices = ["siemens-c81"]
 [ati-display]
 devices = ["siemens-c81"]
 
+[ati-cli]
+devices = ["siemens-c81"]
+
+[ati-bypass]
+devices = ["siemens-c81"]
+
 [scu]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 

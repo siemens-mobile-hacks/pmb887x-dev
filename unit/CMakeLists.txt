@@ -212,6 +212,8 @@ add_peripheral_test(ati-irq ati/irq/irq.c ati/common/cp.c ati/common/ati.c ati/c
 add_peripheral_test(ati-timing ati/timing/timing.c ati/common/cp.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-2d ati/2d/2d.c ati/2d/2d-raster.c ati/2d/2d-blit.c ati/2d/2d-e2.c ati/2d/2d-pm4.c ati/common/cp.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-display ati/display/display.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-cli ati/cli/cli.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-bypass ati/bypass/bypass.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(scu scu/test.c scu/watchdog.c)
 add_peripheral_test(scu-id scu/id.c)
 add_peripheral_test(scu-reset scu/reset.c scu/watchdog.c)

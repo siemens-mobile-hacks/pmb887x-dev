@@ -1928,15 +1928,24 @@
 #define	W218X_CLI_COMMAND_LENGTH									0x075C
 #define	W218X_CLI_COMMAND_LENGTH_COMMAND_LENGTH						GENMASK(17, 0)			 // Command byte count; 18 bits on the W218x (property 0x40003)
 #define	W218X_CLI_COMMAND_LENGTH_COMMAND_LENGTH_SHIFT				0
-#define	W218X_CLI_COMMAND_LENGTH_UNK18								GENMASK(31, 18)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_CLI_COMMAND_LENGTH_UNK18								GENMASK(21, 18)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CLI_COMMAND_LENGTH_UNK18_SHIFT						18
+#define	W218X_CLI_COMMAND_LENGTH_UNK22								BIT(22)					 // Reads 0; a command count of 1 completes with it set; no effect on the byte time (ati-cli)
+#define	W218X_CLI_COMMAND_LENGTH_UNK23								GENMASK(28, 23)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_CLI_COMMAND_LENGTH_UNK23_SHIFT						23
+#define	W218X_CLI_COMMAND_LENGTH_UNK29								BIT(29)					 // Reads 0; a command count of 1 completes with it set (ati-cli)
+#define	W218X_CLI_COMMAND_LENGTH_UNK30								BIT(30)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_CLI_COMMAND_LENGTH_UNK31								BIT(31)					 // Reads 0; a command count of 1 completes with it set (ati-cli)
 
 /* CLI data byte count */
 #define	W218X_CLI_DATA_LENGTH										0x0760
 #define	W218X_CLI_DATA_LENGTH_DATA_LENGTH							GENMASK(17, 0)			 // Data byte count; 18 bits on the W218x (property 0x40002)
 #define	W218X_CLI_DATA_LENGTH_DATA_LENGTH_SHIFT						0
-#define	W218X_CLI_DATA_LENGTH_UNK18									GENMASK(31, 18)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_CLI_DATA_LENGTH_UNK18									GENMASK(21, 18)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CLI_DATA_LENGTH_UNK18_SHIFT							18
+#define	W218X_CLI_DATA_LENGTH_UNK22									BIT(22)					 // Reads 0; no effect on the byte time; an odd count still never completes (ati-cli)
+#define	W218X_CLI_DATA_LENGTH_UNK23									GENMASK(31, 23)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_CLI_DATA_LENGTH_UNK23_SHIFT							23
 
 /* CLI control */
 #define	W218X_CLI_CNTL												0x0764
@@ -2026,7 +2035,7 @@
 #define	W218X_CLI_PORT_CNTL_SOFTWARE_PACK_DATA						BIT(18)					 // ASIC_PROP_CLI_SOFTWARE_PACK_DATA
 #define	W218X_CLI_PORT_CNTL_UNK19									GENMASK(24, 19)			 // Writable, reset 0x0
 #define	W218X_CLI_PORT_CNTL_UNK19_SHIFT								19
-#define	W218X_CLI_PORT_CNTL_UNK25									BIT(25)					 // Cleared by property RGB_FORMAT
+#define	W218X_CLI_PORT_CNTL_UNK25									BIT(25)					 // Cleared by property RGB_FORMAT; reset 1; no effect on the byte time (ati-cli)
 #define	W218X_CLI_PORT_CNTL_UNK26									BIT(26)					 // Writable, reset 0
 #define	W218X_CLI_PORT_CNTL_VIP_TRIGGER								BIT(27)					 // ASIC_PROP_CLI_VIP_TRIGGER
 #define	W218X_CLI_PORT_CNTL_COMMAND_SWAP_MODE2						BIT(28)					 // ASIC_PROP_CLI_COMMAND_SWAP argument 2
@@ -2116,13 +2125,17 @@
 #define	W218X_CLI_CMD_PREFIX_UNK18_SHIFT							18
 #define	W218X_CLI_CMD_PREFIX_ENABLE									BIT(31)					 // Send the prefix
 
-/* TFT-CLI port configuration (firmware asictftcliv2.cpp); written only with CLI register access enabled */
+/* TFT-CLI port configuration (firmware asictftcliv2.cpp); the firmware writes it with CLI register access enabled, but writes take effect without it (ati-cli) */
 #define	W218X_TFT_CLI_CNTL											0x07A4
 #define	W218X_TFT_CLI_CNTL_STREAM_EN								BIT(0)					 // Feed TFT-CLI from the display engine (CLI bypass mode 0)
 #define	W218X_TFT_CLI_CNTL_CLOCK_MODE								GENMASK(2, 1)			 // TFT-CLI clock mode, property 0x40009 values 0, 1, 3
 #define	W218X_TFT_CLI_CNTL_CLOCK_MODE_SHIFT							1
 #define	W218X_TFT_CLI_CNTL_CHIP_SELECT								GENMASK(5, 3)			 // OEM tftCliChipSelect: 0 LCDD17, 1 DCLK, 2 SS, 3 GCLK pad
 #define	W218X_TFT_CLI_CNTL_CHIP_SELECT_SHIFT						3
+#define	W218X_TFT_CLI_CNTL_CHIP_SELECT_LCDD17						0x0
+#define	W218X_TFT_CLI_CNTL_CHIP_SELECT_DCLK							0x8
+#define	W218X_TFT_CLI_CNTL_CHIP_SELECT_SS							0x10
+#define	W218X_TFT_CLI_CNTL_CHIP_SELECT_GCLK							0x18
 #define	W218X_TFT_CLI_CNTL_UNK6										GENMASK(7, 6)			 // Writable, reset 0x2
 #define	W218X_TFT_CLI_CNTL_UNK6_SHIFT								6
 #define	W218X_TFT_CLI_CNTL_NATIVE_666								BIT(8)					 // Send RGB666 natively (LCD_FORMAT 3 and OEM tftCliEn_666_native)
@@ -2216,6 +2229,8 @@
 #define	W218X_CLIBYP_UNK7											BIT(7)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CLIBYP_CLIBYP_SEC_PIN									GENMASK(13, 8)			 // Control pin: 0 AD2, 0x1F MR, 0x20 + n GPIOn
 #define	W218X_CLIBYP_CLIBYP_SEC_PIN_SHIFT							8
+#define	W218X_CLIBYP_CLIBYP_SEC_PIN_AD2								0x0
+#define	W218X_CLIBYP_CLIBYP_SEC_PIN_MR								0x1F00
 #define	W218X_CLIBYP_UNK14											BIT(14)					 // Reads the inverse of the last write
 #define	W218X_CLIBYP_UNK15											GENMASK(31, 15)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CLIBYP_UNK15_SHIFT									15

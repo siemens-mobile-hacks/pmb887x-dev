@@ -1,6 +1,7 @@
 #include <pmb887x.h>
 
 #include "ati/common/ati-board.h"
+#include "ati/common/ati.h"
 
 #if defined(BOARD_SIEMENS_C81)
 #include <pmic/D1094XX.h>
@@ -8,6 +9,7 @@
 #define RTC_INTERFACE_ENABLE 0xAAU
 #define ATI_POWER_OFF_US 300000U
 #define ATI_SUPPLY_SETTLE_US 40000U
+#define PANEL_DETECT_SETTLE_US 20000U
 
 static const uint32_t DATA_PINS[] = {
 	GPIO_CIF_D0,
@@ -95,6 +97,28 @@ void ati_board_power_up(void) {
 	gpio_set(GPIO_CLKOUT2, true);
 	stopwatch_usleep_wd(ATI_SUPPLY_SETTLE_US);
 	host_pins_select();
+}
+
+static bool panel_detect_dclk_level(bool ls_high) {
+	uint32_t levels = W218X_MMREG_48C_LCD_PAD_GPIO_ALL | BIT(ATI_LCD_PAD_GCLK) | (ls_high ? BIT(ATI_LCD_PAD_LS) : 0);
+	ati_mm_write(W218X_MMREG_48C, levels);
+	stopwatch_usleep_wd(PANEL_DETECT_SETTLE_US);
+	return (ati_mm_read(W218X_MMREG_490) & BIT(ATI_LCD_PAD_DCLK)) != 0;
+}
+
+enum ati_board_panel ati_board_panel_detect(void) {
+	ati_mm_write(W218X_LCDD_CNTL1, 0);
+	ati_mm_write(W218X_LCDD_CNTL2, 0);
+	ati_mm_write(W218X_GENLCD_CNTL1, W218X_GENLCD_CNTL1_LS_OE);
+	ati_mm_write(W218X_MMREG_470, BIT(ATI_LCD_PAD_INPUT_DCLK));
+	bool low_cd = panel_detect_dclk_level(false);
+	bool high_cd = panel_detect_dclk_level(true);
+	printf("# panel detection: DCLK pad %d with LS low, %d with LS high\n", low_cd, high_cd);
+	if (low_cd && high_cd)
+		return ATI_BOARD_PANEL_TYPE_0;
+	if (high_cd)
+		return ATI_BOARD_PANEL_TYPE_1;
+	return low_cd ? ATI_BOARD_PANEL_INVALID : ATI_BOARD_PANEL_TYPE_2;
 }
 
 void ati_board_camera_power_set(bool enabled) {

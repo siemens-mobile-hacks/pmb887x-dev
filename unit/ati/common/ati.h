@@ -13,6 +13,16 @@
 #define ATI_SRAM_SIZE 0x00020000U
 #define ATI_CRTC_H_TOTAL 320U
 #define ATI_CRTC_V_TOTAL 330U
+#define ATI_LCD_PAD_INPUT_DCLK 23U
+
+enum ati_lcd_pad {
+	ATI_LCD_PAD_LCDD8 = 8,
+	ATI_LCD_PAD_LCDD16 = 16,
+	ATI_LCD_PAD_DCLK = 18,
+	ATI_LCD_PAD_LS = 20,
+	ATI_LCD_PAD_GS = 21,
+	ATI_LCD_PAD_GCLK = 22,
+};
 
 extern uint32_t ati_read_timeouts;
 
