@@ -488,6 +488,16 @@ add_peripheral_test(
 	s1d/s1d13732/common/s1d13732-board.c
 	s1d/s1d13732/common/s1d13732-host.c
 )
+add_peripheral_test(
+	s1d13732-jpeg
+	s1d/s1d13732/jpeg/jpeg.c
+	s1d/common/jpeg-file.c
+	s1d/s1d13732/common/s1d13732-board.c
+	s1d/s1d13732/common/s1d13732-capture.c
+	s1d/s1d13732/common/s1d13732-host.c
+	s1d/s1d13732/common/s1d13732-jpeg.c
+	s1d/s1d13732/common/s1d13732-yuv.c
+)
 add_peripheral_test(usart usart/test.c usart/usart.c)
 add_peripheral_test(usart-dma usart/test-dma.c usart/usart.c)
 add_peripheral_test(usart-dma-requests usart/dma-requests.c)

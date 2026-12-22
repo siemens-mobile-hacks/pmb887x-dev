@@ -899,6 +899,9 @@ devices = ["siemens-cx75"]
 [s1d13732-bitblt]
 devices = ["siemens-cx75"]
 
+[s1d13732-jpeg]
+devices = ["siemens-cx75"]
+
 [usart]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
