@@ -415,6 +415,9 @@ devices = ["siemens-c81"]
 [ati-bypass]
 devices = ["siemens-c81"]
 
+[ati-tft-cli]
+devices = ["siemens-c81"]
+
 [scu]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
@@ -897,7 +900,7 @@ devices = ["generic-pmb8876"]
 devices = ["generic-pmb8876"]
 
 [dif-v2-lcd]
-devices = ["siemens-e71", "siemens-el71", "lg-ke970"]
+devices = ["siemens-e71", "siemens-el71", "lg-ke970", "siemens-c81"]
 
 [dif-v2-lcd-if]
 devices = ["siemens-e71", "siemens-el71"]

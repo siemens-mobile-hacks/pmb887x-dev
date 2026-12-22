@@ -1,4 +1,5 @@
 #include <pmb887x.h>
+#include <lcd/PCF8882.h>
 
 #include "ati/common/ati-board.h"
 #include "ati/common/ati.h"
@@ -8,9 +9,7 @@
 #define BYPASS_PIN GPIO_DIF_BYPASS
 #define BYPASS_ATI_PIN W218X_CLIBYP_CLIBYP_SEC_PIN_AD2
 #define PANEL_TYPE ATI_BOARD_PANEL_TYPE_2
-#define PANEL_RDID2 0xDBU
 #define PANEL_RDID2_VALUE 0x67U
-#define PANEL_RDID3 0xDCU
 #define PANEL_RDID3_VALUE 0x1DU
 #else
 #error No ATI bypass wiring for this board
@@ -18,7 +17,9 @@
 
 #define LCDD8_15 (0xFFU << ATI_LCD_PAD_LCDD8)
 #define PAD_SETTLE_US 1000U
-#define PANEL_RESET_SETTLE_US 20000U
+#define PANEL_SLEEP_IN_US 150000U
+#define PANEL_RESET_PULSE_US 1000000U
+#define PANEL_RESET_RECOVERY_US 150000U
 
 static uint32_t pad_level;
 
@@ -54,6 +55,17 @@ static uint8_t panel_read_data(void) {
 	return input >> ATI_LCD_PAD_LCDD8;
 }
 
+/* Measured: once the panel has left sleep, a short low pulse on its reset pad leaves it ignoring reads; entering
+ * sleep first and holding the pad low for a second always restores it. */
+static void panel_reset(void) {
+	panel_write_command(PCF8882_SLPIN);
+	stopwatch_usleep_wd(PANEL_SLEEP_IN_US);
+	pad_set(ATI_LCD_PAD_LCDD16, false);
+	stopwatch_usleep_wd(PANEL_RESET_PULSE_US);
+	pad_set(ATI_LCD_PAD_LCDD16, true);
+	stopwatch_usleep_wd(PANEL_RESET_RECOVERY_US);
+}
+
 static void test_lcd_pads(void) {
 	test_category("LCD pads as GPIO");
 	enum ati_board_panel panel = ati_board_panel_detect();
@@ -62,7 +74,8 @@ static void test_lcd_pads(void) {
 		test_skip("panel ID read", "this phone has another panel type");
 		return;
 	}
-	pad_level = BIT(ATI_LCD_PAD_DCLK) | BIT(ATI_LCD_PAD_LS) | BIT(ATI_LCD_PAD_GS) | BIT(ATI_LCD_PAD_GCLK);
+	pad_level = BIT(ATI_LCD_PAD_LCDD16) | BIT(ATI_LCD_PAD_DCLK) | BIT(ATI_LCD_PAD_LS) | BIT(ATI_LCD_PAD_GS) |
+		BIT(ATI_LCD_PAD_GCLK);
 	ati_mm_write(W218X_MMREG_48C, W218X_MMREG_48C_LCD_PAD_GPIO_ALL | pad_level);
 	ati_mm_write(W218X_LCDD_CNTL2, BIT(ATI_LCD_PAD_LCDD16) | LCDD8_15);
 	ati_mm_write(W218X_GENLCD_CNTL1, W218X_GENLCD_CNTL1_DCLK_OE | W218X_GENLCD_CNTL1_LS_OE | W218X_GENLCD_CNTL1_GS_OE);
@@ -71,11 +84,10 @@ static void test_lcd_pads(void) {
 	stopwatch_usleep_wd(PAD_SETTLE_US);
 	test_eq_u32("an output pad reads 0 with its receiver disabled", 0,
 		ati_mm_read(W218X_MMREG_490) & BIT(ATI_LCD_PAD_LS));
-	pad_set(ATI_LCD_PAD_LCDD16, true);
-	stopwatch_usleep_wd(PANEL_RESET_SETTLE_US);
-	panel_write_command(PANEL_RDID2);
+	panel_reset();
+	panel_write_command(PCF8882_RDID2);
 	test_eq_u32("bit-banged RDID2 through the LCD pads", PANEL_RDID2_VALUE, panel_read_data());
-	panel_write_command(PANEL_RDID3);
+	panel_write_command(PCF8882_RDID3);
 	test_eq_u32("bit-banged RDID3 through the LCD pads", PANEL_RDID3_VALUE, panel_read_data());
 }
 

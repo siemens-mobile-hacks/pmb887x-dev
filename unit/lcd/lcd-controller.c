@@ -10,7 +10,7 @@ static const struct lcd_controller * const LCD_CONTROLLERS[] = {
 };
 
 void lcd_controller_reset(const struct lcd_controller *lcd) {
-	lcd_transport_reset_controller();
+	lcd_transport->reset_controller();
 	stopwatch_usleep_wd(lcd->reset_settle_ms * 1000);
 }
 

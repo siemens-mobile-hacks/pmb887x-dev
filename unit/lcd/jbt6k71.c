@@ -40,13 +40,13 @@ static const struct jbt_register {
 };
 
 static bool jbt_write_command(uint16_t command) {
-	return lcd_transport_write_command(command >> 8) && lcd_transport_write_command(command);
+	return lcd_transport->write_command(command >> 8) && lcd_transport->write_command(command);
 }
 
 static bool jbt_write_register(uint16_t index, uint16_t value) {
 	uint8_t data[] = { value >> 8, value };
 
-	return jbt_write_command(index) && lcd_transport_write_data(data, sizeof(data));
+	return jbt_write_command(index) && lcd_transport->write_data(data, sizeof(data));
 }
 
 static uint16_t jbt_entry_mode(void) {
@@ -107,7 +107,7 @@ static bool jbt_write_pixels(const struct lcd_color *colors, uint32_t count) {
 				((uint16_t)colors[i].green << 5) | (colors[i].blue >> 1);
 			uint8_t data[] = { pixel >> 8, pixel };
 
-			if (!lcd_transport_write_data(data, sizeof(data)))
+			if (!lcd_transport->write_data(data, sizeof(data)))
 				return false;
 		} else if (current_format == LCD_PIXEL_FORMAT_RGB666_8_8_2) {
 			uint8_t data[] = {
@@ -116,7 +116,7 @@ static bool jbt_write_pixels(const struct lcd_color *colors, uint32_t count) {
 				colors[i].blue << 6,
 			};
 
-			if (!lcd_transport_write_data(data, sizeof(data)))
+			if (!lcd_transport->write_data(data, sizeof(data)))
 				return false;
 		} else if (current_format == LCD_PIXEL_FORMAT_RGB666_2_8_8) {
 			uint8_t data[] = {
@@ -125,12 +125,12 @@ static bool jbt_write_pixels(const struct lcd_color *colors, uint32_t count) {
 				colors[i].green << 6 | colors[i].blue,
 			};
 
-			if (!lcd_transport_write_data(data, sizeof(data)))
+			if (!lcd_transport->write_data(data, sizeof(data)))
 				return false;
 		} else {
 			uint8_t data[] = { colors[i].red << 2, colors[i].green << 2, colors[i].blue << 2 };
 
-			if (!lcd_transport_write_data(data, sizeof(data)))
+			if (!lcd_transport->write_data(data, sizeof(data)))
 				return false;
 		}
 	}
@@ -148,10 +148,10 @@ static bool jbt_read_pixels(struct lcd_color *colors, uint32_t count) {
 	if (!jbt_write_command(JBT6K71_GRAM_DATA))
 		return false;
 	// JBT6K71 outputs one complete dummy pixel, so the dummy length follows the active pixel format.
-	if (!lcd_transport_read_data(data, bytes_per_pixel))
+	if (!lcd_transport->read_data(data, bytes_per_pixel))
 		return false;
 	for (uint32_t i = 0; i < count; i++) {
-		if (!lcd_transport_read_data(data, bytes_per_pixel))
+		if (!lcd_transport->read_data(data, bytes_per_pixel))
 			return false;
 
 		if (current_format == LCD_PIXEL_FORMAT_RGB565) {
@@ -206,7 +206,7 @@ static bool jbt_initialize(void) {
 		stopwatch_usleep_wd(1000);
 	}
 	success &= jbt_write_register(0x05FF, 0x0000);
-	success &= lcd_transport_sync_parallel_interface();
+	success &= lcd_transport->sync_parallel_interface();
 	success &= jbt_write_register(JBT6K71_MODE, 0x0005);
 	stopwatch_usleep_wd(1000);
 	for (uint32_t i = 0; i < ARRAY_SIZE(JBT_INITIAL_STATE); i++)
@@ -223,7 +223,7 @@ static bool jbt_probe(uint32_t *id) {
 	uint8_t code[8] = { 0 };
 
 	if (!jbt_initialize() || !jbt_write_command(JBT6K71_OSCILLATION) ||
-		!lcd_transport_read_data(code, sizeof(code)))
+		!lcd_transport->read_data(code, sizeof(code)))
 		return false;
 	for (uint32_t i = 2; i < sizeof(code); i += 2) {
 		if (code[i] != code[0] || code[i + 1] != code[1])

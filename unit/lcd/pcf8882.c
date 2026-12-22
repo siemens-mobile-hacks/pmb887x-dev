@@ -11,9 +11,13 @@
 
 #define PCF8882_WIDTH 132U
 #define PCF8882_HEIGHT 176U
+#define PCF8882_READ_DUMMY_BYTES 1U
+#define PCF8882_READ_BYTES_PER_PIXEL 3U
+#define PCF8882_READ_PIXELS_MAX 16U
+#define PCF8882_SLEEP_SETTLE_US 120000U
 
 static bool pcf8882_write_command_data(uint8_t command, const uint8_t *data, uint32_t size) {
-	return lcd_transport_write_command(command) && lcd_transport_write_data(data, size);
+	return lcd_transport->write_command(command) && lcd_transport->write_data(data, size);
 }
 
 static bool pcf8882_set_pixel_format(enum lcd_pixel_format format) {
@@ -45,7 +49,7 @@ static bool pcf8882_set_window(uint16_t x_start, uint16_t x_end, uint16_t y_star
 }
 
 static bool pcf8882_write_pixels(const struct lcd_color *colors, uint32_t count) {
-	if (!lcd_transport_write_command(PCF8882_RAMWR) || !lcd_transport_begin_data_stream())
+	if (!lcd_transport->write_command(PCF8882_RAMWR) || !lcd_transport->begin_data_stream())
 		return false;
 
 	bool success = true;
@@ -53,10 +57,32 @@ static bool pcf8882_write_pixels(const struct lcd_color *colors, uint32_t count)
 		uint16_t pixel = ((uint16_t)(colors[i].red >> 1) << 11) |
 			((uint16_t)colors[i].green << 5) | (colors[i].blue >> 1);
 
-		success = lcd_transport_write_data_word(pixel);
+		success = lcd_transport->write_data_word(pixel);
 	}
 
-	return lcd_transport_end_data_stream() && success;
+	return lcd_transport->end_data_stream() && success;
+}
+
+/* Measured on the C81 type-2 panel: one dummy byte, then 6-bit red, green and blue in D5:D0. While the panel scans
+ * the display, about 40% of reads return another row for columns 4-7 of each 8-column group; in sleep none do. */
+static bool pcf8882_read_pixels(struct lcd_color *colors, uint32_t count) {
+	uint8_t data[PCF8882_READ_DUMMY_BYTES + PCF8882_READ_PIXELS_MAX * PCF8882_READ_BYTES_PER_PIXEL];
+
+	if (count > PCF8882_READ_PIXELS_MAX || !lcd_transport->write_command(PCF8882_SLPIN))
+		return false;
+	stopwatch_usleep_wd(PCF8882_SLEEP_SETTLE_US);
+	uint32_t size = PCF8882_READ_DUMMY_BYTES + count * PCF8882_READ_BYTES_PER_PIXEL;
+	bool read = lcd_transport->read_command(PCF8882_RAMRD, data, size);
+	bool awake = lcd_transport->write_command(PCF8882_SLPOUT);
+	stopwatch_usleep_wd(PCF8882_SLEEP_SETTLE_US);
+	if (!read || !awake)
+		return false;
+
+	const uint8_t *pixel = &data[PCF8882_READ_DUMMY_BYTES];
+	for (uint32_t i = 0; i < count; i++, pixel += PCF8882_READ_BYTES_PER_PIXEL)
+		colors[i] = (struct lcd_color) { .red = pixel[0] & 0x3F, .green = pixel[1] & 0x3F, .blue = pixel[2] & 0x3F };
+
+	return true;
 }
 
 static void pcf8882_quantize_color(
@@ -81,18 +107,18 @@ static bool pcf8882_initialize(void) {
 	bool success = pcf8882_write_command_data(PCF8882_CMD_VENDOR_D2, &ZERO, 1) &&
 		pcf8882_write_command_data(PCF8882_CMD_VENDOR_C9, &ZERO, 1) &&
 		pcf8882_write_command_data(PCF8882_CMD_VENDOR_D6, &ZERO, 1) &&
-		lcd_transport_write_command(PCF8882_RAMWR);
+		lcd_transport->write_command(PCF8882_RAMWR);
 	for (uint32_t y = 0; y < PCF8882_HEIGHT && success; y++) {
 		for (uint32_t x = 0; x < PCF8882_WIDTH && success; x++)
-			success = lcd_transport_write_data(WHITE_RGB666, sizeof(WHITE_RGB666));
+			success = lcd_transport->write_data(WHITE_RGB666, sizeof(WHITE_RGB666));
 		test_watchdog_serve();
 	}
 	success = success && pcf8882_write_command_data(PCF8882_GAMSET, &GAMMA, 1) &&
-		lcd_transport_write_command(PCF8882_SLPOUT);
+		lcd_transport->write_command(PCF8882_SLPOUT);
 	stopwatch_usleep_wd(270000);
 	success = success && pcf8882_write_command_data(PCF8882_CMD_VENDOR_D2, &ONE, 1);
 	stopwatch_usleep_wd(30000);
-	success = success && lcd_transport_write_command(PCF8882_DISPON);
+	success = success && lcd_transport->write_command(PCF8882_DISPON);
 
 	return success &&
 		pcf8882_set_pixel_format(LCD_PIXEL_FORMAT_RGB565) &&
@@ -109,12 +135,12 @@ static bool pcf8882_probe(uint32_t *id) {
 		PCF8882_RDID3,
 	};
 
-	if (!lcd_transport_write_command(PCF8882_RDDIDIF) ||
-		!lcd_transport_read_data(combined, sizeof(combined)))
+	if (!lcd_transport->write_command(PCF8882_RDDIDIF) ||
+		!lcd_transport->read_data(combined, sizeof(combined)))
 		return false;
 	for (uint32_t i = 0; i < ARRAY_SIZE(COMMANDS); i++) {
-		if (!lcd_transport_write_command(COMMANDS[i]) ||
-			!lcd_transport_read_data(separate[i], sizeof(separate[i])))
+		if (!lcd_transport->write_command(COMMANDS[i]) ||
+			!lcd_transport->read_data(separate[i], sizeof(separate[i])))
 			return false;
 	}
 	printf(
@@ -149,7 +175,8 @@ const struct lcd_controller lcd_controller_pcf8882 = {
 	.reset_settle_ms = 0,
 	.gram_write_command = { PCF8882_RAMWR },
 	.gram_write_command_size = 1,
-	.swap_axes_changes_gram_order = true,
+	// Measured on the C81 type-2 panel: MADCTL.V is accepted but a 2x2 window keeps its traversal order.
+	.swap_axes_changes_gram_order = false,
 	.reverse_x_mirrors_coordinates = true,
 	.reverse_y_mirrors_coordinates = true,
 	.probe = pcf8882_probe,
@@ -159,4 +186,5 @@ const struct lcd_controller lcd_controller_pcf8882 = {
 	.set_address_mode = pcf8882_set_address_mode,
 	.set_window = pcf8882_set_window,
 	.write_pixels = pcf8882_write_pixels,
+	.read_pixels = pcf8882_read_pixels,
 };

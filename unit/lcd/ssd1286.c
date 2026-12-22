@@ -39,7 +39,7 @@ static uint16_t entry_mode = SSD1286_ENTRY_MODE_DEFAULT;
 static bool ssd1286_write_register(uint8_t reg, uint16_t value) {
 	uint8_t data[] = { value >> 8, value };
 
-	return lcd_transport_write_command(reg) && lcd_transport_write_data(data, sizeof(data));
+	return lcd_transport->write_command(reg) && lcd_transport->write_data(data, sizeof(data));
 }
 
 static bool ssd1286_set_pixel_format(enum lcd_pixel_format format) {
@@ -84,17 +84,17 @@ static bool ssd1286_set_cursor(uint16_t x, uint16_t y) {
 }
 
 static bool ssd1286_write_pixels(const struct lcd_color *colors, uint32_t count) {
-	if (!lcd_transport_write_command(SSD1286_REG_RAM_DATA) || !lcd_transport_begin_data_stream())
+	if (!lcd_transport->write_command(SSD1286_REG_RAM_DATA) || !lcd_transport->begin_data_stream())
 		return false;
 
 	bool success = true;
 	for (uint32_t i = 0; i < count && success; i++) {
 		uint16_t pixel = ((uint16_t)(colors[i].red >> 1) << 11) |
 			((uint16_t)colors[i].green << 5) | (colors[i].blue >> 1);
-		success = lcd_transport_write_data_word(pixel);
+		success = lcd_transport->write_data_word(pixel);
 	}
 
-	return lcd_transport_end_data_stream() && success;
+	return lcd_transport->end_data_stream() && success;
 }
 
 static void ssd1286_quantize_color(
@@ -111,8 +111,8 @@ static void ssd1286_quantize_color(
 static bool ssd1286_probe(uint32_t *id) {
 	uint8_t raw[4] = { 0 };
 
-	if (!lcd_transport_write_command(SSD1286_REG_OSCILLATOR) ||
-		!lcd_transport_read_data(raw, sizeof(raw)))
+	if (!lcd_transport->write_command(SSD1286_REG_OSCILLATOR) ||
+		!lcd_transport->read_data(raw, sizeof(raw)))
 		return false;
 	printf(
 		"# SSD1286 R00h device code raw: %02X %02X %02X %02X\n",
@@ -155,8 +155,8 @@ static bool ssd1286_initialize(void) {
 		success = ssd1286_write_register(INITIAL_REGISTERS[i].reg, INITIAL_REGISTERS[i].value);
 
 	/* Preserve the firmware's reset-time 18-bit RAMWR phase without a cosmetic full-screen clear. */
-	success &= lcd_transport_write_command(SSD1286_REG_RAM_DATA) &&
-		lcd_transport_write_data(WHITE_18BIT, sizeof(WHITE_18BIT));
+	success &= lcd_transport->write_command(SSD1286_REG_RAM_DATA) &&
+		lcd_transport->write_data(WHITE_18BIT, sizeof(WHITE_18BIT));
 
 	entry_mode = SSD1286_ENTRY_MODE_DEFAULT;
 	driver_output = SSD1286_DRIVER_OUTPUT_DEFAULT;

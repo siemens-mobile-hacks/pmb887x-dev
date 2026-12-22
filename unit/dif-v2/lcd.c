@@ -464,24 +464,24 @@ static bool lcd_reset_and_init_controller(void) {
 	return lcd->initialize();
 }
 
-void lcd_transport_init(void) {
+static void transport_init(void) {
 	lcd_init_gpio();
 	lcd_init_dif();
 }
 
-void lcd_transport_reset_controller(void) {
+static void transport_reset_controller(void) {
 	lcd_reset_controller();
 }
 
-bool lcd_transport_sync_parallel_interface(void) {
+static bool transport_sync_parallel_interface(void) {
 	return lcd_sync_parallel_interface();
 }
 
-bool lcd_transport_write_command(uint8_t command) {
+static bool transport_write_command(uint8_t command) {
 	return dif_write_word(true, command);
 }
 
-bool lcd_transport_write_data(const uint8_t *data, uint32_t size) {
+static bool transport_write_data(const uint8_t *data, uint32_t size) {
 	bool success = true;
 
 	for (uint32_t i = 0; i < size; i++)
@@ -490,9 +490,20 @@ bool lcd_transport_write_data(const uint8_t *data, uint32_t size) {
 	return success;
 }
 
-bool lcd_transport_read_data(uint8_t *data, uint32_t size) {
+static bool transport_read_data(uint8_t *data, uint32_t size) {
 	return dif_read_bytes(true, data, size);
 }
+
+static const struct lcd_transport transport = {
+	.init = transport_init,
+	.reset_controller = transport_reset_controller,
+	.sync_parallel_interface = transport_sync_parallel_interface,
+	.write_command = transport_write_command,
+	.write_data = transport_write_data,
+	.read_data = transport_read_data,
+};
+
+const struct lcd_transport *lcd_transport = &transport;
 
 static bool lcd_set_gram_window(uint16_t y, uint16_t height) {
 	return lcd->set_window(0, lcd->width - 1, y, y + height - 1);
@@ -1209,7 +1220,7 @@ int main(void) {
 	test_start("DIFv2 LCD interface test");
 	test_reset_values();
 	test_module_id("module ID", 0xF043C000, DIF_ID);
-	lcd_transport_init();
+	transport_init();
 	lcd_board_initialize_light();
 
 	test_category("Controller detection and initialization");

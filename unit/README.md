@@ -125,7 +125,7 @@ success.
 | `dif-v2-dma` | DIFv2 DMA flows, FIFO alignment and bursts, BSCONF, parallel LCD reads, and recovery |
 | `dif-v2-clock` | DIFv2 parallel bus clock source: AHB_PER sources and dividers versus FPI1 and AHB |
 | `dif-v2-timings` | DIFv2 parallel bus time per byte for every LCDTIM field, firmware profiles, lane formats, and RMC |
-| `dif-v2-lcd` | EL71 JBT6K71 command/data I/O, polling/TPS BSCONF modes, GRAM, and conversion gating |
+| `dif-v2-lcd` | DIFv2 reset values and LCD controller checks: detection, pixel formats, address modes, windows, BGR, visible pattern |
 | `ebu-flash` | NOR write protection for CPU and DMA accesses through CS0 and its CS4 alias |
 | `cfi-amd-errors` | CF75 S29WS256N buffer abort, program failure, DYB and erase-suspend recovery |
 | `cfi-intel` | Safe Intel/ST CFI discovery, identification, geometry, and read commands |
@@ -144,9 +144,10 @@ success.
 | `ati-irq` | ATI `MM_INT0` open-drain output, masking, acknowledgement, and polarity; `MM_INT1` not driven by GEN_INT sources |
 | `ati-timing` | ATI engine timing at the reset clocks: `RD_DATA_RDY` latency, 16 bpp solid fill, SRCCOPY, E2 add, blend and scale time per pixel, the E2 hang with DP_DST_DATATYPE 0 and start latency, CP time per type-2 ring dword, CP microengine instruction time, `RD_DATA_RDY` per BAM |
 | `ati-2d` | ATI 2D engine: default scissor, solid fills, ROP3 (all 256 codes), DP_WRITE_MSK, scissor, POLYLINE and POLYLINE_SEGMENT lines, SRCCOPY with directions, source clipping, all eight orientations (one with a source colour key), E2 add and subtract with and without clamping, global alpha add, subtract and blends (with SRCBLEND_INV and DSTBLEND weights), ARGB4444/1555 source and destination alpha blends, the LF_SRC2, SRC1_4BPPCPYWEXP and DELTA opcodes, E2 arithmetic on 8 bpp grey and ARGB, E2 nearest and linear scaling (also on 8 bpp grey), PM4 BITBLT_MULTI (colour and monochrome), mono and colour host data, ROP4 with a host data mask, and the HOSTDATA_BLT packet, 8x8 mono and colour brushes, DP_BRUSH_NONE, opaque and transparent 32x1 pens (in lines starting at BRUSH_X), solid-colour and 4 bpp grey sources, linear memory and byte-aligned host data source trajectories, colour compare in copies and fills (including FLIPONEQ, CLR_CMP_MSK and 8 bpp), HILITE colour swap, per-pixel 4 bpp alpha from host data with brush or memory SRC2 and the NEXT_CHAR, TRANS_BITBLT, SET_SCISSORS, PAINT, BITBLT (overlap direction), SMALLTEXT, POLYSCANLINES and PLY_NEXTSCAN packets |
-| `ati-display` | ATI display and overlay latches, CRTC frame period and PCLK divider |
+| `ati-display` | ATI display and overlay latches, CRTC frame period and PCLK divider, TFT-CLI frame transfer with the board display mode (panel select, surface data on the bus per `LCD_FORMAT`, engine enable), and `WAIT_UNTIL` `WAIT_VSYNC` and `WAIT_DB_BUF_UPDATE` released by frames |
 | `ati-cli` | ATI GEN_INT_STATUS and CLI transfer completion (even, nonzero byte counts), byte time and start latency, byte time against `CLI_PORT_CNTL` `LCD_BUS_WIDTH` and `RGB_FORMAT`, length bits 22, 29 and 31 |
 | `ati-bypass` | ATI LCD pads as GPIO (panel detection, bit-banged panel ID) and CLI bypass control through the board bypass pin |
+| `ati-tft-cli` | ATI TFT-CLI port in the firmware CPU mode on the board panel: bus bytes of data words for every `RGB_FORMAT` with `LCD_BUS_WIDTH` 2, command bytes reach the panel, data bytes are not executed, `COMMAND_IMAGE_PHASE_INVERT`, `RESET_CLI` on LCDD16 |
 
 `ebu-flash` uses CFI query and read-array commands without programming or erasing flash.
 On the CF75 and E71, either writable window accepts commands where CS0 and CS4 coincide.

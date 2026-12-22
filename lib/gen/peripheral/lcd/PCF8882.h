@@ -95,6 +95,9 @@
 /* Load the 256-color lookup table */
 #define	PCF8882_RGBSET							0x2D
 
+/* Start display RAM read: one dummy byte, then 6-bit red, green and blue per pixel (ati-lcd) */
+#define	PCF8882_RAMRD							0x2E
+
 /* Set partial-display area */
 #define	PCF8882_PTLAR							0x30
 #define	PCF8882_PTLAR_AREA_END					GENMASK(7, 0)	 // Active-area end row

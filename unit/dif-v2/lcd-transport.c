@@ -18,7 +18,7 @@ static bool dif_wait_idle(void) {
 	return (DIF_STAT & DIF_STAT_BSY) == 0;
 }
 
-static bool lcd_transport_set_timings(uint32_t lcdtim1, uint32_t lcdtim2) {
+static bool transport_set_timings(uint32_t lcdtim1, uint32_t lcdtim2) {
 	if (!dif_wait_idle())
 		return false;
 	DIF_RUNCTRL = 0;
@@ -29,7 +29,7 @@ static bool lcd_transport_set_timings(uint32_t lcdtim1, uint32_t lcdtim2) {
 	return true;
 }
 
-static bool lcd_transport_write_byte(bool command, uint8_t value) {
+static bool transport_write_byte(bool command, uint8_t value) {
 	if (!dif_wait_idle())
 		return false;
 	DIF_RUNCTRL = 0;
@@ -40,7 +40,7 @@ static bool lcd_transport_write_byte(bool command, uint8_t value) {
 	return dif_wait_idle();
 }
 
-void lcd_transport_init(void) {
+static void transport_init(void) {
 	GPIO_CLC = 1U << MOD_CLC_RMC_SHIFT;
 	uint32_t control = GPIO_IS_ALT0 | GPIO_OS_ALT0 | GPIO_PS_ALT | GPIO_DATA_HIGH;
 	GPIO_PIN(GPIO_DIF_CD) = control;
@@ -79,14 +79,27 @@ void lcd_transport_init(void) {
 	DIF_RUNCTRL = DIF_RUNCTRL_RUN;
 }
 
-void lcd_transport_reset_controller(void) {
+static void transport_reset_controller(void) {
 	gpio_set(GPIO_DIF_RESET1, false);
 	stopwatch_usleep_wd(10000);
 	gpio_set(GPIO_DIF_RESET1, true);
 	stopwatch_usleep_wd(10000);
 }
 
-bool lcd_transport_sync_parallel_interface(void) {
+static bool transport_write_command(uint8_t command) {
+	return transport_write_byte(true, command);
+}
+
+static bool transport_write_data(const uint8_t *data, uint32_t size) {
+	bool success = true;
+
+	for (uint32_t i = 0; i < size; i++)
+		success &= transport_write_byte(false, data[i]);
+
+	return success;
+}
+
+static bool transport_sync_parallel_interface(void) {
 	gpio_init_output(
 		GPIO_DIF_CD,
 		GPIO_OS_NONE,
@@ -107,7 +120,7 @@ bool lcd_transport_sync_parallel_interface(void) {
 	);
 
 	uint8_t zeros[4] = { 0 };
-	bool success = lcd_transport_write_data(zeros, sizeof(zeros));
+	bool success = transport_write_data(zeros, sizeof(zeros));
 	gpio_set(GPIO_DIF_CD, true);
 	gpio_set(GPIO_DIF_RD, false);
 	GPIO_PIN(GPIO_DIF_CD) = GPIO_IS_ALT0 | GPIO_OS_ALT0 | GPIO_PS_ALT | GPIO_DATA_HIGH;
@@ -116,27 +129,14 @@ bool lcd_transport_sync_parallel_interface(void) {
 	return success;
 }
 
-bool lcd_transport_write_command(uint8_t command) {
-	return lcd_transport_write_byte(true, command);
-}
-
-bool lcd_transport_write_data(const uint8_t *data, uint32_t size) {
-	bool success = true;
-
-	for (uint32_t i = 0; i < size; i++)
-		success &= lcd_transport_write_byte(false, data[i]);
-
-	return success;
-}
-
-bool lcd_transport_read_data(uint8_t *data, uint32_t size) {
+static bool transport_read_data(uint8_t *data, uint32_t size) {
 	if (size == 0)
 		return true;
 
 	uint32_t previous_lcdtim1 = DIF_LCDTIM1;
 	uint32_t previous_lcdtim2 = DIF_LCDTIM2;
 
-	if (!lcd_transport_set_timings(LCD_READ_TIM1, LCD_READ_TIM2))
+	if (!transport_set_timings(LCD_READ_TIM1, LCD_READ_TIM2))
 		return false;
 	DIF_RUNCTRL = 0;
 	DIF_RXFIFO_CFG = DIF_RXFIFO_CFG_RXBS_4_WORD | DIF_RXFIFO_CFG_RXFA_4 | DIF_RXFIFO_CFG_RXFC;
@@ -164,5 +164,14 @@ bool lcd_transport_read_data(uint8_t *data, uint32_t size) {
 	bool idle = dif_wait_idle();
 	DIF_STARTLCDRD = 0;
 
-	return idle && lcd_transport_set_timings(previous_lcdtim1, previous_lcdtim2);
+	return idle && transport_set_timings(previous_lcdtim1, previous_lcdtim2);
 }
+
+const struct lcd_transport lcd_transport_dif = {
+	.init = transport_init,
+	.reset_controller = transport_reset_controller,
+	.sync_parallel_interface = transport_sync_parallel_interface,
+	.write_command = transport_write_command,
+	.write_data = transport_write_data,
+	.read_data = transport_read_data,
+};

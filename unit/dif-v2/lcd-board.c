@@ -2,7 +2,7 @@
 
 #include "lcd-board.h"
 
-#if defined(BOARD_SIEMENS_E71) || defined(BOARD_SIEMENS_EL71)
+#if defined(BOARD_SIEMENS_E71) || defined(BOARD_SIEMENS_EL71) || defined(BOARD_SIEMENS_C81)
 #include <pmic/D1094XX.h>
 
 #define LCD_BACKLIGHT_LEVEL 0x50

@@ -1,0 +1,315 @@
+#include <pmb887x.h>
+#include <lcd/PCF8882.h>
+#include <string.h>
+
+#include "ati/common/ati-board.h"
+#include "ati/common/ati.h"
+#include "dif-v2/lcd-transport-ati.h"
+#include "lcd/lcd-controller.h"
+#include "lcd/lcd-transport.h"
+#include "test.h"
+
+#define CLI_RESET_SETTLE_US 100U
+#define PAD_RESTORE_SETTLE_US 20000U
+#define PANEL_STATUS_DUMMY_BYTES 1U
+#define DATA_COMMAND_BYTES 4U
+#define DATA_WORDS 32U
+#define DATA_WINDOW_WIDTH 16U
+#define DATA_WINDOW_ROWS 4U
+#define DATA_WINDOW_BYTES (DATA_WINDOW_WIDTH * DATA_WINDOW_ROWS * 2U)
+
+enum cli_phase {
+	CLI_PHASE_COMMAND,
+	CLI_PHASE_DATA,
+};
+
+static const uint32_t PAD_REGISTERS[] = {
+	W218X_MMREG_48C, W218X_LCDD_CNTL1, W218X_LCDD_CNTL2, W218X_GENLCD_CNTL1, W218X_GENLCD_CNTL2, W218X_MMREG_470,
+	W218X_CLIBYP, W218X_CLI_PAD_OWNER, W218X_CLI_ACCESS_CNTL,
+};
+
+static uint32_t saved_pads[ARRAY_SIZE(PAD_REGISTERS)];
+
+const struct lcd_transport *lcd_transport = &lcd_transport_ati;
+
+static bool panel_status_read(uint32_t *status) {
+	uint8_t bytes[PANEL_STATUS_DUMMY_BYTES + sizeof(uint32_t)] = { 0 };
+	if (!lcd_transport->read_command(PCF8882_RDDST, bytes, sizeof(bytes)))
+		return false;
+	const uint8_t *value = &bytes[PANEL_STATUS_DUMMY_BYTES];
+	*status = ((uint32_t) value[0] << 24) | ((uint32_t) value[1] << 16) | ((uint32_t) value[2] << 8) | value[3];
+	return true;
+}
+
+static bool panel_display_read(bool *display_on) {
+	uint32_t status = 0;
+	if (!panel_status_read(&status))
+		return false;
+	*display_on = (status & PCF8882_RDDST_DISPLAY_ON) != 0;
+	return true;
+}
+
+/* The firmware CPU mode of the TFT-CLI port (ati_activate_cli_bypass): CLI1 transfers use the TFT-CLI port
+ * settings and the CLI core drives the LCD pads. */
+static void cli_cpu_mode_enter(uint32_t port_flags) {
+	lcd_transport_ati_release_bus();
+	for (uint32_t i = 0; i < ARRAY_SIZE(PAD_REGISTERS); i++)
+		saved_pads[i] = ati_mm_read(PAD_REGISTERS[i]);
+	ati_board_tft_cli_configure();
+	ati_cli_register_access(true);
+	ati_mm_update(W218X_TFT_CLI_CNTL, W218X_TFT_CLI_CNTL_STREAM_EN | W218X_TFT_CLI_CNTL_CLOCK_MODE, 0);
+	ati_cli_register_access(false);
+	ati_mm_update(W218X_CLI_ACCESS_CNTL, W218X_CLI_ACCESS_CNTL_UNK16, W218X_CLI_ACCESS_CNTL_CLI1_ON_TFT_PORT);
+	ati_mm_write(W218X_CLI_PORT_CNTL, ati_mm_read(W218X_TFT_CLI_PORT_CNTL) | port_flags);
+	ati_mm_write(W218X_MMREG_77C, ati_mm_read(W218X_TFT_CLI_SIGNAL_ADJUST));
+	ati_mm_write(W218X_CLIBYP, 0);
+	ati_mm_write(W218X_CLI_PAD_OWNER, 0);
+	ati_mm_write(W218X_MMREG_48C, 0);
+}
+
+/* MMREG_494 keeps chosen pads as GPIO at their MMREG_48C level, as ati_prepare_detected_display does with GCLK:
+ * the core holds GCLK (the panel XRD) low, so data bytes reach the panel only while GCLK is held high. A later
+ * CLI_PORT_CNTL write sets the CLI pad mux again and drops the hold. */
+static void cli_hold_pads(uint32_t pads) {
+	ati_mm_write(W218X_GENLCD_CNTL2, ati_mm_read(W218X_GENLCD_CNTL2) | W218X_GENLCD_CNTL2_GCLK_OE);
+	ati_mm_write(W218X_MMREG_48C, pads);
+	ati_mm_write(W218X_MMREG_494, pads);
+}
+
+static void cli_cpu_mode_leave(void) {
+	ati_mm_write(W218X_MMREG_494, 0);
+	for (uint32_t i = 0; i < ARRAY_SIZE(PAD_REGISTERS); i++)
+		ati_mm_write(PAD_REGISTERS[i], saved_pads[i]);
+	stopwatch_usleep_wd(PAD_RESTORE_SETTLE_US);
+}
+
+/* The firmware SENDCOMMAND property sets CLI_DATA_OFFSET to the command start plus the command count. */
+static bool cli_transfer(uint32_t command_size, uint32_t data_size) {
+	ati_mm_write(W218X_GEN_INT_STATUS, W218X_GEN_INT_STATUS_CLI_ACTIVE_STAT);
+	ati_mm_write(W218X_CLI_COMMAND_LENGTH, command_size);
+	ati_mm_write(W218X_CLI_DATA_LENGTH, data_size);
+	ati_mm_write(W218X_CLI_DATA_OFFSET, (ATI_CLI_BUFFER + command_size) << W218X_CLI_DATA_OFFSET_DATA_OFFSET_SHIFT);
+	ati_mm_write(W218X_CLI_OFFSET, (ATI_CLI_BUFFER << W218X_CLI_OFFSET_CLI_OFFSET_SHIFT) | W218X_CLI_OFFSET_TRIGGER_CLI);
+	return ati_cli_wait_complete(stopwatch_get());
+}
+
+static bool cli_send(enum cli_phase phase, const uint8_t *bytes, uint32_t size) {
+	uint32_t word = 0;
+	for (uint32_t i = 0; i < size; i++)
+		word |= (uint32_t) bytes[i] << (i * 8);
+	ati_write32(ATI_CLI_BUFFER, word);
+	uint32_t commands = phase == CLI_PHASE_COMMAND ? size : 0;
+	return cli_transfer(commands, size - commands);
+}
+
+static bool cli_dispoff_execute(
+	const struct lcd_controller *lcd,
+	enum cli_phase phase,
+	uint32_t port_flags,
+	bool *display_on
+) {
+	static const uint8_t DISPOFF[] = { PCF8882_DISPOFF, PCF8882_DISPOFF };
+	lcd_transport->reset_controller();
+	lcd->initialize();
+	cli_cpu_mode_enter(port_flags);
+	bool sent = cli_send(phase, DISPOFF, sizeof(DISPOFF));
+	cli_cpu_mode_leave();
+	return sent && panel_display_read(display_on);
+}
+
+static void test_cpu_mode_bytes(const struct lcd_controller *lcd) {
+	test_category("CLI bytes to the panel in the TFT-CLI CPU mode");
+	lcd_transport->reset_controller();
+	lcd->initialize();
+	bool display_on = false;
+	test_check("the panel display is on after initialization", panel_display_read(&display_on) && display_on);
+	bool done = cli_dispoff_execute(lcd, CLI_PHASE_COMMAND, 0, &display_on);
+	test_check("DISPOFF sent as command bytes turns the display off", done && !display_on);
+	done = cli_dispoff_execute(lcd, CLI_PHASE_DATA, 0, &display_on);
+	test_check("DISPOFF sent as data bytes is not executed", done && display_on);
+	done = cli_dispoff_execute(lcd, CLI_PHASE_COMMAND, W218X_CLI_PORT_CNTL_COMMAND_IMAGE_PHASE_INVERT, &display_on);
+	test_check("COMMAND_IMAGE_PHASE_INVERT sends command bytes at the data level: DISPOFF is not executed",
+		done && display_on);
+}
+
+static bool lcdd16_level(bool reset_released) {
+	uint32_t cli_cntl = ati_mm_read(W218X_CLI_CNTL);
+	uint32_t reset_cli = reset_released ? W218X_CLI_CNTL_RESET_CLI : 0;
+	ati_mm_write(W218X_CLI_CNTL, (cli_cntl & ~W218X_CLI_CNTL_RESET_CLI) | reset_cli);
+	stopwatch_usleep(CLI_RESET_SETTLE_US);
+	bool level = (ati_mm_read(W218X_MMREG_490) & BIT(ATI_LCD_PAD_LCDD16)) != 0;
+	ati_mm_write(W218X_CLI_CNTL, cli_cntl);
+	return level;
+}
+
+static void test_cli_reset_pad(const struct lcd_controller *lcd) {
+	test_category("CLI reset on the LCDD16 pad");
+	cli_cpu_mode_enter(0);
+	ati_mm_write(W218X_MMREG_470, ati_mm_read(W218X_MMREG_470) | BIT(ATI_LCD_PAD_LCDD16));
+	bool held = lcdd16_level(false);
+	bool released = lcdd16_level(true);
+	cli_cpu_mode_leave();
+	test_check("RESET_CLI = 0 drives LCDD16 (panel reset) low in core mode", !held);
+	test_check("RESET_CLI = 1 drives LCDD16 high in core mode", released);
+	lcd_transport->reset_controller();
+	test_check("the panel initializes after the CLI reset", lcd->initialize());
+}
+
+/* Bus encodings of a 16-bit memory word with LCD_BUS_WIDTH 2, measured on the panel in COLMOD 16-bit. */
+enum cli_word_encoding {
+	CLI_WORD_HIGH_BYTE_FIRST,
+	CLI_WORD_LOW_BYTE_FIRST,
+	CLI_WORD_X1RGB555_TO_RGB666,
+	CLI_WORD_PAIR_RGB444_PACKED,
+};
+
+struct rgb_format_case {
+	uint32_t rgb_format;
+	enum cli_word_encoding encoding;
+	const char *name;
+};
+
+static const struct rgb_format_case RGB_FORMAT_CASES[] = {
+	{ 0, CLI_WORD_PAIR_RGB444_PACKED, "RGB_FORMAT 0 packs bits 11:0 of two words into three bytes" },
+	{ 1, CLI_WORD_HIGH_BYTE_FIRST, "RGB_FORMAT 1 sends a word high byte first" },
+	{ 2, CLI_WORD_HIGH_BYTE_FIRST, "RGB_FORMAT 2 sends a word high byte first" },
+	{ 3, CLI_WORD_LOW_BYTE_FIRST, "RGB_FORMAT 3 sends a word low byte first" },
+	{ 4, CLI_WORD_X1RGB555_TO_RGB666, "RGB_FORMAT 4 sends x1R5G5B5 as three 6-bit channels" },
+	{ 5, CLI_WORD_HIGH_BYTE_FIRST, "RGB_FORMAT 5 sends a word high byte first" },
+	{ 6, CLI_WORD_HIGH_BYTE_FIRST, "RGB_FORMAT 6 sends a word high byte first" },
+	{ 7, CLI_WORD_HIGH_BYTE_FIRST, "RGB_FORMAT 7 sends a word high byte first" },
+};
+
+static uint8_t rgb555_channel_to_666(uint32_t word, uint32_t shift) {
+	uint32_t channel = (word >> shift) & 0x1FU;
+	return (uint8_t) ((channel << 1) | (channel >> 4));
+}
+
+static uint32_t encode_bus_bytes(enum cli_word_encoding encoding, const uint16_t *words, uint32_t count, uint8_t *out) {
+	uint32_t size = 0;
+	switch (encoding) {
+		case CLI_WORD_HIGH_BYTE_FIRST:
+			for (uint32_t i = 0; i < count; i++) {
+				out[size++] = words[i] >> 8;
+				out[size++] = words[i] & 0xFFU;
+			}
+			break;
+		case CLI_WORD_LOW_BYTE_FIRST:
+			for (uint32_t i = 0; i < count; i++) {
+				out[size++] = words[i] & 0xFFU;
+				out[size++] = words[i] >> 8;
+			}
+			break;
+		case CLI_WORD_X1RGB555_TO_RGB666:
+			for (uint32_t i = 0; i < count; i++) {
+				out[size++] = rgb555_channel_to_666(words[i], 10);
+				out[size++] = rgb555_channel_to_666(words[i], 5);
+				out[size++] = rgb555_channel_to_666(words[i], 0);
+			}
+			break;
+		case CLI_WORD_PAIR_RGB444_PACKED:
+			for (uint32_t i = 0; i + 1 < count; i += 2) {
+				uint32_t first = words[i] & 0xFFFU;
+				uint32_t second = words[i + 1] & 0xFFFU;
+				out[size++] = first >> 4;
+				out[size++] = ((first & 0xFU) << 4) | (second >> 8);
+				out[size++] = second & 0xFFU;
+			}
+			break;
+	}
+	return size;
+}
+
+/* In COLMOD 16-bit the panel stores two bus bytes per pixel, high byte first, and reads back 6-bit channels with
+ * red and blue expanded from 5 bits, so every read pixel gives back its two bus bytes. */
+static uint16_t panel_pixel_bus_bytes(const struct lcd_color *color) {
+	return (uint16_t) (((color->red >> 1) << 11) | (color->green << 5) | (color->blue >> 1));
+}
+
+static bool panel_read_window_bytes(const struct lcd_controller *lcd, uint8_t *bytes) {
+	for (uint32_t y = 0; y < DATA_WINDOW_ROWS; y++) {
+		struct lcd_color pixels[DATA_WINDOW_WIDTH];
+		if (!lcd->set_window(0, DATA_WINDOW_WIDTH - 1, y, y) || !lcd->read_pixels(pixels, DATA_WINDOW_WIDTH))
+			return false;
+		for (uint32_t x = 0; x < DATA_WINDOW_WIDTH; x++) {
+			uint16_t pixel = panel_pixel_bus_bytes(&pixels[x]);
+			bytes[(y * DATA_WINDOW_WIDTH + x) * 2] = pixel >> 8;
+			bytes[(y * DATA_WINDOW_WIDTH + x) * 2 + 1] = pixel & 0xFFU;
+		}
+	}
+	return true;
+}
+
+static bool panel_fill_window(const struct lcd_controller *lcd, const struct lcd_color *color) {
+	struct lcd_color pixels[DATA_WINDOW_WIDTH * DATA_WINDOW_ROWS];
+	for (uint32_t i = 0; i < ARRAY_SIZE(pixels); i++)
+		pixels[i] = *color;
+	return lcd->set_window(0, DATA_WINDOW_WIDTH - 1, 0, DATA_WINDOW_ROWS - 1) &&
+		lcd->write_pixels(pixels, ARRAY_SIZE(pixels));
+}
+
+static bool cli_write_words(uint32_t rgb_format, const uint16_t *words) {
+	cli_cpu_mode_enter(0);
+	ati_mm_write(W218X_CLI_PORT_CNTL, (2U << W218X_CLI_PORT_CNTL_LCD_BUS_WIDTH_SHIFT) |
+		(rgb_format << W218X_CLI_PORT_CNTL_RGB_FORMAT_SHIFT));
+	cli_hold_pads(BIT(ATI_LCD_PAD_GCLK) | BIT(ATI_LCD_PAD_LCDD16));
+	ati_write32(ATI_CLI_BUFFER, PCF8882_RAMWR * 0x01010101U);
+	for (uint32_t i = 0; i < DATA_WORDS; i += 2)
+		ati_write32(ATI_CLI_BUFFER + DATA_COMMAND_BYTES + i * 2, words[i] | ((uint32_t) words[i + 1] << 16));
+	bool sent = cli_transfer(DATA_COMMAND_BYTES, DATA_WORDS * 2);
+	cli_cpu_mode_leave();
+	return sent;
+}
+
+static bool panel_keeps_rgb565_and_display_on(void) {
+	uint32_t status = 0;
+	if (!panel_status_read(&status))
+		return false;
+	uint32_t format = (status & PCF8882_RDDST_PIXEL_FORMAT) >> PCF8882_RDDST_PIXEL_FORMAT_SHIFT;
+	return format == PCF8882_COLMOD_P_PIXEL_16_BIT && (status & PCF8882_RDDST_DISPLAY_ON) != 0;
+}
+
+/* Words with distinct bytes, every second one inverted, so that each bus byte shows its source and every bit is
+ * seen set and clear. */
+static void test_data_words(const struct lcd_controller *lcd) {
+	static const struct lcd_color MARKER = { .red = 0x3F, .green = 0x3F, .blue = 0x00 };
+	test_category("CLI data words on the panel bus (LCD_BUS_WIDTH 2)");
+	uint16_t words[DATA_WORDS];
+	for (uint32_t i = 0; i < DATA_WORDS; i++) {
+		uint16_t value = (uint16_t) (((2 * i + 1) << 8) | (2 * i + 2));
+		words[i] = (i & 1) != 0 ? (uint16_t) ~value : value;
+	}
+	uint16_t marker = panel_pixel_bus_bytes(&MARKER);
+	for (uint32_t i = 0; i < ARRAY_SIZE(RGB_FORMAT_CASES); i++) {
+		const struct rgb_format_case *format = &RGB_FORMAT_CASES[i];
+		uint8_t expected[DATA_WINDOW_BYTES];
+		uint8_t actual[DATA_WINDOW_BYTES] = { 0 };
+		uint32_t size = encode_bus_bytes(format->encoding, words, DATA_WORDS, expected);
+		for (uint32_t offset = size; offset < DATA_WINDOW_BYTES; offset += 2) {
+			expected[offset] = marker >> 8;
+			expected[offset + 1] = marker & 0xFFU;
+		}
+		bool transferred = panel_fill_window(lcd, &MARKER) && cli_write_words(format->rgb_format, words) &&
+			panel_read_window_bytes(lcd, actual);
+		test_check(format->name, transferred && memcmp(expected, actual, DATA_WINDOW_BYTES) == 0);
+	}
+	test_check("the panel keeps COLMOD 16-bit and the display on after the data phases",
+		panel_keeps_rgb565_and_display_on());
+}
+
+int main(void) {
+	test_start("ATI W218x TFT-CLI port on the board panel");
+	lcd_transport->init();
+	const struct lcd_controller *lcd = lcd_transport_ati_detect_controller();
+	if (!test_check("board panel detected", lcd != NULL))
+		return test_finish();
+	lcd_transport->reset_controller();
+	if (!test_check("panel initializes through bypass", lcd->initialize()))
+		return test_finish();
+	/* Measured: after a second panel reset and initialization in one boot, pixels written through the
+	 * bypass read back changed (0xFFE0 as 0xF7E9), so the GRAM checks run on the first initialization. */
+	test_data_words(lcd);
+	test_cpu_mode_bytes(lcd);
+	test_cli_reset_pad(lcd);
+	return test_finish();
+}

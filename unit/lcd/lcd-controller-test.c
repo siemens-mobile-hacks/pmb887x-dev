@@ -53,7 +53,7 @@ static bool read_pixel(const struct lcd_controller *lcd, uint16_t x, uint16_t y,
 	return lcd->set_window(x, x, y, y) && lcd->read_pixels(color, 1);
 }
 
-static void test_pixel_formats(const struct lcd_controller *lcd) {
+static void test_pixel_formats(const struct lcd_controller *lcd, bool can_read) {
 	test_category("GRAM pixel formats");
 
 	for (uint32_t i = 0; i < ARRAY_SIZE(PIXEL_FORMATS); i++) {
@@ -67,7 +67,7 @@ static void test_pixel_formats(const struct lcd_controller *lcd) {
 		bool success = lcd->set_pixel_format(PIXEL_FORMATS[i].format) &&
 			lcd->set_window(20, 23, 20, 20) && lcd->write_pixels(TEST_COLORS, ARRAY_SIZE(TEST_COLORS));
 
-		if (lcd->read_pixels == NULL) {
+		if (!can_read) {
 			test_check("pixel format GRAM write completes", success);
 			continue;
 		}
@@ -97,13 +97,13 @@ static void test_address_modes_write_only(const struct lcd_controller *lcd, enum
 	test_check("normal address mode restored", lcd->set_address_mode(&NORMAL_MODE) && lcd->set_pixel_format(format));
 }
 
-static void test_address_modes(const struct lcd_controller *lcd) {
+static void test_address_modes(const struct lcd_controller *lcd, bool can_read) {
 	test_category("GRAM address mode matrix");
 	static const struct lcd_address_mode NORMAL_MODE = { 0 };
 	enum lcd_pixel_format format = select_address_test_format(lcd);
 
 	test_check("address-test pixel format selected", lcd->set_pixel_format(format));
-	if (lcd->read_pixels == NULL) {
+	if (!can_read) {
 		test_address_modes_write_only(lcd, format);
 		return;
 	}
@@ -142,7 +142,7 @@ static void test_address_modes(const struct lcd_controller *lcd) {
 	}
 }
 
-static void test_window_and_cursor(const struct lcd_controller *lcd) {
+static void test_window_and_cursor(const struct lcd_controller *lcd, bool can_read) {
 	test_category("GRAM window and cursor");
 	static const struct lcd_address_mode NORMAL_MODE = { 0 };
 	static const struct lcd_color COLORS[] = {
@@ -167,7 +167,7 @@ static void test_window_and_cursor(const struct lcd_controller *lcd) {
 	bool success = lcd->set_pixel_format(format) && lcd->set_address_mode(&NORMAL_MODE) &&
 		lcd->set_window(x_start, lcd->width - 1, test_y, test_y) &&
 		lcd->write_pixels(COLORS, ARRAY_SIZE(COLORS));
-	if (lcd->read_pixels == NULL) {
+	if (!can_read) {
 		test_check("horizontal window wrap write completes", success);
 	} else {
 		for (uint32_t x = 0; x < ARRAY_SIZE(actual); x++)
@@ -180,7 +180,7 @@ static void test_window_and_cursor(const struct lcd_controller *lcd) {
 	memset(actual, 0, sizeof(actual));
 	success = lcd->set_window(test_x, test_x, y_start, lcd->height - 1) &&
 		lcd->write_pixels(COLORS, ARRAY_SIZE(COLORS));
-	if (lcd->read_pixels == NULL) {
+	if (!can_read) {
 		test_check("vertical window wrap write completes", success);
 	} else {
 		for (uint32_t y = 0; y < ARRAY_SIZE(actual); y++)
@@ -190,7 +190,7 @@ static void test_window_and_cursor(const struct lcd_controller *lcd) {
 			success && colors_equal(WRAPPED, actual, ARRAY_SIZE(actual)));
 	}
 
-	if (lcd->set_cursor == NULL || lcd->read_pixels == NULL)
+	if (lcd->set_cursor == NULL || !can_read)
 		return;
 	struct lcd_color baseline[25];
 	for (uint32_t i = 0; i < ARRAY_SIZE(baseline); i++)
@@ -217,7 +217,7 @@ static void test_window_and_cursor(const struct lcd_controller *lcd) {
 		colors_equal(&TEST_COLORS[3], &actual[1], 1));
 }
 
-static void test_bgr_mode(const struct lcd_controller *lcd) {
+static void test_bgr_mode(const struct lcd_controller *lcd, bool can_read) {
 	test_category("RGB/BGR mode");
 	static const struct lcd_address_mode RGB_MODE = { 0 };
 	static const struct lcd_address_mode BGR_MODE = { .bgr = true };
@@ -230,7 +230,7 @@ static void test_bgr_mode(const struct lcd_controller *lcd) {
 
 	bool success = lcd->set_pixel_format(format) && lcd->set_address_mode(&BGR_MODE) &&
 		lcd->set_window(x, x, y, y) && lcd->write_pixels(&TEST_COLORS[3], 1) && lcd->set_address_mode(&RGB_MODE);
-	if (lcd->read_pixels == NULL) {
+	if (!can_read) {
 		test_check("BGR GRAM write completes", success);
 		return;
 	}
@@ -255,19 +255,21 @@ static void draw_visible_pattern(const struct lcd_controller *lcd) {
 			row[x] = PATTERN_COLORS[band];
 		bool success = true;
 		for (uint32_t y = y_start; y < y_end && success; y++) {
+			test_watchdog_serve();
 			success = lcd->set_window(0, lcd->width - 1, y, y) && lcd->write_pixels(row, lcd->width);
 		}
 		test_check("visible color band written", success);
 	}
 }
 
-void lcd_test_controller(const struct lcd_controller *lcd) {
-	if (lcd->read_pixels == NULL)
+void lcd_test_controller(const struct lcd_controller *lcd, bool transport_can_read) {
+	bool can_read = transport_can_read && lcd->read_pixels != NULL;
+	if (!can_read)
 		printf("# GRAM readback is unavailable on this LCD transport; running write-path checks\n");
 
-	test_pixel_formats(lcd);
-	test_address_modes(lcd);
-	test_window_and_cursor(lcd);
-	test_bgr_mode(lcd);
+	test_pixel_formats(lcd, can_read);
+	test_address_modes(lcd, can_read);
+	test_window_and_cursor(lcd, can_read);
+	test_bgr_mode(lcd, can_read);
 	draw_visible_pattern(lcd);
 }

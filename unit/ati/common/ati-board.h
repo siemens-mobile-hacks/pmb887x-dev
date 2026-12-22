@@ -2,14 +2,16 @@
 
 #include <pmb887x.h>
 
+#include "ati/common/ati.h"
+
+struct lcd_controller;
+
 #if defined(BOARD_SIEMENS_C81)
-#define ATI_BOARD_DATA_WINDOW MMICIF_MMAP_BASE
-#define ATI_BOARD_INDEX_WINDOW (MMICIF_MMAP_BASE + BIT(17))
 #define ATI_BOARD_REFERENCE_KHZ 10280U
+#define ATI_BOARD_PANEL_WIDTH 132U
+#define ATI_BOARD_PANEL_HEIGHT 176U
 /* CP microcode in the C81 sw51 firmware image. */
 #define ATI_BOARD_CP_MICROCODE ((const volatile uint32_t *) 0xA044FC44U)
-#else
-#error No ATI wiring for this board
 #endif
 
 enum ati_board_panel {
@@ -19,6 +21,15 @@ enum ati_board_panel {
 	ATI_BOARD_PANEL_INVALID,
 };
 
+extern const uint32_t ati_board_data_window;
+extern const uint32_t ati_board_index_window;
+extern const uint32_t ati_board_lcd_bypass_route;
+extern const enum ati_lcd_pad ati_board_panel_select_pad;
+
 void ati_board_power_up(void);
+void ati_board_host_pins_select(void);
 enum ati_board_panel ati_board_panel_detect(void);
+void ati_board_tft_cli_configure(void);
 void ati_board_camera_power_set(bool enabled);
+void ati_board_lcd_bypass_set(bool enabled);
+const struct lcd_controller *ati_board_lcd_controller(enum ati_board_panel panel);

@@ -1057,8 +1057,9 @@
 #define	W218X_GEN_INT_STATUS_JPEG_STAT								BIT(18)					 // JPEG encode written out: set with RTDMA_VP_WR_STA_ACK.IDLE (ati-vip)
 #define	W218X_GEN_INT_STATUS_GUI_IDLE_STAT							BIT(19)					 // Engine idle; set after the CP has processed the ring (Marvin GEN_INT_STATUS layout)
 #define	W218X_GEN_INT_STATUS_RB_WATERMARK_STAT						BIT(20)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_GEN_INT_STATUS_UNK21									GENMASK(24, 21)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_GEN_INT_STATUS_UNK21_SHIFT							21
+#define	W218X_GEN_INT_STATUS_UNK21									BIT(21)					 // The firmware waits here for the TFT-CLI frame end; stays 0 on revision 0x10 (ati-display)
+#define	W218X_GEN_INT_STATUS_UNK22									GENMASK(24, 22)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_GEN_INT_STATUS_UNK22_SHIFT							22
 #define	W218X_GEN_INT_STATUS_SD_INT									BIT(25)					 // Marvin map; reads 0 after writes on the C81
 #define	W218X_GEN_INT_STATUS_DSP1_INT_STAT							BIT(26)					 // Media DSP 1 doorbell: set by a DSP write to DSP1_CTRL_DOORBELL (ati-media)
 #define	W218X_GEN_INT_STATUS_UNK27									BIT(27)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
@@ -1568,8 +1569,9 @@
 #define	W218X_GEN_STATUS											0x04B0
 #define	W218X_GEN_STATUS_STATUS										GENMASK(15, 0)			 // Marvin map; partly writable on the C81
 #define	W218X_GEN_STATUS_STATUS_SHIFT								0
-#define	W218X_GEN_STATUS_UNK16										GENMASK(31, 16)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_GEN_STATUS_UNK16_SHIFT								16
+#define	W218X_GEN_STATUS_CLI_CLK_SEL								BIT(16)					 // Reads 1 once the display clock runs from the CLI clock (ati-display)
+#define	W218X_GEN_STATUS_UNK17										GENMASK(31, 17)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_GEN_STATUS_UNK17_SHIFT								17
 
 /* Graphic window control (shadow in the driver context; also written by PM4 as index 0x12D) */
 #define	W218X_GRAPHIC_CNTL											0x04B4
@@ -4638,8 +4640,11 @@
 
 /* Command processor wait conditions */
 #define	W218X_WAIT_UNTIL											0x2400
-#define	W218X_WAIT_UNTIL_UNK0										GENMASK(5, 0)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_WAIT_UNTIL_UNK0										GENMASK(2, 0)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_WAIT_UNTIL_UNK0_SHIFT									0
+#define	W218X_WAIT_UNTIL_WAIT_DB_BUF_UPDATE							BIT(3)					 // Stall while a GRAPHIC_DB_BUF_CNTL update is pending; released by the frame that applies it (ati-display)
+#define	W218X_WAIT_UNTIL_WAIT_VSYNC									BIT(4)					 // Stall until the next frame ends (firmware ati_display_set_surface, AHI WAIT_UNTIL__WAIT_VSYNC)
+#define	W218X_WAIT_UNTIL_UNK5										BIT(5)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_WAIT_UNTIL_WAIT_RTDMA_IDLE							BIT(6)					 // Marvin map; reads 1 after writes on the C81
 #define	W218X_WAIT_UNTIL_WAIT_RTDMA_VIP_WRITE_IDLE					BIT(7)					 // Marvin map; reads 0 after writes on the C81
 #define	W218X_WAIT_UNTIL_WAIT_RTDMA_VP_WRITE_IDLE					BIT(8)					 // Marvin map; reads 0 after writes on the C81

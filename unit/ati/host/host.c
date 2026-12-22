@@ -240,9 +240,9 @@ static void test_reset_values(void) {
 
 static void channel_b_burst(uint32_t address, uint32_t first, uint32_t count) {
 	ati_select(W218X_CFG_IND_ADDR_B_0, W218X_HOST_INDEX_BAM_DWORD);
-	MMIO32(ATI_BOARD_DATA_WINDOW) = address;
+	MMIO32(ati_board_data_window) = address;
 	for (uint32_t i = 0; i < count; i++)
-		MMIO32(ATI_BOARD_DATA_WINDOW) = first + i;
+		MMIO32(ati_board_data_window) = first + i;
 }
 
 static void test_status_port(void) {
@@ -257,12 +257,12 @@ static void test_status_port(void) {
 	test_eq_u32("address write advances the index to IND_DATA_A", W218X_CFG_IND_DATA_A_0,
 		ati_status_read() & W218X_HOST_INDEX_INDEX);
 	test_check("RD_DATA_RDY is set when the read data is available", ati_wait_read_ready());
-	test_eq_u32("data read returns the addressed dword", 0x13572468, MMIO32(ATI_BOARD_DATA_WINDOW));
+	test_eq_u32("data read returns the addressed dword", 0x13572468, MMIO32(ati_board_data_window));
 	test_eq_u32("data read clears RD_DATA_RDY", 0, ati_status_read() & W218X_HOST_INDEX_INDEX4_RD_DATA_RDY);
 	ati_address_write(W218X_HOST_INDEX_BAM_PREFETCH, 0x100000);
 	test_eq_u32("BAM is reported in bits 6:4", W218X_HOST_INDEX_BAM_PREFETCH, ati_status_read() & W218X_HOST_INDEX_BAM);
 	ati_wait_read_ready();
-	test_eq_u32("BAM 2 read returns the addressed dword", 0x13572468, MMIO32(ATI_BOARD_DATA_WINDOW));
+	test_eq_u32("BAM 2 read returns the addressed dword", 0x13572468, MMIO32(ati_board_data_window));
 
 	uint8_t cpu_defaults = ati_cfg_read(W218X_CFG_CPU_DEFAULTS);
 	ati_cfg_write(W218X_CFG_CPU_DEFAULTS, cpu_defaults & ~W218X_CFG_CPU_DEFAULTS_ACCESS_IND_ADDR_A);
@@ -280,7 +280,7 @@ static void test_status_port(void) {
 	for (uint32_t i = 0; i < ARRAY_SIZE(channel_b_read); i++) {
 		ati_select(W218X_CFG_IND_DATA_B_0, W218X_HOST_INDEX_BAM_DWORD);
 		ati_wait_read_ready();
-		channel_b_read[i] = MMIO32(ATI_BOARD_DATA_WINDOW);
+		channel_b_read[i] = MMIO32(ati_board_data_window);
 	}
 	test_eq_memory("channel B reads wait for RD_DATA_RDY before each dword, the address advances",
 		CHANNEL_B_PATTERN, channel_b_read, sizeof(channel_b_read));
@@ -303,7 +303,7 @@ static void test_auto_increment(void) {
 	ati_write32(0x100110, 0x5A5A5A5A);
 	ati_address_write(W218X_HOST_INDEX_BAM_DWORD, 0x100100);
 	for (uint32_t i = 0; i < ARRAY_SIZE(PATTERN); i++)
-		MMIO32(ATI_BOARD_DATA_WINDOW) = PATTERN[i];
+		MMIO32(ati_board_data_window) = PATTERN[i];
 	uint32_t written[5];
 	for (uint32_t i = 0; i < ARRAY_SIZE(written); i++)
 		written[i] = ati_read(0x100100 + i * 4);
@@ -314,21 +314,21 @@ static void test_auto_increment(void) {
 	ati_address_write(W218X_HOST_INDEX_BAM_DWORD, 0x100100);
 	for (uint32_t i = 0; i < ARRAY_SIZE(read); i++) {
 		ati_wait_read_ready();
-		read[i] = MMIO32(ATI_BOARD_DATA_WINDOW);
+		read[i] = MMIO32(ati_board_data_window);
 	}
 	test_eq_memory("polled dword reads advance the address by 4", PATTERN, read, sizeof(PATTERN));
 
 	ati_address_write(W218X_HOST_INDEX_BAM_PREFETCH, 0x100100);
 	ati_wait_read_ready();
 	for (uint32_t i = 0; i < ARRAY_SIZE(read); i++)
-		read[i] = MMIO32(ATI_BOARD_DATA_WINDOW);
+		read[i] = MMIO32(ati_board_data_window);
 	test_eq_memory("BAM 2 pre-fetch reads a burst after one RD_DATA_RDY", PATTERN, read, sizeof(PATTERN));
 
 	ati_address_write(W218X_HOST_INDEX_BAM_DWORD, ATI_MM_BASE);
 	uint32_t ids[3];
 	for (uint32_t i = 0; i < ARRAY_SIZE(ids); i++) {
 		ati_wait_read_ready();
-		ids[i] = MMIO32(ATI_BOARD_DATA_WINDOW);
+		ids[i] = MMIO32(ati_board_data_window);
 	}
 	static const uint32_t EXPECTED_IDS[] = { ATI_CHIP_ID, 0x00000010, 0x01000000 };
 	test_eq_memory("MM register reads auto-increment", EXPECTED_IDS, ids, sizeof(ids));
@@ -339,37 +339,37 @@ static void test_bus_access_modes(void) {
 	ati_write32(0x100200, 0x11223344);
 	ati_write32(0x100204, 0x55667788);
 	ati_address_write(W218X_HOST_INDEX_BAM_BYTE, 0x100201);
-	MMIO8(ATI_BOARD_DATA_WINDOW + 1) = 0xAA;
-	MMIO8(ATI_BOARD_DATA_WINDOW + 0) = 0xBB;
-	MMIO8(ATI_BOARD_DATA_WINDOW + 1) = 0xCC;
-	MMIO8(ATI_BOARD_DATA_WINDOW + 0) = 0xDD;
+	MMIO8(ati_board_data_window + 1) = 0xAA;
+	MMIO8(ati_board_data_window + 0) = 0xBB;
+	MMIO8(ati_board_data_window + 1) = 0xCC;
+	MMIO8(ati_board_data_window + 0) = 0xDD;
 	test_eq_u32("BAM 1: one byte per cycle, address +1 (low dword)", 0xCCBBAA44, ati_read(0x100200));
 	test_eq_u32("BAM 1: one byte per cycle, address +1 (high dword)", 0x556677DD, ati_read(0x100204));
 
 	ati_write32(0x100210, 0x11223344);
 	ati_address_write(W218X_HOST_INDEX_BAM_BYTE, 0x100211);
-	MMIO8(ATI_BOARD_DATA_WINDOW + 0) = 0x55;
+	MMIO8(ati_board_data_window + 0) = 0x55;
 	test_eq_u32("BAM 1: an odd address takes the byte from DQ15:8", 0x11220044, ati_read(0x100210));
 
 	ati_write32(0x100230, 0x11223344);
 	ati_address_write(W218X_HOST_INDEX_BAM_BYTE, 0x100230);
-	MMIO32(ATI_BOARD_DATA_WINDOW) = 0xAABBCCDD;
+	MMIO32(ati_board_data_window) = 0xAABBCCDD;
 	test_eq_u32("BAM 1: a 32-bit store writes two bytes", 0x1122AADD, ati_read(0x100230));
 
 	ati_write32(0x100300, 0);
 	ati_write32(0x100304, 0);
 	ati_write32(0x100308, 0);
 	ati_address_write(W218X_HOST_INDEX_BAM_WORD, 0x100302);
-	MMIO16(ATI_BOARD_DATA_WINDOW) = 0x1111;
-	MMIO16(ATI_BOARD_DATA_WINDOW) = 0x2222;
-	MMIO32(ATI_BOARD_DATA_WINDOW) = 0x44443333;
+	MMIO16(ati_board_data_window) = 0x1111;
+	MMIO16(ati_board_data_window) = 0x2222;
+	MMIO32(ati_board_data_window) = 0x44443333;
 	static const uint32_t WORDS[] = { 0x11110000, 0x33332222, 0x00004444 };
 	uint32_t actual[3] = { ati_read(0x100300), ati_read(0x100304), ati_read(0x100308) };
 	test_eq_memory("BAM 7: one halfword per cycle, address +2", WORDS, actual, sizeof(WORDS));
 
 	ati_write32(0x100320, 0x11223344);
 	ati_address_write(W218X_HOST_INDEX_BAM_DWORD, 0x100320);
-	MMIO16(ATI_BOARD_DATA_WINDOW) = 0xABCD;
+	MMIO16(ati_board_data_window) = 0xABCD;
 	test_eq_u32("BAM 0: SRAM takes each halfword cycle on its own", 0x1122ABCD, ati_read(0x100320));
 
 	ati_write32(0x100240, 0x11111111);
@@ -384,19 +384,19 @@ static void test_bus_access_modes(void) {
 	ati_address_write(W218X_HOST_INDEX_BAM_BYTE, 0x100201);
 	for (uint32_t i = 0; i < ARRAY_SIZE(bytes); i++) {
 		ati_wait_read_ready();
-		bytes[i] = MMIO8(ATI_BOARD_DATA_WINDOW + ((1 + i) & 1));
+		bytes[i] = MMIO8(ati_board_data_window + ((1 + i) & 1));
 	}
 	static const uint8_t EXPECTED_BYTES[] = { 0x33, 0x22, 0x11 };
 	test_eq_memory("BAM 1 reads: byte lane follows the address", EXPECTED_BYTES, bytes, sizeof(bytes));
 	ati_address_write(W218X_HOST_INDEX_BAM_BYTE, 0x100200);
 	ati_wait_read_ready();
-	test_eq_u32("BAM 1 reads return the whole halfword on each cycle", 0x33443344, MMIO32(ATI_BOARD_DATA_WINDOW));
+	test_eq_u32("BAM 1 reads return the whole halfword on each cycle", 0x33443344, MMIO32(ati_board_data_window));
 
 	uint16_t halfwords[3];
 	ati_address_write(W218X_HOST_INDEX_BAM_WORD, 0x100202);
 	for (uint32_t i = 0; i < ARRAY_SIZE(halfwords); i++) {
 		ati_wait_read_ready();
-		halfwords[i] = MMIO16(ATI_BOARD_DATA_WINDOW);
+		halfwords[i] = MMIO16(ati_board_data_window);
 	}
 	static const uint16_t EXPECTED_HALFWORDS[] = { 0x1122, 0x7788, 0x5566 };
 	test_eq_memory("BAM 7 reads: one halfword per cycle", EXPECTED_HALFWORDS, halfwords, sizeof(halfwords));
@@ -406,17 +406,17 @@ static void test_mm_halfword_writes(void) {
 	test_category("MM register halfword writes");
 	ati_mm_write(W218X_SCRATCH_REG0, 0);
 	ati_address_write(W218X_HOST_INDEX_BAM_DWORD, ATI_MM_BASE + W218X_SCRATCH_REG0);
-	MMIO16(ATI_BOARD_DATA_WINDOW) = 0x1234;
+	MMIO16(ati_board_data_window) = 0x1234;
 	test_eq_u32("the low halfword cycle already writes the register", 0x00001234, ati_mm_read(W218X_SCRATCH_REG0));
 	ati_mm_write(W218X_SCRATCH_REG0, 0x9ABC5678);
 	ati_address_write(W218X_HOST_INDEX_BAM_WORD, ATI_MM_BASE + W218X_SCRATCH_REG0 + 2);
-	MMIO16(ATI_BOARD_DATA_WINDOW) = 0x4444;
+	MMIO16(ati_board_data_window) = 0x4444;
 	test_eq_u32("a lone high halfword zeroes the low half", 0x44440000, ati_mm_read(W218X_SCRATCH_REG0));
 	ati_address_write(W218X_HOST_INDEX_BAM_BYTE, ATI_MM_BASE + W218X_SCRATCH_REG0 + 1);
-	MMIO8(ATI_BOARD_DATA_WINDOW + 1) = 0x77;
+	MMIO8(ati_board_data_window + 1) = 0x77;
 	test_eq_u32("a byte write zeroes the other bytes", 0x00007700, ati_mm_read(W218X_SCRATCH_REG0));
 	ati_address_write(W218X_HOST_INDEX_BAM_DWORD, ATI_MM_BASE + W218X_SCRATCH_REG0 + 2);
-	MMIO32(ATI_BOARD_DATA_WINDOW) = 0xAAAABBBB;
+	MMIO32(ati_board_data_window) = 0xAAAABBBB;
 	test_eq_u32("unaligned dword write: first register", 0xBBBB0000, ati_mm_read(W218X_SCRATCH_REG0));
 	test_eq_u32("unaligned dword write: second register", 0x0000AAAA, ati_mm_read(W218X_SCRATCH_REG1));
 }
@@ -478,7 +478,7 @@ static void sram_fill(uint32_t address, uint32_t words) {
 static void dword_burst(uint32_t address, uint32_t first, uint32_t count) {
 	ati_address_write(W218X_HOST_INDEX_BAM_DWORD, address);
 	for (uint32_t i = 0; i < count; i++)
-		MMIO32(ATI_BOARD_DATA_WINDOW) = first + i;
+		MMIO32(ati_board_data_window) = first + i;
 }
 
 static void test_channel_modes(void) {
@@ -533,7 +533,7 @@ static void test_channel_modes(void) {
 	channel_b_burst(0x100070, 0xBBBB0000, 1);
 	ati_select(W218X_CFG_IND_DATA_A_0, W218X_HOST_INDEX_BAM_DWORD);
 	ati_wait_read_ready();
-	test_eq_u32("channel A keeps its own address while channel B writes", 0x11112222, MMIO32(ATI_BOARD_DATA_WINDOW));
+	test_eq_u32("channel A keeps its own address while channel B writes", 0x11112222, MMIO32(ati_board_data_window));
 	test_eq_u32("the channel B write lands at its address", 0xBBBB0000, ati_read(0x100070));
 
 	ati_write32(0x100200, 0x11223344);
@@ -546,7 +546,7 @@ static void test_channel_modes(void) {
 	sram_fill(0x100200, 2);
 	ati_cfg_write(W218X_CFG_CPU_DEFAULTS, cpu_defaults | W218X_CFG_CPU_DEFAULTS_PACK_WR_DATA);
 	ati_address_write(W218X_HOST_INDEX_BAM_DWORD, (0x100200U << 16) | (0x100200U >> 16));
-	MMIO32(ATI_BOARD_DATA_WINDOW) = 0x11223344;
+	MMIO32(ati_board_data_window) = 0x11223344;
 	ati_cfg_write(W218X_CFG_CPU_DEFAULTS, cpu_defaults);
 	test_eq_u32("PACK_WR_DATA takes the high halfword first, for the address too", 0x33441122,
 		ati_read(0x100200));
@@ -568,9 +568,9 @@ static void test_rectangle_access(void) {
 			ati_cfg_read(W218X_CFG_BUS_CNTL) & W218X_CFG_BUS_CNTL_UPDATE_RECTANGLE_PARAM_W);
 		ati_cfg_write(W218X_CFG_BUS_CNTL, ati_cfg_read(W218X_CFG_BUS_CNTL) | W218X_CFG_BUS_CNTL_RECTANGLE_ACCESS);
 		ati_address_write(W218X_HOST_INDEX_BAM_DWORD, RECTANGLE_BASE);
-		MMIO16(ATI_BOARD_DATA_WINDOW) = (r->length_halfwords << 8) | (r->pitch_bytes >> 2);
+		MMIO16(ati_board_data_window) = (r->length_halfwords << 8) | (r->pitch_bytes >> 2);
 		for (uint32_t word = 0; word < total_words; word++)
-			MMIO32(ATI_BOARD_DATA_WINDOW) = 0xF0000000 | word;
+			MMIO32(ati_board_data_window) = 0xF0000000 | word;
 		test_eq_u32("RECTANGLE_ACCESS stays set during the transfer", W218X_CFG_BUS_CNTL_RECTANGLE_ACCESS,
 			ati_cfg_read(W218X_CFG_BUS_CNTL) & W218X_CFG_BUS_CNTL_RECTANGLE_ACCESS);
 		uint32_t errors = 0;
@@ -593,7 +593,7 @@ static void test_rectangle_access(void) {
 
 static uint32_t cfg_read_dword(uint32_t index) {
 	ati_select(index, W218X_HOST_INDEX_BAM_DWORD);
-	return MMIO32(ATI_BOARD_DATA_WINDOW);
+	return MMIO32(ati_board_data_window);
 }
 
 static void test_scratch_field(void) {
@@ -615,22 +615,22 @@ static void test_sel_be(void) {
 	uint8_t bus_cntl = ati_cfg_read(W218X_CFG_BUS_CNTL);
 	ati_write32(0x100400, 0x11223344);
 	ati_address_write(W218X_HOST_INDEX_BAM_DWORD, 0x100401);
-	MMIO16(ATI_BOARD_DATA_WINDOW) = 0xAABB;
+	MMIO16(ati_board_data_window) = 0xAABB;
 	test_eq_u32("without SEL_BE address bit 0 is ignored and the halfword is written", 0x1122AABB,
 		ati_read(0x100400));
 	for (uint32_t i = 0; i < ARRAY_SIZE(SEL_BE_CASES); i++) {
 		ati_write32(0x100400, 0x11223344);
 		ati_cfg_write(W218X_CFG_BUS_CNTL, bus_cntl | W218X_CFG_BUS_CNTL_SEL_BE);
 		ati_address_write(W218X_HOST_INDEX_BAM_DWORD, SEL_BE_CASES[i].address);
-		MMIO16(ATI_BOARD_DATA_WINDOW) = 0xAABB;
+		MMIO16(ati_board_data_window) = 0xAABB;
 		ati_cfg_write(W218X_CFG_BUS_CNTL, bus_cntl);
 		test_eq_u32(SEL_BE_CASES[i].name, SEL_BE_CASES[i].expected, ati_read(0x100400));
 	}
 	ati_write32(0x100400, 0x11223344);
 	ati_cfg_write(W218X_CFG_BUS_CNTL, bus_cntl | W218X_CFG_BUS_CNTL_SEL_BE);
 	ati_address_write(W218X_HOST_INDEX_BAM_DWORD, 0x100400);
-	MMIO16(ATI_BOARD_DATA_WINDOW) = 0xAABB;
-	MMIO32(ATI_BOARD_DATA_WINDOW) = 0xCCDDEEFF;
+	MMIO16(ati_board_data_window) = 0xAABB;
+	MMIO32(ati_board_data_window) = 0xCCDDEEFF;
 	ati_cfg_write(W218X_CFG_BUS_CNTL, bus_cntl);
 	test_eq_u32("SEL_BE: one byte per cycle, the address advances by 1, the lane follows address bit 0", 0x11DDEEBB,
 		ati_read(0x100400));

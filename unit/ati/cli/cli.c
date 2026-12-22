@@ -3,7 +3,6 @@
 #include "ati/common/ati.h"
 #include "test.h"
 
-#define CLI_BUFFER (ATI_SRAM_BASE + 0x1BF80)
 #define CLI_PORT_COMMAND \
 	((2U << W218X_CLI_PORT_CNTL_LCD_BUS_WIDTH_SHIFT) | (4U << W218X_CLI_PORT_CNTL_RGB_FORMAT_SHIFT))
 #define CLI_TFT_PORT (W218X_TFT_CLI_CNTL_CHIP_SELECT_DCLK | W218X_TFT_CLI_CNTL_NATIVE_666)
@@ -74,12 +73,12 @@ static void test_incomplete_transfers(void) {
 }
 
 static bool cli_send_byte(uint32_t command_length) {
-	ati_write32(CLI_BUFFER, 0);
+	ati_write32(ATI_CLI_BUFFER, 0);
 	ati_mm_write(W218X_CLI_PORT_CNTL, CLI_PORT_COMMAND);
 	ati_mm_write(W218X_GEN_INT_STATUS, W218X_GEN_INT_STATUS_CLI_ACTIVE_STAT);
 	ati_mm_write(W218X_CLI_COMMAND_LENGTH, command_length);
 	ati_mm_write(W218X_CLI_DATA_LENGTH, 0);
-	ati_mm_write(W218X_CLI_OFFSET, CLI_BUFFER | W218X_CLI_OFFSET_TRIGGER_CLI);
+	ati_mm_write(W218X_CLI_OFFSET, ATI_CLI_BUFFER | W218X_CLI_OFFSET_TRIGGER_CLI);
 	return ati_cli_wait_complete(stopwatch_get());
 }
 

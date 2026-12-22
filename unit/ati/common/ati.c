@@ -41,21 +41,21 @@ bool ati_power_on(void) {
 
 void ati_select(uint32_t index, uint32_t bam) {
 	uint32_t index_high = (index & BIT(4)) != 0 ? W218X_HOST_INDEX_INDEX4_RD_DATA_RDY : 0;
-	MMIO16(ATI_BOARD_INDEX_WINDOW) = ((index << W218X_HOST_INDEX_INDEX_SHIFT) & W218X_HOST_INDEX_INDEX) | index_high | bam;
+	MMIO16(ati_board_index_window) = ((index << W218X_HOST_INDEX_INDEX_SHIFT) & W218X_HOST_INDEX_INDEX) | index_high | bam;
 }
 
 uint32_t ati_status_read(void) {
-	return MMIO16(ATI_BOARD_INDEX_WINDOW);
+	return MMIO16(ati_board_index_window);
 }
 
 uint8_t ati_cfg_read(uint32_t index) {
 	ati_select(index, W218X_HOST_INDEX_BAM_DWORD);
-	return MMIO8(ATI_BOARD_DATA_WINDOW);
+	return MMIO8(ati_board_data_window);
 }
 
 void ati_cfg_write(uint32_t index, uint8_t value) {
 	ati_select(index, W218X_HOST_INDEX_BAM_DWORD);
-	MMIO8(ATI_BOARD_DATA_WINDOW) = value;
+	MMIO8(ati_board_data_window) = value;
 }
 
 bool ati_wait_read_ready(void) {
@@ -71,20 +71,20 @@ bool ati_wait_read_ready(void) {
 
 void ati_address_write(uint32_t bam, uint32_t address) {
 	ati_select(W218X_CFG_IND_ADDR_A_0, bam);
-	MMIO32(ATI_BOARD_DATA_WINDOW) = address;
+	MMIO32(ati_board_data_window) = address;
 }
 
 bool ati_read32(uint32_t address, uint32_t *value) {
 	ati_address_write(W218X_HOST_INDEX_BAM_DWORD, address);
 	if (!ati_wait_read_ready())
 		return false;
-	*value = MMIO32(ATI_BOARD_DATA_WINDOW);
+	*value = MMIO32(ati_board_data_window);
 	return true;
 }
 
 void ati_write32(uint32_t address, uint32_t value) {
 	ati_address_write(W218X_HOST_INDEX_BAM_DWORD, address);
-	MMIO32(ATI_BOARD_DATA_WINDOW) = value;
+	MMIO32(ati_board_data_window) = value;
 }
 
 uint32_t ati_read(uint32_t address) {
@@ -180,4 +180,9 @@ void ati_crtc_start(uint32_t enables) {
 	ati_mm_write(W218X_GRAPHIC_PITCH, line_bytes << W218X_GRAPHIC_PITCH_GRAPHIC_PITCH_SHIFT);
 	ati_mm_write(W218X_GRAPHIC_CNTL, enables | W218X_GRAPHIC_CNTL_FORMAT_RGB565 |
 		((line_bytes / 4) << W218X_GRAPHIC_CNTL_LINE_WORDS_SHIFT));
+}
+
+void ati_cli_register_access(bool enabled) {
+	uint32_t unlock = W218X_CLI_ACCESS_CNTL_REG_ACCESS | W218X_CLI_ACCESS_CNTL_REG_ACCESS4;
+	ati_mm_update(W218X_CLI_ACCESS_CNTL, unlock, enabled ? unlock : 0);
 }

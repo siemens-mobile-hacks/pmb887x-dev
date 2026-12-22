@@ -11,6 +11,8 @@
 #error The DIFv1 S1D13732 LCD test requires BOARD=siemens-cx75
 #endif
 
+const struct lcd_transport *lcd_transport = &lcd_transport_s1d13732;
+
 static const struct lcd_controller *select_display_controller(enum lcd_controller_type type) {
 	switch (type) {
 	case LCD_CONTROLLER_SSD1286:
@@ -31,7 +33,7 @@ static const struct lcd_controller *select_display_controller(enum lcd_controlle
 int main(void) {
 	test_start("DIFv1 S1D13732 LCD controller");
 	test_check("LCD light controller initializes", lcd_board_initialize_light());
-	lcd_transport_init();
+	lcd_transport->init();
 	test_eq_u32(
 		"CX75 DIF is enabled as master",
 		DIF_CON_MS_MASTER | DIF_CON_EN,
@@ -87,10 +89,10 @@ int main(void) {
 	test_check("LCD VBOOST enables", lcd_board_enable_vboost());
 	stopwatch_usleep_wd(10000);
 	test_check("LCD backlight enables", lcd_board_enable_backlight());
-	lcd_transport_reset_controller();
+	lcd_transport->reset_controller();
 	test_check("LCD controller initializes", lcd->initialize());
 
-	lcd_test_controller(lcd);
+	lcd_test_controller(lcd, false);
 
 	return test_finish();
 }

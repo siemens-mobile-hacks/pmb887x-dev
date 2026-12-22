@@ -60,7 +60,7 @@ static void suspend_enter(bool pll32_off) {
  * write. */
 static void suspend_leave(void) {
 	ati_select(W218X_CFG_REG_BASE, W218X_HOST_INDEX_BAM_DWORD);
-	(void) MMIO8(ATI_BOARD_DATA_WINDOW);
+	(void) MMIO8(ati_board_data_window);
 	ati_mm_write(W218X_CHIP_ID, 0);
 	stopwatch_usleep_wd(WAKE_SETTLE_US);
 	ati_mm_update(W218X_PWRMGT_CNTL,

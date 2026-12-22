@@ -64,13 +64,13 @@ static const struct r61505_register IL220_POWER_AND_INTERFACE_REGISTERS[] = {
 };
 
 static bool r61505_write_command(uint8_t command) {
-	return lcd_transport_write_command(0) && lcd_transport_write_command(command);
+	return lcd_transport->write_command(0) && lcd_transport->write_command(command);
 }
 
 static bool r61505_write_register(uint8_t index, uint16_t value) {
 	uint8_t data[] = { value >> 8, value };
 
-	return r61505_write_command(index) && lcd_transport_write_data(data, sizeof(data));
+	return r61505_write_command(index) && lcd_transport->write_data(data, sizeof(data));
 }
 
 static bool r61505_write_registers(const struct r61505_register *registers, uint32_t count) {
@@ -146,7 +146,7 @@ static bool r61505_write_pixels(const struct lcd_color *colors, uint32_t count) 
 				((uint16_t)colors[i].green << 5) | (colors[i].blue >> 1);
 			uint8_t data[] = { pixel >> 8, pixel };
 
-			if (!lcd_transport_write_data(data, sizeof(data)))
+			if (!lcd_transport->write_data(data, sizeof(data)))
 				return false;
 		} else if (current_format == LCD_PIXEL_FORMAT_RGB666_8_8_2) {
 			uint8_t data[] = {
@@ -155,7 +155,7 @@ static bool r61505_write_pixels(const struct lcd_color *colors, uint32_t count) 
 				colors[i].blue << 6,
 			};
 
-			if (!lcd_transport_write_data(data, sizeof(data)))
+			if (!lcd_transport->write_data(data, sizeof(data)))
 				return false;
 		} else if (current_format == LCD_PIXEL_FORMAT_RGB666_2_8_8) {
 			uint8_t data[] = {
@@ -164,12 +164,12 @@ static bool r61505_write_pixels(const struct lcd_color *colors, uint32_t count) 
 				colors[i].green << 6 | colors[i].blue,
 			};
 
-			if (!lcd_transport_write_data(data, sizeof(data)))
+			if (!lcd_transport->write_data(data, sizeof(data)))
 				return false;
 		} else {
 			uint8_t data[] = { colors[i].red << 2, colors[i].green << 2, colors[i].blue << 2 };
 
-			if (!lcd_transport_write_data(data, sizeof(data)))
+			if (!lcd_transport->write_data(data, sizeof(data)))
 				return false;
 		}
 	}
@@ -195,10 +195,10 @@ static bool r61505_read_pixels(struct lcd_color *colors, uint32_t count) {
 	uint8_t data[2];
 
 	if (!r61505_write_command(ILI9320_GRAM_DATA) ||
-		!lcd_transport_read_data(data, sizeof(data)))
+		!lcd_transport->read_data(data, sizeof(data)))
 		return false;
 	for (uint32_t i = 0; i < count; i++) {
-		if (!lcd_transport_read_data(data, sizeof(data)))
+		if (!lcd_transport->read_data(data, sizeof(data)))
 			return false;
 
 		uint16_t pixel = ((uint16_t)data[0] << 8) | data[1];
@@ -233,7 +233,7 @@ static bool r61505_probe(uint32_t *id) {
 		if (!r61505_write_command(ILI9320_OSCILLATION))
 			return false;
 	}
-	if (!lcd_transport_read_data(raw, sizeof(raw)))
+	if (!lcd_transport->read_data(raw, sizeof(raw)))
 		return false;
 
 	// TODO: untested on anything but KE970, see above why :)

@@ -314,7 +314,7 @@ static uint32_t read_ready_polls(uint32_t bam, uint32_t address) {
 	uint32_t polls = 0;
 	while ((ati_status_read() & W218X_HOST_INDEX_INDEX4_RD_DATA_RDY) == 0 && polls < RD_DATA_RDY_POLLS_MAX)
 		polls++;
-	(void) MMIO32(ATI_BOARD_DATA_WINDOW);
+	(void) MMIO32(ati_board_data_window);
 	return polls;
 }
 

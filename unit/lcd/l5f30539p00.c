@@ -24,7 +24,7 @@
 static enum lcd_pixel_format current_format = LCD_PIXEL_FORMAT_RGB565;
 
 static bool l5f_write_command_data(uint8_t command, const uint8_t *data, uint32_t size) {
-	return lcd_transport_write_command(command) && lcd_transport_write_data(data, size);
+	return lcd_transport->write_command(command) && lcd_transport->write_data(data, size);
 }
 
 static bool l5f_set_pixel_format(enum lcd_pixel_format format) {
@@ -73,7 +73,7 @@ static bool l5f_set_window(uint16_t x_start, uint16_t x_end, uint16_t y_start, u
 }
 
 static bool l5f_write_pixels(const struct lcd_color *colors, uint32_t count) {
-	if (!lcd_transport_write_command(L5F_CMD_RAMWR))
+	if (!lcd_transport->write_command(L5F_CMD_RAMWR))
 		return false;
 
 	for (uint32_t i = 0; i < count; i++) {
@@ -82,12 +82,12 @@ static bool l5f_write_pixels(const struct lcd_color *colors, uint32_t count) {
 				((uint16_t)colors[i].green << 5) | (colors[i].blue >> 1);
 			uint8_t data[] = { pixel >> 8, pixel };
 
-			if (!lcd_transport_write_data(data, sizeof(data)))
+			if (!lcd_transport->write_data(data, sizeof(data)))
 				return false;
 		} else {
 			uint8_t data[] = { colors[i].red << 2, colors[i].green << 2, colors[i].blue << 2 };
 
-			if (!lcd_transport_write_data(data, sizeof(data)))
+			if (!lcd_transport->write_data(data, sizeof(data)))
 				return false;
 		}
 	}
@@ -112,18 +112,18 @@ static void l5f_quantize_color(
 }
 
 static bool l5f_read_pixels(struct lcd_color *colors, uint32_t count) {
-	if (!lcd_transport_write_command(L5F_CMD_RAMRD))
+	if (!lcd_transport->write_command(L5F_CMD_RAMRD))
 		return false;
 
 	uint8_t dummy;
-	if (!lcd_transport_read_data(&dummy, 1))
+	if (!lcd_transport->read_data(&dummy, 1))
 		return false;
 
 	for (uint32_t i = 0; i < count; i++) {
 		if (current_format == LCD_PIXEL_FORMAT_RGB565) {
 			uint8_t data[2];
 
-			if (!lcd_transport_read_data(data, sizeof(data)))
+			if (!lcd_transport->read_data(data, sizeof(data)))
 				return false;
 			uint16_t pixel = ((uint16_t)data[0] << 8) | data[1];
 			colors[i] = (struct lcd_color) {
@@ -134,7 +134,7 @@ static bool l5f_read_pixels(struct lcd_color *colors, uint32_t count) {
 		} else {
 			uint8_t data[3];
 
-			if (!lcd_transport_read_data(data, sizeof(data)))
+			if (!lcd_transport->read_data(data, sizeof(data)))
 				return false;
 			colors[i] = (struct lcd_color) {
 				.red = data[0] >> 2,
@@ -150,12 +150,12 @@ static bool l5f_read_pixels(struct lcd_color *colors, uint32_t count) {
 static bool l5f_initialize(void) {
 	static const struct lcd_address_mode DEFAULT_MODE = { 0 };
 
-	if (!lcd_transport_write_command(L5F_CMD_SLPOUT))
+	if (!lcd_transport->write_command(L5F_CMD_SLPOUT))
 		return false;
 	stopwatch_usleep_wd(25000);
 
 	return l5f_set_pixel_format(LCD_PIXEL_FORMAT_RGB565) &&
-		l5f_set_address_mode(&DEFAULT_MODE) && lcd_transport_write_command(L5F_CMD_DISPON);
+		l5f_set_address_mode(&DEFAULT_MODE) && lcd_transport->write_command(L5F_CMD_DISPON);
 }
 
 static bool l5f_probe(uint32_t *id) {
@@ -163,7 +163,7 @@ static bool l5f_probe(uint32_t *id) {
 	static const struct lcd_color EXPECTED = { .red = 0x2A, .green = 0x15, .blue = 0x3F };
 	struct lcd_color actual = { 0 };
 
-	if (!lcd_transport_write_command(L5F_CMD_SLPOUT))
+	if (!lcd_transport->write_command(L5F_CMD_SLPOUT))
 		return false;
 	stopwatch_usleep_wd(25000);
 	if (!l5f_set_pixel_format(LCD_PIXEL_FORMAT_RGB666) || !l5f_set_address_mode(&DEFAULT_MODE) ||
