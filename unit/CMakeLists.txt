@@ -391,7 +391,8 @@ add_peripheral_test(
 	dif-v1/lcd.c
 	dif-v1/lcd-board.c
 	dif-v1/lcd-transport.c
-	dif-v1/s1d13732.c
+	s1d/s1d13732/common/s1d13732-board.c
+	s1d/s1d13732/common/s1d13732-host.c
 	lcd/lcd-controller-test.c
 	lcd/pcf8882.c
 	lcd/ssd1286.c
@@ -399,7 +400,26 @@ add_peripheral_test(
 add_peripheral_test(
 	dif-v1-lcd-if
 	dif-v1/lcd-if.c
-	dif-v1/s1d13732.c
+	s1d/s1d13732/common/s1d13732-board.c
+	s1d/s1d13732/common/s1d13732-host.c
+)
+add_peripheral_test(
+	s1d-memory
+	s1d/memory/memory.c
+	s1d/s1d13732/common/s1d13732-board.c
+	s1d/s1d13732/common/s1d13732-host.c
+)
+add_peripheral_test(
+	s1d13732-host
+	s1d/s1d13732/host/host.c
+	s1d/s1d13732/common/s1d13732-board.c
+	s1d/s1d13732/common/s1d13732-host.c
+)
+add_peripheral_test(
+	s1d13732-memory-port
+	s1d/s1d13732/memory-port/memory-port.c
+	s1d/s1d13732/common/s1d13732-board.c
+	s1d/s1d13732/common/s1d13732-host.c
 )
 add_peripheral_test(usart usart/test.c usart/usart.c)
 add_peripheral_test(usart-dma usart/test-dma.c usart/usart.c)

@@ -860,6 +860,15 @@ devices = ["siemens-cx75"]
 [dif-v1-lcd-if]
 devices = ["siemens-cx75"]
 
+[s1d-memory]
+devices = ["siemens-cx75"]
+
+[s1d13732-host]
+devices = ["siemens-cx75"]
+
+[s1d13732-memory-port]
+devices = ["siemens-cx75"]
+
 [usart]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 

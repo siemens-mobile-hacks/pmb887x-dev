@@ -134,6 +134,9 @@ success.
 | `cfi-st-regions` | ST M58PR512 0020:8819 program region, lock, command sequence, and erase suspend errors |
 | `cfi-intel-efa-rw` | Intel/ST extended flash array program and erase operations |
 | `cfi-intel-otp-rw` | Irreversible Intel/ST OTP program and freeze operations; a frozen group is only checked for rejection |
+| `s1d-memory` | Epson S1D graphics chip: SRAM blocks at the start, across a 64 KiB page and at the end, and a single word between its neighbours |
+| `s1d13732-host` | S1D13732 host protocol: identification, hardware and software reset, held chip select, burst on one register, and interrupted commands; fails in QEMU because the model is incomplete |
+| `s1d13732-memory-port` | S1D13732 SRAM port: address latch, increment and wrap, access against the selected direction, rectangles, DMA, and power save; fails in QEMU because the model is incomplete |
 | `ati-host` | ATI host window: config registers, status port, auto-increment, BAM byte/word/dword/pre-fetch, MM halfword writes, soft reset, CIF_CNTL byte swapping, address increment/sustain/wrap modes for channels A and B, rectangle access, SEL_BE byte writes, BUS_CNTL bit 2 parameter capture, channel B writes and reads, SCRATCH config field, SRAM and unmapped chip memory |
 | `ati-clock` | ATI PLL32 and PLL2 setup with VCO calibration, VCLK source and divider, timer rate, clock-test counts, and the STATUS power mode |
 | `ati-power` | ATI firmware standby modes 3 and 6: PWM and the 2D engine keep running; wake by an index access and a dummy write |

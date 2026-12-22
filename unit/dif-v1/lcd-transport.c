@@ -1,14 +1,16 @@
 #include <stddef.h>
 
 #include "lcd/lcd-transport.h"
-#include "s1d13732.h"
+#include "s1d/common/s1d.h"
+#include "s1d/s1d13732/common/s1d13732-board.h"
+#include "s1d/s1d13732/common/s1d13732-host.h"
 
 static void transport_init(void) {
-	s1d13732_init();
+	s1d_init();
 }
 
 static void transport_reset_controller(void) {
-	s1d13732_reset_display();
+	s1d13732_board_panel_reset();
 }
 
 static bool transport_sync_parallel_interface(void) {
@@ -16,15 +18,15 @@ static bool transport_sync_parallel_interface(void) {
 }
 
 static bool transport_write_command(uint8_t command) {
-	s1d13732_select_display(true);
-	s1d13732_write_display_command(command);
+	s1d13732_board_panel_select(true);
+	s1d13732_bypass_write_command(command);
 	return true;
 }
 
 static bool transport_write_data(const uint8_t *data, uint32_t size) {
-	s1d13732_select_display(true);
+	s1d13732_board_panel_select(true);
 	for (uint32_t i = 0; i < size; i++)
-		s1d13732_write_display_data(data[i]);
+		s1d13732_bypass_write_data(data[i]);
 	return true;
 }
 
@@ -35,18 +37,19 @@ static bool transport_read_data(uint8_t *data, uint32_t size) {
 }
 
 static bool transport_begin_data_stream(void) {
-	s1d13732_select_display(true);
-	s1d13732_begin_display_data_stream();
+	s1d13732_board_panel_select(true);
+	s1d13732_bypass_stream_start();
 	return true;
 }
 
 static bool transport_write_data_word(uint16_t data) {
-	s1d13732_write_display_word(data);
+	s1d13732_host_send_word(data);
 	return true;
 }
 
 static bool transport_end_data_stream(void) {
-	s1d13732_end_display_data_stream();
+	s1d13732_bypass_stream_stop();
+	s1d13732_board_panel_select(false);
 	return true;
 }
 

@@ -1,15 +1,14 @@
 #include <pmb887x.h>
 
-#include "s1d13732.h"
+#include "s1d/common/s1d.h"
+#include "s1d/s1d13732/common/s1d13732-host.h"
 #include "test.h"
-
-#if !defined(BOARD_SIEMENS_CX75)
-#error The DIFv1 S1D13732 memory-interface test requires BOARD=siemens-cx75
-#endif
 
 #define DIF_BCSEL_ALL_FROM_BCREG 0x55555555U
 #define DIF_BCSEL_ALL_MODE_2 0xAAAAAAAAU
 #define DIF_BCSEL_ALL_MODE_3 UINT32_MAX
+#define MEMORY_ERROR_FLAGS \
+	(S1D13732_IND_IF_INT_STATUS_MEM_WRITE_ERROR_INT_FLAG | S1D13732_IND_IF_INT_STATUS_MEM_READ_ERROR_INT_FLAG)
 
 static void test_memory_contents(
 	const char *name,
@@ -23,7 +22,7 @@ static void test_memory_contents(
 	if (count > ARRAY_SIZE(actual))
 		return;
 
-	s1d13732_read_memory16(address, actual, count);
+	s1d_memory_read(address, actual, count * sizeof(actual[0]));
 	test_eq_memory(name, expected, actual, count * sizeof(expected[0]));
 }
 
@@ -33,7 +32,7 @@ static void test_memory_region(
 	const uint16_t *expected,
 	uint32_t count
 ) {
-	s1d13732_write_memory16(address, expected, count);
+	s1d_memory_write(address, expected, count * sizeof(expected[0]));
 	test_memory_contents(name, address, expected, count);
 }
 
@@ -80,16 +79,16 @@ static void configure_pair_conversion(
 
 static void write_memory_words(const uint16_t *data, uint32_t count) {
 	for (uint32_t i = 0; i < count; i++)
-		s1d13732_write_memory_word16(data[i]);
+		s1d13732_host_send_word(data[i]);
 }
 
 static void begin_converted_write(uint32_t address) {
 	reset_conversion();
-	s1d13732_begin_memory_write16(address);
+	s1d13732_memory_write_start(address);
 }
 
 static void end_converted_write(void) {
-	s1d13732_end_memory_write16();
+	s1d13732_burst_write_stop();
 	reset_conversion();
 }
 
@@ -134,34 +133,34 @@ static void test_pair_conversion(void) {
 	};
 
 	test_category("S1D13732 physical PBCCON conversion");
-	s1d13732_write_memory16(0x10400 + (ARRAY_SIZE(EXPECTED) - 1) * 2, SENTINEL, 1);
+	s1d_memory_write(0x10400 + (ARRAY_SIZE(EXPECTED) - 1) * 2, SENTINEL, sizeof(SENTINEL));
 	begin_converted_write(0x10400);
 	configure_pair_conversion(0, 1, 0, 0);
-	s1d13732_write_memory_word16(0x1234);
-	s1d13732_write_memory_word16(0xABCD);
+	s1d13732_host_send_word(0x1234);
+	s1d13732_host_send_word(0xABCD);
 	configure_pair_conversion(16, 1, 0, 0);
-	s1d13732_write_memory_word16(0x1234);
-	s1d13732_write_memory_word16(0xABCD);
+	s1d13732_host_send_word(0x1234);
+	s1d13732_host_send_word(0xABCD);
 	configure_pair_conversion(31, -1, 0, 0);
-	s1d13732_write_memory_word16(0x1234);
-	s1d13732_write_memory_word16(0xABCD);
+	s1d13732_host_send_word(0x1234);
+	s1d13732_host_send_word(0xABCD);
 	configure_pair_conversion(20, 0, 0, 0);
-	s1d13732_write_memory_word16(0x0000);
-	s1d13732_write_memory_word16(BIT(4));
-	s1d13732_write_memory_word16(UINT16_MAX);
-	s1d13732_write_memory_word16(0x0000);
+	s1d13732_host_send_word(0x0000);
+	s1d13732_host_send_word(BIT(4));
+	s1d13732_host_send_word(UINT16_MAX);
+	s1d13732_host_send_word(0x0000);
 	configure_pair_conversion(0, 1, DIF_BCSEL_ALL_FROM_BCREG, 0xA55A);
-	s1d13732_write_memory_word16(0x1234);
-	s1d13732_write_memory_word16(0xABCD);
+	s1d13732_host_send_word(0x1234);
+	s1d13732_host_send_word(0xABCD);
 	configure_pair_conversion(0, 1, DIF_BCSEL_ALL_MODE_2, UINT16_MAX);
-	s1d13732_write_memory_word16(0x1234);
-	s1d13732_write_memory_word16(0xABCD);
+	s1d13732_host_send_word(0x1234);
+	s1d13732_host_send_word(0xABCD);
 	configure_pair_conversion(0, 1, DIF_BCSEL_ALL_MODE_3, UINT16_MAX);
-	s1d13732_write_memory_word16(0x1234);
-	s1d13732_write_memory_word16(0xABCD);
+	s1d13732_host_send_word(0x1234);
+	s1d13732_host_send_word(0xABCD);
 	configure_pair_conversion(0, 1, 0x11111111, 0xA55A);
-	s1d13732_write_memory_word16(0x1234);
-	s1d13732_write_memory_word16(0xABCD);
+	s1d13732_host_send_word(0x1234);
+	s1d13732_host_send_word(0xABCD);
 	end_converted_write();
 	test_memory_contents(
 		"PBCCON/BMREG/BCSEL output and word count on the S1D wire",
@@ -182,18 +181,18 @@ static void test_full_conversion_matrix(void) {
 		uint16_t second = input_bit >= 16 ? BIT(input_bit - 16) : 0;
 
 		configure_pair_conversion(input_bit, 0, 0, 0);
-		s1d13732_write_memory_word16(first);
-		s1d13732_write_memory_word16(second);
+		s1d13732_host_send_word(first);
+		s1d13732_host_send_word(second);
 		expected[output++] = UINT16_MAX;
-		s1d13732_write_memory_word16(0);
-		s1d13732_write_memory_word16(0);
+		s1d13732_host_send_word(0);
+		s1d13732_host_send_word(0);
 		expected[output++] = 0;
 	}
 	for (uint32_t output_bit = 0; output_bit < 16; output_bit++) {
 		configure_pair_conversion(0, 0, 0, 0);
 		set_bmreg_mapping(output_bit, 31);
-		s1d13732_write_memory_word16(0);
-		s1d13732_write_memory_word16(BIT(15));
+		s1d13732_host_send_word(0);
+		s1d13732_host_send_word(BIT(15));
 		expected[output++] = BIT(output_bit);
 	}
 	end_converted_write();
@@ -210,10 +209,10 @@ static void test_incomplete_pair(void) {
 	static const uint16_t SENTINEL[] = { 0xCAFE };
 
 	test_category("S1D13732 physical incomplete PBCCON pair");
-	s1d13732_write_memory16(0x10C00, SENTINEL, 1);
+	s1d_memory_write(0x10C00, SENTINEL, sizeof(SENTINEL));
 	begin_converted_write(0x10C00);
 	configure_pair_conversion(0, 1, 0, 0);
-	s1d13732_write_memory_word16(0x1234);
+	s1d13732_host_send_word(0x1234);
 	DIF_PBCCON = 0;
 	end_converted_write();
 	test_memory_contents("incomplete pair writes no S1D word", 0x10C00, SENTINEL, 1);
@@ -230,18 +229,18 @@ int main(void) {
 
 	test_start("DIFv1 LCD interface through S1D13732 SRAM");
 	test_category("S1D13732 bridge");
-	s1d13732_init();
-	test_id_u32("bridge ID", 0x706B, s1d13732_read_register(0x0000));
-	s1d13732_enable_memory_interface();
-	test_eq_u32("PLL enabled", 0, s1d13732_read_register(0x0012) & BIT(0));
-	test_eq_u32("power save disabled", 0, s1d13732_read_register(0x0014) & BIT(0));
-	test_eq_u32("system clock configuration", 0x1027, s1d13732_read_register(0x000C));
-	test_eq_u32("PLL configuration 0", 0x1E48, s1d13732_read_register(0x000E));
-	test_eq_u32("PLL configuration 1", 0x0103, s1d13732_read_register(0x0010));
-	s1d13732_write_register(0x0024, 0x0003);
-	test_eq_u32("indirect address high", 0x0003, s1d13732_read_register(0x0024));
-	s1d13732_write_register(0x0022, 0x1234);
-	test_eq_u32("indirect address low", 0x1234, s1d13732_read_register(0x0022));
+	s1d_init();
+	test_id_u32("bridge ID", S1D13732_PRODUCT_ID, s1d13732_register_read(S1D13732_PRODUCT_INFO));
+	s1d_start();
+	test_eq_u32("PLL enabled", 0, s1d13732_register_read(S1D13732_PLL_2) & S1D13732_PLL_2_DISABLE);
+	test_eq_u32("power save disabled", 0, s1d13732_register_read(S1D13732_MISC_CFG) & S1D13732_MISC_CFG_POWER_SAVE_MODE);
+	test_eq_u32("system clock configuration", 0x1027, s1d13732_register_read(S1D13732_PLL_CTRL));
+	test_eq_u32("PLL configuration 0", 0x1E48, s1d13732_register_read(S1D13732_PLL_0));
+	test_eq_u32("PLL configuration 1", 0x0103, s1d13732_register_read(S1D13732_PLL_1));
+	s1d13732_register_write(S1D13732_MEM_ADDR_1, 0x0003);
+	test_eq_u32("indirect address high", 0x0003, s1d13732_register_read(S1D13732_MEM_ADDR_1));
+	s1d13732_register_write(S1D13732_MEM_ADDR_0, 0x1234);
+	test_eq_u32("indirect address low", 0x1234, s1d13732_register_read(S1D13732_MEM_ADDR_0));
 
 	test_category("S1D13732 SRAM");
 	test_memory_region("single word", 0x00000, SINGLE_DATA, ARRAY_SIZE(SINGLE_DATA));
@@ -254,7 +253,7 @@ int main(void) {
 	test_eq_u32(
 		"no SRAM read/write error",
 		0,
-		s1d13732_read_register(0x0A20) & (BIT(0) | BIT(1))
+		s1d13732_register_read(S1D13732_IND_IF_INT_STATUS) & MEMORY_ERROR_FLAGS
 	);
 	test_single_word_conversion();
 	test_pair_conversion();
@@ -263,7 +262,7 @@ int main(void) {
 	test_eq_u32(
 		"no SRAM error after converted writes",
 		0,
-		s1d13732_read_register(0x0A20) & (BIT(0) | BIT(1))
+		s1d13732_register_read(S1D13732_IND_IF_INT_STATUS) & MEMORY_ERROR_FLAGS
 	);
 
 	return test_finish();

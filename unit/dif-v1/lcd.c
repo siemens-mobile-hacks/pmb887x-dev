@@ -4,12 +4,9 @@
 #include "lcd/lcd-controller.h"
 #include "lcd/lcd-transport.h"
 #include "lcd-board.h"
-#include "s1d13732.h"
+#include "s1d/s1d13732/common/s1d13732-board.h"
+#include "s1d/s1d13732/common/s1d13732-host.h"
 #include "test.h"
-
-#if !defined(BOARD_SIEMENS_CX75)
-#error The DIFv1 S1D13732 LCD test requires BOARD=siemens-cx75
-#endif
 
 const struct lcd_transport *lcd_transport = &lcd_transport_s1d13732;
 
@@ -41,10 +38,10 @@ int main(void) {
 	);
 
 	test_category("S1D13732 bridge");
-	test_id_u32("bridge ID", 0x706B, s1d13732_read_register(0x0000));
+	test_id_u32("bridge ID", S1D13732_PRODUCT_ID, s1d13732_register_read(S1D13732_PRODUCT_INFO));
 
 	test_category("Display detection");
-	struct s1d13732_display_detect_result detection = s1d13732_detect_display();
+	struct s1d13732_panel_detect_result detection = s1d13732_board_panel_detect();
 	printf(
 		"# display detect: C0=%c/%u E0=%c/%u C1=%c/%u\n",
 		(detection.sampled_patterns & BIT(0)) != 0 ? 'S' : '-',
