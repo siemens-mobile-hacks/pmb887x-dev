@@ -4,6 +4,7 @@
 
 static const struct camera_sensor * const CAMERA_SENSORS[] = {
 	&camera_sensor_ov9650,
+	&camera_sensor_mt9m111,
 };
 
 const struct camera_sensor *camera_sensor_detect(uint32_t *detected_id) {

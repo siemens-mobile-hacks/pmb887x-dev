@@ -215,6 +215,17 @@ add_peripheral_test(ati-display ati/display/display.c ati/common/cp.c ati/common
 add_peripheral_test(ati-cli ati/cli/cli.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-bypass ati/bypass/bypass.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(
+	ati-vip
+	ati/vip/vip.c
+	ati/common/ati.c
+	ati/common/ati-board.c
+	ati/common/camera.c
+	camera/camera-sensor.c
+	camera/ov9650.c
+	camera/mt9m111.c
+)
+add_peripheral_test(ati-media ati/media/media.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(
 	ati-tft-cli
 	ati/tft-cli/tft-cli.c
 	dif-v2/lcd-transport-ati.c
@@ -329,7 +340,7 @@ endforeach()
 add_peripheral_test(pmic-pmb681x pmic-pmb681x/test.c)
 add_peripheral_test(i2c-fm-radio i2c-fm-radio/test.c)
 add_peripheral_test(cif cif/test.c)
-set(CIF_CAMERA_SOURCES cif/cif.c cif/camera.c cif/camera-board.c camera/camera-sensor.c camera/ov9650.c cgu/clock.c)
+set(CIF_CAMERA_SOURCES cif/cif.c cif/camera.c cif/camera-board.c camera/camera-sensor.c camera/ov9650.c camera/mt9m111.c cgu/clock.c)
 add_peripheral_test(cif-clock cif/clock.c ${CIF_CAMERA_SOURCES})
 add_peripheral_test(cif-camera cif/camera-test.c ${CIF_CAMERA_SOURCES})
 add_peripheral_test(cif-irq cif/irq.c ${CIF_CAMERA_SOURCES})

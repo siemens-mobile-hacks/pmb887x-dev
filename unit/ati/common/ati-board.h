@@ -10,8 +10,9 @@ struct lcd_controller;
 #define ATI_BOARD_REFERENCE_KHZ 10280U
 #define ATI_BOARD_PANEL_WIDTH 132U
 #define ATI_BOARD_PANEL_HEIGHT 176U
-/* CP microcode in the C81 sw51 firmware image. */
+/* CP microcode and the media DSP 1 JPEG codec in the C81 sw51 firmware image. */
 #define ATI_BOARD_CP_MICROCODE ((const volatile uint32_t *) 0xA044FC44U)
+#define ATI_BOARD_MEDIA_CODEC ((const volatile uint32_t *) 0xA04A38F0U)
 #endif
 
 enum ati_board_panel {

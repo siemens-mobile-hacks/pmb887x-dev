@@ -741,8 +741,11 @@
 #define	W218X_RBBM_SOFT_RESET_SOFT_RESET_SAB						BIT(13)					 // Marvin map; writable on the C81
 #define	W218X_RBBM_SOFT_RESET_SOFT_RESET_I2C						BIT(14)					 // Marvin map; writable on the C81
 #define	W218X_RBBM_SOFT_RESET_SOFT_RESET_QSPI						BIT(15)					 // Marvin map; writable on the C81
-#define	W218X_RBBM_SOFT_RESET_UNK16									GENMASK(22, 16)			 // Writable, reset 0x0
+#define	W218X_RBBM_SOFT_RESET_UNK16									GENMASK(19, 16)			 // Writable, reset 0x0
 #define	W218X_RBBM_SOFT_RESET_UNK16_SHIFT							16
+#define	W218X_RBBM_SOFT_RESET_DSP0									BIT(20)					 // Hold media DSP 0 in reset
+#define	W218X_RBBM_SOFT_RESET_DSP1									BIT(21)					 // Hold media DSP 1 in reset; releasing it boots the core (ati-media)
+#define	W218X_RBBM_SOFT_RESET_UNK22									BIT(22)					 // Writable, reset 0
 #define	W218X_RBBM_SOFT_RESET_UNK23									GENMASK(31, 23)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RBBM_SOFT_RESET_UNK23_SHIFT							23
 
@@ -2500,10 +2503,18 @@
 #define	W218X_JM_CONTROL_JM_SOFT_RESET								BIT(0)					 // Hold the codec in reset
 #define	W218X_JM_CONTROL_JM_CTL_MODE								GENMASK(3, 1)			 // Mode: 1 encode, 2 YUV scaling (ati-vip)
 #define	W218X_JM_CONTROL_JM_CTL_MODE_SHIFT							1
+#define	W218X_JM_CONTROL_JM_CTL_MODE_IDCT							0x0
+#define	W218X_JM_CONTROL_JM_CTL_MODE_JPEG_ENCODE					0x2
+#define	W218X_JM_CONTROL_JM_CTL_MODE_JPEG_PREVIEW					0x4
+#define	W218X_JM_CONTROL_JM_CTL_MODE_MPEG_ENCODE					0x6
+#define	W218X_JM_CONTROL_JM_CTL_MODE_MPEG_DIFF_ENCODE				0x8
 #define	W218X_JM_CONTROL_JM_CTL_INPUT_FMT							GENMASK(5, 4)			 // YUV input format
 #define	W218X_JM_CONTROL_JM_CTL_INPUT_FMT_SHIFT						4
+#define	W218X_JM_CONTROL_JM_CTL_INPUT_FMT_YUV420					0x0
+#define	W218X_JM_CONTROL_JM_CTL_INPUT_FMT_YUV422					0x10
 #define	W218X_JM_CONTROL_JM_CTL_FMT_CONV							GENMASK(7, 6)			 // Output format
 #define	W218X_JM_CONTROL_JM_CTL_FMT_CONV_SHIFT						6
+#define	W218X_JM_CONTROL_JM_CTL_FMT_CONV_YUV420						0x40
 #define	W218X_JM_CONTROL_JM_DECODE_SCALE							GENMASK(9, 8)			 // Mode 2 output scale 1/2^n; 1/1 copies the planes exactly (ati-vip)
 #define	W218X_JM_CONTROL_JM_DECODE_SCALE_SHIFT						8
 #define	W218X_JM_CONTROL_JM_CTL_RESTART_FREQ						GENMASK(12, 10)			 // Marvin map; writable on the C81
@@ -3216,8 +3227,14 @@
 #define	W218X_RTDMA_VIP_BUF_START_BUF_SHIFT							2
 #define	W218X_RTDMA_VIP_BUF_NUM_OF_PLANES							GENMASK(5, 4)			 // Marvin map; writable on the C81
 #define	W218X_RTDMA_VIP_BUF_NUM_OF_PLANES_SHIFT						4
+#define	W218X_RTDMA_VIP_BUF_NUM_OF_PLANES_PACKED					0x0
+#define	W218X_RTDMA_VIP_BUF_NUM_OF_PLANES_PLANAR					0x20
 #define	W218X_RTDMA_VIP_BUF_BUF_FORMAT								GENMASK(7, 6)			 // Marvin map; partly writable on the C81
 #define	W218X_RTDMA_VIP_BUF_BUF_FORMAT_SHIFT						6
+#define	W218X_RTDMA_VIP_BUF_BUF_FORMAT_YUV422						0x0
+#define	W218X_RTDMA_VIP_BUF_BUF_FORMAT_YUV420						0x40
+#define	W218X_RTDMA_VIP_BUF_BUF_FORMAT_RGB16						0x80
+#define	W218X_RTDMA_VIP_BUF_BUF_FORMAT_RGB8							0xC0
 #define	W218X_RTDMA_VIP_BUF_Y_ONLY_LINE								BIT(8)					 // Marvin map; writable on the C81
 #define	W218X_RTDMA_VIP_BUF_MIRROR									BIT(9)					 // Marvin map; writable on the C81
 #define	W218X_RTDMA_VIP_BUF_UNK10									BIT(10)					 // Writable, reset 0
@@ -3385,8 +3402,14 @@
 #define	W218X_RTDMA_VP_WR_BUF_START_BUF_SHIFT						2
 #define	W218X_RTDMA_VP_WR_BUF_NUM_OF_PLANES							GENMASK(5, 4)			 // Marvin map; writable on the C81
 #define	W218X_RTDMA_VP_WR_BUF_NUM_OF_PLANES_SHIFT					4
+#define	W218X_RTDMA_VP_WR_BUF_NUM_OF_PLANES_PACKED					0x0
+#define	W218X_RTDMA_VP_WR_BUF_NUM_OF_PLANES_PLANAR					0x20
 #define	W218X_RTDMA_VP_WR_BUF_BUF_FORMAT							GENMASK(7, 6)			 // Marvin map; writable on the C81
 #define	W218X_RTDMA_VP_WR_BUF_BUF_FORMAT_SHIFT						6
+#define	W218X_RTDMA_VP_WR_BUF_BUF_FORMAT_YUV422						0x0
+#define	W218X_RTDMA_VP_WR_BUF_BUF_FORMAT_YUV420						0x40
+#define	W218X_RTDMA_VP_WR_BUF_BUF_FORMAT_RGB16						0x80
+#define	W218X_RTDMA_VP_WR_BUF_BUF_FORMAT_RGB8						0xC0
 #define	W218X_RTDMA_VP_WR_BUF_Y_ONLY_LINE							BIT(8)					 // Marvin map; writable on the C81
 #define	W218X_RTDMA_VP_WR_BUF_MIRROR								BIT(9)					 // Marvin map; writable on the C81
 #define	W218X_RTDMA_VP_WR_BUF_UNK10									GENMASK(18, 10)			 // Writable, reset 0x0
@@ -3551,8 +3574,14 @@
 #define	W218X_RTDMA_VP_RD_BUF_START_BUF_SHIFT						2
 #define	W218X_RTDMA_VP_RD_BUF_NUM_OF_PLANES							GENMASK(5, 4)			 // Marvin map; writable on the C81
 #define	W218X_RTDMA_VP_RD_BUF_NUM_OF_PLANES_SHIFT					4
+#define	W218X_RTDMA_VP_RD_BUF_NUM_OF_PLANES_PACKED					0x0
+#define	W218X_RTDMA_VP_RD_BUF_NUM_OF_PLANES_PLANAR					0x20
 #define	W218X_RTDMA_VP_RD_BUF_BUF_FORMAT							GENMASK(7, 6)			 // Marvin map; partly writable on the C81
 #define	W218X_RTDMA_VP_RD_BUF_BUF_FORMAT_SHIFT						6
+#define	W218X_RTDMA_VP_RD_BUF_BUF_FORMAT_YUV422						0x0
+#define	W218X_RTDMA_VP_RD_BUF_BUF_FORMAT_YUV420						0x40
+#define	W218X_RTDMA_VP_RD_BUF_BUF_FORMAT_RGB16						0x80
+#define	W218X_RTDMA_VP_RD_BUF_BUF_FORMAT_RGB8						0xC0
 #define	W218X_RTDMA_VP_RD_BUF_Y_ONLY_LINE							BIT(8)					 // Marvin map; writable on the C81
 #define	W218X_RTDMA_VP_RD_BUF_MIRROR								BIT(9)					 // Marvin map; writable on the C81
 #define	W218X_RTDMA_VP_RD_BUF_INIT_AUTO								BIT(10)					 // Marvin map; writable on the C81

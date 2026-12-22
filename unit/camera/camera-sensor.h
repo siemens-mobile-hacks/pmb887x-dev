@@ -26,8 +26,11 @@ struct camera_sensor {
 	bool (*get_timing)(uint32_t xclk_hz, struct camera_sensor_timing *timing);
 	bool (*set_sync)(const struct camera_sensor_sync *sync);
 	bool (*set_test_pattern)(bool enable);
+	bool (*set_vertical_blanking)(uint16_t rows);
+	bool (*set_fixed_exposure)(uint16_t rows);
 };
 
 extern const struct camera_sensor camera_sensor_ov9650;
+extern const struct camera_sensor camera_sensor_mt9m111;
 
 const struct camera_sensor *camera_sensor_detect(uint32_t *detected_id);

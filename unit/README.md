@@ -148,6 +148,8 @@ success.
 | `ati-cli` | ATI GEN_INT_STATUS and CLI transfer completion (even, nonzero byte counts), byte time and start latency, byte time against `CLI_PORT_CNTL` `LCD_BUS_WIDTH` and `RGB_FORMAT`, length bits 22, 29 and 31 |
 | `ati-bypass` | ATI LCD pads as GPIO (panel detection, bit-banged panel ID) and CLI bypass control through the board bypass pin |
 | `ati-tft-cli` | ATI TFT-CLI port in the firmware CPU mode on the board panel: bus bytes of data words for every `RGB_FORMAT` with `LCD_BUS_WIDTH` 2, command bytes reach the panel, data bytes are not executed, `COMMAND_IMAGE_PHASE_INVERT`, `RESET_CLI` on LCDD16 |
+| `ati-vip` | ATI VIP capture from the board camera sensor (one-frame and continuous capture, plane and pitch layout, frame count, frame period against sensor blanking, routing to the JPEG path), RTDMA channel status and start, JPEG encode (byte-exact streams of known images, camera frame structure), JPEG block YUV scaling |
+| `ati-media` | ATI media DSP semaphores; boot of the firmware JPEG codec on media DSP 1, its powerup message, interrupt, and echo reply |
 
 `ebu-flash` uses CFI query and read-array commands without programming or erasing flash.
 On the CF75 and E71, either writable window accepts commands where CS0 and CS4 coincide.

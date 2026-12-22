@@ -95,11 +95,12 @@ static const struct ov9650_register_value OV9650_SXGA_YUV_TABLE[] = {
 };
 
 static bool ov9650_write(uint8_t reg, uint8_t value) {
-	return camera_bus_write(OV9650_I2C_ADDR, reg, value);
+	uint8_t data[] = { reg, value };
+	return camera_bus_write(OV9650_I2C_ADDR, data, sizeof(data));
 }
 
 static bool ov9650_read(uint8_t reg, uint8_t *value) {
-	return camera_bus_read(OV9650_I2C_ADDR, reg, value);
+	return camera_bus_read(OV9650_I2C_ADDR, reg, value, 1);
 }
 
 static bool ov9650_write_table(const struct ov9650_register_value *table, uint32_t count) {

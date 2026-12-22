@@ -34,14 +34,13 @@ void camera_board_power_on(void) {
 	camera_bus_select();
 }
 
-bool camera_bus_write(uint8_t address, uint8_t reg, uint8_t value) {
-	uint8_t data[] = { reg, value };
-	return i2c_write(address, data, sizeof(data));
+bool camera_bus_write(uint8_t address, const uint8_t *data, uint32_t size) {
+	return i2c_write(address, data, size);
 }
 
 /* SCCB has no repeated start: the register address and the read are separate transfers. */
-bool camera_bus_read(uint8_t address, uint8_t reg, uint8_t *value) {
-	return i2c_write(address, &reg, 1) && i2c_read(address, value, 1);
+bool camera_bus_read(uint8_t address, uint8_t reg, uint8_t *data, uint32_t size) {
+	return i2c_write(address, &reg, 1) && i2c_read(address, data, size);
 }
 
 #else

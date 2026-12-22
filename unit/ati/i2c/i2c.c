@@ -1,4 +1,5 @@
 #include <pmb887x.h>
+#include <camera/MT9M111.h>
 
 #include "ati/common/ati-board.h"
 #include "ati/common/ati.h"
@@ -6,7 +7,9 @@
 
 #define I2C_STATUS_MASK (W218X_I2C_CNTL_0_I2C_DONE | W218X_I2C_CNTL_0_I2C_NACK | W218X_I2C_CNTL_0_I2C_HALT)
 #define ABSENT_ADDRESS 0x42U
-#define MT9M111_ADDRESS 0xBAU
+#define CAMERA_WRITE_ADDRESS (MT9M111_I2C_ADDR << 1)
+#define CAMERA_READ_ADDRESS (CAMERA_WRITE_ADDRESS | 1)
+#define CAMERA_WINDOW_HEIGHT_RESET 0x0400U
 #define ABSENT_REGISTER 0x0AU
 #define CAMERA_PRESCALE 0x0808U
 #define CAMERA_VCLK \
@@ -97,7 +100,7 @@ static void test_nack(void) {
 
 static bool mt9m111_read(uint8_t reg, uint16_t *value) {
 	i2c_reset(CAMERA_PRESCALE);
-	ati_mm_write(W218X_I2C_DATA, MT9M111_ADDRESS);
+	ati_mm_write(W218X_I2C_DATA, CAMERA_WRITE_ADDRESS);
 	ati_mm_write(W218X_I2C_DATA, reg);
 	uint32_t us = 0;
 	uint32_t status = i2c_execute(CAMERA_PRESCALE, 1, 1, false, CAMERA_TIMEOUT_US, &us) & I2C_STATUS_MASK;
@@ -105,7 +108,7 @@ static bool mt9m111_read(uint8_t reg, uint16_t *value) {
 	if (status != W218X_I2C_CNTL_0_I2C_DONE || !idle)
 		return false;
 	i2c_reset(CAMERA_PRESCALE);
-	ati_mm_write(W218X_I2C_DATA, MT9M111_ADDRESS | 1);
+	ati_mm_write(W218X_I2C_DATA, CAMERA_READ_ADDRESS);
 	status = i2c_execute(CAMERA_PRESCALE, 1, 2, true, CAMERA_TIMEOUT_US, &us) & I2C_STATUS_MASK;
 	idle = i2c_wait_go_clear();
 	uint8_t high = ati_mm_read(W218X_I2C_DATA);
@@ -124,25 +127,27 @@ static void test_camera_sensor(void) {
 		W218X_CAMERA_CNTL_VIPCLKO_OE | W218X_CAMERA_CNTL_UNK16);
 	stopwatch_usleep_wd(50000);
 	uint16_t value = 0;
-	if (!mt9m111_read(0x00, &value)) {
+	if (!mt9m111_read(MT9M111_CHIP_VERSION, &value)) {
 		test_skip("MT9M111 chip version", "this phone has another camera module");
 		return;
 	}
-	test_id_u32("MT9M111 chip version through the ATI I2C master", 0x143A, value);
-	test_check("register 0x03 read completes", mt9m111_read(0x03, &value));
-	test_eq_u32("two data bytes arrive MSB first: window height 0x0400", 0x0400, value);
+	test_id_u32("MT9M111 chip version through the ATI I2C master", MT9M111_CHIP_VERSION_VERSION_MT9M111, value);
+	test_check("WINDOW_HEIGHT read completes", mt9m111_read(MT9M111_WINDOW_HEIGHT, &value));
+	test_eq_u32("two data bytes arrive MSB first: window height 0x0400", CAMERA_WINDOW_HEIGHT_RESET, value);
 
 	ati_mm_write(W218X_VCLK_CNTL, CAMERA_VCLK & ~W218X_VCLK_CNTL_VIPCLKO_EN);
 	stopwatch_usleep_wd(10000);
-	test_check("VCLK_CNTL.VIPCLKO_EN clear: no VIPCLKO, the sensor does not answer", !mt9m111_read(0x00, &value));
+	test_check("VCLK_CNTL.VIPCLKO_EN clear: no VIPCLKO, the sensor does not answer",
+		!mt9m111_read(MT9M111_CHIP_VERSION, &value));
 	ati_mm_write(W218X_VCLK_CNTL, CAMERA_VCLK);
 	ati_mm_update(W218X_CAMERA_CNTL, W218X_CAMERA_CNTL_VIPCLKO_OE, 0);
 	stopwatch_usleep_wd(10000);
-	test_check("CAMERA_CNTL.VIPCLKO_OE clear: no VIPCLKO, the sensor does not answer", !mt9m111_read(0x00, &value));
+	test_check("CAMERA_CNTL.VIPCLKO_OE clear: no VIPCLKO, the sensor does not answer",
+		!mt9m111_read(MT9M111_CHIP_VERSION, &value));
 	ati_mm_update(W218X_CAMERA_CNTL, W218X_CAMERA_CNTL_UNK16, W218X_CAMERA_CNTL_VIPCLKO_OE);
 	stopwatch_usleep_wd(10000);
 	test_check("VCLK_CNTL.VIPCLKO_EN and CAMERA_CNTL.VIPCLKO_OE drive VIPCLKO; CAMERA_CNTL.UNK16 is not needed",
-		mt9m111_read(0x00, &value) && value == 0x143A);
+		mt9m111_read(MT9M111_CHIP_VERSION, &value) && value == MT9M111_CHIP_VERSION_VERSION_MT9M111);
 }
 
 int main(void) {

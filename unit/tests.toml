@@ -418,6 +418,12 @@ devices = ["siemens-c81"]
 [ati-tft-cli]
 devices = ["siemens-c81"]
 
+[ati-vip]
+devices = ["siemens-c81"]
+
+[ati-media]
+devices = ["siemens-c81"]
+
 [scu]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
