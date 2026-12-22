@@ -9,6 +9,8 @@
 #define CRTC_COUNT_US 100000UL
 #define CRTC_FRAME_TIMEOUT_US 20000U
 #define CP_RING_TIMEOUT_US 20000U
+#define INT0_DISCHARGE_MIN_US 1000U
+#define INT0_DISCHARGE_TIMEOUT_US 200000U
 
 static bool int0_is_low(void) {
 	stopwatch_usleep_wd(20);
@@ -53,6 +55,13 @@ static void int0_input_init(uint32_t pull) {
 	gpio_init_input(GPIO_MM_INT0, GPIO_IS_NONE, GPIO_PS_MANUAL, pull, GPIO_ENAQ_OFF);
 }
 
+static uint32_t int0_fall_us(void) {
+	stopwatch_t started = stopwatch_get();
+	while (gpio_get(GPIO_MM_INT0) && stopwatch_elapsed_us(started) < INT0_DISCHARGE_TIMEOUT_US)
+		test_watchdog_serve();
+	return stopwatch_elapsed_us(started);
+}
+
 static void test_int0_active_high(void) {
 	test_category("MM_INT0 output, INTERRUPT_ACTIVE_HIGH");
 	ati_mm_write(W218X_CIF_CNTL, ati_mm_read(W218X_CIF_CNTL) | W218X_CIF_CNTL_INTERRUPT_ACTIVE_HIGH);
@@ -65,6 +74,13 @@ static void test_int0_active_high(void) {
 	test_check("acknowledging the status releases the pin", int0_is_low());
 
 	int0_input_init(GPIO_PDPU_NONE);
+	test_check("CLI transfer completes", cli_complete_once());
+	test_check("a pending source drives the pin high without a pull", !int0_is_low());
+	ati_mm_write(W218X_GEN_INT_STATUS, W218X_GEN_INT_STATUS_CLI_ACTIVE_STAT);
+	uint32_t fall_us = int0_fall_us();
+	printf("# the released pin falls after %lu us\n", fall_us);
+	test_check("the released pin without a pull keeps its level and then falls",
+		test_u32_in_interval(fall_us, INT0_DISCHARGE_MIN_US, INT0_DISCHARGE_TIMEOUT_US - 1));
 	ati_mm_write(W218X_CIF_IO, ati_mm_read(W218X_CIF_IO) | W218X_CIF_IO_EN_INTB_PD);
 	test_check("CLI transfer completes", cli_complete_once());
 	test_check("a pending source drives the pin high against EN_INTB_PD", !int0_is_low());

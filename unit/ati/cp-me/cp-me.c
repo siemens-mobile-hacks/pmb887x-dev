@@ -11,6 +11,9 @@
 #define SCRATCH_FILL 0xEEEE0000U
 #define ME_TIMEOUT_US 20000U
 #define ME_TAIL_MAX 8U
+#define READ_VALUE 0xABCD1234U
+#define PM4_GUI_MASTER_CNTL BIT(7)
+#define BRUSH_TYPES 16U
 
 struct me_operands {
 	uint32_t index;
@@ -145,6 +148,10 @@ static void test_me_ram(void) {
 	struct cp_insn second = cp_me_read(0x11);
 	test_eq_u32("DATAH is latched for following DATAL writes (low)", 0x22222222, second.lo);
 	test_eq_u32("DATAH is latched for following DATAL writes (high)", 0x2A, second.hi);
+	ati_soft_reset();
+	struct cp_insn kept = cp_me_read(0x11);
+	test_eq_u32("ME RAM survives the soft reset (low)", 0x22222222, kept.lo);
+	test_eq_u32("ME RAM survives the soft reset (high)", 0x2A, kept.hi);
 }
 
 static void test_input_fifo(void) {
@@ -224,6 +231,143 @@ static void test_packet_start(void) {
 	cp_ring_put(BODY[0]);
 	test_check("opcode 0x1B packet completes", cp_ring_commit(ME_TIMEOUT_US));
 	test_eq_u32("opcode bits 11:8 are part of base", 0xBAA, cp_me_state_read().base);
+}
+
+struct me_read_case {
+	const char *name;
+	uint32_t mask;
+	struct cp_insn insn;
+	uint32_t acc;
+};
+
+static void test_register_read(void) {
+	test_category("Register read");
+	static const struct me_read_case CASES[] = {
+		{ "the read leaves acc unchanged", 0xFFFF0000, { 0x00000000, 2 }, 0xFFFF0000 },
+		{ "ALU 2A: acc = acc & data", 0xFFFF0000, { 0x00150000, 2 }, 0xABCD0000 },
+		{ "ALU 2B: acc = acc | data", 0xFFFF0000, { 0x00158000, 2 }, 0xFFFF1234 },
+		{ "ALU 2C: acc = acc ^ data", 0xFFFF0000, { 0x00160000, 2 }, 0x54321234 },
+		{ "ALU 2D: acc = data", 0xFFFF0000, { 0x00168000, 2 }, 0xABCD1234 },
+		{ "jtest jumps when acc & data is not 0", 0x00000200, { ROUTINE + 5, 0x22 }, 0x00000200 },
+		{ "jtest continues when acc & data is 0", 0x00000001, { ROUTINE + 5, 0x22 }, 0x00000000 },
+	};
+	ati_mm_write(W218X_SCRATCH_REG5, READ_VALUE);
+	for (uint32_t i = 0; i < ARRAY_SIZE(CASES); i++) {
+		const struct cp_insn program[] = {
+			{ 0x00065000, 2 },                                 /* 20: iREQ; oRDY; acc = pm4; cont */
+			{ 0x00001000, 2 },                                 /* 21: iREQ; cont */
+			{ 0x0017A000 | (W218X_SCRATCH_REG5 >> 2), 2 },     /* 22: oREQ; data = mm[address]; cont */
+			CASES[i].insn,                                     /* 23 */
+			{ CASES[i].insn.hi == 0x22 ? 0x00150000 : 0, 2 },  /* 24: acc = acc & data; cont, only after a jump */
+			{ 0x00005000, 0 },                                 /* 25: iREQ; oRDY; repeat */
+		};
+		const uint32_t body[] = { CASES[i].mask, 0x55555555 };
+		struct me_result result = me_result_read(me_run(program, ARRAY_SIZE(program), body, ARRAY_SIZE(body)));
+		test_check("packet completes", !result.hung);
+		test_eq_u32(CASES[i].name, CASES[i].acc, result.acc);
+	}
+	test_eq_u32("oREQ of a read does not write the register", READ_VALUE, ati_mm_read(W218X_SCRATCH_REG5));
+}
+
+static void test_gui_master_cntl(void) {
+	test_category("Opcode bit 7");
+	static const struct cp_insn PROGRAM[] = {
+		{ 0x00007098, 2 }, /* iREQ; oREQ; oRDY; odata = pm4; address = SCRATCH_REG0; cont */
+		{ 0x00005000, 0 }, /* iREQ; oRDY; repeat */
+	};
+	static const uint32_t BODY[] = { W218X_DP_GUI_MASTER_CNTL_GMC_BRUSH_DATATYPE_NONE, 0x12345678 };
+	ati_mm_write(W218X_DP_GUI_MASTER_CNTL, 0);
+	scratch_fill();
+	for (uint32_t i = 0; i < ARRAY_SIZE(PROGRAM); i++)
+		cp_me_write(ROUTINE + i, PROGRAM[i]);
+	test_check("packet completes", me_submit(PM4_NOP | PM4_GUI_MASTER_CNTL, BODY, ARRAY_SIZE(BODY)));
+	test_eq_u32("the routine at 3 writes the first dword to DP_GUI_MASTER_CNTL",
+		W218X_DP_GUI_MASTER_CNTL_GMC_BRUSH_DATATYPE_NONE, ati_mm_read(W218X_DP_GUI_MASTER_CNTL));
+	test_eq_u32("its return runs the opcode routine", 0x12345678, ati_mm_read(W218X_SCRATCH_REG0));
+}
+
+struct me_brush {
+	uint16_t base;
+	uint16_t index;
+};
+
+static void test_brush_load(void) {
+	test_category("Brush load");
+	static const struct me_brush BRUSHES[BRUSH_TYPES] = {
+		{ 0x81E, 0x04 }, { 0x81F, 0x03 }, { 0x81E, 0x03 }, { 0x81F, 0x02 },
+		{ 0x81E, 0x03 }, { 0x81F, 0x02 }, { 0x81E, 0x03 }, { 0x81F, 0x02 },
+		{ 0x81E, 0x22 }, { 0x81F, 0x21 }, { 0x504, 0x08 }, { 0x504, 0x08 },
+		{ 0x504, 0x08 }, { 0x81F, 0x01 }, { 0x81F, 0x01 }, { 0x504, 0x00 },
+	};
+	static const struct cp_insn PROGRAM[] = {
+		{ 0x00065000, 2 }, /* iREQ; oRDY; acc = pm4; cont */
+		{ 0x01400000, 2 }, /* base, index = brush registers of acc[7:4]; cont */
+		{ 0x00005000, 0 }, /* iREQ; oRDY; repeat */
+	};
+	uint32_t mismatches = 0;
+	for (uint32_t type = 0; type < BRUSH_TYPES; type++) {
+		const uint32_t body[] = { type << W218X_DP_GUI_MASTER_CNTL_GMC_BRUSH_DATATYPE_SHIFT, PM4_TYPE2 };
+		struct me_result result = me_result_read(me_run(PROGRAM, ARRAY_SIZE(PROGRAM), body, ARRAY_SIZE(body)));
+		if (result.hung || result.base != BRUSHES[type].base || result.index != BRUSHES[type].index) {
+			printf("# brush %lX: { 0x%03X, 0x%02X }\n", type, result.base, result.index);
+			mismatches++;
+		}
+	}
+	test_eq_u32("base and count for every brush type match the hardware golden", 0, mismatches);
+}
+
+struct me_index_case {
+	const char *name;
+	uint32_t acc;
+	uint32_t code;
+	uint16_t base;
+	uint16_t index;
+};
+
+static void test_index_high_codes(void) {
+	test_category("Index and base field, bit 25 set");
+	static const struct me_index_case CASES[] = {
+		{ "10: index = address[7:0]", 0x12348DEF, 0x10, 0xDEF, 0x056 },
+		{ "11: index--, base++", 0x12348DEF, 0x11, 0xDF0, 0x122 },
+		{ "12: base = index = 0", 0x12348DEF, 0x12, 0x000, 0x000 },
+		{ "13: base = accl sign", 0x12348DEF, 0x13, 0x001, 0x123 },
+		{ "13: base = acch sign << 1", 0x80010ABC, 0x13, 0x002, 0x123 },
+		{ "14: no effect", 0x12348DEF, 0x14, 0xDEF, 0x123 },
+	};
+	for (uint32_t i = 0; i < ARRAY_SIZE(CASES); i++) {
+		const struct cp_insn program[] = {
+			{ 0x00A05000, 2 },                          /* iREQ; oRDY; index = pm4[13:0]; cont */
+			{ 0x00065000, 2 },                          /* iREQ; oRDY; acc = pm4; cont */
+			{ 0x01200000, 2 },                          /* base = acc[11:0]; cont */
+			{ (CASES[i].code << 21) | 0x456, 2 },
+			{ 0x00005000, 0 },                          /* iREQ; oRDY; repeat */
+		};
+		const uint32_t body[] = { 0x0123, CASES[i].acc, PM4_TYPE2 };
+		struct me_result result = me_result_read(me_run(program, ARRAY_SIZE(program), body, ARRAY_SIZE(body)));
+		test_eq_u32(CASES[i].name, (CASES[i].base << 16) | CASES[i].index, (result.base << 16) | result.index);
+	}
+}
+
+static void test_same_instruction(void) {
+	test_category("Fields of one instruction use the registers from before it");
+	static const struct cp_insn PROGRAM[] = {
+		{ 0x00065000, 2 },               /* 20: iREQ; oRDY; acc = pm4; cont */
+		{ 0x01265000, 2 },               /* 21: iREQ; oRDY; acc = pm4; base = acc[11:0]; cont */
+		{ 0x00098000, 2 },               /* 22: scr = accl; cont */
+		{ 0x00065000, 2 },               /* 23: iREQ; oRDY; acc = pm4; cont */
+		{ 0x00298000, 2 },               /* 24: scr = accl; index = scr; cont */
+		{ 0x00065000, 2 },               /* 25: iREQ; oRDY; acc = pm4; cont */
+		{ 0x00065000 | (ROUTINE + 8), 0x1A }, /* 26: iREQ; oRDY; acc = pm4; jaccz 28 */
+		{ 0x01000000, 2 },               /* 27: base++; cont */
+		{ 0x00005000, 0 },               /* 28: iREQ; oRDY; repeat */
+	};
+	static const uint32_t BODY[] = { 0x111, 0x222, 0x333, 0, 0x444, PM4_TYPE2 };
+	struct me_result result = me_result_read(me_run(PROGRAM, ARRAY_SIZE(PROGRAM), BODY, ARRAY_SIZE(BODY)));
+	test_check("packet completes", !result.hung);
+	test_eq_u32("base = acc takes the old acc, jaccz tests the old acc", 0x111, result.base);
+	test_eq_u32("index = scr takes the old scr", 0x222, result.index);
+	test_eq_u32("scr = accl", 0x333, result.scr);
+	test_eq_u32("acc = pm4", 0x444, result.acc);
 }
 
 static void test_dispatch(void) {
@@ -360,6 +504,11 @@ int main(void) {
 	test_call_stack();
 	test_packet_start();
 	test_dispatch();
+	test_same_instruction();
+	test_register_read();
+	test_gui_master_cntl();
+	test_brush_load();
+	test_index_high_codes();
 	sweep_field("ALU field [20:15]", "alu", 64, 15, ALU_GOLDEN);
 	sweep_field("Index and base field [24:21]", "index", 16, 21, INDEX_GOLDEN);
 	sweep_flow();
