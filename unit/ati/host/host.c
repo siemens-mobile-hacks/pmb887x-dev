@@ -6,6 +6,8 @@
 
 #define RECTANGLE_BASE 0x100100U
 #define RECTANGLE_AREA_WORDS 48U
+#define WRAP_WINDOW_START 0x080000U
+#define WRAP_WINDOW_END 0x0C0000U
 #define SDRAM_BASE 0x800000U
 #define SDRAM_SIZE 0x200000U
 #define SDRAM_CONTROL 0x00600010U
@@ -688,6 +690,44 @@ static void test_channel_b_modes(void) {
 	ati_mm_write(W218X_WRAP_BUF_B, 1U << W218X_WRAP_BUF_B_BLOCK_SIZE_B_SHIFT);
 }
 
+static void test_wrap_window(void) {
+	test_category("Wrap window of the ring buffer");
+	uint32_t wrap_buf_a = ati_mm_read(W218X_WRAP_BUF_A);
+	uint32_t wrap_buf_b = ati_mm_read(W218X_WRAP_BUF_B);
+	uint32_t wrap_top = ati_mm_read(W218X_WRAP_TOP_DIR);
+	uint32_t wrap_start = ati_mm_read(W218X_WRAP_START_DIR);
+	ati_mm_write(W218X_WRAP_BUF_A, 0x105000U | (2U << W218X_WRAP_BUF_A_BLOCK_SIZE_A_SHIFT));
+	ati_mm_write(W218X_WRAP_BUF_B, 0x110000U | (1U << W218X_WRAP_BUF_B_BLOCK_SIZE_B_SHIFT));
+	ati_mm_write(W218X_WRAP_START_DIR, (WRAP_WINDOW_START >> 1) << W218X_WRAP_START_DIR_START_ADDR_SHIFT);
+	ati_mm_write(W218X_WRAP_TOP_DIR, (WRAP_WINDOW_END >> 1) << W218X_WRAP_TOP_DIR_TOP_ADDR_SHIFT);
+
+	dword_burst(WRAP_WINDOW_START + 0x7FFC, 0xD0000000, 3);
+	uint32_t channel_a[] = { ati_read(0x108FFC), ati_read(0x105000), ati_read(0x105004) };
+	static const uint32_t EXPECTED_A[] = { 0xD0000000, 0xD0000001, 0xD0000002 };
+	test_eq_memory("channel A writes to OFFSET_ADDR_A + address modulo BLOCK_SIZE_A", EXPECTED_A, channel_a,
+		sizeof(channel_a));
+
+	channel_b_burst(WRAP_WINDOW_START + 0x5FFC, 0xB0000000, 3);
+	uint32_t channel_b[] = { ati_read(0x111FFC), ati_read(0x110000), ati_read(0x110004) };
+	static const uint32_t EXPECTED_B[] = { 0xB0000000, 0xB0000001, 0xB0000002 };
+	test_eq_memory("channel B writes to OFFSET_ADDR_B + address modulo BLOCK_SIZE_B", EXPECTED_B, channel_b,
+		sizeof(channel_b));
+	test_eq_u32("a read goes through the window", 0xD0000001, ati_read(WRAP_WINDOW_START + 0x4000));
+
+	sram_fill(0x105000, 2);
+	sram_fill(0x108FF8, 2);
+	dword_burst(WRAP_WINDOW_START - 4, 0xC0000000, 2);
+	test_eq_u32("the window starts at START_ADDR", 0xC0000001, ati_read(0x105000));
+	dword_burst(WRAP_WINDOW_END - 4, 0xE0000000, 2);
+	test_eq_u32("the last dword before TOP_ADDR is inside the window", 0xE0000000, ati_read(0x108FFC));
+	test_eq_u32("TOP_ADDR is outside the window", 0xC0000001, ati_read(0x105000));
+
+	ati_mm_write(W218X_WRAP_START_DIR, wrap_start);
+	ati_mm_write(W218X_WRAP_TOP_DIR, wrap_top);
+	ati_mm_write(W218X_WRAP_BUF_A, wrap_buf_a);
+	ati_mm_write(W218X_WRAP_BUF_B, wrap_buf_b);
+}
+
 static void test_memory_map(void) {
 	test_category("Memory map");
 	uint32_t errors = 0;
@@ -793,6 +833,7 @@ int main(void) {
 	test_swallowed_halfword();
 	test_rectangle_access();
 	test_scratch_field();
+	test_wrap_window();
 	test_memory_map();
 	test_sdram();
 	test_check("no read timed out", ati_read_timeouts == 0);

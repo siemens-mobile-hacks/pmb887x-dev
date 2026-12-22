@@ -59,6 +59,7 @@
 #define ZOOM_SOURCE1_V (ZOOM_SOURCE1_U + ZOOM_PLANE_BYTES / 2)
 #define ZOOM_BUFFERS_PER_FRAME 2U
 #define ZOOM_FRAMES 4U
+#define STOP_SETTLE_US 400000U
 #define ZOOM_ROUTE_FIRMWARE ((2U << W218X_MMREG_13EC_UNK0_SHIFT) | (1U << W218X_MMREG_13EC_UNK2_SHIFT) | \
 	(1U << W218X_MMREG_13EC_UNK4_SHIFT) | (1U << W218X_MMREG_13EC_UNK6_SHIFT))
 #define SCALED_Y 0x112800U
@@ -452,6 +453,32 @@ static void test_zoomed_preview(void) {
 	ati_mm_write(W218X_MMREG_13EC, 0);
 }
 
+static void test_stop_in_frame(uint32_t capture_conf, const char *name) {
+	zoom_configure();
+	ati_mm_write(W218X_VIP_CAPTURE_CONF, capture_conf);
+	ati_mm_write(W218X_VIP_CAPTURE_CNTL, W218X_VIP_CAPTURE_CNTL_START);
+	stopwatch_t first_buffer;
+	bool is_started = frame_count_wait_change(0, &first_buffer);
+	ati_mm_write(W218X_VIP_CAPTURE_CNTL, 0);
+	stopwatch_usleep_wd(STOP_SETTLE_US);
+	uint32_t mask = W218X_RTDMA_VP_WR_STA_ACK_IDLE | W218X_RTDMA_VP_WR_STA_ACK_FRAME_COUNT;
+	uint32_t expected = W218X_RTDMA_VP_WR_STA_ACK_IDLE | (1 << W218X_RTDMA_VP_WR_STA_ACK_FRAME_COUNT_SHIFT);
+	bool is_complete = is_started && frame_count() == ZOOM_BUFFERS_PER_FRAME && rtdma_vip_is_idle() &&
+		(ati_mm_read(W218X_RTDMA_VP_WR_STA_ACK) & mask) == expected;
+	test_check(name, is_complete);
+	jpeg_reset();
+	ati_mm_write(W218X_DZ_CNTL, 0);
+	ati_mm_write(W218X_MMREG_13EC, 0);
+}
+
+static void test_stops_in_frame(void) {
+	test_category("Stop in the middle of a frame");
+	test_stop_in_frame(CAPTURE_CONF_STILL | W218X_VIP_CAPTURE_CONF_ONE_FRAME,
+		"one-frame capture: the frame and its image complete, both channels are idle");
+	test_stop_in_frame(CAPTURE_CONF_STILL,
+		"continuous capture: the frame and its image complete, both channels are idle");
+}
+
 static void test_frame_period(const struct camera_sensor *sensor) {
 	test_category("Frame period follows the sensor");
 	static const uint16_t BLANKING_ROWS[] = { 100, 400, 700 };
@@ -528,7 +555,6 @@ static bool jpeg_scale(uint32_t scale_shift) {
 			break;
 		}
 	}
-	ati_mm_update(W218X_RTDMA_CNTL, W218X_RTDMA_CNTL_START, 0);
 	return done;
 }
 
@@ -570,6 +596,14 @@ static void test_jpeg_scale(void) {
 			plane_mismatches(SCALED_Y, PLANE_WIDTH, PLANE_WIDTH, PLANE_LINES, 0x00, 4));
 		test_eq_u32("1/1: the 32 x 8 U plane is copied exactly", 0,
 			plane_mismatches(SCALED_U, PLANE_WIDTH / 2, PLANE_WIDTH / 2, PLANE_LINES / 2, 0x70, 0));
+	}
+
+	if (test_check("scale 1/8 finishes", jpeg_scale(3))) {
+		uint32_t luma[] = { ati_read(SCALED_Y), ati_read(SCALED_Y + 4), ati_read(SCALED_Y + PLANE_WIDTH),
+			ati_read(SCALED_Y + PLANE_WIDTH + 4) };
+		static const uint32_t EXPECTED[] = { 0x6E4E2E0E, 0xEECEAE8E, 0x6E4E2E0E, 0xEECEAE8E };
+		test_eq_memory("1/8: Y is pixels 3 to 7 of every 8, weighted 1 2 2 2 1", EXPECTED, luma, sizeof(luma));
+		test_eq_u32("1/8: U becomes 4 x 1", 0x70707070, ati_read(SCALED_U));
 	}
 
 	sram_fill(JPEG_SOURCE_Y, PLANE_WIDTH * PLANE_LINES, 0xA0A0A0A0);
@@ -632,11 +666,23 @@ static void test_jpeg_start(void) {
 	test_category("RTDMA start for channels 1 and 2");
 	ati_mm_update(W218X_RTDMA_CNTL, 0, W218X_RTDMA_CNTL_START);
 	test_check("RTDMA_CNTL.START takes channel 1 out of idle", !rtdma_vp_wr_is_idle());
+	test_eq_u32("RTDMA_CNTL.START reads 0 while the channels run", 0,
+		ati_mm_read(W218X_RTDMA_CNTL) & W218X_RTDMA_CNTL_START);
 	test_check("RTDMA_CNTL.START takes channel 2 out of idle", !rtdma_vp_rd_is_idle());
 	test_check("channel 0 stays idle", rtdma_vip_is_idle());
-	ati_mm_update(W218X_RTDMA_CNTL, W218X_RTDMA_CNTL_START, 0);
-	test_check("clearing RTDMA_CNTL.START does not return channel 1 to idle", !rtdma_vp_wr_is_idle());
-	test_check("clearing RTDMA_CNTL.START does not return channel 2 to idle", !rtdma_vp_rd_is_idle());
+}
+
+static void test_source_loss(void) {
+	test_category("Camera power lost in the middle of a frame");
+	zoom_configure();
+	ati_mm_write(W218X_VIP_CAPTURE_CNTL, W218X_VIP_CAPTURE_CNTL_START);
+	stopwatch_t first_buffer;
+	bool is_started = frame_count_wait_change(0, &first_buffer);
+	ati_mm_write(W218X_VIP_CAPTURE_CNTL, 0);
+	ati_camera_stop();
+	stopwatch_usleep_wd(STOP_SETTLE_US);
+	test_check("the stopped frame never completes: all channels stay busy", is_started && frame_count() == 1 &&
+		!rtdma_vip_is_idle() && !rtdma_vp_wr_is_idle() && !rtdma_vp_rd_is_idle());
 }
 
 int main(void) {
@@ -652,9 +698,11 @@ int main(void) {
 		test_one_frame();
 		test_continuous_frames();
 		test_zoomed_preview();
+		test_stops_in_frame();
 		test_frame_period(sensor);
 		test_jpeg_route();
 		test_jpeg_camera_frame();
+		test_source_loss();
 	}
 	ati_camera_stop();
 	test_check("no read timed out", ati_read_timeouts == 0);

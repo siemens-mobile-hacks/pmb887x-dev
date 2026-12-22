@@ -21,6 +21,27 @@
 #define GO_CLEAR_TIMEOUT_US 5000U
 #define TRANSFER_TIMEOUT_US 50000U
 #define CAMERA_TIMEOUT_US 20000U
+#define SENSOR_RESET_US 100000U
+#define SEQUENCER_TIMEOUT_US 1000000U
+
+struct sequencer_case {
+	const char *name;
+	uint16_t parts;
+	uint16_t context;
+};
+
+static const struct sequencer_case SEQUENCER_CASES[] = {
+	{ "SWITCH_SENSOR selects blanking and readout of context B", MT9M111_SEQUENCER_10_SWITCH_SENSOR,
+		MT9M111_GLOBAL_CONTEXT_CONTROL_HBLANK_SEL_B | MT9M111_GLOBAL_CONTEXT_CONTROL_VBLANK_SEL_B |
+		MT9M111_GLOBAL_CONTEXT_CONTROL_READ_MODE_B },
+	{ "SWITCH_GAMMA", MT9M111_SEQUENCER_10_SWITCH_GAMMA, MT9M111_GLOBAL_CONTEXT_CONTROL_GAMMA_B },
+	{ "SWITCH_CTRL2", MT9M111_SEQUENCER_10_SWITCH_CTRL2, MT9M111_GLOBAL_CONTEXT_CONTROL_CTRL2_B },
+	{ "SWITCH_RESIZE", MT9M111_SEQUENCER_10_SWITCH_RESIZE, MT9M111_GLOBAL_CONTEXT_CONTROL_RESIZE_B },
+	{ "SWITCH_UNK11", MT9M111_SEQUENCER_10_SWITCH_UNK11, MT9M111_GLOBAL_CONTEXT_CONTROL_UNK11 },
+	{ "SWITCH_DEFECTCOR", MT9M111_SEQUENCER_10_SWITCH_DEFECTCOR, MT9M111_GLOBAL_CONTEXT_CONTROL_DEFECTCOR_B },
+	{ "UNK6 switches no context", MT9M111_SEQUENCER_10_UNK6, 0 },
+	{ "SWITCH_UNK13", MT9M111_SEQUENCER_10_SWITCH_UNK13, MT9M111_GLOBAL_CONTEXT_CONTROL_UNK13 },
+};
 
 static uint32_t i2c_control(uint32_t prescale) {
 	return W218X_I2C_CNTL_0_I2C_DRIVE_EN | W218X_I2C_CNTL_0_I2C_DRIVE_SEL |
@@ -141,6 +162,17 @@ static bool mt9m111_select_page(uint32_t page) {
 	return mt9m111_write(MT9M111_PAGE_MAP, page);
 }
 
+static bool mt9m111_wait_clear(uint8_t reg, uint16_t mask) {
+	stopwatch_t started = stopwatch_get();
+	uint16_t value = 0;
+	while (!mt9m111_read(reg, &value) || (value & mask) != 0) {
+		if (stopwatch_elapsed_us(started) > SEQUENCER_TIMEOUT_US)
+			return false;
+		test_watchdog_serve();
+	}
+	return true;
+}
+
 static void test_fifo_after_transfer(void) {
 	test_category("FIFO after a transfer");
 	uint8_t reg = MT9M111_WINDOW_HEIGHT;
@@ -197,6 +229,32 @@ static void test_sensor_registers(void) {
 		MT9M111_CONTEXT_CONTROL_HBLANK_SEL_B, value);
 }
 
+static bool sequencer_switch(uint16_t parts, uint16_t *context) {
+	mt9m111_select_page(MT9M111_PAGE_MAP_PAGE_SENSOR);
+	mt9m111_write(MT9M111_RESET, MT9M111_RESET_RESET_MODE | MT9M111_RESET_CHIP_ENABLE | MT9M111_RESET_RESET_SOC);
+	mt9m111_write(MT9M111_RESET, MT9M111_RESET_CHIP_ENABLE);
+	stopwatch_usleep_wd(SENSOR_RESET_US);
+	mt9m111_select_page(MT9M111_PAGE_MAP_PAGE_CAMERA_CONTROL);
+	mt9m111_write((uint8_t) MT9M111_SEQUENCER_10, parts);
+	mt9m111_write((uint8_t) MT9M111_SEQUENCER_4, MT9M111_SEQUENCER_4_PROGRAM_FULL_FRAME);
+	mt9m111_write((uint8_t) MT9M111_SEQUENCER_3, MT9M111_SEQUENCER_3_START);
+	return mt9m111_wait_clear((uint8_t) MT9M111_SEQUENCER_3, MT9M111_SEQUENCER_3_START) &&
+		mt9m111_wait_clear((uint8_t) MT9M111_GLOBAL_CONTEXT_CONTROL, MT9M111_GLOBAL_CONTEXT_CONTROL_RESTART) &&
+		mt9m111_read((uint8_t) MT9M111_GLOBAL_CONTEXT_CONTROL, context);
+}
+
+static void test_sensor_sequencer(void) {
+	test_category("Camera sensor sequencer: context bits set by program 4");
+	bool is_finished = true;
+	for (uint32_t i = 0; i < ARRAY_SIZE(SEQUENCER_CASES); i++) {
+		uint16_t context = 0;
+		is_finished &= sequencer_switch(SEQUENCER_CASES[i].parts, &context);
+		test_eq_u32(SEQUENCER_CASES[i].name, SEQUENCER_CASES[i].context, context);
+	}
+	test_check("the program clears START when it ends", is_finished);
+	mt9m111_select_page(MT9M111_PAGE_MAP_PAGE_SENSOR);
+}
+
 static void test_camera_sensor(void) {
 	test_category("Camera sensor read");
 	ati_pll2_start();
@@ -216,6 +274,7 @@ static void test_camera_sensor(void) {
 	test_eq_u32("two data bytes arrive MSB first: window height 0x0400", CAMERA_WINDOW_HEIGHT_RESET, value);
 	test_fifo_after_transfer();
 	test_sensor_registers();
+	test_sensor_sequencer();
 
 	test_category("Camera clock");
 

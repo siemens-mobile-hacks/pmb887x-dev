@@ -38,16 +38,16 @@
 #define	W218X_WRAP_BUF_B_UNK27										GENMASK(31, 27)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_WRAP_BUF_B_UNK27_SHIFT								27
 
-/* Top of the direct-access frame buffer window; the firmware writes the end address bits 23:1 */
+/* End of the wrap window, exclusive */
 #define	W218X_WRAP_TOP_DIR											0x0010
-#define	W218X_WRAP_TOP_DIR_TOP_ADDR									GENMASK(22, 0)			 // Marvin map; writable on the W2182
+#define	W218X_WRAP_TOP_DIR_TOP_ADDR									GENMASK(22, 0)			 // Address bits 23:1; compared per dword
 #define	W218X_WRAP_TOP_DIR_TOP_ADDR_SHIFT							0
 #define	W218X_WRAP_TOP_DIR_UNK23									GENMASK(31, 23)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_WRAP_TOP_DIR_UNK23_SHIFT								23
 
-/* Start of the direct-access frame buffer window; the firmware writes the start address bits 23:1 */
+/* Start of the wrap window; host channel x accesses it at OFFSET_ADDR_x + address modulo BLOCK_SIZE_x */
 #define	W218X_WRAP_START_DIR										0x0014
-#define	W218X_WRAP_START_DIR_START_ADDR								GENMASK(22, 0)			 // Marvin map; writable on the W2182
+#define	W218X_WRAP_START_DIR_START_ADDR								GENMASK(22, 0)			 // Address bits 23:1
 #define	W218X_WRAP_START_DIR_START_ADDR_SHIFT						0
 #define	W218X_WRAP_START_DIR_UNK23									GENMASK(31, 23)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_WRAP_START_DIR_UNK23_SHIFT							23
@@ -3991,7 +3991,7 @@
 
 /* RTDMA channels 1 and 2 control */
 #define	W218X_RTDMA_CNTL											0x13F0
-#define	W218X_RTDMA_CNTL_START										BIT(0)
+#define	W218X_RTDMA_CNTL_START										BIT(0)					 // Starts channels 1 and 2 on every write of 1; reads 0
 #define	W218X_RTDMA_CNTL_UNK1										GENMASK(2, 1)			 // Channel 2 configuration byte bits 1:0 (guess: source)
 #define	W218X_RTDMA_CNTL_UNK1_SHIFT									1
 #define	W218X_RTDMA_CNTL_UNK3										GENMASK(31, 3)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
