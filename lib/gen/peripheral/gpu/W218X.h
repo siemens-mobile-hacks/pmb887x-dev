@@ -457,13 +457,14 @@
 #define	W218X_PWRMGT_CNTL_PWM_MODE_REQ_SHIFT						2
 #define	W218X_PWRMGT_CNTL_PWM_WAKEUP_COND							GENMASK(5, 4)			 // Marvin map; writable on the W2182
 #define	W218X_PWRMGT_CNTL_PWM_WAKEUP_COND_SHIFT						4
-#define	W218X_PWRMGT_CNTL_PWM_FAST_NOML_HW_EN						BIT(6)					 // Marvin map; writable on the W2182
-#define	W218X_PWRMGT_CNTL_PWM_NOML_FAST_HW_EN						BIT(7)					 // Marvin map; writable on the W2182
+#define	W218X_PWRMGT_CNTL_PWM_FAST_NOML_HW_EN						BIT(6)					 // The chip leaves Fast mode by itself after PWM_IDLE_TIMER
+#define	W218X_PWRMGT_CNTL_PWM_NOML_FAST_HW_EN						BIT(7)					 // The chip enters Fast mode by itself on PWM_NOML_FAST_COND
 #define	W218X_PWRMGT_CNTL_PWM_FAST_NOML_COND						GENMASK(11, 8)			 // Marvin map; writable on the W2182
 #define	W218X_PWRMGT_CNTL_PWM_FAST_NOML_COND_SHIFT					8
-#define	W218X_PWRMGT_CNTL_PWM_NOML_FAST_COND						GENMASK(15, 12)			 // Marvin map; writable on the W2182
+#define	W218X_PWRMGT_CNTL_PWM_NOML_FAST_COND						GENMASK(15, 12)			 // Normal to Fast condition; 0, 1, 2, 12 and 15 never switch, 8 works like 4 (measured on the W2182)
 #define	W218X_PWRMGT_CNTL_PWM_NOML_FAST_COND_SHIFT					12
-#define	W218X_PWRMGT_CNTL_PWM_IDLE_TIMER							GENMASK(23, 16)			 // Marvin map; writable on the W2182
+#define	W218X_PWRMGT_CNTL_PWM_NOML_FAST_COND_ACTIVITY				0x4000
+#define	W218X_PWRMGT_CNTL_PWM_IDLE_TIMER							GENMASK(23, 16)			 // Idle time before Fast returns to Normal, about 370 us at 0xFF
 #define	W218X_PWRMGT_CNTL_PWM_IDLE_TIMER_SHIFT						16
 #define	W218X_PWRMGT_CNTL_UNK24										GENMASK(31, 24)			 // Writable, reset 0x0
 #define	W218X_PWRMGT_CNTL_UNK24_SHIFT								24
@@ -474,7 +475,7 @@
 #define	W218X_PWRMGT_CNTL_2_PWM_TIMER_EXTENDED_SHIFT				0
 #define	W218X_PWRMGT_CNTL_2_SCLK_SEL_IGNORE_PWM						BIT(4)					 // Marvin map; writable on the W2182
 #define	W218X_PWRMGT_CNTL_2_PCLK_SEL_IGNORE_PWM						BIT(5)					 // Marvin map; writable on the W2182
-#define	W218X_PWRMGT_CNTL_2_SCLK_FREQ_CHANGE_ONLY_PLL_SRC			BIT(6)					 // Marvin map; writable on the W2182
+#define	W218X_PWRMGT_CNTL_2_SCLK_FREQ_CHANGE_ONLY_PLL_SRC			BIT(6)					 // SCLK from the reference clock follows the mode: 1 divides by SCLK_POST_DIV_FAST in Fast mode, 0 always by SCLK_POST_DIV_SLOW
 #define	W218X_PWRMGT_CNTL_2_PWM_AUTO_SUSPEND_EN						BIT(7)					 // Marvin map; writable on the W2182
 #define	W218X_PWRMGT_CNTL_2_PWM_WAKEUP_COND_EXT						BIT(8)					 // Marvin map; writable on the W2182
 #define	W218X_PWRMGT_CNTL_2_UNK9									BIT(9)					 // Cleared by ati_set_power_state for standby
@@ -2620,22 +2621,22 @@
 #define	W218X_I2C_CNTL_0_I2C_HALT									BIT(2)					 // Transfer halted on timeout
 #define	W218X_I2C_CNTL_0_UNK3										GENMASK(4, 3)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_I2C_CNTL_0_UNK3_SHIFT									3
-#define	W218X_I2C_CNTL_0_I2C_SOFT_RST								BIT(5)					 // Reset the I2C master
+#define	W218X_I2C_CNTL_0_I2C_SOFT_RST								BIT(5)					 // Reset the I2C master and the FIFO indexes, reads 0
 #define	W218X_I2C_CNTL_0_I2C_DRIVE_EN								BIT(6)					 // Drive SCL actively
 #define	W218X_I2C_CNTL_0_I2C_DRIVE_SEL								BIT(7)					 // SCL drive selection
 #define	W218X_I2C_CNTL_0_I2C_START									BIT(8)					 // Send a start condition
 #define	W218X_I2C_CNTL_0_I2C_STOP									BIT(9)					 // Send a stop condition
 #define	W218X_I2C_CNTL_0_I2C_RECEIVE								BIT(10)					 // Read from the slave
-#define	W218X_I2C_CNTL_0_I2C_ABORT									BIT(11)					 // Marvin map; writable on the W2182
-#define	W218X_I2C_CNTL_0_I2C_GO										BIT(12)					 // Start the transfer
+#define	W218X_I2C_CNTL_0_I2C_ABORT									BIT(11)					 // Stop the running transfer, I2C_DONE follows
+#define	W218X_I2C_CNTL_0_I2C_GO										BIT(12)					 // Start the transfer, clears together with the status bit at its end
 #define	W218X_I2C_CNTL_0_UNK13										GENMASK(15, 13)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_I2C_CNTL_0_UNK13_SHIFT								13
-#define	W218X_I2C_CNTL_0_I2C_PRESCALE								GENMASK(31, 16)			 // SCL prescaler
+#define	W218X_I2C_CNTL_0_I2C_PRESCALE								GENMASK(31, 16)			 // An SCL period is 4 * bits 7:0 * bits 15:8 SCLK clocks
 #define	W218X_I2C_CNTL_0_I2C_PRESCALE_SHIFT							16
 
 /* I2C transfer lengths */
 #define	W218X_I2C_CNTL_1											0x0F0C
-#define	W218X_I2C_CNTL_1_I2C_DATA_COUNT								GENMASK(4, 0)			 // Data bytes
+#define	W218X_I2C_CNTL_1_I2C_DATA_COUNT								GENMASK(4, 0)			 // Data bytes, 1 to 15; 0 never ends, 16 to 18 work as 15
 #define	W218X_I2C_CNTL_1_I2C_DATA_COUNT_SHIFT						0
 #define	W218X_I2C_CNTL_1_UNK5										GENMASK(7, 5)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_I2C_CNTL_1_UNK5_SHIFT									5
@@ -2654,7 +2655,7 @@
 
 /* I2C data FIFO */
 #define	W218X_I2C_DATA												0x0F10
-#define	W218X_I2C_DATA_I2C_DATA										GENMASK(7, 0)			 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_I2C_DATA_I2C_DATA										GENMASK(7, 0)			 // Next byte of the 16-byte FIFO; the host has separate read and write indexes, the end of a transfer resets them
 #define	W218X_I2C_DATA_I2C_DATA_SHIFT								0
 #define	W218X_I2C_DATA_UNK8											GENMASK(31, 8)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_I2C_DATA_UNK8_SHIFT									8

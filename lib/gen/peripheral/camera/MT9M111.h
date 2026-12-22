@@ -168,6 +168,9 @@
 /* Low byte of an 8-bit register access */
 #define	MT9M111_BYTE_WISE_ADDR								0x0F1
 
+/* Chip version again (read only), not in the datasheet; the firmware probes this register */
+#define	MT9M111_CHIP_VERSION_COPY							0x0FF
+
 /* Sharpening */
 #define	MT9M111_APERTURE_CORR								0x105
 #define	MT9M111_APERTURE_CORR_SHARPENING					GENMASK(2, 0)	 // Sharpening factor, 7 = 200%, otherwise 25% per step

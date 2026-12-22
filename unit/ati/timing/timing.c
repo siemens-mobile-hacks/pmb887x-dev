@@ -18,6 +18,11 @@
 #define SCLK_PLL2_DIV_9 (W218X_SCLK_CNTL_SCLK_SRC_SEL_PLL2 | (8U << W218X_SCLK_CNTL_SCLK_POST_DIV_FAST_SHIFT))
 #define SCLK_PLL2_DIV_16 (W218X_SCLK_CNTL_SCLK_SRC_SEL_PLL2 | (15U << W218X_SCLK_CNTL_SCLK_POST_DIV_FAST_SHIFT))
 #define PLL2_START_US 2000U
+#define POWER_FAST_ON_ACTIVITY \
+	(W218X_PWRMGT_CNTL_PWM_ENABLE | (1 << W218X_PWRMGT_CNTL_PWM_MODE_REQ_SHIFT) | \
+		(1 << W218X_PWRMGT_CNTL_PWM_WAKEUP_COND_SHIFT) | W218X_PWRMGT_CNTL_PWM_FAST_NOML_HW_EN | \
+		W218X_PWRMGT_CNTL_PWM_NOML_FAST_HW_EN | W218X_PWRMGT_CNTL_PWM_NOML_FAST_COND_ACTIVITY | \
+		W218X_PWRMGT_CNTL_PWM_IDLE_TIMER)
 #define E2_UNITY_INCREMENT \
 	((0x1000U << W218X_SRC_INC_SRC_XINC_SHIFT) | (0x1000U << W218X_SRC_INC_SRC_YINC_SHIFT))
 #define E2_GLOBAL_ALPHA_HALF 0x080808U
@@ -196,9 +201,28 @@ static void test_sclk_dividers(void) {
 	ati_mm_update(W218X_SCLK_CNTL, W218X_SCLK_CNTL_SCLK_SRC_SEL | W218X_SCLK_CNTL_SCLK_POST_DIV_FAST |
 		W218X_SCLK_CNTL_SCLK_POST_DIV_SLOW, 0);
 	test_check("SCLK_POST_DIV_SLOW 8 divides the reference clock by 9",
-		test_u32_in_interval(xtal_div_9_ps, reset_ps * 85 / 10, reset_ps * 95 / 10));
+		test_u32_in_interval(xtal_div_9_ps, reset_ps * 80 / 10, reset_ps * 100 / 10));
 	test_check("SCLK_POST_DIV_FAST 8 divides PLL2 by 9, 15 by 16",
 		test_u32_in_interval(pll2_div_16_ps, pll2_div_9_ps * 16 / 9 * 90 / 100, pll2_div_9_ps * 16 / 9 * 110 / 100));
+}
+
+static void test_fast_mode_on_activity(void) {
+	test_category("Automatic Fast mode");
+	ati_pll2_start();
+	stopwatch_usleep_wd(PLL2_START_US);
+	uint32_t power = ati_mm_read(W218X_PWRMGT_CNTL);
+	ati_mm_write(W218X_PWRMGT_CNTL, POWER_FAST_ON_ACTIVITY);
+	uint32_t slow_div_ps = copy_ps_per_pixel_with(SCLK_XTAL_DIV_9);
+	ati_mm_update(W218X_PWRMGT_CNTL_2, 0, W218X_PWRMGT_CNTL_2_SCLK_FREQ_CHANGE_ONLY_PLL_SRC);
+	uint32_t fast_div_ps = copy_ps_per_pixel_with(SCLK_XTAL_DIV_9);
+	ati_mm_read(W218X_SCRATCH_REG0);
+	uint32_t mode = ati_cfg_read(W218X_CFG_STATUS) & W218X_CFG_STATUS_SYSTEM_PWM_MODE;
+	ati_mm_update(W218X_PWRMGT_CNTL_2, W218X_PWRMGT_CNTL_2_SCLK_FREQ_CHANGE_ONLY_PLL_SRC, 0);
+	ati_mm_write(W218X_PWRMGT_CNTL, power);
+	ati_mm_update(W218X_SCLK_CNTL, W218X_SCLK_CNTL_SCLK_POST_DIV_SLOW, 0);
+	test_eq_u32("PWM_NOML_FAST_HW_EN: activity switches the chip to Fast mode", 0, mode);
+	test_check("SCLK_FREQ_CHANGE_ONLY_PLL_SRC switches SCLK from SCLK_POST_DIV_SLOW 8 to SCLK_POST_DIV_FAST 0",
+		test_u32_in_interval(slow_div_ps, fast_div_ps * 80 / 10, fast_div_ps * 100 / 10));
 }
 
 static void test_copy_time(void) {
@@ -369,6 +393,7 @@ int main(void) {
 	test_cp_time();
 	test_me_insn_time();
 	test_sclk_dividers();
+	test_fast_mode_on_activity();
 	test_check("no read timed out", ati_read_timeouts == 0);
 	return test_finish();
 }

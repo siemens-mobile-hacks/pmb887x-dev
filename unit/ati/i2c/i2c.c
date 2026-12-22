@@ -10,6 +10,9 @@
 #define CAMERA_WRITE_ADDRESS (MT9M111_I2C_ADDR << 1)
 #define CAMERA_READ_ADDRESS (CAMERA_WRITE_ADDRESS | 1)
 #define CAMERA_WINDOW_HEIGHT_RESET 0x0400U
+#define CAMERA_WINDOW_WIDTH_RESET 0x0500U
+#define CAMERA_VERTICAL_BLANKING_RESET 0x002AU
+#define CAMERA_OPER_MODE_RESET 0x700EU
 #define ABSENT_REGISTER 0x0AU
 #define CAMERA_PRESCALE 0x0808U
 #define CAMERA_VCLK \
@@ -96,25 +99,102 @@ static void test_nack(void) {
 	test_check("GO clears after the NACK", i2c_wait_go_clear());
 	printf("# prescale 0x0808: %lu us, prescale 0x1010: %lu us\n", fast_us, slow_us);
 	test_check("the prescale product slows the bus clock", slow_us > fast_us * 2);
+
+	uint32_t half_clock_us = 0;
+	ati_mm_update(W218X_SCLK_CNTL, W218X_SCLK_CNTL_SCLK_POST_DIV_SLOW, 1 << W218X_SCLK_CNTL_SCLK_POST_DIV_SLOW_SHIFT);
+	i2c_write_absent(0x1010, TRANSFER_TIMEOUT_US, &half_clock_us);
+	ati_mm_update(W218X_SCLK_CNTL, W218X_SCLK_CNTL_SCLK_POST_DIV_SLOW, 0);
+	printf("# prescale 0x1010 at half SCLK: %lu us\n", half_clock_us);
+	test_check("the bus clock follows SCLK", test_u32_in_interval(half_clock_us, slow_us * 3 / 2, slow_us * 5 / 2));
+}
+
+static bool i2c_transfer(uint8_t address, const uint8_t *data, uint32_t count, bool receive) {
+	uint32_t us = 0;
+	ati_mm_write(W218X_I2C_DATA, address);
+	for (uint32_t i = 0; !receive && i < count; i++)
+		ati_mm_write(W218X_I2C_DATA, data[i]);
+	uint32_t status = i2c_execute(CAMERA_PRESCALE, 1, count, receive, CAMERA_TIMEOUT_US, &us) & I2C_STATUS_MASK;
+	bool idle = i2c_wait_go_clear();
+	ati_mm_write(W218X_I2C_CNTL_0, i2c_control(CAMERA_PRESCALE) | I2C_STATUS_MASK);
+	return idle && status == W218X_I2C_CNTL_0_I2C_DONE;
 }
 
 static bool mt9m111_read(uint8_t reg, uint16_t *value) {
 	i2c_reset(CAMERA_PRESCALE);
-	ati_mm_write(W218X_I2C_DATA, CAMERA_WRITE_ADDRESS);
-	ati_mm_write(W218X_I2C_DATA, reg);
-	uint32_t us = 0;
-	uint32_t status = i2c_execute(CAMERA_PRESCALE, 1, 1, false, CAMERA_TIMEOUT_US, &us) & I2C_STATUS_MASK;
-	bool idle = i2c_wait_go_clear();
-	if (status != W218X_I2C_CNTL_0_I2C_DONE || !idle)
+	if (!i2c_transfer(CAMERA_WRITE_ADDRESS, &reg, 1, false))
 		return false;
 	i2c_reset(CAMERA_PRESCALE);
-	ati_mm_write(W218X_I2C_DATA, CAMERA_READ_ADDRESS);
-	status = i2c_execute(CAMERA_PRESCALE, 1, 2, true, CAMERA_TIMEOUT_US, &us) & I2C_STATUS_MASK;
-	idle = i2c_wait_go_clear();
+	bool is_done = i2c_transfer(CAMERA_READ_ADDRESS, NULL, 2, true);
 	uint8_t high = ati_mm_read(W218X_I2C_DATA);
 	uint8_t low = ati_mm_read(W218X_I2C_DATA);
 	*value = (high << 8) | low;
-	return status == W218X_I2C_CNTL_0_I2C_DONE && idle;
+	return is_done;
+}
+
+static bool mt9m111_write(uint8_t reg, uint16_t value) {
+	uint8_t data[] = { reg, value >> 8, value };
+	i2c_reset(CAMERA_PRESCALE);
+	return i2c_transfer(CAMERA_WRITE_ADDRESS, data, sizeof(data), false);
+}
+
+static bool mt9m111_select_page(uint32_t page) {
+	return mt9m111_write(MT9M111_PAGE_MAP, page);
+}
+
+static void test_fifo_after_transfer(void) {
+	test_category("FIFO after a transfer");
+	uint8_t reg = MT9M111_WINDOW_HEIGHT;
+	i2c_reset(CAMERA_PRESCALE);
+	bool is_done = i2c_transfer(CAMERA_WRITE_ADDRESS, &reg, 1, false) &&
+		i2c_transfer(CAMERA_READ_ADDRESS, NULL, 2, true);
+	test_check("transfers follow each other without a soft reset", is_done);
+	test_eq_u32("a finished transfer resets the FIFO indexes: high byte", CAMERA_WINDOW_HEIGHT_RESET >> 8,
+		ati_mm_read(W218X_I2C_DATA));
+
+	is_done = i2c_transfer(ABSENT_ADDRESS, &reg, 1, false);
+	test_check("an absent address fails", !is_done);
+	reg = MT9M111_WINDOW_WIDTH;
+	is_done = i2c_transfer(CAMERA_WRITE_ADDRESS, &reg, 1, false) && i2c_transfer(CAMERA_READ_ADDRESS, NULL, 2, true);
+	test_check("transfers continue after a NACK without a soft reset", is_done);
+	test_eq_u32("the FIFO starts from its first byte again", CAMERA_WINDOW_WIDTH_RESET >> 8,
+		ati_mm_read(W218X_I2C_DATA));
+}
+
+static void test_sensor_registers(void) {
+	test_category("Camera sensor registers");
+	uint16_t value = 0;
+	test_check("VERTICAL_BLANKING_B written", mt9m111_write(MT9M111_VERTICAL_BLANKING_B, 0x0011));
+	uint8_t high[] = { MT9M111_VERTICAL_BLANKING_B, 0x01 };
+	uint8_t low[] = { MT9M111_BYTE_WISE_ADDR, 0x78 };
+	i2c_reset(CAMERA_PRESCALE);
+	i2c_transfer(CAMERA_WRITE_ADDRESS, high, sizeof(high), false);
+	mt9m111_read(MT9M111_VERTICAL_BLANKING_B, &value);
+	test_eq_u32("one byte does not change a register", 0x0011, value);
+	i2c_reset(CAMERA_PRESCALE);
+	i2c_transfer(CAMERA_WRITE_ADDRESS, high, sizeof(high), false);
+	i2c_transfer(CAMERA_WRITE_ADDRESS, low, sizeof(low), false);
+	mt9m111_read(MT9M111_VERTICAL_BLANKING_B, &value);
+	test_eq_u32("BYTE_WISE_ADDR completes the register with its low byte", 0x0178, value);
+
+	mt9m111_write(MT9M111_RESET, MT9M111_RESET_RESET_MODE | MT9M111_RESET_CHIP_ENABLE | MT9M111_RESET_RESET_SOC);
+	mt9m111_read(MT9M111_VERTICAL_BLANKING_B, &value);
+	test_eq_u32("a sensor reset restores VERTICAL_BLANKING_B", CAMERA_VERTICAL_BLANKING_RESET, value);
+	mt9m111_select_page(MT9M111_PAGE_MAP_PAGE_COLORPIPE);
+	mt9m111_read((uint8_t) MT9M111_OPER_MODE_CTRL, &value);
+	test_eq_u32("the image processor registers read 0 while it is in reset", 0, value);
+	mt9m111_select_page(MT9M111_PAGE_MAP_PAGE_SENSOR);
+	mt9m111_write(MT9M111_RESET, MT9M111_RESET_CHIP_ENABLE);
+	mt9m111_select_page(MT9M111_PAGE_MAP_PAGE_COLORPIPE);
+	mt9m111_read((uint8_t) MT9M111_OPER_MODE_CTRL, &value);
+	test_eq_u32("they have their defaults after it", CAMERA_OPER_MODE_RESET, value);
+
+	mt9m111_select_page(MT9M111_PAGE_MAP_PAGE_CAMERA_CONTROL);
+	mt9m111_write((uint8_t) MT9M111_GLOBAL_CONTEXT_CONTROL,
+		MT9M111_GLOBAL_CONTEXT_CONTROL_HBLANK_SEL_B | MT9M111_GLOBAL_CONTEXT_CONTROL_GAMMA_B);
+	mt9m111_select_page(MT9M111_PAGE_MAP_PAGE_SENSOR);
+	mt9m111_read(MT9M111_CONTEXT_CONTROL, &value);
+	test_eq_u32("the sensor page shows its bits of GLOBAL_CONTEXT_CONTROL",
+		MT9M111_CONTEXT_CONTROL_HBLANK_SEL_B, value);
 }
 
 static void test_camera_sensor(void) {
@@ -134,6 +214,10 @@ static void test_camera_sensor(void) {
 	test_id_u32("MT9M111 chip version through the ATI I2C master", MT9M111_CHIP_VERSION_VERSION_MT9M111, value);
 	test_check("WINDOW_HEIGHT read completes", mt9m111_read(MT9M111_WINDOW_HEIGHT, &value));
 	test_eq_u32("two data bytes arrive MSB first: window height 0x0400", CAMERA_WINDOW_HEIGHT_RESET, value);
+	test_fifo_after_transfer();
+	test_sensor_registers();
+
+	test_category("Camera clock");
 
 	ati_mm_write(W218X_VCLK_CNTL, CAMERA_VCLK & ~W218X_VCLK_CNTL_VIPCLKO_EN);
 	stopwatch_usleep_wd(10000);
