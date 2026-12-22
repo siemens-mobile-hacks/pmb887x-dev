@@ -1,5 +1,6 @@
 #include <pmb887x.h>
 
+#include "ati/common/ati-board.h"
 #include "ati/common/ati.h"
 #include "test.h"
 
@@ -89,7 +90,7 @@ static void pll2_calibrate(void) {
 static void test_reference(void) {
 	test_category("Reference clock");
 	test_eq_u32("strap selects the 32 kHz PLL32 reference", 0, ati_mm_read(W218X_MMREG_458) & W218X_MMREG_458_XCLK_SRC);
-	check_rate("timer counts the reset PLL32 output", 10280, timer_rate_khz());
+	check_rate("timer counts the reset PLL32 output", ATI_BOARD_REFERENCE_KHZ, timer_rate_khz());
 	check_count("clock test: XTAL count at reset", 141, 3, clock_test_count(W218X_CLK_TEST_CNTL_TESTCLK_SEL_XTAL));
 	test_eq_u32("clock test: PLL2 is stopped at reset", 0, clock_test_count(W218X_CLK_TEST_CNTL_TESTCLK_SEL_PLL2));
 

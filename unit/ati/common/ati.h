@@ -11,6 +11,8 @@
 #define ATI_CHIP_ID 0x574B1002U
 #define ATI_SRAM_BASE 0x00100000U
 #define ATI_SRAM_SIZE 0x00020000U
+#define ATI_CRTC_H_TOTAL 320U
+#define ATI_CRTC_V_TOTAL 330U
 
 extern uint32_t ati_read_timeouts;
 
@@ -30,3 +32,7 @@ void ati_mm_update(uint32_t offset, uint32_t clear, uint32_t set);
 void ati_soft_reset(void);
 void ati_pll2_start(void);
 bool ati_engine_wait_idle(stopwatch_t started, uint32_t timeout_us);
+void ati_cli_start(uint32_t commands, uint32_t data);
+bool ati_cli_wait_complete(stopwatch_t started);
+bool ati_cli_execute(uint32_t commands, uint32_t data, uint32_t *elapsed_us);
+void ati_crtc_start(uint32_t enables);

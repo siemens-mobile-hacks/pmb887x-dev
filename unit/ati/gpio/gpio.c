@@ -1,11 +1,12 @@
 #include <pmb887x.h>
 
+#include "ati/common/ati-board.h"
 #include "ati/common/ati.h"
 #include "test.h"
 
 #define PWM_SETTLE_US 300000U
 #define PWM_MEASURE_TIMEOUT_US 200000U
-#define PWM_COUNTER_KHZ (10280U / 16)
+#define PWM_COUNTER_KHZ (ATI_BOARD_REFERENCE_KHZ / 16)
 #define PWM_EDGES 4U
 
 enum gpio_group_id {

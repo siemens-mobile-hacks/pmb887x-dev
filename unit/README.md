@@ -139,6 +139,10 @@ success.
 | `ati-power` | ATI firmware standby modes 3 and 6: PWM and the 2D engine keep running; wake by an index access and a dummy write |
 | `ati-gpio` | ATI GPIO output, receiver enable, and input on the pins the board leaves unconnected; PWM channel 4 period and duty on GPIO19 |
 | `ati-i2c` | ATI I2C master: reset values, bus held low by the unpowered camera, NACK from an absent address, prescale timing, camera sensor ID read, VIPCLKO gating |
+| `ati-cp-me` | ATI CP microengine: ME RAM, packet input, call/return, type-3 dispatch, and hardware goldens for every ALU, index/base, flow, and output field code |
+| `ati-cp-ring` | ATI CP ring with the firmware microcode: type-0/1/2/3 packets, ring wrap and size, WAIT_FOR_INTERRUPT, and WAIT_UNTIL conditions |
+| `ati-irq` | ATI `MM_INT0` open-drain output, masking, acknowledgement, and polarity; `MM_INT1` not driven by GEN_INT sources |
+| `ati-timing` | ATI engine timing at the reset clocks: `RD_DATA_RDY` latency, 16 bpp solid fill, SRCCOPY, E2 add, blend and scale time per pixel, the E2 hang with DP_DST_DATATYPE 0 and start latency, CP time per type-2 ring dword, CP microengine instruction time, `RD_DATA_RDY` per BAM |
 
 `ebu-flash` uses CFI query and read-array commands without programming or erasing flash.
 On the CF75 and E71, either writable window accepts commands where CS0 and CS4 coincide.

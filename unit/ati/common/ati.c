@@ -10,6 +10,13 @@
 #define PLL2_REF_DIV 1U
 #define PLL2_FB_DIV_INT 15U
 #define PLL2_LOCK_TIME 18U
+#define CLI_TIMEOUT_US 20000U
+#define CLI_DATA_ADDRESS 0x10U
+#define CRTC_WIDTH 240U
+#define CRTC_HEIGHT 320U
+#define CRTC_H_START 15U
+#define CRTC_V_START 6U
+#define CRTC_BYTES_PER_PIXEL 2U
 
 uint32_t ati_read_timeouts;
 
@@ -127,4 +134,50 @@ bool ati_engine_wait_idle(stopwatch_t started, uint32_t timeout_us) {
 		test_watchdog_serve();
 	}
 	return true;
+}
+
+void ati_cli_start(uint32_t commands, uint32_t data) {
+	ati_mm_write(W218X_CLI_COMMAND_LENGTH, commands << W218X_CLI_COMMAND_LENGTH_COMMAND_LENGTH_SHIFT);
+	ati_mm_write(W218X_CLI_DATA_LENGTH, data << W218X_CLI_DATA_LENGTH_DATA_LENGTH_SHIFT);
+	ati_mm_write(W218X_CLI_DATA_OFFSET, CLI_DATA_ADDRESS << W218X_CLI_DATA_OFFSET_DATA_OFFSET_SHIFT);
+	ati_mm_write(W218X_CLI_OFFSET, W218X_CLI_OFFSET_TRIGGER_CLI);
+}
+
+bool ati_cli_wait_complete(stopwatch_t started) {
+	while ((ati_mm_read(W218X_GEN_INT_STATUS) & W218X_GEN_INT_STATUS_CLI_ACTIVE_STAT) == 0) {
+		if (stopwatch_elapsed_us(started) > CLI_TIMEOUT_US)
+			return false;
+		test_watchdog_serve();
+	}
+	return true;
+}
+
+bool ati_cli_execute(uint32_t commands, uint32_t data, uint32_t *elapsed_us) {
+	ati_mm_write(W218X_GEN_INT_STATUS, W218X_GEN_INT_STATUS_CLI_ACTIVE_STAT);
+	stopwatch_t started = stopwatch_get();
+	ati_cli_start(commands, data);
+	if (!ati_cli_wait_complete(started))
+		return false;
+	*elapsed_us = stopwatch_elapsed_us(started);
+	return true;
+}
+
+void ati_crtc_start(uint32_t enables) {
+	uint32_t h_end = CRTC_H_START + CRTC_WIDTH;
+	uint32_t v_end = CRTC_V_START + CRTC_HEIGHT;
+	uint32_t line_bytes = CRTC_WIDTH * CRTC_BYTES_PER_PIXEL;
+	ati_mm_write(W218X_CRTC_TOTAL, ((ATI_CRTC_H_TOTAL - 1) << W218X_CRTC_TOTAL_CRTC_H_TOTAL_SHIFT) |
+		((ATI_CRTC_V_TOTAL - 1) << W218X_CRTC_TOTAL_CRTC_V_TOTAL_SHIFT));
+	ati_mm_write(W218X_ACTIVE_H_DISP, (CRTC_H_START << W218X_ACTIVE_H_DISP_ACTIVE_H_START_SHIFT) |
+		(h_end << W218X_ACTIVE_H_DISP_ACTIVE_H_END_SHIFT));
+	ati_mm_write(W218X_ACTIVE_V_DISP, (CRTC_V_START << W218X_ACTIVE_V_DISP_ACTIVE_V_START_SHIFT) |
+		(v_end << W218X_ACTIVE_V_DISP_ACTIVE_V_END_SHIFT));
+	ati_mm_write(W218X_GRAPHIC_H_DISP, (CRTC_H_START << W218X_GRAPHIC_H_DISP_GRAPHIC_H_START_SHIFT) |
+		(h_end << W218X_GRAPHIC_H_DISP_GRAPHIC_H_END_SHIFT));
+	ati_mm_write(W218X_GRAPHIC_V_DISP, (CRTC_V_START << W218X_GRAPHIC_V_DISP_GRAPHIC_V_START_SHIFT) |
+		(v_end << W218X_GRAPHIC_V_DISP_GRAPHIC_V_END_SHIFT));
+	ati_mm_write(W218X_GRAPHIC_OFFSET, ATI_SRAM_BASE);
+	ati_mm_write(W218X_GRAPHIC_PITCH, line_bytes << W218X_GRAPHIC_PITCH_GRAPHIC_PITCH_SHIFT);
+	ati_mm_write(W218X_GRAPHIC_CNTL, enables | W218X_GRAPHIC_CNTL_FORMAT_RGB565 |
+		((line_bytes / 4) << W218X_GRAPHIC_CNTL_LINE_WORDS_SHIFT));
 }

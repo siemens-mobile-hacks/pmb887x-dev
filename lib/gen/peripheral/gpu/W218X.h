@@ -264,8 +264,11 @@
 #define	W218X_CIF_CNTL_DBG_DIS_PF_DURING_RECTANGLE_RD				BIT(17)					 // Marvin map; writable on the C81
 #define	W218X_CIF_CNTL_DBG_EN_BYTE_ACCESS_DURING_RECTANGLE			BIT(18)					 // Marvin map; writable on the C81
 #define	W218X_CIF_CNTL_DBG_EN_LT_ENDIAN_DW_ACCESS_TO_IND_ADDR		BIT(19)					 // Marvin map; writable on the C81
-#define	W218X_CIF_CNTL_DBG_CIF_SPARE_4								GENMASK(24, 20)			 // Marvin map; writable on the C81
-#define	W218X_CIF_CNTL_DBG_CIF_SPARE_4_SHIFT						20
+#define	W218X_CIF_CNTL_DBG_UNK20									BIT(20)					 // Writable, reset 0
+#define	W218X_CIF_CNTL_DBG_INT1_OE									BIT(21)					 // Drive the MM_INT1 pin (ati_initialize_interrupt_manager, srmintmgr.cpp)
+#define	W218X_CIF_CNTL_DBG_UNK22									BIT(22)					 // Writable, reset 0
+#define	W218X_CIF_CNTL_DBG_INT1_ACTIVE_HIGH							BIT(23)					 // MM_INT1 active high; the OEM polarity of CIF_CNTL.INTERRUPT_ACTIVE_HIGH
+#define	W218X_CIF_CNTL_DBG_UNK24									BIT(24)					 // Writable, reset 0
 #define	W218X_CIF_CNTL_DBG_DIS_WAITB_IN_4BIT						BIT(25)					 // Marvin map; writable on the C81
 #define	W218X_CIF_CNTL_DBG_EN_RETRY_INTERRUPT						BIT(26)					 // Marvin map; writable on the C81
 #define	W218X_CIF_CNTL_DBG_DIS_QSPI_READ_CFGREGS					BIT(27)					 // Marvin map; writable on the C81
@@ -1134,6 +1137,8 @@
 #define	W218X_CP_CSQ_CNTL_UNK16_SHIFT								16
 #define	W218X_CP_CSQ_CNTL_CSQ_MODE									GENMASK(31, 28)			 // Queue mode
 #define	W218X_CP_CSQ_CNTL_CSQ_MODE_SHIFT							28
+#define	W218X_CP_CSQ_CNTL_CSQ_MODE_OFF								0x0
+#define	W218X_CP_CSQ_CNTL_CSQ_MODE_RING_INDIRECT					0x80000000
 
 /* Micro engine control */
 #define	W218X_CP_ME_CNTL											0x0240
@@ -1141,6 +1146,14 @@
 #define	W218X_CP_ME_CNTL_ME_STAT_SHIFT								0
 #define	W218X_CP_ME_CNTL_ME_STATMUX									GENMASK(20, 16)			 // ME_STAT source
 #define	W218X_CP_ME_CNTL_ME_STATMUX_SHIFT							16
+#define	W218X_CP_ME_CNTL_ME_STATMUX_BASE							0x10000
+#define	W218X_CP_ME_CNTL_ME_STATMUX_INDEX							0x30000
+#define	W218X_CP_ME_CNTL_ME_STATMUX_INPUT_LO						0x40000
+#define	W218X_CP_ME_CNTL_ME_STATMUX_INPUT_HI						0x50000
+#define	W218X_CP_ME_CNTL_ME_STATMUX_ACC_LO							0x60000
+#define	W218X_CP_ME_CNTL_ME_STATMUX_ACC_HI							0x70000
+#define	W218X_CP_ME_CNTL_ME_STATMUX_SCR								0x80000
+#define	W218X_CP_ME_CNTL_ME_STATMUX_PC								0xF0000
 #define	W218X_CP_ME_CNTL_UNK21										GENMASK(28, 21)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CP_ME_CNTL_UNK21_SHIFT								21
 #define	W218X_CP_ME_CNTL_ME_BUSY									BIT(29)					 // Marvin map; reads 0 after writes on the C81
@@ -1566,6 +1579,9 @@
 #define	W218X_GRAPHIC_CNTL_UNK3										BIT(3)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_GRAPHIC_CNTL_FORMAT									GENMASK(9, 4)			 // 4 ARGB4444, 5 ARGB1555, 6 RGB565
 #define	W218X_GRAPHIC_CNTL_FORMAT_SHIFT								4
+#define	W218X_GRAPHIC_CNTL_FORMAT_ARGB4444							0x40
+#define	W218X_GRAPHIC_CNTL_FORMAT_ARGB1555							0x50
+#define	W218X_GRAPHIC_CNTL_FORMAT_RGB565							0x60
 #define	W218X_GRAPHIC_CNTL_UNK10									GENMASK(11, 10)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_GRAPHIC_CNTL_UNK10_SHIFT								10
 #define	W218X_GRAPHIC_CNTL_LINE_WORDS								GENMASK(21, 12)			 // Window line length in 32-bit words; width unknown beyond the firmware values
@@ -4081,16 +4097,12 @@
 
 /* E2 source increment */
 #define	W218X_SRC_INC												0x2048
-#define	W218X_SRC_INC_SRC_XINC										GENMASK(9, 0)			 // Horizontal step, 0x1000 = one pixel
+#define	W218X_SRC_INC_SRC_XINC										GENMASK(13, 0)			 // Horizontal step, 0x1000 = one pixel; 14 bits (ati-reg-probe)
 #define	W218X_SRC_INC_SRC_XINC_SHIFT								0
-#define	W218X_SRC_INC_UNK10											GENMASK(13, 10)			 // Writable, reset 0x0
-#define	W218X_SRC_INC_UNK10_SHIFT									10
 #define	W218X_SRC_INC_UNK14											GENMASK(15, 14)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SRC_INC_UNK14_SHIFT									14
-#define	W218X_SRC_INC_SRC_YINC										GENMASK(25, 16)			 // Vertical step, 0x1000 = one row
+#define	W218X_SRC_INC_SRC_YINC										GENMASK(29, 16)			 // Vertical step, 0x1000 = one row; 14 bits (ati-reg-probe)
 #define	W218X_SRC_INC_SRC_YINC_SHIFT								16
-#define	W218X_SRC_INC_UNK26											GENMASK(29, 26)			 // Writable, reset 0x0
-#define	W218X_SRC_INC_UNK26_SHIFT									26
 #define	W218X_SRC_INC_UNK30											GENMASK(31, 30)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SRC_INC_UNK30_SHIFT									30
 
@@ -4204,16 +4216,12 @@
 
 /* Second source increment */
 #define	W218X_SRC2_INC												0x2088
-#define	W218X_SRC2_INC_SRC2_XINC									GENMASK(9, 0)			 // Marvin map; writable on the C81
+#define	W218X_SRC2_INC_SRC2_XINC									GENMASK(13, 0)			 // Horizontal step, 0x1000 = one pixel (SRC_INC layout, ati-reg-probe)
 #define	W218X_SRC2_INC_SRC2_XINC_SHIFT								0
-#define	W218X_SRC2_INC_UNK10										GENMASK(13, 10)			 // Writable, reset 0x0
-#define	W218X_SRC2_INC_UNK10_SHIFT									10
 #define	W218X_SRC2_INC_UNK14										GENMASK(15, 14)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SRC2_INC_UNK14_SHIFT									14
-#define	W218X_SRC2_INC_SRC2_YINC									GENMASK(25, 16)			 // Marvin map; writable on the C81
+#define	W218X_SRC2_INC_SRC2_YINC									GENMASK(29, 16)			 // Vertical step, 0x1000 = one row (SRC_INC layout, ati-reg-probe)
 #define	W218X_SRC2_INC_SRC2_YINC_SHIFT								16
-#define	W218X_SRC2_INC_UNK26										GENMASK(29, 26)			 // Writable, reset 0x0
-#define	W218X_SRC2_INC_UNK26_SHIFT									26
 #define	W218X_SRC2_INC_UNK30										GENMASK(31, 30)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SRC2_INC_UNK30_SHIFT									30
 

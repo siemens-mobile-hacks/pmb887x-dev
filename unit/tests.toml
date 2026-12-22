@@ -391,6 +391,18 @@ devices = ["siemens-c81"]
 [ati-i2c]
 devices = ["siemens-c81"]
 
+[ati-cp-me]
+devices = ["siemens-c81"]
+
+[ati-cp-ring]
+devices = ["siemens-c81"]
+
+[ati-irq]
+devices = ["siemens-c81"]
+
+[ati-timing]
+devices = ["siemens-c81"]
+
 [scu]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
