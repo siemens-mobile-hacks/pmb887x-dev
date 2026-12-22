@@ -887,6 +887,18 @@ devices = ["siemens-cx75"]
 [s1d13732-lcd-if]
 devices = ["siemens-cx75"]
 
+[s1d13732-display]
+devices = ["siemens-cx75"]
+
+[s1d13732-resizer]
+devices = ["siemens-cx75"]
+
+[s1d13732-yuv]
+devices = ["siemens-cx75"]
+
+[s1d13732-bitblt]
+devices = ["siemens-cx75"]
+
 [usart]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 

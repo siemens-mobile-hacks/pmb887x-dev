@@ -143,6 +143,10 @@ success.
 | `s1d13732-bypass` | S1D13732 parallel panel bypass sampled on FPDAT0: command and data frames, 16 and 18 bpp streams, and register access after a stream; fails in QEMU because the model is incomplete |
 | `s1d13732-serial-bypass` | S1D13732 panel words sent with the panel chip select do not reach or disturb the registers |
 | `s1d13732-lcd-if` | S1D13732 panel interface: frame time of parallel and serial data formats, busy and completion flags, pixel data on FPDAT0, and synchronization input; fails in QEMU because the model is incomplete |
+| `s1d13732-display` | S1D13732 main and PIP+ windows read back through the capture path: start address, mirror, rotation, pixel doubling, overlay functions and their priority, and look-up table indexes; fails in QEMU because the model is incomplete |
+| `s1d13732-resizer` | S1D13732 capture and view resizers: trimming, reduction, and horizontal averaging; fails in QEMU because the model is incomplete |
+| `s1d13732-yuv` | S1D13732 YUV/RGB converters in both directions with every transfer mode, output formats, rectangular write, and double buffering; fails in QEMU because the model is incomplete |
+| `s1d13732-bitblt` | S1D13732 BitBLT operations, every raster operation, completion interrupt, and operation time; fails in QEMU because the model is incomplete |
 | `ati-host` | ATI host window: config registers, status port, auto-increment, BAM byte/word/dword/pre-fetch, MM halfword writes, soft reset, CIF_CNTL byte swapping, address increment/sustain/wrap modes for channels A and B, rectangle access, SEL_BE byte writes, BUS_CNTL bit 2 parameter capture, channel B writes and reads, SCRATCH config field, SRAM and unmapped chip memory |
 | `ati-clock` | ATI PLL32 and PLL2 setup with VCO calibration, VCLK source and divider, timer rate, clock-test counts, and the STATUS power mode |
 | `ati-power` | ATI firmware standby modes 3 and 6: PWM and the 2D engine keep running; wake by an index access and a dummy write |

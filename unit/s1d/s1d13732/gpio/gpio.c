@@ -1,7 +1,6 @@
 #include <pmb887x.h>
 
 #include "s1d/common/s1d.h"
-#include "s1d/s1d13732/common/s1d13732-board.h"
 #include "s1d/s1d13732/common/s1d13732-host.h"
 #include "test.h"
 
