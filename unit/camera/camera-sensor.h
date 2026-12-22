@@ -18,6 +18,7 @@ struct camera_sensor_timing {
 struct camera_sensor {
 	const char *name;
 	uint32_t id;
+	uint8_t address;
 	uint16_t width;
 	uint16_t height;
 	bool (*probe)(uint32_t *id);

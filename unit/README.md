@@ -135,6 +135,7 @@ success.
 | `cfi-intel-efa-rw` | Intel/ST extended flash array program and erase operations |
 | `cfi-intel-otp-rw` | Irreversible Intel/ST OTP program and freeze operations; a frozen group is only checked for rejection |
 | `s1d-memory` | Epson S1D graphics chip: SRAM blocks at the start, across a 64 KiB page and at the end, and a single word between its neighbours |
+| `s1d-i2c` | Epson S1D camera I2C: failed access to an absent slave, sensor identification, and sensor register writes read back; fails in QEMU because the model is incomplete |
 | `s1d13732-host` | S1D13732 host protocol: identification, hardware and software reset, held chip select, burst on one register, and interrupted commands; fails in QEMU because the model is incomplete |
 | `s1d13732-memory-port` | S1D13732 SRAM port: address latch, increment and wrap, access against the selected direction, rectangles, DMA, and power save; fails in QEMU because the model is incomplete |
 | `s1d13732-clock` | S1D13732 PLL, system and pixel clock dividers measured by the panel frame time, power save, and operation from the input clock; fails in QEMU because the model is incomplete |
@@ -148,6 +149,8 @@ success.
 | `s1d13732-yuv` | S1D13732 YUV/RGB converters in both directions with every transfer mode, output formats, rectangular write, and double buffering; fails in QEMU because the model is incomplete |
 | `s1d13732-bitblt` | S1D13732 BitBLT operations, every raster operation, completion interrupt, and operation time; fails in QEMU because the model is incomplete |
 | `s1d13732-jpeg` | S1D13732 JPEG codec: encoder output compared byte by byte, inserted marker, size limit, quantization table scaling, decoding of every sampling format, pause after the header, restart marker errors, and FIFO levels; fails in QEMU because the model is incomplete |
+| `s1d13732-i2c` | S1D13732 I2C master: acknowledge, START and STOP on the bus lines, transfer enable, and transfer time at every speed used; fails in QEMU because the model is incomplete |
+| `s1d13732-camera` | S1D13732 camera port: frame period, capture control and interrupt, scaled frame in SRAM, and JPEG snapshot; fails in QEMU because the model is incomplete |
 | `ati-host` | ATI host window: config registers, status port, auto-increment, BAM byte/word/dword/pre-fetch, MM halfword writes, soft reset, CIF_CNTL byte swapping, address increment/sustain/wrap modes for channels A and B, rectangle access, SEL_BE byte writes, BUS_CNTL bit 2 parameter capture, channel B writes and reads, SCRATCH config field, SRAM and unmapped chip memory |
 | `ati-clock` | ATI PLL32 and PLL2 setup with VCO calibration, VCLK source and divider, timer rate, clock-test counts, and the STATUS power mode |
 | `ati-power` | ATI firmware standby modes 3 and 6: PWM and the 2D engine keep running; wake by an index access and a dummy write |

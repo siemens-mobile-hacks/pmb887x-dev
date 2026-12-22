@@ -863,6 +863,9 @@ devices = ["siemens-cx75"]
 [s1d-memory]
 devices = ["siemens-cx75"]
 
+[s1d-i2c]
+devices = ["siemens-cx75"]
+
 [s1d13732-host]
 devices = ["siemens-cx75"]
 
@@ -900,6 +903,12 @@ devices = ["siemens-cx75"]
 devices = ["siemens-cx75"]
 
 [s1d13732-jpeg]
+devices = ["siemens-cx75"]
+
+[s1d13732-i2c]
+devices = ["siemens-cx75"]
+
+[s1d13732-camera]
 devices = ["siemens-cx75"]
 
 [usart]

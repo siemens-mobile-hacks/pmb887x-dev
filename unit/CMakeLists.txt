@@ -410,6 +410,17 @@ add_peripheral_test(
 	s1d/s1d13732/common/s1d13732-host.c
 )
 add_peripheral_test(
+	s1d-i2c
+	s1d/i2c/i2c.c
+	camera/camera-sensor.c
+	camera/mt9m111.c
+	camera/ov9650.c
+	s1d/s1d13732/common/s1d13732-board.c
+	s1d/s1d13732/common/s1d13732-camera.c
+	s1d/s1d13732/common/s1d13732-host.c
+	s1d/s1d13732/common/s1d13732-i2c.c
+)
+add_peripheral_test(
 	s1d13732-host
 	s1d/s1d13732/host/host.c
 	s1d/s1d13732/common/s1d13732-board.c
@@ -497,6 +508,31 @@ add_peripheral_test(
 	s1d/s1d13732/common/s1d13732-host.c
 	s1d/s1d13732/common/s1d13732-jpeg.c
 	s1d/s1d13732/common/s1d13732-yuv.c
+)
+add_peripheral_test(
+	s1d13732-i2c
+	s1d/s1d13732/i2c/i2c.c
+	camera/camera-sensor.c
+	camera/mt9m111.c
+	camera/ov9650.c
+	s1d/s1d13732/common/s1d13732-board.c
+	s1d/s1d13732/common/s1d13732-camera.c
+	s1d/s1d13732/common/s1d13732-host.c
+	s1d/s1d13732/common/s1d13732-i2c.c
+)
+add_peripheral_test(
+	s1d13732-camera
+	s1d/s1d13732/camera/camera.c
+	camera/camera-sensor.c
+	camera/mt9m111.c
+	camera/ov9650.c
+	s1d/common/jpeg-file.c
+	s1d/s1d13732/common/s1d13732-board.c
+	s1d/s1d13732/common/s1d13732-camera.c
+	s1d/s1d13732/common/s1d13732-capture.c
+	s1d/s1d13732/common/s1d13732-host.c
+	s1d/s1d13732/common/s1d13732-i2c.c
+	s1d/s1d13732/common/s1d13732-jpeg.c
 )
 add_peripheral_test(usart usart/test.c usart/usart.c)
 add_peripheral_test(usart-dma usart/test-dma.c usart/usart.c)

@@ -19,6 +19,7 @@
 #define OV9650_EXHCH_DUMMY_PIXELS	GENMASK(6, 4)
 #define OV9650_EXHCH_DUMMY_PIXELS_SHIFT	4
 #define OV9650_COM1_AEC_LSB			GENMASK(1, 0)
+#define OV9650_COM8_AEC				BIT(0)
 #define OV9650_COM8_AUTO_CONTROLS	(BIT(2) | BIT(1) | BIT(0))
 #define OV9650_COM10_VSYNC_NEGATIVE	BIT(1)
 #define OV9650_COM10_HREF_REVERSE	BIT(3)
@@ -170,6 +171,16 @@ static bool ov9650_set_test_pattern(bool enable) {
 	);
 }
 
+/* The exposure is split into AECHM[5:0], AECH[7:0] and COM1[1:0], from the top bits down. */
+static bool ov9650_set_fixed_exposure(uint16_t rows) {
+	return (
+		ov9650_update(OV9650_COM8, OV9650_COM8_AEC, 0) &&
+		ov9650_update(OV9650_AECHM, OV9650_AECHM_AEC_MSB, rows >> 10) &&
+		ov9650_write(OV9650_AECH, (uint8_t) (rows >> 2)) &&
+		ov9650_update(OV9650_COM1, OV9650_COM1_AEC_LSB, rows & OV9650_COM1_AEC_LSB)
+	);
+}
+
 static bool ov9650_get_timing(uint32_t xclk_hz, struct camera_sensor_timing *timing) {
 	uint8_t clkrc;
 	uint8_t exhch;
@@ -201,6 +212,7 @@ static bool ov9650_get_timing(uint32_t xclk_hz, struct camera_sensor_timing *tim
 const struct camera_sensor camera_sensor_ov9650 = {
 	.name = "OV9650",
 	.id = OV9650_ID,
+	.address = OV9650_I2C_ADDR,
 	.width = OV9650_SXGA_WIDTH,
 	.height = OV9650_SXGA_HEIGHT,
 	.probe = ov9650_probe,
@@ -209,4 +221,5 @@ const struct camera_sensor camera_sensor_ov9650 = {
 	.get_timing = ov9650_get_timing,
 	.set_sync = ov9650_set_sync,
 	.set_test_pattern = ov9650_set_test_pattern,
+	.set_fixed_exposure = ov9650_set_fixed_exposure,
 };

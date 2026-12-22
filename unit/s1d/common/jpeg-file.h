@@ -9,6 +9,16 @@
 #define JPEG_DC_HUFFMAN_VALUES 12U
 #define JPEG_AC_HUFFMAN_VALUES 162U
 
+enum jpeg_marker {
+	JPEG_MARKER_SOF0 = 0xFFC0,
+	JPEG_MARKER_DHT = 0xFFC4,
+	JPEG_MARKER_SOI = 0xFFD8,
+	JPEG_MARKER_EOI = 0xFFD9,
+	JPEG_MARKER_SOS = 0xFFDA,
+	JPEG_MARKER_DQT = 0xFFDB,
+	JPEG_MARKER_DRI = 0xFFDD,
+};
+
 struct jpeg_huffman_tables {
 	uint8_t dc_counts[JPEG_HUFFMAN_COUNTS];
 	uint8_t dc_values[JPEG_DC_HUFFMAN_VALUES];
