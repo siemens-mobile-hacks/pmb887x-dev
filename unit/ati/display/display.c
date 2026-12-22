@@ -6,12 +6,15 @@
 #include "test.h"
 
 #define VBLANK_TIMEOUT_US 100000U
-#define CP_FRAME_TIMEOUT_US 30000U
-#define FRAME_TRANSFER_US 6000U
-#define FRAME_WINDOW_US 15000U
-#define FRAME_END_US 4750U
-#define DISPLAY_SETTLE_US 30000U
-#define CLI_CLOCK_SWITCH_US 10000U
+#define CP_FRAME_TIMEOUT_US 60000U
+#define FRAME_WINDOW_US 50000U
+#define FRAME_ACTIVE_US \
+	(ATI_BOARD_PANEL_H_TOTAL * ATI_BOARD_PANEL_HEIGHT * ATI_BOARD_PANEL_PCLK_DIVIDER * 1000U / ATI_BOARD_REFERENCE_KHZ)
+/* A sample taken while the data pads change mixes the bits of two bytes. */
+#define FRAME_MIXED_SAMPLES_MAX 5U
+#define FRAME_CONTROL_PADS (BIT(ATI_LCD_PAD_DCLK) | BIT(ATI_LCD_PAD_LS) | BIT(ATI_LCD_PAD_GS))
+#define DISPLAY_SETTLE_US 100000U
+#define CLI_CLOCK_SWITCH_US 100000U
 #define GRAPHIC_LATCH_UPDATE (W218X_GRAPHIC_DB_BUF_CNTL_EN_DB_BUF | W218X_GRAPHIC_DB_BUF_CNTL_DB_BUF_CNTL_UPDATE)
 #define OVERLAY_LATCH_UPDATE (W218X_OV1_DB_BUF_CNTL_EN_DB_BUF | W218X_OV1_DB_BUF_CNTL_UPDATE_DB_BUF_DONE | \
 	W218X_OV1_DB_BUF_CNTL_DB_BUF_CNTL_UPDATE)
@@ -88,7 +91,7 @@ static void test_crtc(void) {
 	ati_mm_write(W218X_CRTC_TOTAL, ((half_h_total - 1) << W218X_CRTC_TOTAL_CRTC_H_TOTAL_SHIFT) |
 		((ATI_CRTC_V_TOTAL - 1) << W218X_CRTC_TOTAL_CRTC_V_TOTAL_SHIFT));
 	check_period("160 x 330 total halves the frame", half_h_total * ATI_CRTC_V_TOTAL, 1);
-	ati_mm_update(W218X_PCLK_SCLK_CNTL, W218X_PCLK_SCLK_CNTL_PCLK_POST_DIV | W218X_PCLK_SCLK_CNTL_EREG_SCLK_TRACKS_E2_CLK,
+	ati_mm_update(W218X_PCLK_SCLK_CNTL, W218X_PCLK_SCLK_CNTL_PCLK_POST_DIV,
 		1 << W218X_PCLK_SCLK_CNTL_PCLK_POST_DIV_SHIFT);
 	check_period("PCLK divider field 1 divides by 2", half_h_total * ATI_CRTC_V_TOTAL, 2);
 }
@@ -109,104 +112,57 @@ static uint32_t pad_activity(uint32_t duration_us, uint32_t *last_change_us) {
 	return toggled;
 }
 
-static uint32_t frame_bus_bytes(uint32_t fill, uint8_t *bytes, uint32_t capacity) {
-	for (uint32_t offset = 0; offset < ATI_BOARD_PANEL_WIDTH * ATI_BOARD_PANEL_HEIGHT * sizeof(uint16_t); offset += 4)
-		ati_write32(ATI_SRAM_BASE + offset, fill);
-	uint32_t count = 0;
-	ati_mm_write(W218X_TFT_CLI_FRAME_START, W218X_TFT_CLI_FRAME_START_START);
-	stopwatch_t started = stopwatch_get();
-	while (stopwatch_elapsed_us(started) < FRAME_TRANSFER_US) {
-		uint8_t value = ati_mm_read(W218X_MMREG_490) >> ATI_LCD_PAD_LCDD8;
-		bool known = false;
-		for (uint32_t i = 0; i < count; i++)
-			known |= bytes[i] == value;
-		if (!known && count < capacity)
-			bytes[count++] = value;
-	}
-	return count;
-}
-
-static void check_frame_bus_bytes(const char *name, uint32_t fill, uint8_t data) {
-	uint8_t bytes[4];
-	uint32_t count = frame_bus_bytes(fill, bytes, ARRAY_SIZE(bytes));
-	printf("# surface filled with %08lX: %lu bus values, first %02X\n", fill, count, bytes[0]);
-	bool data_seen = false;
-	bool other_seen = false;
-	for (uint32_t i = 0; i < count; i++) {
-		data_seen |= bytes[i] == data;
-		other_seen |= bytes[i] != data && bytes[i] != 0xFF;
-	}
-	test_check(name, data_seen && !other_seen);
-}
-
-struct lcd_format_bytes {
-	uint32_t format;
-	uint32_t count;
+struct frame_bytes_case {
+	uint32_t lcd_type;
+	uint16_t pixel;
 	uint8_t bytes[3];
 };
 
-static bool frame_bus_bytes_are(const struct lcd_format_bytes *expected) {
-	uint8_t bytes[6];
-	uint32_t count = frame_bus_bytes(0x12341234, bytes, ARRAY_SIZE(bytes));
-	uint32_t data_count = 0;
-	bool all_expected = true;
-	printf("# LCD_FORMAT %lu, surface 0x1234 pixels:", expected->format);
-	for (uint32_t i = 0; i < count; i++) {
-		printf(" %02X", bytes[i]);
-		if (bytes[i] == 0xFF)
-			continue;
-		data_count++;
-		bool known = false;
-		for (uint32_t j = 0; j < expected->count; j++)
-			known |= bytes[i] == expected->bytes[j];
-		all_expected &= known;
+static bool frame_bytes_contain(const struct frame_bytes_case *expected, uint8_t value) {
+	for (uint32_t i = 0; i < ARRAY_SIZE(expected->bytes); i++) {
+		if (expected->bytes[i] == value)
+			return true;
 	}
-	printf("\n");
-	return all_expected && data_count == expected->count;
+	return false;
 }
 
-static void test_lcd_format_bus_bytes(void) {
-	static const struct lcd_format_bytes FORMATS[] = {
-		{ 0, 1, { 0x50 } },
-		{ 1, 1, { 0xA1 } },
-		{ 2, 1, { 0x42 } },
-		{ 3, 1, { 0x94 } },
-		{ 4, 1, { 0x00 } },
-		{ 5, 2, { 0x01, 0x00 } },
-		{ 6, 1, { 0x00 } },
-		{ 7, 3, { 0x94, 0x42, 0x29 } },
-	};
-	uint32_t lcd_format = ati_mm_read(W218X_LCD_FORMAT);
-	for (uint32_t i = 0; i < ARRAY_SIZE(FORMATS); i++) {
-		ati_mm_write(W218X_LCD_FORMAT, FORMATS[i].format << W218X_LCD_FORMAT_LCD_TYPE_SHIFT);
-		ati_mm_write(W218X_GRAPHIC_DB_BUF_CNTL, GRAPHIC_LATCH_UPDATE);
-		stopwatch_usleep_wd(DISPLAY_SETTLE_US);
-		test_check("LCD_FORMAT selects the frame bytes on LCDD8-15 (measured set, order not sampled)",
-			frame_bus_bytes_are(&FORMATS[i]));
-	}
-	ati_mm_write(W218X_LCD_FORMAT, lcd_format);
-}
-
-/* One host read of MMREG_490 takes about 200 us, which bounds the resolution. */
-static uint32_t frame_data_end_us(void) {
+/* The pads are sampled about every 200 us, so the check covers the set of the bus bytes and not their order. */
+static bool frame_sends_bytes(const struct frame_bytes_case *expected) {
 	for (uint32_t offset = 0; offset < ATI_BOARD_PANEL_WIDTH * ATI_BOARD_PANEL_HEIGHT * sizeof(uint16_t); offset += 4)
-		ati_write32(ATI_SRAM_BASE + offset, 0x12341234);
-	uint32_t last_us = 0;
+		ati_write32(ATI_SRAM_BASE + offset, expected->pixel * 0x10001U);
+	uint32_t seen = 0;
+	uint32_t unexpected = 0;
 	ati_mm_write(W218X_TFT_CLI_FRAME_START, W218X_TFT_CLI_FRAME_START_START);
 	stopwatch_t started = stopwatch_get();
 	while (stopwatch_elapsed_us(started) < FRAME_WINDOW_US) {
-		uint8_t data = ati_mm_read(W218X_MMREG_490) >> ATI_LCD_PAD_LCDD8;
-		if (data != 0xFF)
-			last_us = stopwatch_elapsed_us(started);
+		uint8_t value = ati_mm_read(W218X_MMREG_490) >> ATI_LCD_PAD_LCDD8;
+		if (value != 0 && !frame_bytes_contain(expected, value))
+			unexpected++;
+		for (uint32_t i = 0; i < ARRAY_SIZE(expected->bytes); i++)
+			seen |= value == expected->bytes[i] ? BIT(i) : 0;
 	}
-	return last_us;
+	printf("# LCD_TYPE %lu, pixel %04X: bytes seen %lX, unexpected samples %lu\n", expected->lcd_type, expected->pixel,
+		seen, unexpected);
+	return seen == BIT(ARRAY_SIZE(expected->bytes)) - 1 && unexpected <= FRAME_MIXED_SAMPLES_MAX;
 }
 
-static void test_frame_time(void) {
-	uint32_t end_us = frame_data_end_us();
-	printf("# panel frame: data on the bus until %lu us after the trigger\n", end_us);
-	test_check("a panel frame takes about 200 ns per pixel (+- 10%)",
-		test_u32_in_interval(end_us, FRAME_END_US * 90 / 100, FRAME_END_US * 110 / 100));
+static void test_frame_bytes(void) {
+	static const struct frame_bytes_case CASES[] = {
+		{ 3, 0x9E37, { 0x27, 0x31, 0x2F } },
+		{ 3, 0xA55A, { 0x29, 0x2A, 0x35 } },
+		{ 2, 0x9E37, { 0x13, 0x18, 0x17 } },
+		{ 1, 0x9E37, { 0x09, 0x0C, 0x0B } },
+		{ 0, 0x9E37, { 0x04, 0x06, 0x05 } },
+	};
+	uint32_t lcd_format = ati_mm_read(W218X_LCD_FORMAT);
+	for (uint32_t i = 0; i < ARRAY_SIZE(CASES); i++) {
+		ati_mm_write(W218X_LCD_FORMAT, CASES[i].lcd_type << W218X_LCD_FORMAT_LCD_TYPE_SHIFT);
+		ati_mm_write(W218X_GRAPHIC_DB_BUF_CNTL, GRAPHIC_LATCH_UPDATE);
+		stopwatch_usleep_wd(DISPLAY_SETTLE_US);
+		test_check("a pixel goes out as a red, green and blue byte with 3 + LCD_TYPE bits",
+			frame_sends_bytes(&CASES[i]));
+	}
+	ati_mm_write(W218X_LCD_FORMAT, lcd_format);
 }
 
 static void test_tft_cli_frame(void) {
@@ -233,32 +189,31 @@ static void test_tft_cli_frame(void) {
 
 	uint32_t last_change_us = 0;
 	test_eq_u32("the LCD pads stay idle without a trigger", 0, pad_activity(20000, &last_change_us));
-	ati_mm_write(W218X_GEN_INT_STATUS, W218X_GEN_INT_STATUS_UNK21);
+	uint32_t idle = ati_mm_read(W218X_MMREG_490);
+	ati_mm_write(W218X_GEN_INT_STATUS, W218X_GEN_INT_STATUS_TFT_CLI_FRAME_STAT);
+	stopwatch_t started = stopwatch_get();
 	ati_mm_write(W218X_TFT_CLI_FRAME_START, W218X_TFT_CLI_FRAME_START_START);
-	uint32_t toggled = pad_activity(50000, &last_change_us);
-	printf("# frame trigger: pads toggled %08lX, last change after %lu us\n", toggled, last_change_us);
-	test_eq_u32("TFT_CLI_FRAME_START strobes the GS (CLI clock) pad", BIT(ATI_LCD_PAD_GS),
-		toggled & BIT(ATI_LCD_PAD_GS));
-	test_check("the strobes stop within 10 ms", last_change_us < 10000);
-	test_eq_u32("DCLK stays static with CLI_PAD_OWNER = 0", 0, toggled & BIT(ATI_LCD_PAD_DCLK));
+	uint32_t during = ati_mm_read(W218X_MMREG_490);
+	test_eq_u32("TFT_CLI_FRAME_STAT is clear while a frame runs", 0,
+		ati_mm_read(W218X_GEN_INT_STATUS) & W218X_GEN_INT_STATUS_TFT_CLI_FRAME_STAT);
+	uint32_t sampling_us = stopwatch_elapsed_us(started);
+	uint32_t toggled = pad_activity(FRAME_WINDOW_US, &last_change_us);
+	last_change_us += sampling_us;
+	printf("# frame trigger: pads idle %08lX, first sample %08lX, toggled %08lX\n", idle, during, toggled);
+	printf("# frame: last pad change after %lu us, expected %u us\n", last_change_us, FRAME_ACTIVE_US);
+	test_eq_u32("a frame moves the select (DCLK), data (LS) and strobe (GS) pads", FRAME_CONTROL_PADS,
+		toggled & FRAME_CONTROL_PADS);
+	test_eq_u32("DCLK is low and LS is high during a frame", BIT(ATI_LCD_PAD_LS),
+		during & (BIT(ATI_LCD_PAD_DCLK) | BIT(ATI_LCD_PAD_LS)));
+	test_eq_u32("DCLK is high and LS is low after a frame", BIT(ATI_LCD_PAD_DCLK),
+		ati_mm_read(W218X_MMREG_490) & (BIT(ATI_LCD_PAD_DCLK) | BIT(ATI_LCD_PAD_LS)));
+	test_check("a frame lasts the active lines at the pixel clock (+- 5%)",
+		test_u32_in_interval(last_change_us, FRAME_ACTIVE_US * 95 / 100, FRAME_ACTIVE_US * 105 / 100));
 	test_eq_u32("TFT_CLI_FRAME_START reads back 0", 0, ati_mm_read(W218X_TFT_CLI_FRAME_START));
-	test_eq_u32("no GEN_INT_STATUS bit 21 on revision 0x10", 0,
-		ati_mm_read(W218X_GEN_INT_STATUS) & W218X_GEN_INT_STATUS_UNK21);
+	test_eq_u32("the end of a frame sets TFT_CLI_FRAME_STAT", W218X_GEN_INT_STATUS_TFT_CLI_FRAME_STAT,
+		ati_mm_read(W218X_GEN_INT_STATUS) & W218X_GEN_INT_STATUS_TFT_CLI_FRAME_STAT);
 
-	ati_mm_write(W218X_CLI_PAD_OWNER, W218X_CLI_PAD_OWNER_ACTIVE);
-	toggled = 0;
-	for (uint32_t frame = 0; frame < 3; frame++) {
-		ati_mm_write(W218X_TFT_CLI_FRAME_START, W218X_TFT_CLI_FRAME_START_START);
-		toggled |= pad_activity(20000, &last_change_us);
-	}
-	printf("# frame trigger with CLI_PAD_OWNER.ACTIVE: pads toggled %08lX\n", toggled);
-	test_eq_u32("CLI_PAD_OWNER.ACTIVE hands DCLK (the panel select) to the CLI port",
-		BIT(ATI_LCD_PAD_DCLK), toggled & BIT(ATI_LCD_PAD_DCLK));
-	check_frame_bus_bytes("surface 0x0000 pixels put 0x00 on LCDD8-15 between 0xFF idle", 0x00000000, 0x00);
-	check_frame_bus_bytes("surface 0x1234 pixels put 0x94 on LCDD8-15", 0x12341234, 0x94);
-	check_frame_bus_bytes("surface 0xA55A pixels put 0x5A on LCDD8-15", 0xA55AA55A, 0x5A);
-	test_lcd_format_bus_bytes();
-	test_frame_time();
+	test_frame_bytes();
 	ati_mm_update(W218X_GRAPHIC_CNTL, W218X_GRAPHIC_CNTL_EN_CRTC, 0);
 	stopwatch_usleep_wd(DISPLAY_SETTLE_US);
 	ati_mm_write(W218X_TFT_CLI_FRAME_START, W218X_TFT_CLI_FRAME_START_START);
@@ -266,7 +221,7 @@ static void test_tft_cli_frame(void) {
 	printf("# frame trigger with GRAPHIC_CNTL.EN_CRTC clear: pads toggled %08lX\n", engine_off);
 	test_eq_u32("with GRAPHIC_CNTL.EN_CRTC clear a frame trigger leaves GS idle", 0, engine_off & BIT(ATI_LCD_PAD_GS));
 	ati_mm_update(W218X_GRAPHIC_CNTL, 0, W218X_GRAPHIC_CNTL_EN_CRTC);
-	ati_mm_write(W218X_CLI_PAD_OWNER, 0);
+	stopwatch_usleep_wd(DISPLAY_SETTLE_US);
 }
 
 static bool wait_until_released_by_frame(uint32_t condition) {

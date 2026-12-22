@@ -17,6 +17,16 @@
 #define DATA_WINDOW_WIDTH 16U
 #define DATA_WINDOW_ROWS 4U
 #define DATA_WINDOW_BYTES (DATA_WINDOW_WIDTH * DATA_WINDOW_ROWS * 2U)
+#define DISPLAY_CLOCKS ((1U << W218X_DISP_CLK_CNTL_CLK_EN_SHIFT) | W218X_DISP_CLK_CNTL_UNK2)
+#define FRAME_PIXELS (ATI_BOARD_PANEL_WIDTH * ATI_BOARD_PANEL_HEIGHT)
+#define FRAME_PIXEL_BYTES 3U
+#define FRAME_PERIOD_US \
+	(ATI_BOARD_PANEL_H_TOTAL * ATI_BOARD_PANEL_V_TOTAL * ATI_BOARD_PANEL_PCLK_DIVIDER * 1000U / ATI_BOARD_REFERENCE_KHZ)
+#define PANEL_LINE_BYTES (ATI_BOARD_PANEL_WIDTH * 2U)
+#define PANEL_GRAM_BYTES (PANEL_LINE_BYTES * ATI_BOARD_PANEL_HEIGHT)
+#define CONTINUOUS_FRAMES 4U
+#define GRAPHIC_ENABLES (W218X_GRAPHIC_CNTL_EN_CRTC | W218X_GRAPHIC_CNTL_UNK1 | W218X_GRAPHIC_CNTL_EN_GRAPHIC)
+#define GRAPHIC_LATCH_UPDATE (W218X_GRAPHIC_DB_BUF_CNTL_EN_DB_BUF | W218X_GRAPHIC_DB_BUF_CNTL_DB_BUF_CNTL_UPDATE)
 
 enum cli_phase {
 	CLI_PHASE_COMMAND,
@@ -297,6 +307,192 @@ static void test_data_words(const struct lcd_controller *lcd) {
 		panel_keeps_rgb565_and_display_on());
 }
 
+/* The multiplier spreads the pixel index over all bits, so a lost or repeated pixel changes the bytes after it. */
+static uint16_t gradient_pixel(uint32_t index) {
+	return (uint16_t) (index * 0x9E37U);
+}
+
+/* All three 6-bit channels are 0x2B, so the check does not depend on where the last frame stopped. */
+static uint16_t equal_channels_pixel(uint32_t _index __attribute__((unused))) {
+	return 0xAD75;
+}
+
+static uint8_t frame_bus_byte(uint16_t (*get_pixel)(uint32_t index), uint32_t offset) {
+	uint16_t pixel = get_pixel(offset / FRAME_PIXEL_BYTES);
+	switch (offset % FRAME_PIXEL_BYTES) {
+		case 0:
+			return rgb555_channel_to_666(pixel, 11);
+		case 1:
+			return (pixel >> 5) & 0x3FU;
+		default:
+			return rgb555_channel_to_666(pixel, 0);
+	}
+}
+
+static void stream_enable_display(void) {
+	ati_mm_write(W218X_GRAPHIC_DB_BUF_CNTL, GRAPHIC_LATCH_UPDATE);
+	ati_mm_update(W218X_DISP_CLK_CNTL, 0, DISPLAY_CLOCKS);
+	ati_mm_update(W218X_GRAPHIC_CNTL, 0, GRAPHIC_ENABLES);
+	ati_mm_write(W218X_GRAPHIC_DB_BUF_CNTL, GRAPHIC_LATCH_UPDATE);
+}
+
+static void stream_disable_display(void) {
+	ati_mm_write(W218X_GRAPHIC_DB_BUF_CNTL, W218X_GRAPHIC_DB_BUF_CNTL_EN_DB_BUF);
+	ati_mm_update(W218X_GRAPHIC_CNTL, GRAPHIC_ENABLES, 0);
+	ati_mm_update(W218X_DISP_CLK_CNTL, DISPLAY_CLOCKS, 0);
+}
+
+/* The firmware order (ati_set_cli_bypass_mode): RAMWR goes out through CLI1, then the display engine takes the port
+ * without a return to bypass, which would strobe the panel. */
+static bool stream_enter(uint16_t (*get_pixel)(uint32_t index)) {
+	cli_cpu_mode_enter(0);
+	stream_disable_display();
+	for (uint32_t i = 0; i < FRAME_PIXELS; i += 2)
+		ati_write32(ATI_SRAM_BASE + i * 2, get_pixel(i) | ((uint32_t) get_pixel(i + 1) << 16));
+	cli_hold_pads(BIT(ATI_LCD_PAD_GCLK) | BIT(ATI_LCD_PAD_LCDD16));
+	static const uint8_t COMMANDS[] = { PCF8882_RAMWR, PCF8882_RAMWR };
+	bool sent = cli_send(CLI_PHASE_COMMAND, COMMANDS, sizeof(COMMANDS));
+
+	ati_mm_update(W218X_CLI_ACCESS_CNTL, W218X_CLI_ACCESS_CNTL_CLI1_ON_TFT_PORT, 0);
+	ati_cli_register_access(true);
+	ati_mm_update(W218X_TFT_CLI_CNTL, 0, W218X_TFT_CLI_CNTL_STREAM_EN);
+	ati_cli_register_access(false);
+	return sent;
+}
+
+static void stream_set_clock_mode(uint32_t mode) {
+	ati_cli_register_access(true);
+	ati_mm_update(W218X_TFT_CLI_CNTL, W218X_TFT_CLI_CNTL_CLOCK_MODE, mode << W218X_TFT_CLI_CNTL_CLOCK_MODE_SHIFT);
+	ati_cli_register_access(false);
+}
+
+static void stream_leave(void) {
+	stream_set_clock_mode(0);
+	stopwatch_usleep_wd(FRAME_PERIOD_US * 2);
+	stream_disable_display();
+	ati_cli_register_access(true);
+	ati_mm_update(W218X_TFT_CLI_CNTL, W218X_TFT_CLI_CNTL_STREAM_EN, 0);
+	ati_cli_register_access(false);
+	cli_cpu_mode_leave();
+}
+
+static bool wait_vblank(void) {
+	ati_mm_write(W218X_GEN_INT_STATUS, W218X_GEN_INT_STATUS_CRTC_VBLANK_STAT);
+	stopwatch_t started = stopwatch_get();
+	while ((ati_mm_read(W218X_GEN_INT_STATUS) & W218X_GEN_INT_STATUS_CRTC_VBLANK_STAT) == 0) {
+		if (stopwatch_elapsed_us(started) > FRAME_PERIOD_US * 2)
+			return false;
+		test_watchdog_serve();
+	}
+	return true;
+}
+
+/* A frame has three bus bytes per pixel and the panel in COLMOD 16-bit takes two, so the last third of the frame
+ * wraps to the first half of the GRAM. */
+static bool panel_line_has_frame_bytes(
+	const struct lcd_controller *lcd,
+	uint16_t (*get_pixel)(uint32_t index),
+	uint32_t line
+) {
+	struct lcd_color pixels[DATA_WINDOW_WIDTH];
+	if (!lcd->set_window(0, DATA_WINDOW_WIDTH - 1, line, line) || !lcd->read_pixels(pixels, DATA_WINDOW_WIDTH))
+		return false;
+	uint32_t offset = line * PANEL_LINE_BYTES;
+	if (offset + PANEL_GRAM_BYTES < FRAME_PIXELS * FRAME_PIXEL_BYTES)
+		offset += PANEL_GRAM_BYTES;
+	for (uint32_t x = 0; x < DATA_WINDOW_WIDTH; x++) {
+		uint16_t expected = (uint16_t) ((frame_bus_byte(get_pixel, offset + x * 2) << 8) |
+			frame_bus_byte(get_pixel, offset + x * 2 + 1));
+		uint16_t actual = panel_pixel_bus_bytes(&pixels[x]);
+		if (actual != expected) {
+			printf("# line %lu, pixel %lu: bus bytes %04X, expected %04X\n", line, x, actual, expected);
+			return false;
+		}
+	}
+	return true;
+}
+
+static void check_panel_frame(const char *name, const struct lcd_controller *lcd, uint16_t (*get_pixel)(uint32_t)) {
+	test_check(name, panel_line_has_frame_bytes(lcd, get_pixel, 0) && panel_line_has_frame_bytes(lcd, get_pixel, 87) &&
+		panel_line_has_frame_bytes(lcd, get_pixel, 88) && panel_line_has_frame_bytes(lcd, get_pixel, 175));
+}
+
+static bool panel_set_pixel_format(uint8_t format) {
+	return lcd_transport->write_command(PCF8882_COLMOD) && lcd_transport->write_data(&format, 1);
+}
+
+static bool panel_line_has_frame_pixels(
+	const struct lcd_controller *lcd,
+	uint16_t (*get_pixel)(uint32_t index),
+	uint32_t line
+) {
+	struct lcd_color pixels[DATA_WINDOW_WIDTH];
+	if (!lcd->set_window(0, DATA_WINDOW_WIDTH - 1, line, line) || !lcd->read_pixels(pixels, DATA_WINDOW_WIDTH))
+		return false;
+	for (uint32_t x = 0; x < DATA_WINDOW_WIDTH; x++) {
+		uint32_t offset = (line * ATI_BOARD_PANEL_WIDTH + x) * FRAME_PIXEL_BYTES;
+		uint8_t red = frame_bus_byte(get_pixel, offset);
+		uint8_t green = frame_bus_byte(get_pixel, offset + 1);
+		uint8_t blue = frame_bus_byte(get_pixel, offset + 2);
+		if (pixels[x].red != red || pixels[x].green != green || pixels[x].blue != blue) {
+			printf("# line %lu, pixel %lu: %02X %02X %02X, expected %02X %02X %02X\n", line, x,
+				pixels[x].red, pixels[x].green, pixels[x].blue, red, green, blue);
+			return false;
+		}
+	}
+	return true;
+}
+
+static void panel_clear(const struct lcd_controller *lcd) {
+	static const struct lcd_color BLACK = { 0 };
+	lcd->set_window(0, ATI_BOARD_PANEL_WIDTH - 1, 0, ATI_BOARD_PANEL_HEIGHT - 1);
+	struct lcd_color line[ATI_BOARD_PANEL_WIDTH * 4];
+	for (uint32_t i = 0; i < ARRAY_SIZE(line); i++)
+		line[i] = BLACK;
+	lcd->write_pixels(line, ARRAY_SIZE(line));
+	lcd->set_window(0, ATI_BOARD_PANEL_WIDTH - 1, 0, ATI_BOARD_PANEL_HEIGHT - 1);
+}
+
+static bool stream_send_gradient_frame(void) {
+	bool sent = stream_enter(gradient_pixel);
+	stream_enable_display();
+	stopwatch_usleep_wd(FRAME_PERIOD_US * 2);
+	ati_mm_write(W218X_TFT_CLI_FRAME_START, W218X_TFT_CLI_FRAME_START_START);
+	stopwatch_usleep_wd(FRAME_PERIOD_US);
+	stream_leave();
+	return sent;
+}
+
+static void test_frames(const struct lcd_controller *lcd) {
+	test_category("Display frames from chip memory to the panel");
+	panel_clear(lcd);
+	test_check("RAMWR goes out through CLI1", stream_send_gradient_frame());
+	check_panel_frame("one frame puts every surface pixel into the panel GRAM as three 6-bit channels", lcd,
+		gradient_pixel);
+
+	panel_clear(lcd);
+	bool sent = panel_set_pixel_format(PCF8882_COLMOD_P_PIXEL_18_BIT) && stream_send_gradient_frame();
+	test_check("the panel in COLMOD 18-bit takes the frame bytes as the 6-bit channels of its pixels", sent &&
+		panel_line_has_frame_pixels(lcd, gradient_pixel, 0) &&
+		panel_line_has_frame_pixels(lcd, gradient_pixel, ATI_BOARD_PANEL_HEIGHT - 1));
+	panel_set_pixel_format(PCF8882_COLMOD_P_PIXEL_16_BIT);
+
+	panel_clear(lcd);
+	stream_enter(equal_channels_pixel);
+	stream_set_clock_mode(1);
+	stream_enable_display();
+	bool running = wait_vblank();
+	stopwatch_t started = stopwatch_get();
+	for (uint32_t i = 0; i < CONTINUOUS_FRAMES; i++)
+		running &= wait_vblank();
+	uint32_t period_us = stopwatch_elapsed_us(started) / CONTINUOUS_FRAMES;
+	stream_leave();
+	printf("# continuous mode: frame period %lu us, expected %u us\n", period_us, FRAME_PERIOD_US);
+	test_check("CLOCK_MODE 1 repeats frames at the pixel clock without a trigger (+- 3%)", running &&
+		test_u32_in_interval(period_us, FRAME_PERIOD_US * 97 / 100, FRAME_PERIOD_US * 103 / 100));
+	check_panel_frame("repeated frames fill the panel GRAM", lcd, equal_channels_pixel);
+}
+
 int main(void) {
 	test_start("ATI W218x TFT-CLI port on the board panel");
 	lcd_transport->init();
@@ -309,6 +505,7 @@ int main(void) {
 	/* Measured: after a second panel reset and initialization in one boot, pixels written through the
 	 * bypass read back changed (0xFFE0 as 0xF7E9), so the GRAM checks run on the first initialization. */
 	test_data_words(lcd);
+	test_frames(lcd);
 	test_cpu_mode_bytes(lcd);
 	test_cli_reset_pad(lcd);
 	return test_finish();

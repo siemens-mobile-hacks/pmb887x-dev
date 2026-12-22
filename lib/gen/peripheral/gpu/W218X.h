@@ -418,9 +418,8 @@
 #define	W218X_PCLK_SCLK_CNTL_PCLK_SRC_SEL_SHIFT						0
 #define	W218X_PCLK_SCLK_CNTL_CG_DEBUG_PCLK							GENMASK(3, 2)			 // Marvin map; writable on the W2182
 #define	W218X_PCLK_SCLK_CNTL_CG_DEBUG_PCLK_SHIFT					2
-#define	W218X_PCLK_SCLK_CNTL_PCLK_POST_DIV							GENMASK(6, 4)			 // Marvin map; writable on the W2182
+#define	W218X_PCLK_SCLK_CNTL_PCLK_POST_DIV							GENMASK(7, 4)			 // Pixel clock divider minus 1 (ati-tft-cli)
 #define	W218X_PCLK_SCLK_CNTL_PCLK_POST_DIV_SHIFT					4
-#define	W218X_PCLK_SCLK_CNTL_EREG_SCLK_TRACKS_E2_CLK				BIT(7)					 // Marvin map; writable on the W2182
 #define	W218X_PCLK_SCLK_CNTL_UNK8									GENMASK(11, 8)			 // Writable, reset 0x2
 #define	W218X_PCLK_SCLK_CNTL_UNK8_SHIFT								8
 #define	W218X_PCLK_SCLK_CNTL_UNK12									GENMASK(31, 12)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
@@ -1028,8 +1027,8 @@
 #define	W218X_GEN_INT_CNTL_RTDMA_INT_EN								BIT(18)					 // Marvin map; writable on the W2182
 #define	W218X_GEN_INT_CNTL_GUI_IDLE_INT_EN							BIT(19)					 // Drive MM_INT0 while GUI_IDLE_STAT is set (ati-irq)
 #define	W218X_GEN_INT_CNTL_RB_WATERMARK_INT_EN						BIT(20)					 // Marvin map; writable on the W2182
-#define	W218X_GEN_INT_CNTL_UNK21									GENMASK(22, 21)			 // Writable, reset 0x0
-#define	W218X_GEN_INT_CNTL_UNK21_SHIFT								21
+#define	W218X_GEN_INT_CNTL_TFT_CLI_FRAME_INT_EN						BIT(21)					 // Enable bit at the position of TFT_CLI_FRAME_STAT; writable, the interrupt is not measured
+#define	W218X_GEN_INT_CNTL_UNK22									BIT(22)					 // Writable, reset 0
 #define	W218X_GEN_INT_CNTL_UNK23									GENMASK(24, 23)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_GEN_INT_CNTL_UNK23_SHIFT								23
 #define	W218X_GEN_INT_CNTL_SD_INT_EN								BIT(25)					 // Marvin map; writable on the W2182
@@ -1060,7 +1059,7 @@
 #define	W218X_GEN_INT_STATUS_JPEG_STAT								BIT(18)					 // JPEG encode written out: set with RTDMA_VP_WR_STA_ACK.IDLE (ati-vip)
 #define	W218X_GEN_INT_STATUS_GUI_IDLE_STAT							BIT(19)					 // Engine idle; set after the CP has processed the ring (Marvin GEN_INT_STATUS layout)
 #define	W218X_GEN_INT_STATUS_RB_WATERMARK_STAT						BIT(20)					 // Marvin map; reads 0 after writes on the W2182
-#define	W218X_GEN_INT_STATUS_UNK21									BIT(21)					 // The firmware waits here for the TFT-CLI frame end; stays 0 on revision 0x10 (ati-display)
+#define	W218X_GEN_INT_STATUS_TFT_CLI_FRAME_STAT						BIT(21)					 // A triggered TFT-CLI frame is sent; stays 0 when the pixel clock overruns the panel bus (ati-display)
 #define	W218X_GEN_INT_STATUS_UNK22									GENMASK(24, 22)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_GEN_INT_STATUS_UNK22_SHIFT							22
 #define	W218X_GEN_INT_STATUS_SD_INT									BIT(25)					 // Marvin map; reads 0 after writes on the W2182
@@ -1279,7 +1278,7 @@
 
 /* LCD panel format */
 #define	W218X_LCD_FORMAT											0x0400
-#define	W218X_LCD_FORMAT_LCD_TYPE									GENMASK(3, 0)			 // Panel type
+#define	W218X_LCD_FORMAT_LCD_TYPE									GENMASK(3, 0)			 // Panel type; TFT-CLI frames send 3 + type bits per colour channel for types 0-3 (ati-display)
 #define	W218X_LCD_FORMAT_LCD_TYPE_SHIFT								0
 #define	W218X_LCD_FORMAT_COLOR_TO_MONO								BIT(4)					 // Marvin map; writable on the W2182
 #define	W218X_LCD_FORMAT_DATA_INV									BIT(5)					 // Marvin map; writable on the W2182
