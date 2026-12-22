@@ -671,7 +671,7 @@
 
 /* Engine status */
 #define	W218X_RBBM_STATUS											0x0140
-#define	W218X_RBBM_STATUS_CMDFIFO_AVAIL								GENMASK(6, 0)			 // Marvin map; partly writable on the W2182
+#define	W218X_RBBM_STATUS_CMDFIFO_AVAIL								GENMASK(6, 0)			 // Free entries of the 16-entry command FIFO
 #define	W218X_RBBM_STATUS_CMDFIFO_AVAIL_SHIFT						0
 #define	W218X_RBBM_STATUS_UNK7										BIT(7)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RBBM_STATUS_HIRQ_ON_RBB								BIT(8)					 // Marvin map; reads 1 after writes on the W2182
@@ -680,9 +680,9 @@
 #define	W218X_RBBM_STATUS_HIRQ_IN_RTBUF								BIT(11)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_RBBM_STATUS_CPRQ_IN_RTBUF								BIT(12)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_RBBM_STATUS_CFRQ_IN_RTBUF								BIT(13)					 // Marvin map; reads 0 after writes on the W2182
-#define	W218X_RBBM_STATUS_CF_PIPE_BUSY								BIT(14)					 // Marvin map; reads 0 after writes on the W2182
-#define	W218X_RBBM_STATUS_ENG_EV_BUSY								BIT(15)					 // Marvin map; reads 0 after writes on the W2182
-#define	W218X_RBBM_STATUS_CP_CMDSTRM_BUSY							BIT(16)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RBBM_STATUS_CF_PIPE_BUSY								BIT(14)					 // 1 while WAIT_UNTIL holds the command FIFO
+#define	W218X_RBBM_STATUS_ENG_EV_BUSY								BIT(15)					 // 1 while WAIT_UNTIL holds the command FIFO
+#define	W218X_RBBM_STATUS_CP_CMDSTRM_BUSY							BIT(16)					 // 1 while the CP has a packet
 #define	W218X_RBBM_STATUS_E2_BUSY									BIT(17)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_RBBM_STATUS_JM_BUSY									BIT(18)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_RBBM_STATUS_BM_NOT_CLEAN								BIT(19)					 // Marvin map; reads 0 after writes on the W2182
@@ -690,7 +690,7 @@
 #define	W218X_RBBM_STATUS_SAB_BUSY									BIT(21)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_RBBM_STATUS_UNK22										GENMASK(30, 22)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RBBM_STATUS_UNK22_SHIFT								22
-#define	W218X_RBBM_STATUS_GUI_ACTIVE								BIT(31)					 // 2D engine busy
+#define	W218X_RBBM_STATUS_GUI_ACTIVE								BIT(31)					 // CP, command FIFO or 2D engine busy
 
 /* Register backbone control: settle and abort timing */
 #define	W218X_RBBM_CNTL												0x0144
@@ -1100,7 +1100,7 @@
 #define	W218X_CP_RB_BASE_UNK24										GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CP_RB_BASE_UNK24_SHIFT								24
 
-/* Ring buffer read pointer in dwords */
+/* Ring buffer read pointer in dwords; CSQ_MODE OFF or a write of CP_RB_BASE clears it */
 #define	W218X_CP_RB_RPTR											0x021C
 #define	W218X_CP_RB_RPTR_RB_RPTR									GENMASK(22, 0)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_CP_RB_RPTR_RB_RPTR_SHIFT								0
@@ -1138,7 +1138,7 @@
 #define	W218X_CP_CSQ_CNTL_CSQ_CNT_INDIRECT_SHIFT					8
 #define	W218X_CP_CSQ_CNTL_UNK16										GENMASK(27, 16)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CP_CSQ_CNTL_UNK16_SHIFT								16
-#define	W218X_CP_CSQ_CNTL_CSQ_MODE									GENMASK(31, 28)			 // Queue mode
+#define	W218X_CP_CSQ_CNTL_CSQ_MODE									GENMASK(31, 28)			 // Queue mode; OFF clears CP_RB_RPTR
 #define	W218X_CP_CSQ_CNTL_CSQ_MODE_SHIFT							28
 #define	W218X_CP_CSQ_CNTL_CSQ_MODE_OFF								0x0
 #define	W218X_CP_CSQ_CNTL_CSQ_MODE_RING_INDIRECT					0x80000000
@@ -1159,8 +1159,8 @@
 #define	W218X_CP_ME_CNTL_ME_STATMUX_PC								0xF0000
 #define	W218X_CP_ME_CNTL_UNK21										GENMASK(28, 21)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CP_ME_CNTL_UNK21_SHIFT								21
-#define	W218X_CP_ME_CNTL_ME_BUSY									BIT(29)					 // Marvin map; reads 0 after writes on the W2182
-#define	W218X_CP_ME_CNTL_ME_MODE									BIT(30)					 // Halt the micro engine
+#define	W218X_CP_ME_CNTL_ME_BUSY									BIT(29)					 // 1 while the CP has a packet
+#define	W218X_CP_ME_CNTL_ME_MODE									BIT(30)					 // 1 runs the micro engine, 0 halts it (ati-cp-ring)
 #define	W218X_CP_ME_CNTL_ME_STEP									BIT(31)					 // Marvin map; reads 0 after writes on the W2182
 
 /* Micro engine RAM write address */
@@ -1261,15 +1261,15 @@
 #define	W218X_CP_STAT_CSF_INDIRECT_BUSY								BIT(10)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_CP_STAT_CSQ_PRIMARY_BUSY								BIT(11)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_CP_STAT_CSQ_INDIRECT_BUSY								BIT(12)					 // Marvin map; reads 0 after writes on the W2182
-#define	W218X_CP_STAT_CSI_BUSY										BIT(13)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_CP_STAT_CSI_BUSY										BIT(13)					 // 1 while the CP has a packet
 #define	W218X_CP_STAT_UNK14											GENMASK(27, 14)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CP_STAT_UNK14_SHIFT									14
 #define	W218X_CP_STAT_GUIDMA_BUSY									BIT(28)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_CP_STAT_VIDDMA_BUSY									BIT(29)					 // Marvin map; reads 0 after writes on the W2182
-#define	W218X_CP_STAT_CMDSTRM_BUSY									BIT(30)					 // Marvin map; reads 0 after writes on the W2182
-#define	W218X_CP_STAT_CP_BUSY										BIT(31)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_CP_STAT_CMDSTRM_BUSY									BIT(30)					 // 1 while the CP has a packet
+#define	W218X_CP_STAT_CP_BUSY										BIT(31)					 // 1 while the CP has a packet
 
-/* Ring buffer read pointer write */
+/* Ring buffer read pointer write; no effect found on CP_RB_RPTR */
 #define	W218X_CP_RB_RPTR_WR											0x02F8
 #define	W218X_CP_RB_RPTR_WR_RB_RPTR_WR								GENMASK(22, 0)			 // Marvin map; writable on the W2182
 #define	W218X_CP_RB_RPTR_WR_RB_RPTR_WR_SHIFT						0
@@ -4666,7 +4666,7 @@
 #define	W218X_MMREG_23E8_UNK14										GENMASK(31, 14)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_MMREG_23E8_UNK14_SHIFT								14
 
-/* Command processor wait conditions */
+/* Wait conditions of the command FIFO; the register writes behind it wait in the FIFO */
 #define	W218X_WAIT_UNTIL											0x2400
 #define	W218X_WAIT_UNTIL_UNK0										GENMASK(2, 0)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_WAIT_UNTIL_UNK0_SHIFT									0
