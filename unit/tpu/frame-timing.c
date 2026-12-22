@@ -15,7 +15,7 @@
  *   2. the frame rate is 2 166 666 Hz (13 MHz / 6);
  *   3. a 459-word / 153-event event table is a valid hardware table — EAPT
  *      accepts 459, the event machine really steps through all 153 events
- *      (CEAP walks 0 -> 456), and such a table does not disturb the frame;
+ *      (CEAP walks 3 -> 456 -> 0), and such a table does not disturb the frame;
  *   4. TPU_INT0 and TPU_INT1 are wired to VIC 119 and 120 respectively, in that
  *      order, and repeat once per frame.
  *
@@ -576,11 +576,9 @@ static void test_event_table(uint32_t unarmed_us) {
 	TPU_GP_SRC(0) = MOD_SRC_CLRR;
 	test_eq_u32("the last event's request is retired by CLRR", 0,
 		TPU_GP_SRC(0) & MOD_SRC_SRR);
-	/* CEAP is the pending-event pointer: it wraps back to EAPB once the table is
-	   exhausted (tpu/ram.c asserts the same shape for a 2-event table), so the
-	   value read after a full frame is EAPB plus the first expired event, not the
-	   last executed one - which is why the GP request, not CEAP, is the proof that
-	   the whole table ran. */
+	/* CEAP points past the event the engine waits for and wraps to EAPB with the
+	   last entry (tpu/ram.c), before that event runs - which is why the GP request,
+	   not CEAP, is the proof that the whole table ran. */
 	TPU_PARAM = 0;
 
 	/* The table must not disturb the counter: same OVERFLOW, and therefore the
