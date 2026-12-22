@@ -117,8 +117,8 @@ static void test_reset_values(void) {
 	test_module_clock("module clock is enabled", MMICIF_CLC);
 	test_module_id("module ID", 0xF053C000U, MMICIF_ID);
 	test_eq_u32("CONFIG reset value", 0, MMICIF_CONFIG);
-	test_eq_u32("TXADDR reset value", 0, MMICIF_TXADDR);
-	test_eq_u32("TCON reset value", 0, MMICIF_TCON(TIMING_SET));
+	test_eq_u32("FIFOADDR reset value", 0, MMICIF_FIFOADDR);
+	test_eq_u32("BUSCON reset value", 0, MMICIF_BUSCON(TIMING_SET));
 	test_eq_u32("TIMA reset value", 0, MMICIF_TIMA(TIMING_SET));
 	test_eq_u32("TIMB reset value", 0, MMICIF_TIMB(TIMING_SET));
 	test_eq_u32("TIMC reset value", 0, MMICIF_TIMC(TIMING_SET));
@@ -133,18 +133,18 @@ static void test_firmware_configuration(void) {
 	MMICIF_CLC = (MMICIF_CLC & 0xFF0000C2U) | 0x00010100U;
 	test_eq_u32("CLC accepts the firmware configuration", 0x00010100U, MMICIF_CLC);
 
-	MMICIF_CONFIG = (MMICIF_CONFIG & ~MMICIF_CONFIG_MODE) | (1U << MMICIF_CONFIG_MODE_SHIFT);
-	test_eq_u32("CONFIG accepts the firmware mode", 1U, MMICIF_CONFIG & MMICIF_CONFIG_MODE);
+	MMICIF_CONFIG = MMICIF_CONFIG_BURST_CLK_4;
+	test_eq_u32("CONFIG accepts the firmware value", MMICIF_CONFIG_BURST_CLK_4, MMICIF_CONFIG);
 
-	MMICIF_TXADDR = MMICIF_MMAP_BASE - MMICIF_BASE;
-	test_eq_u32("TXADDR accepts the firmware value", MMICIF_MMAP_BASE - MMICIF_BASE, MMICIF_TXADDR);
+	MMICIF_FIFOADDR = MMICIF_MMAP_BASE - MMICIF_BASE;
+	test_eq_u32("FIFOADDR accepts the firmware value", MMICIF_MMAP_BASE - MMICIF_BASE, MMICIF_FIFOADDR);
 
-	MMICIF_TCON(TIMING_SET) = (MMICIF_TCON(TIMING_SET) & ~0x3D0U) | 0x40U;
-	MMICIF_TCON(TIMING_SET) = (MMICIF_TCON(TIMING_SET) & ~0x3C0U) | 0x140U;
-	test_eq_u32("TCON accepts the firmware value", 0x140U, MMICIF_TCON(TIMING_SET) & 0x3F8U);
+	uint32_t buscon = MMICIF_BUSCON_BURST_SHORT_SINGLE | MMICIF_BUSCON_BURST_LEN_BEATS4;
+	MMICIF_BUSCON(TIMING_SET) = buscon;
+	test_eq_u32("BUSCON accepts the firmware value", buscon, MMICIF_BUSCON(TIMING_SET));
 
-	uint32_t tima = (10U << MMICIF_TIMA_CYCLE_SHIFT) | (9U << MMICIF_TIMA_POS1_SHIFT) |
-		(4U << MMICIF_TIMA_POS3_SHIFT);
+	uint32_t tima = (10U << MMICIF_TIMA_CYCLE_SHIFT) | (9U << MMICIF_TIMA_RD_SAMPLE_SHIFT) |
+		(4U << MMICIF_TIMA_WR_DATA_END_SHIFT);
 	MMICIF_TIMA(TIMING_SET) = tima;
 	test_eq_u32("TIMA accepts the firmware value", tima, MMICIF_TIMA(TIMING_SET));
 	MMICIF_TIMA(TIMING_SET) = (tima & ~MMICIF_TIMA_CYCLE) | (3U << MMICIF_TIMA_CYCLE_SHIFT);
@@ -152,9 +152,9 @@ static void test_firmware_configuration(void) {
 	MMICIF_TIMA(TIMING_SET) = tima;
 	test_eq_u32("TIMA takes the firmware read cycle back", 10U, MMICIF_TIMA(TIMING_SET) & MMICIF_TIMA_CYCLE);
 
-	uint32_t timc = (31U << MMICIF_TIMC_POS1_SHIFT) | (31U << MMICIF_TIMC_POS2_SHIFT) |
-		(31U << MMICIF_TIMC_POS3_SHIFT);
-	uint32_t timd = (2U << MMICIF_TIMD_POS1_SHIFT) | (9U << MMICIF_TIMD_POS3_SHIFT);
+	uint32_t timc = (31U << MMICIF_TIMC_CSDEACT_SHIFT) | (31U << MMICIF_TIMC_ADVACT_SHIFT) |
+		(31U << MMICIF_TIMC_ADVDEACT_SHIFT);
+	uint32_t timd = (2U << MMICIF_TIMD_WRDEACT_SHIFT) | (9U << MMICIF_TIMD_RDDEACT_SHIFT);
 	MMICIF_TIMB(TIMING_SET) = 0;
 	MMICIF_TIMC(TIMING_SET) = timc;
 	MMICIF_TIMD(TIMING_SET) = timd;
