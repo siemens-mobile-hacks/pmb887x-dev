@@ -80,8 +80,7 @@ static void fill_start(void) {
 	ati_mm_write(W218X_DP_BRUSH_FRGD_CLR, 0x5555);
 	ati_mm_write(W218X_DP_MIX, DP_MIX_PATCOPY);
 	ati_mm_write(W218X_DST_X_Y, 0);
-	ati_mm_write(W218X_DST_WIDTH_HEIGHT, (FILL_WIDTH << W218X_DST_WIDTH_HEIGHT_DST_WIDTH_B0_SHIFT) |
-		(FILL_HEIGHT << W218X_DST_WIDTH_HEIGHT_DST_HEIGHT_SHIFT));
+	ati_mm_write(W218X_DST_WIDTH_HEIGHT, ati_2d_dst_size(FILL_WIDTH, FILL_HEIGHT));
 }
 
 static void test_suspend(bool pll32_off) {

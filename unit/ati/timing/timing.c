@@ -138,8 +138,7 @@ static bool engine_execute(
 	configure(size, params);
 	ati_mm_write(W218X_DST_X_Y, 0);
 	stopwatch_t started = stopwatch_get();
-	ati_mm_write(W218X_DST_WIDTH_HEIGHT, (size->width << W218X_DST_WIDTH_HEIGHT_DST_WIDTH_B0_SHIFT) |
-		(size->height << W218X_DST_WIDTH_HEIGHT_DST_HEIGHT_SHIFT));
+	ati_mm_write(W218X_DST_WIDTH_HEIGHT, ati_2d_dst_size(size->width, size->height));
 	if (!ati_engine_wait_idle(started, ENGINE_TIMEOUT_US))
 		return false;
 	*elapsed_us = stopwatch_elapsed_us(started);

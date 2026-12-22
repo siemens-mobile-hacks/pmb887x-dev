@@ -1613,12 +1613,13 @@
 
 /* Graphic register double buffering */
 #define	W218X_GRAPHIC_DB_BUF_CNTL									0x04D0
-#define	W218X_GRAPHIC_DB_BUF_CNTL_UNK0								BIT(0)					 // Writable, reset 0
+#define	W218X_GRAPHIC_DB_BUF_CNTL_EN_DB_BUF							BIT(0)					 // Latch the graphic registers at the next frame (AHI ASIC_GRAPHIC_DB_BUF_CNTL__DB_BUF_EN)
 #define	W218X_GRAPHIC_DB_BUF_CNTL_UPDATE_DB_BUF_DONE				BIT(1)					 // Latched graphic registers wait for the next frame
 #define	W218X_GRAPHIC_DB_BUF_CNTL_UNK2								GENMASK(3, 2)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_GRAPHIC_DB_BUF_CNTL_UNK2_SHIFT						2
-#define	W218X_GRAPHIC_DB_BUF_CNTL_UNK4								GENMASK(11, 4)			 // Writable, reset 0x0
-#define	W218X_GRAPHIC_DB_BUF_CNTL_UNK4_SHIFT						4
+#define	W218X_GRAPHIC_DB_BUF_CNTL_DB_BUF_CNTL						GENMASK(11, 4)			 // Register groups to latch (AHI ASIC_GRAPHIC_DB_BUF_CNTL__DB_BUF_CNTL)
+#define	W218X_GRAPHIC_DB_BUF_CNTL_DB_BUF_CNTL_SHIFT					4
+#define	W218X_GRAPHIC_DB_BUF_CNTL_DB_BUF_CNTL_UPDATE				0x7F0
 #define	W218X_GRAPHIC_DB_BUF_CNTL_UNK12								GENMASK(31, 12)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_GRAPHIC_DB_BUF_CNTL_UNK12_SHIFT						12
 
@@ -1904,12 +1905,13 @@
 
 /* Overlay 1 register double buffering */
 #define	W218X_OV1_DB_BUF_CNTL										0x0650
-#define	W218X_OV1_DB_BUF_CNTL_UNK0									BIT(0)					 // Writable, reset 0
+#define	W218X_OV1_DB_BUF_CNTL_EN_DB_BUF								BIT(0)					 // Latch the overlay registers at the next frame; without it a request stays pending (ati-display)
 #define	W218X_OV1_DB_BUF_CNTL_UPDATE_DB_BUF_DONE					BIT(1)					 // Latched overlay registers wait for the next frame
 #define	W218X_OV1_DB_BUF_CNTL_UNK2									GENMASK(3, 2)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_OV1_DB_BUF_CNTL_UNK2_SHIFT							2
-#define	W218X_OV1_DB_BUF_CNTL_UNK4									GENMASK(13, 4)			 // Writable, reset 0x0
-#define	W218X_OV1_DB_BUF_CNTL_UNK4_SHIFT							4
+#define	W218X_OV1_DB_BUF_CNTL_DB_BUF_CNTL							GENMASK(13, 4)			 // Register groups to latch (GRAPHIC_DB_BUF_CNTL layout)
+#define	W218X_OV1_DB_BUF_CNTL_DB_BUF_CNTL_SHIFT						4
+#define	W218X_OV1_DB_BUF_CNTL_DB_BUF_CNTL_UPDATE					0x1FF0
 #define	W218X_OV1_DB_BUF_CNTL_UNK14									GENMASK(31, 14)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_OV1_DB_BUF_CNTL_UNK14_SHIFT							14
 

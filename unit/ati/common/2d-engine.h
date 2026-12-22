@@ -1,6 +1,8 @@
 #pragma once
 
+#include <gen/peripheral/gpu/W218X.h>
 #include <pmb887x.h>
+#include <stdint.h>
 
 enum rop3 {
 	ROP3_BLACKNESS = 0x00,
@@ -53,3 +55,15 @@ enum rop3 {
 #define DP_CNTL_POSITIVE_X_Y \
 	(W218X_DP_CNTL_DST_X_DIR | W218X_DP_CNTL_DST_Y_DIR | W218X_DP_CNTL_SRC_X_DIR | W218X_DP_CNTL_SRC_Y_DIR | \
 		W218X_DP_CNTL_DST_MAJOR_X | W218X_DP_CNTL_SRC_MAJOR_X)
+
+static inline uint32_t ati_2d_dst_position(uint32_t x, uint32_t y) {
+	return (x << W218X_DST_X_Y_DST_X_SHIFT) | (y << W218X_DST_X_Y_DST_Y_SHIFT);
+}
+
+static inline uint32_t ati_2d_src_position(uint32_t x, uint32_t y) {
+	return (x << W218X_SRC_X_Y_SRC_X_SHIFT) | (y << W218X_SRC_X_Y_SRC_Y_SHIFT);
+}
+
+static inline uint32_t ati_2d_dst_size(uint32_t width, uint32_t height) {
+	return (width << W218X_DST_WIDTH_HEIGHT_DST_WIDTH_B0_SHIFT) | (height << W218X_DST_WIDTH_HEIGHT_DST_HEIGHT_SHIFT);
+}

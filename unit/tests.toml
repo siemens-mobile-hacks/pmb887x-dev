@@ -403,6 +403,12 @@ devices = ["siemens-c81"]
 [ati-timing]
 devices = ["siemens-c81"]
 
+[ati-2d]
+devices = ["siemens-c81"]
+
+[ati-display]
+devices = ["siemens-c81"]
+
 [scu]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
