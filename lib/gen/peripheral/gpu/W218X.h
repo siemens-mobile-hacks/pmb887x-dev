@@ -6,16 +6,16 @@
 // ATI Imageon W218x MM registers, offsets from the MM base set by REG_BASE
 /* Vendor and device ID */
 #define	W218X_CHIP_ID												0x0000
-#define	W218X_CHIP_ID_VENDOR_ID										GENMASK(15, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_CHIP_ID_VENDOR_ID										GENMASK(15, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_CHIP_ID_VENDOR_ID_SHIFT								0
-#define	W218X_CHIP_ID_DEVICE_ID										GENMASK(31, 16)			 // Marvin map; partly writable on the C81
+#define	W218X_CHIP_ID_DEVICE_ID										GENMASK(31, 16)			 // Marvin map; partly writable on the W2182
 #define	W218X_CHIP_ID_DEVICE_ID_SHIFT								16
 
 /* Chip revision */
 #define	W218X_REVISION_ID											0x0004
-#define	W218X_REVISION_ID_MINOR_REV_ID								GENMASK(3, 0)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_REVISION_ID_MINOR_REV_ID								GENMASK(3, 0)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_REVISION_ID_MINOR_REV_ID_SHIFT						0
-#define	W218X_REVISION_ID_MAJOR_REV_ID								GENMASK(7, 4)			 // Marvin map; partly writable on the C81
+#define	W218X_REVISION_ID_MAJOR_REV_ID								GENMASK(7, 4)			 // Marvin map; partly writable on the W2182
 #define	W218X_REVISION_ID_MAJOR_REV_ID_SHIFT						4
 #define	W218X_REVISION_ID_UNK8										GENMASK(31, 8)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_REVISION_ID_UNK8_SHIFT								8
@@ -40,14 +40,14 @@
 
 /* Top of the direct-access frame buffer window; the firmware writes the end address bits 23:1 */
 #define	W218X_WRAP_TOP_DIR											0x0010
-#define	W218X_WRAP_TOP_DIR_TOP_ADDR									GENMASK(22, 0)			 // Marvin map; writable on the C81
+#define	W218X_WRAP_TOP_DIR_TOP_ADDR									GENMASK(22, 0)			 // Marvin map; writable on the W2182
 #define	W218X_WRAP_TOP_DIR_TOP_ADDR_SHIFT							0
 #define	W218X_WRAP_TOP_DIR_UNK23									GENMASK(31, 23)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_WRAP_TOP_DIR_UNK23_SHIFT								23
 
 /* Start of the direct-access frame buffer window; the firmware writes the start address bits 23:1 */
 #define	W218X_WRAP_START_DIR										0x0014
-#define	W218X_WRAP_START_DIR_START_ADDR								GENMASK(22, 0)			 // Marvin map; writable on the C81
+#define	W218X_WRAP_START_DIR_START_ADDR								GENMASK(22, 0)			 // Marvin map; writable on the W2182
 #define	W218X_WRAP_START_DIR_START_ADDR_SHIFT						0
 #define	W218X_WRAP_START_DIR_UNK23									GENMASK(31, 23)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_WRAP_START_DIR_UNK23_SHIFT							23
@@ -62,143 +62,143 @@
 #define	W218X_CIF_CNTL_SWAP_FBUF_2_SHIFT							4
 #define	W218X_CIF_CNTL_SWAP_FBUF_3									GENMASK(7, 6)			 // Byte swap control 3; leaves SRAM accesses unchanged
 #define	W218X_CIF_CNTL_SWAP_FBUF_3_SHIFT							6
-#define	W218X_CIF_CNTL_PMI_INT_DISABLE								BIT(8)					 // Marvin map; writable on the C81
-#define	W218X_CIF_CNTL_PMI_SCHMEN_DISABLE							BIT(9)					 // Marvin map; writable on the C81
+#define	W218X_CIF_CNTL_PMI_INT_DISABLE								BIT(8)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_CNTL_PMI_SCHMEN_DISABLE							BIT(9)					 // Marvin map; writable on the W2182
 #define	W218X_CIF_CNTL_INTB_OE										BIT(10)					 // Drive the MM_INT0 interrupt pin
-#define	W218X_CIF_CNTL_EN_WAIT_TO_COMPENSATE_DQ_PROP_DLY			BIT(11)					 // Marvin map; writable on the C81
-#define	W218X_CIF_CNTL_COMPENSATE_WAIT_RD_SIZE						GENMASK(13, 12)			 // Marvin map; writable on the C81
+#define	W218X_CIF_CNTL_EN_WAIT_TO_COMPENSATE_DQ_PROP_DLY			BIT(11)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_CNTL_COMPENSATE_WAIT_RD_SIZE						GENMASK(13, 12)			 // Marvin map; writable on the W2182
 #define	W218X_CIF_CNTL_COMPENSATE_WAIT_RD_SIZE_SHIFT				12
-#define	W218X_CIF_CNTL_WAIT_ASSERTED_TIMEOUT_VAL					GENMASK(15, 14)			 // Marvin map; writable on the C81
+#define	W218X_CIF_CNTL_WAIT_ASSERTED_TIMEOUT_VAL					GENMASK(15, 14)			 // Marvin map; writable on the W2182
 #define	W218X_CIF_CNTL_WAIT_ASSERTED_TIMEOUT_VAL_SHIFT				14
-#define	W218X_CIF_CNTL_WAIT_MASKED_VAL								GENMASK(17, 16)			 // Marvin map; writable on the C81
+#define	W218X_CIF_CNTL_WAIT_MASKED_VAL								GENMASK(17, 16)			 // Marvin map; writable on the W2182
 #define	W218X_CIF_CNTL_WAIT_MASKED_VAL_SHIFT						16
-#define	W218X_CIF_CNTL_EN_WAIT_TIMEOUT								BIT(18)					 // Marvin map; writable on the C81
-#define	W218X_CIF_CNTL_EN_ONE_CLK_SETUP_BEFORE_WAIT					BIT(19)					 // Marvin map; writable on the C81
+#define	W218X_CIF_CNTL_EN_WAIT_TIMEOUT								BIT(18)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_CNTL_EN_ONE_CLK_SETUP_BEFORE_WAIT					BIT(19)					 // Marvin map; writable on the W2182
 #define	W218X_CIF_CNTL_INTERRUPT_ACTIVE_HIGH						BIT(20)					 // Keep the open-drain interrupt pin released
-#define	W218X_CIF_CNTL_EN_OVERWRITE_STRAPS							BIT(21)					 // Marvin map; writable on the C81
-#define	W218X_CIF_CNTL_STRAP_WAIT_ACTIVE_HI							BIT(22)					 // Marvin map; writable on the C81
-#define	W218X_CIF_CNTL_LAT_BUSY_COUNT								GENMASK(24, 23)			 // Marvin map; writable on the C81
+#define	W218X_CIF_CNTL_EN_OVERWRITE_STRAPS							BIT(21)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_CNTL_STRAP_WAIT_ACTIVE_HI							BIT(22)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_CNTL_LAT_BUSY_COUNT								GENMASK(24, 23)			 // Marvin map; writable on the W2182
 #define	W218X_CIF_CNTL_LAT_BUSY_COUNT_SHIFT							23
-#define	W218X_CIF_CNTL_LAT_RD_PM4_SCLK_BUSY							BIT(25)					 // Marvin map; writable on the C81
-#define	W218X_CIF_CNTL_DIS_SYSTEM_BITS								BIT(26)					 // Marvin map; writable on the C81
-#define	W218X_CIF_CNTL_DIS_MR										BIT(27)					 // Marvin map; writable on the C81
-#define	W218X_CIF_CNTL_ENDIANESS_BOUNDARY_IN_16BIT					GENMASK(29, 28)			 // Marvin map; writable on the C81
+#define	W218X_CIF_CNTL_LAT_RD_PM4_SCLK_BUSY							BIT(25)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_CNTL_DIS_SYSTEM_BITS								BIT(26)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_CNTL_DIS_MR										BIT(27)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_CNTL_ENDIANESS_BOUNDARY_IN_16BIT					GENMASK(29, 28)			 // Marvin map; writable on the W2182
 #define	W218X_CIF_CNTL_ENDIANESS_BOUNDARY_IN_16BIT_SHIFT			28
-#define	W218X_CIF_CNTL_EN_BYPASS_FBUF_READ_REQ						BIT(30)					 // Marvin map; writable on the C81
-#define	W218X_CIF_CNTL_EN_MASK_WRITE_OP_DURING_SUSPEND				BIT(31)					 // Marvin map; writable on the C81
+#define	W218X_CIF_CNTL_EN_BYPASS_FBUF_READ_REQ						BIT(30)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_CNTL_EN_MASK_WRITE_OP_DURING_SUSPEND				BIT(31)					 // Marvin map; writable on the W2182
 
 /* Base of the configuration registers in the MM space */
 #define	W218X_CFGREG_BASE											0x001C
-#define	W218X_CFGREG_BASE_CFGREG_BASE								GENMASK(23, 0)			 // Marvin map; writable on the C81
+#define	W218X_CFGREG_BASE_CFGREG_BASE								GENMASK(23, 0)			 // Marvin map; writable on the W2182
 #define	W218X_CFGREG_BASE_CFGREG_BASE_SHIFT							0
 #define	W218X_CFGREG_BASE_UNK24										GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CFGREG_BASE_UNK24_SHIFT								24
 
 /* CPU interface pad control */
 #define	W218X_CIF_IO												0x0020
-#define	W218X_CIF_IO_DQ_SRP											BIT(0)					 // Marvin map; writable on the C81
-#define	W218X_CIF_IO_DQ_SRN											BIT(1)					 // Marvin map; writable on the C81
-#define	W218X_CIF_IO_DQ_SP											GENMASK(5, 2)			 // Marvin map; writable on the C81
+#define	W218X_CIF_IO_DQ_SRP											BIT(0)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_IO_DQ_SRN											BIT(1)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_IO_DQ_SP											GENMASK(5, 2)			 // Marvin map; writable on the W2182
 #define	W218X_CIF_IO_DQ_SP_SHIFT									2
-#define	W218X_CIF_IO_DQ_SN											GENMASK(9, 6)			 // Marvin map; writable on the C81
+#define	W218X_CIF_IO_DQ_SN											GENMASK(9, 6)			 // Marvin map; writable on the W2182
 #define	W218X_CIF_IO_DQ_SN_SHIFT									6
-#define	W218X_CIF_IO_WAITB_SRP										BIT(10)					 // Marvin map; writable on the C81
-#define	W218X_CIF_IO_WAITB_SRN										BIT(11)					 // Marvin map; writable on the C81
-#define	W218X_CIF_IO_WAITB_SP										GENMASK(15, 12)			 // Marvin map; writable on the C81
+#define	W218X_CIF_IO_WAITB_SRP										BIT(10)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_IO_WAITB_SRN										BIT(11)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_IO_WAITB_SP										GENMASK(15, 12)			 // Marvin map; writable on the W2182
 #define	W218X_CIF_IO_WAITB_SP_SHIFT									12
-#define	W218X_CIF_IO_WAITB_SN										GENMASK(19, 16)			 // Marvin map; writable on the C81
+#define	W218X_CIF_IO_WAITB_SN										GENMASK(19, 16)			 // Marvin map; writable on the W2182
 #define	W218X_CIF_IO_WAITB_SN_SHIFT									16
 #define	W218X_CIF_IO_INTB_SRP										BIT(20)					 // INTB pad slew-rate control, positive edge (Marvin map)
-#define	W218X_CIF_IO_INTB_SRN										BIT(21)					 // Marvin map; writable on the C81
-#define	W218X_CIF_IO_INTB_SP										GENMASK(25, 22)			 // Marvin map; writable on the C81
+#define	W218X_CIF_IO_INTB_SRN										BIT(21)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_IO_INTB_SP										GENMASK(25, 22)			 // Marvin map; writable on the W2182
 #define	W218X_CIF_IO_INTB_SP_SHIFT									22
-#define	W218X_CIF_IO_INTB_SN										GENMASK(29, 26)			 // Marvin map; writable on the C81
+#define	W218X_CIF_IO_INTB_SN										GENMASK(29, 26)			 // Marvin map; writable on the W2182
 #define	W218X_CIF_IO_INTB_SN_SHIFT									26
-#define	W218X_CIF_IO_EN_INTB_PD										BIT(30)					 // Marvin map; writable on the C81
-#define	W218X_CIF_IO_DIS_IO_PD_CNTL									BIT(31)					 // Marvin map; writable on the C81
+#define	W218X_CIF_IO_EN_INTB_PD										BIT(30)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_IO_DIS_IO_PD_CNTL									BIT(31)					 // Marvin map; writable on the W2182
 
 /* CPU interface read path debug and tuning */
 #define	W218X_CIF_READ_DBG											0x0024
-#define	W218X_CIF_READ_DBG_CIF_READ_DBG_REZERVED_1_0				GENMASK(1, 0)			 // Marvin map; writable on the C81
+#define	W218X_CIF_READ_DBG_CIF_READ_DBG_REZERVED_1_0				GENMASK(1, 0)			 // Marvin map; writable on the W2182
 #define	W218X_CIF_READ_DBG_CIF_READ_DBG_REZERVED_1_0_SHIFT			0
-#define	W218X_CIF_READ_DBG_CIF_READ_DBG_REZERVED_2					BIT(2)					 // Marvin map; writable on the C81
-#define	W218X_CIF_READ_DBG_RST_RD_BURST_ID							BIT(3)					 // Marvin map; writable on the C81
-#define	W218X_CIF_READ_DBG_DIS_RD_BURST_ID							BIT(4)					 // Marvin map; writable on the C81
-#define	W218X_CIF_READ_DBG_EN_BLOCK_RD_WHEN_PACKER_IS_NOT_EMP		BIT(5)					 // Marvin map; writable on the C81
-#define	W218X_CIF_READ_DBG_CIF_READ_DBG_REZERVED_6					BIT(6)					 // Marvin map; writable on the C81
-#define	W218X_CIF_READ_DBG_RBBM_CHRNCY_DIS							BIT(7)					 // Marvin map; writable on the C81
-#define	W218X_CIF_READ_DBG_RBBM_RD_AFTER_WR_LAT						GENMASK(9, 8)			 // Marvin map; writable on the C81
+#define	W218X_CIF_READ_DBG_CIF_READ_DBG_REZERVED_2					BIT(2)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_READ_DBG_RST_RD_BURST_ID							BIT(3)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_READ_DBG_DIS_RD_BURST_ID							BIT(4)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_READ_DBG_EN_BLOCK_RD_WHEN_PACKER_IS_NOT_EMP		BIT(5)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_READ_DBG_CIF_READ_DBG_REZERVED_6					BIT(6)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_READ_DBG_RBBM_CHRNCY_DIS							BIT(7)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_READ_DBG_RBBM_RD_AFTER_WR_LAT						GENMASK(9, 8)			 // Marvin map; writable on the W2182
 #define	W218X_CIF_READ_DBG_RBBM_RD_AFTER_WR_LAT_SHIFT				8
-#define	W218X_CIF_READ_DBG_DIS_BE_DURING_RD							BIT(10)					 // Marvin map; writable on the C81
-#define	W218X_CIF_READ_DBG_ONE_CLK_INVALIDATE_PULSE					BIT(11)					 // Marvin map; writable on the C81
-#define	W218X_CIF_READ_DBG_EN_CHNL_PRIORITY							BIT(12)					 // Marvin map; writable on the C81
-#define	W218X_CIF_READ_DBG_RST_READ_PATH_A_PLS						BIT(13)					 // Marvin map; writable on the C81
-#define	W218X_CIF_READ_DBG_RST_READ_PATH_B_PLS						BIT(14)					 // Marvin map; writable on the C81
-#define	W218X_CIF_READ_DBG_DIS_REG_RD_FETCH_TRIG					BIT(15)					 // Marvin map; writable on the C81
-#define	W218X_CIF_READ_DBG_CIF_READ_DBG_REZERVED_16					BIT(16)					 // Marvin map; writable on the C81
-#define	W218X_CIF_READ_DBG_CIF_READ_DBG_REZERVED_17					BIT(17)					 // Marvin map; writable on the C81
-#define	W218X_CIF_READ_DBG_DIS_DIR_WRAP								BIT(18)					 // Marvin map; writable on the C81
-#define	W218X_CIF_READ_DBG_DIS_RING_BUF_TO_FORCE_DEC				BIT(19)					 // Marvin map; writable on the C81
-#define	W218X_CIF_READ_DBG_DIS_ADDR_COMP_IN_DIRMODE					BIT(20)					 // Marvin map; writable on the C81
-#define	W218X_CIF_READ_DBG_CLR_W									BIT(21)					 // Marvin map; writable on the C81
-#define	W218X_CIF_READ_DBG_ERR_RD_TAG_IS_3							BIT(22)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_CIF_READ_DBG_ERR_LOAD_WHEN_FUL_A						BIT(23)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_CIF_READ_DBG_ERR_LOAD_WHEN_FUL_B						BIT(24)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_CIF_READ_DBG_DIS_UNTRIG_RD_CYLE						BIT(25)					 // Marvin map; writable on the C81
-#define	W218X_CIF_READ_DBG_DIS_UNTRIG_RD_CYCLE_INVAL_CNTL			BIT(26)					 // Marvin map; writable on the C81
-#define	W218X_CIF_READ_DBG_EN_INVALIDATE_BY_WR_TO_IND_ADDR			BIT(27)					 // Marvin map; writable on the C81
-#define	W218X_CIF_READ_DBG_EN_INVALIDATE_BY_UPPER_BYTE				BIT(28)					 // Marvin map; writable on the C81
-#define	W218X_CIF_READ_DBG_EN_INVALIDATE_BY_WR_TO_IND_DATA			BIT(29)					 // Marvin map; writable on the C81
-#define	W218X_CIF_READ_DBG_EN_INVALIDATE_BY_DW_ADDR_CHANGED			BIT(30)					 // Marvin map; writable on the C81
-#define	W218X_CIF_READ_DBG_DIS_WAIT_INVALIDATE_COND					BIT(31)					 // Marvin map; writable on the C81
+#define	W218X_CIF_READ_DBG_DIS_BE_DURING_RD							BIT(10)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_READ_DBG_ONE_CLK_INVALIDATE_PULSE					BIT(11)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_READ_DBG_EN_CHNL_PRIORITY							BIT(12)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_READ_DBG_RST_READ_PATH_A_PLS						BIT(13)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_READ_DBG_RST_READ_PATH_B_PLS						BIT(14)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_READ_DBG_DIS_REG_RD_FETCH_TRIG					BIT(15)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_READ_DBG_CIF_READ_DBG_REZERVED_16					BIT(16)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_READ_DBG_CIF_READ_DBG_REZERVED_17					BIT(17)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_READ_DBG_DIS_DIR_WRAP								BIT(18)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_READ_DBG_DIS_RING_BUF_TO_FORCE_DEC				BIT(19)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_READ_DBG_DIS_ADDR_COMP_IN_DIRMODE					BIT(20)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_READ_DBG_CLR_W									BIT(21)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_READ_DBG_ERR_RD_TAG_IS_3							BIT(22)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_CIF_READ_DBG_ERR_LOAD_WHEN_FUL_A						BIT(23)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_CIF_READ_DBG_ERR_LOAD_WHEN_FUL_B						BIT(24)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_CIF_READ_DBG_DIS_UNTRIG_RD_CYLE						BIT(25)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_READ_DBG_DIS_UNTRIG_RD_CYCLE_INVAL_CNTL			BIT(26)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_READ_DBG_EN_INVALIDATE_BY_WR_TO_IND_ADDR			BIT(27)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_READ_DBG_EN_INVALIDATE_BY_UPPER_BYTE				BIT(28)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_READ_DBG_EN_INVALIDATE_BY_WR_TO_IND_DATA			BIT(29)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_READ_DBG_EN_INVALIDATE_BY_DW_ADDR_CHANGED			BIT(30)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_READ_DBG_DIS_WAIT_INVALIDATE_COND					BIT(31)					 // Marvin map; writable on the W2182
 
 /* CPU interface write path debug and tuning; all ones at once cut the host off, single bits do not (ati-reg-probe-bits) */
 #define	W218X_CIF_WRITE_DBG											0x0028
-#define	W218X_CIF_WRITE_DBG_PACKER_TIMEOUT_COUNT					GENMASK(1, 0)			 // Marvin map; writable on the C81
+#define	W218X_CIF_WRITE_DBG_PACKER_TIMEOUT_COUNT					GENMASK(1, 0)			 // Marvin map; writable on the W2182
 #define	W218X_CIF_WRITE_DBG_PACKER_TIMEOUT_COUNT_SHIFT				0
-#define	W218X_CIF_WRITE_DBG_EN_UPPER_LOAD_COND						BIT(2)					 // Marvin map; writable on the C81
-#define	W218X_CIF_WRITE_DBG_EN_CHNL_CHANGE_COND						BIT(3)					 // Marvin map; writable on the C81
-#define	W218X_CIF_WRITE_DBG_DIS_ADDR_COMP_COND						BIT(4)					 // Marvin map; writable on the C81
-#define	W218X_CIF_WRITE_DBG_DIS_LOAD_SAME_BYTE_ADDR_COND			BIT(5)					 // Marvin map; writable on the C81
-#define	W218X_CIF_WRITE_DBG_DIS_TIMEOUT_COND						BIT(6)					 // Marvin map; writable on the C81
-#define	W218X_CIF_WRITE_DBG_DIS_TIMEOUT_DURING_RBBM					BIT(7)					 // Marvin map; writable on the C81
-#define	W218X_CIF_WRITE_DBG_DIS_PACKER_FUL_DURING_RBBM_TIMEOUT		BIT(8)					 // Marvin map; writable on the C81
-#define	W218X_CIF_WRITE_DBG_EN_DWORD_SPLIT_TO_RBBM					BIT(9)					 // Marvin map; writable on the C81
-#define	W218X_CIF_WRITE_DBG_EN_DUMMY_VAL							BIT(10)					 // Marvin map; writable on the C81
-#define	W218X_CIF_WRITE_DBG_DUMMY_VAL_SEL							BIT(11)					 // Marvin map; writable on the C81
-#define	W218X_CIF_WRITE_DBG_MASK_PM4_WRPTR_DEC						BIT(12)					 // Marvin map; writable on the C81
-#define	W218X_CIF_WRITE_DBG_DIS_MC_CLEAN_COND						BIT(13)					 // Marvin map; writable on the C81
-#define	W218X_CIF_WRITE_DBG_ERR_TWO_REQI_DURING_FUL					BIT(14)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_CIF_WRITE_DBG_ERR_LOAD_DURING_WR_BUF_FULL				BIT(15)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_CIF_WRITE_DBG_ERR_GLOBAL								BIT(16)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_CIF_WRITE_DBG_EN_WR_BUF_DBG_LOAD						BIT(17)					 // Marvin map; writable on the C81
-#define	W218X_CIF_WRITE_DBG_EN_WR_BUF_DBG_PATH						BIT(18)					 // Marvin map; writable on the C81
-#define	W218X_CIF_WRITE_DBG_SEL_WR_BUF_BYTE							GENMASK(21, 19)			 // Marvin map; writable on the C81
+#define	W218X_CIF_WRITE_DBG_EN_UPPER_LOAD_COND						BIT(2)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_WRITE_DBG_EN_CHNL_CHANGE_COND						BIT(3)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_WRITE_DBG_DIS_ADDR_COMP_COND						BIT(4)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_WRITE_DBG_DIS_LOAD_SAME_BYTE_ADDR_COND			BIT(5)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_WRITE_DBG_DIS_TIMEOUT_COND						BIT(6)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_WRITE_DBG_DIS_TIMEOUT_DURING_RBBM					BIT(7)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_WRITE_DBG_DIS_PACKER_FUL_DURING_RBBM_TIMEOUT		BIT(8)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_WRITE_DBG_EN_DWORD_SPLIT_TO_RBBM					BIT(9)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_WRITE_DBG_EN_DUMMY_VAL							BIT(10)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_WRITE_DBG_DUMMY_VAL_SEL							BIT(11)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_WRITE_DBG_MASK_PM4_WRPTR_DEC						BIT(12)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_WRITE_DBG_DIS_MC_CLEAN_COND						BIT(13)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_WRITE_DBG_ERR_TWO_REQI_DURING_FUL					BIT(14)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_CIF_WRITE_DBG_ERR_LOAD_DURING_WR_BUF_FULL				BIT(15)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_CIF_WRITE_DBG_ERR_GLOBAL								BIT(16)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_CIF_WRITE_DBG_EN_WR_BUF_DBG_LOAD						BIT(17)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_WRITE_DBG_EN_WR_BUF_DBG_PATH						BIT(18)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_WRITE_DBG_SEL_WR_BUF_BYTE							GENMASK(21, 19)			 // Marvin map; writable on the W2182
 #define	W218X_CIF_WRITE_DBG_SEL_WR_BUF_BYTE_SHIFT					19
-#define	W218X_CIF_WRITE_DBG_DIS_RD_FLUSH_WR							BIT(22)					 // Marvin map; writable on the C81
-#define	W218X_CIF_WRITE_DBG_DIS_PACKER_FUL_COND						BIT(23)					 // Marvin map; writable on the C81
-#define	W218X_CIF_WRITE_DBG_DIS_INVALIDATE_BY_OPS_CHNL				BIT(24)					 // Marvin map; writable on the C81
-#define	W218X_CIF_WRITE_DBG_CIF_SPARE_2								BIT(25)					 // Marvin map; writable on the C81
-#define	W218X_CIF_WRITE_DBG_DIS_PC_FLPEN							BIT(26)					 // Marvin map; writable on the C81
-#define	W218X_CIF_WRITE_DBG_CIF_WRITE_DBG_REZERVED_27				BIT(27)					 // Marvin map; writable on the C81
-#define	W218X_CIF_WRITE_DBG_CIF_SPARE_3								GENMASK(30, 28)			 // Marvin map; writable on the C81
+#define	W218X_CIF_WRITE_DBG_DIS_RD_FLUSH_WR							BIT(22)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_WRITE_DBG_DIS_PACKER_FUL_COND						BIT(23)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_WRITE_DBG_DIS_INVALIDATE_BY_OPS_CHNL				BIT(24)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_WRITE_DBG_CIF_SPARE_2								BIT(25)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_WRITE_DBG_DIS_PC_FLPEN							BIT(26)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_WRITE_DBG_CIF_WRITE_DBG_REZERVED_27				BIT(27)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_WRITE_DBG_CIF_SPARE_3								GENMASK(30, 28)			 // Marvin map; writable on the W2182
 #define	W218X_CIF_WRITE_DBG_CIF_SPARE_3_SHIFT						28
-#define	W218X_CIF_WRITE_DBG_MUX_DBG_BUS								BIT(31)					 // Marvin map; writable on the C81
+#define	W218X_CIF_WRITE_DBG_MUX_DBG_BUS								BIT(31)					 // Marvin map; writable on the W2182
 
 /* Quad SPI control 1; the power init clears WAKEUP_SELECT; writing 1 to bit 17 cuts the host off the chip (ati-reg-probe-bits) */
 #define	W218X_QSPI_CONTROL_1										0x002C
-#define	W218X_QSPI_CONTROL_1_MSBFE									BIT(0)					 // Marvin map; writable on the C81
+#define	W218X_QSPI_CONTROL_1_MSBFE									BIT(0)					 // Marvin map; writable on the W2182
 #define	W218X_QSPI_CONTROL_1_UNK1									BIT(1)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_QSPI_CONTROL_1_CPHA									BIT(2)					 // Marvin map; writable on the C81
-#define	W218X_QSPI_CONTROL_1_CPOL									BIT(3)					 // Marvin map; writable on the C81
-#define	W218X_QSPI_CONTROL_1_SPOL									BIT(4)					 // Marvin map; writable on the C81
+#define	W218X_QSPI_CONTROL_1_CPHA									BIT(2)					 // Marvin map; writable on the W2182
+#define	W218X_QSPI_CONTROL_1_CPOL									BIT(3)					 // Marvin map; writable on the W2182
+#define	W218X_QSPI_CONTROL_1_SPOL									BIT(4)					 // Marvin map; writable on the W2182
 #define	W218X_QSPI_CONTROL_1_UNK5									BIT(5)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_QSPI_CONTROL_1_SPE									BIT(6)					 // Marvin map; writable on the C81
+#define	W218X_QSPI_CONTROL_1_SPE									BIT(6)					 // Marvin map; writable on the W2182
 #define	W218X_QSPI_CONTROL_1_UNK7									BIT(7)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_QSPI_CONTROL_1_ABORT_DELAY							GENMASK(15, 8)			 // Marvin map; writable on the C81
+#define	W218X_QSPI_CONTROL_1_ABORT_DELAY							GENMASK(15, 8)			 // Marvin map; writable on the W2182
 #define	W218X_QSPI_CONTROL_1_ABORT_DELAY_SHIFT						8
-#define	W218X_QSPI_CONTROL_1_WAKEUP_SELECT							BIT(16)					 // Marvin map; writable on the C81
-#define	W218X_QSPI_CONTROL_1_QSPI_SPARE_1							GENMASK(20, 17)			 // Marvin map; writing 1 to bit 17 cuts the host off on the C81
+#define	W218X_QSPI_CONTROL_1_WAKEUP_SELECT							BIT(16)					 // Marvin map; writable on the W2182
+#define	W218X_QSPI_CONTROL_1_QSPI_SPARE_1							GENMASK(20, 17)			 // Marvin map; writing 1 to bit 17 cuts the host off on the W2182
 #define	W218X_QSPI_CONTROL_1_QSPI_SPARE_1_SHIFT						17
 #define	W218X_QSPI_CONTROL_1_UNK21									GENMASK(23, 21)			 // Writable, reset 0x0
 #define	W218X_QSPI_CONTROL_1_UNK21_SHIFT							21
@@ -207,100 +207,100 @@
 
 /* Quad SPI control 2 */
 #define	W218X_QSPI_CONTROL_2										0x0030
-#define	W218X_QSPI_CONTROL_2_SPCO									BIT(0)					 // Marvin map; writable on the C81
+#define	W218X_QSPI_CONTROL_2_SPCO									BIT(0)					 // Marvin map; writable on the W2182
 #define	W218X_QSPI_CONTROL_2_UNK1									BIT(1)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_QSPI_CONTROL_2_BIDIROE								BIT(2)					 // Marvin map; writable on the C81
-#define	W218X_QSPI_CONTROL_2_MODFEN									BIT(3)					 // Marvin map; writable on the C81
-#define	W218X_QSPI_CONTROL_2_WRITE_LATENCY							GENMASK(6, 4)			 // Marvin map; writable on the C81
+#define	W218X_QSPI_CONTROL_2_BIDIROE								BIT(2)					 // Marvin map; writable on the W2182
+#define	W218X_QSPI_CONTROL_2_MODFEN									BIT(3)					 // Marvin map; writable on the W2182
+#define	W218X_QSPI_CONTROL_2_WRITE_LATENCY							GENMASK(6, 4)			 // Marvin map; writable on the W2182
 #define	W218X_QSPI_CONTROL_2_WRITE_LATENCY_SHIFT					4
 #define	W218X_QSPI_CONTROL_2_UNK7									BIT(7)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_QSPI_CONTROL_2_READ_LATENCY							GENMASK(10, 8)			 // Marvin map; writable on the C81
+#define	W218X_QSPI_CONTROL_2_READ_LATENCY							GENMASK(10, 8)			 // Marvin map; writable on the W2182
 #define	W218X_QSPI_CONTROL_2_READ_LATENCY_SHIFT						8
-#define	W218X_QSPI_CONTROL_2_QSPI_SPARE_2							GENMASK(15, 11)			 // Marvin map; writable on the C81
+#define	W218X_QSPI_CONTROL_2_QSPI_SPARE_2							GENMASK(15, 11)			 // Marvin map; writable on the W2182
 #define	W218X_QSPI_CONTROL_2_QSPI_SPARE_2_SHIFT						11
 #define	W218X_QSPI_CONTROL_2_UNK16									GENMASK(31, 16)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_QSPI_CONTROL_2_UNK16_SHIFT							16
 
 /* Quad SPI status */
 #define	W218X_QSPI_STATUS											0x0034
-#define	W218X_QSPI_STATUS_BUSY										BIT(0)					 // Marvin map; reads 0 after writes on the C81
+#define	W218X_QSPI_STATUS_BUSY										BIT(0)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_QSPI_STATUS_UNK1										GENMASK(2, 1)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_QSPI_STATUS_UNK1_SHIFT								1
-#define	W218X_QSPI_STATUS_FORMAT_ERROR								BIT(3)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_QSPI_STATUS_FORMAT_ERROR_EN							BIT(4)					 // Marvin map; writable on the C81
+#define	W218X_QSPI_STATUS_FORMAT_ERROR								BIT(3)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_QSPI_STATUS_FORMAT_ERROR_EN							BIT(4)					 // Marvin map; writable on the W2182
 #define	W218X_QSPI_STATUS_UNK5										GENMASK(7, 5)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_QSPI_STATUS_UNK5_SHIFT								5
-#define	W218X_QSPI_STATUS_READ_FAILURE								BIT(8)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_QSPI_STATUS_READ_FAILURE_EN							BIT(9)					 // Marvin map; writable on the C81
-#define	W218X_QSPI_STATUS_WRITE_FAILURE								BIT(10)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_QSPI_STATUS_WRITE_FAILURE_EN							BIT(11)					 // Marvin map; writable on the C81
+#define	W218X_QSPI_STATUS_READ_FAILURE								BIT(8)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_QSPI_STATUS_READ_FAILURE_EN							BIT(9)					 // Marvin map; writable on the W2182
+#define	W218X_QSPI_STATUS_WRITE_FAILURE								BIT(10)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_QSPI_STATUS_WRITE_FAILURE_EN							BIT(11)					 // Marvin map; writable on the W2182
 #define	W218X_QSPI_STATUS_UNK12										GENMASK(31, 12)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_QSPI_STATUS_UNK12_SHIFT								12
 
 /* Quad SPI debug */
 #define	W218X_QSPI_DEBUG											0x0038
-#define	W218X_QSPI_DEBUG_QSPI_DEBUG									GENMASK(31, 0)			 // Marvin map; writable on the C81
+#define	W218X_QSPI_DEBUG_QSPI_DEBUG									GENMASK(31, 0)			 // Marvin map; writable on the W2182
 #define	W218X_QSPI_DEBUG_QSPI_DEBUG_SHIFT							0
 
 /* CPU interface debug control */
 #define	W218X_CIF_CNTL_DBG											0x003C
 #define	W218X_CIF_CNTL_DBG_UNK0										BIT(0)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_CIF_CNTL_DBG_DIS_SUSTAIN_DWORD_ADDR					BIT(1)					 // Marvin map; writable on the C81
-#define	W218X_CIF_CNTL_DBG_EN_SW_CLR_SUSTAIN_BIT					BIT(2)					 // Marvin map; writable on the C81
-#define	W218X_CIF_CNTL_DBG_DIS_RECTANGLE_ACCEESS					BIT(3)					 // Marvin map; writable on the C81
-#define	W218X_CIF_CNTL_DBG_EN_SW_CLR_RECTANGLE_ACCESS				BIT(4)					 // Marvin map; writable on the C81
-#define	W218X_CIF_CNTL_DBG_EN_INT_TO_RST_PENDING_ACCESS				BIT(5)					 // Marvin map; writable on the C81
-#define	W218X_CIF_CNTL_DBG_DIS_DW_ACCESS_TO_IND_ADDR				BIT(6)					 // Marvin map; writable on the C81
+#define	W218X_CIF_CNTL_DBG_DIS_SUSTAIN_DWORD_ADDR					BIT(1)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_CNTL_DBG_EN_SW_CLR_SUSTAIN_BIT					BIT(2)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_CNTL_DBG_DIS_RECTANGLE_ACCEESS					BIT(3)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_CNTL_DBG_EN_SW_CLR_RECTANGLE_ACCESS				BIT(4)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_CNTL_DBG_EN_INT_TO_RST_PENDING_ACCESS				BIT(5)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_CNTL_DBG_DIS_DW_ACCESS_TO_IND_ADDR				BIT(6)					 // Marvin map; writable on the W2182
 #define	W218X_CIF_CNTL_DBG_DIS_PM4_HW_UPDATE						BIT(7)					 // Stop hardware updates of the PM4 pointers
-#define	W218X_CIF_CNTL_DBG_DIS_ADDR_COMP_PM4_SW_UPDATE				BIT(8)					 // Marvin map; writable on the C81
-#define	W218X_CIF_CNTL_DBG_DIS_SEL_BE_FOR_CHNL_B					BIT(9)					 // Marvin map; writable on the C81
-#define	W218X_CIF_CNTL_DBG_DIS_RBBM_POLL_TO_WAIT_FOR_RRTS			BIT(10)					 // Marvin map; writable on the C81
-#define	W218X_CIF_CNTL_DBG_EN_INT_TO_RST_INDIRECT_MODES				BIT(11)					 // Marvin map; writable on the C81
-#define	W218X_CIF_CNTL_DBG_DIS_BYTE_WRITE_MODE_TO_CANCEL_SWAPPING	BIT(12)					 // Marvin map; writable on the C81
-#define	W218X_CIF_CNTL_DBG_DIS_BIG_ENDIAN_INVALID_BYTE				BIT(13)					 // Marvin map; writable on the C81
-#define	W218X_CIF_CNTL_DBG_DIS_WAIT_PAD								BIT(14)					 // Marvin map; writable on the C81
-#define	W218X_CIF_CNTL_DBG_DIS_BE_IO								BIT(15)					 // Marvin map; writable on the C81
-#define	W218X_CIF_CNTL_DBG_MASK_DIS_WAITB_BIT						BIT(16)					 // Marvin map; writable on the C81
-#define	W218X_CIF_CNTL_DBG_DIS_PF_DURING_RECTANGLE_RD				BIT(17)					 // Marvin map; writable on the C81
-#define	W218X_CIF_CNTL_DBG_EN_BYTE_ACCESS_DURING_RECTANGLE			BIT(18)					 // Marvin map; writable on the C81
-#define	W218X_CIF_CNTL_DBG_EN_LT_ENDIAN_DW_ACCESS_TO_IND_ADDR		BIT(19)					 // Marvin map; writable on the C81
+#define	W218X_CIF_CNTL_DBG_DIS_ADDR_COMP_PM4_SW_UPDATE				BIT(8)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_CNTL_DBG_DIS_SEL_BE_FOR_CHNL_B					BIT(9)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_CNTL_DBG_DIS_RBBM_POLL_TO_WAIT_FOR_RRTS			BIT(10)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_CNTL_DBG_EN_INT_TO_RST_INDIRECT_MODES				BIT(11)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_CNTL_DBG_DIS_BYTE_WRITE_MODE_TO_CANCEL_SWAPPING	BIT(12)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_CNTL_DBG_DIS_BIG_ENDIAN_INVALID_BYTE				BIT(13)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_CNTL_DBG_DIS_WAIT_PAD								BIT(14)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_CNTL_DBG_DIS_BE_IO								BIT(15)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_CNTL_DBG_MASK_DIS_WAITB_BIT						BIT(16)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_CNTL_DBG_DIS_PF_DURING_RECTANGLE_RD				BIT(17)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_CNTL_DBG_EN_BYTE_ACCESS_DURING_RECTANGLE			BIT(18)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_CNTL_DBG_EN_LT_ENDIAN_DW_ACCESS_TO_IND_ADDR		BIT(19)					 // Marvin map; writable on the W2182
 #define	W218X_CIF_CNTL_DBG_UNK20									BIT(20)					 // Writable, reset 0
 #define	W218X_CIF_CNTL_DBG_INT1_OE									BIT(21)					 // Drive the MM_INT1 pin (ati_initialize_interrupt_manager, srmintmgr.cpp)
 #define	W218X_CIF_CNTL_DBG_UNK22									BIT(22)					 // Writable, reset 0
 #define	W218X_CIF_CNTL_DBG_INT1_ACTIVE_HIGH							BIT(23)					 // MM_INT1 active high; the OEM polarity of CIF_CNTL.INTERRUPT_ACTIVE_HIGH
 #define	W218X_CIF_CNTL_DBG_UNK24									BIT(24)					 // Writable, reset 0
-#define	W218X_CIF_CNTL_DBG_DIS_WAITB_IN_4BIT						BIT(25)					 // Marvin map; writable on the C81
-#define	W218X_CIF_CNTL_DBG_EN_RETRY_INTERRUPT						BIT(26)					 // Marvin map; writable on the C81
-#define	W218X_CIF_CNTL_DBG_DIS_QSPI_READ_CFGREGS					BIT(27)					 // Marvin map; writable on the C81
-#define	W218X_CIF_CNTL_DBG_DIS_SDBUF0_DEC_FOR_QSPI					BIT(28)					 // Marvin map; writable on the C81
-#define	W218X_CIF_CNTL_DBG_EN_READ_CACHE							BIT(29)					 // Marvin map; writable on the C81
-#define	W218X_CIF_CNTL_DBG_EN_SWAP_PARAM_DURING_PACK				BIT(30)					 // Marvin map; writable on the C81
-#define	W218X_CIF_CNTL_DBG_CIF_SPARE_5								BIT(31)					 // Marvin map; writable on the C81
+#define	W218X_CIF_CNTL_DBG_DIS_WAITB_IN_4BIT						BIT(25)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_CNTL_DBG_EN_RETRY_INTERRUPT						BIT(26)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_CNTL_DBG_DIS_QSPI_READ_CFGREGS					BIT(27)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_CNTL_DBG_DIS_SDBUF0_DEC_FOR_QSPI					BIT(28)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_CNTL_DBG_EN_READ_CACHE							BIT(29)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_CNTL_DBG_EN_SWAP_PARAM_DURING_PACK				BIT(30)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_CNTL_DBG_CIF_SPARE_5								BIT(31)					 // Marvin map; writable on the W2182
 
 /* CPU interface prefetch control and rectangle access parameters */
 #define	W218X_CIF_PF_CNTL											0x0040
-#define	W218X_CIF_PF_CNTL_RECTANGLE_PITCH							GENMASK(7, 0)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_CIF_PF_CNTL_RECTANGLE_PITCH							GENMASK(7, 0)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_CIF_PF_CNTL_RECTANGLE_PITCH_SHIFT						0
-#define	W218X_CIF_PF_CNTL_RECTANGLE_LENGTH							GENMASK(15, 8)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_CIF_PF_CNTL_RECTANGLE_LENGTH							GENMASK(15, 8)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_CIF_PF_CNTL_RECTANGLE_LENGTH_SHIFT					8
-#define	W218X_CIF_PF_CNTL_DIS_UPPER_BYTE_TO_RST_READ_PATH			BIT(16)					 // Marvin map; writable on the C81
-#define	W218X_CIF_PF_CNTL_DIS_PRE_FETCH_MODE_INVAL					BIT(17)					 // Marvin map; writable on the C81
-#define	W218X_CIF_PF_CNTL_PF_SEL_FIFO_RDYI							BIT(18)					 // Marvin map; writable on the C81
-#define	W218X_CIF_PF_CNTL_PF_ASSERT_RD_DATA_RDY						GENMASK(20, 19)			 // Marvin map; writable on the C81
+#define	W218X_CIF_PF_CNTL_DIS_UPPER_BYTE_TO_RST_READ_PATH			BIT(16)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_PF_CNTL_DIS_PRE_FETCH_MODE_INVAL					BIT(17)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_PF_CNTL_PF_SEL_FIFO_RDYI							BIT(18)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_PF_CNTL_PF_ASSERT_RD_DATA_RDY						GENMASK(20, 19)			 // Marvin map; writable on the W2182
 #define	W218X_CIF_PF_CNTL_PF_ASSERT_RD_DATA_RDY_SHIFT				19
-#define	W218X_CIF_PF_CNTL_EN_POLL_DURING_PF							BIT(21)					 // Marvin map; writable on the C81
-#define	W218X_CIF_PF_CNTL_DIS_4DW_PF_BUF							BIT(22)					 // Marvin map; writable on the C81
-#define	W218X_CIF_PF_CNTL_EN_POLL_DURING_PF_FROM_SD					BIT(23)					 // Marvin map; writable on the C81
-#define	W218X_CIF_PF_CNTL_ABORT_READ_WHOLE_SECTOR_DURING_PF			BIT(24)					 // Marvin map; writable on the C81
-#define	W218X_CIF_PF_CNTL_DIS_SD_PF									BIT(25)					 // Marvin map; writable on the C81
-#define	W218X_CIF_PF_CNTL_DATA_LOST_ERR								BIT(26)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_CIF_PF_CNTL_PF_ADDR_ERR								BIT(27)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_CIF_PF_CNTL_PF_LOAD_MISMATCH_ERR						BIT(28)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_CIF_PF_CNTL_PF_LOAD_EMP_FIFO_ERR						BIT(29)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_CIF_PF_CNTL_CIF_SPARE_6_R								GENMASK(31, 30)			 // Marvin map; partly writable on the C81
+#define	W218X_CIF_PF_CNTL_EN_POLL_DURING_PF							BIT(21)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_PF_CNTL_DIS_4DW_PF_BUF							BIT(22)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_PF_CNTL_EN_POLL_DURING_PF_FROM_SD					BIT(23)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_PF_CNTL_ABORT_READ_WHOLE_SECTOR_DURING_PF			BIT(24)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_PF_CNTL_DIS_SD_PF									BIT(25)					 // Marvin map; writable on the W2182
+#define	W218X_CIF_PF_CNTL_DATA_LOST_ERR								BIT(26)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_CIF_PF_CNTL_PF_ADDR_ERR								BIT(27)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_CIF_PF_CNTL_PF_LOAD_MISMATCH_ERR						BIT(28)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_CIF_PF_CNTL_PF_LOAD_EMP_FIFO_ERR						BIT(29)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_CIF_PF_CNTL_CIF_SPARE_6_R								GENMASK(31, 30)			 // Marvin map; partly writable on the W2182
 #define	W218X_CIF_PF_CNTL_CIF_SPARE_6_R_SHIFT						30
 
-/* Not referenced by the C81 firmware; ati-host checks its reset value; reset 0x6680 */
+/* Not referenced by host firmware; ati-host checks its reset value; reset 0x6680 */
 #define	W218X_MMREG_048												0x0048
 #define	W218X_MMREG_048_UNK0										GENMASK(14, 0)			 // Writable
 #define	W218X_MMREG_048_UNK0_SHIFT									0
@@ -310,7 +310,7 @@
 #define	W218X_MMREG_048_UNK24										GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_MMREG_048_UNK24_SHIFT									24
 
-/* Not referenced by the C81 firmware; ati-host checks its reset value; reset 0xFFFFFC, like a 24-bit dword address */
+/* Not referenced by host firmware; ati-host checks its reset value; reset 0xFFFFFC, like a 24-bit dword address */
 #define	W218X_MMREG_04C												0x004C
 #define	W218X_MMREG_04C_UNK0										GENMASK(1, 0)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_MMREG_04C_UNK0_SHIFT									0
@@ -322,7 +322,7 @@
 #define	W218X_MMREG_04C_UNK29										GENMASK(31, 29)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_MMREG_04C_UNK29_SHIFT									29
 
-/* Not referenced by the C81 firmware; ati-host checks its reset value; reset 0xFFFFF0, like a 24-bit dword address */
+/* Not referenced by host firmware; ati-host checks its reset value; reset 0xFFFFF0, like a 24-bit dword address */
 #define	W218X_MMREG_050												0x0050
 #define	W218X_MMREG_050_UNK0										GENMASK(1, 0)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_MMREG_050_UNK0_SHIFT									0
@@ -351,25 +351,25 @@
 #define	W218X_PLL_REF_FB_DIV_PLL_FB_DIV_INT_SHIFT					8
 #define	W218X_PLL_REF_FB_DIV_UNK13									GENMASK(15, 13)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_PLL_REF_FB_DIV_UNK13_SHIFT							13
-#define	W218X_PLL_REF_FB_DIV_PLL_FB_DIV_FRAC						GENMASK(18, 16)			 // Marvin map; writable on the C81
+#define	W218X_PLL_REF_FB_DIV_PLL_FB_DIV_FRAC						GENMASK(18, 16)			 // Marvin map; writable on the W2182
 #define	W218X_PLL_REF_FB_DIV_PLL_FB_DIV_FRAC_SHIFT					16
 #define	W218X_PLL_REF_FB_DIV_UNK19									BIT(19)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_PLL_REF_FB_DIV_PLL_RESET_TIME							GENMASK(23, 20)			 // Marvin map; writable on the C81
+#define	W218X_PLL_REF_FB_DIV_PLL_RESET_TIME							GENMASK(23, 20)			 // Marvin map; writable on the W2182
 #define	W218X_PLL_REF_FB_DIV_PLL_RESET_TIME_SHIFT					20
-#define	W218X_PLL_REF_FB_DIV_PLL_LOCK_TIME							GENMASK(31, 24)			 // Marvin map; writable on the C81
+#define	W218X_PLL_REF_FB_DIV_PLL_LOCK_TIME							GENMASK(31, 24)			 // Marvin map; writable on the W2182
 #define	W218X_PLL_REF_FB_DIV_PLL_LOCK_TIME_SHIFT					24
 
 /* PLL2 control */
 #define	W218X_PLL_CNTL												0x0088
 #define	W218X_PLL_CNTL_PLL_PWDN										BIT(0)					 // Power down
 #define	W218X_PLL_CNTL_PLL_RESET									BIT(1)					 // Reset
-#define	W218X_PLL_CNTL_PLL_PM_EN									BIT(2)					 // Marvin map; writable on the C81
-#define	W218X_PLL_CNTL_PLL_MODE										BIT(3)					 // Marvin map; writable on the C81
-#define	W218X_PLL_CNTL_PLL_REFCLK_SEL								BIT(4)					 // Marvin map; writable on the C81
-#define	W218X_PLL_CNTL_PLL_FBCLK_SEL								BIT(5)					 // Marvin map; writable on the C81
-#define	W218X_PLL_CNTL_PLL_TCPOFF									BIT(6)					 // Marvin map; writable on the C81
-#define	W218X_PLL_CNTL_PLL_RING_OFF									BIT(7)					 // Marvin map; writable on the C81
-#define	W218X_PLL_CNTL_PLL_PCP										GENMASK(10, 8)			 // Marvin map; writable on the C81
+#define	W218X_PLL_CNTL_PLL_PM_EN									BIT(2)					 // Marvin map; writable on the W2182
+#define	W218X_PLL_CNTL_PLL_MODE										BIT(3)					 // Marvin map; writable on the W2182
+#define	W218X_PLL_CNTL_PLL_REFCLK_SEL								BIT(4)					 // Marvin map; writable on the W2182
+#define	W218X_PLL_CNTL_PLL_FBCLK_SEL								BIT(5)					 // Marvin map; writable on the W2182
+#define	W218X_PLL_CNTL_PLL_TCPOFF									BIT(6)					 // Marvin map; writable on the W2182
+#define	W218X_PLL_CNTL_PLL_RING_OFF									BIT(7)					 // Marvin map; writable on the W2182
+#define	W218X_PLL_CNTL_PLL_PCP										GENMASK(10, 8)			 // Marvin map; writable on the W2182
 #define	W218X_PLL_CNTL_PLL_PCP_SHIFT								8
 #define	W218X_PLL_CNTL_PLL_PVG										GENMASK(13, 11)			 // VCO gain
 #define	W218X_PLL_CNTL_PLL_PVG_SHIFT								11
@@ -380,9 +380,9 @@
 #define	W218X_PLL_CNTL_UNK17_SHIFT									17
 #define	W218X_PLL_CNTL_PLL_DACTAL									GENMASK(23, 20)			 // VCO calibration code
 #define	W218X_PLL_CNTL_PLL_DACTAL_SHIFT								20
-#define	W218X_PLL_CNTL_PLL_CP_CLIP									GENMASK(25, 24)			 // Marvin map; writable on the C81
+#define	W218X_PLL_CNTL_PLL_CP_CLIP									GENMASK(25, 24)			 // Marvin map; writable on the W2182
 #define	W218X_PLL_CNTL_PLL_CP_CLIP_SHIFT							24
-#define	W218X_PLL_CNTL_PLL_CONF										GENMASK(28, 26)			 // Marvin map; writable on the C81
+#define	W218X_PLL_CNTL_PLL_CONF										GENMASK(28, 26)			 // Marvin map; writable on the W2182
 #define	W218X_PLL_CNTL_PLL_CONF_SHIFT								26
 #define	W218X_PLL_CNTL_PLL_MBCTRL									GENMASK(30, 29)			 // VCO range
 #define	W218X_PLL_CNTL_PLL_MBCTRL_SHIFT								29
@@ -390,22 +390,22 @@
 
 /* S domain clock source control */
 #define	W218X_SCLK_CNTL												0x008C
-#define	W218X_SCLK_CNTL_SCLK_SRC_SEL								GENMASK(1, 0)			 // Marvin map; writable on the C81
+#define	W218X_SCLK_CNTL_SCLK_SRC_SEL								GENMASK(1, 0)			 // Marvin map; writable on the W2182
 #define	W218X_SCLK_CNTL_SCLK_SRC_SEL_SHIFT							0
 #define	W218X_SCLK_CNTL_SCLK_SRC_SEL_PLL2							0x1
 #define	W218X_SCLK_CNTL_UNK2										GENMASK(3, 2)			 // Writable, reset 0x0
 #define	W218X_SCLK_CNTL_UNK2_SHIFT									2
-#define	W218X_SCLK_CNTL_SCLK_POST_DIV_FAST							GENMASK(6, 4)			 // Marvin map; writable on the C81
+#define	W218X_SCLK_CNTL_SCLK_POST_DIV_FAST							GENMASK(6, 4)			 // Marvin map; writable on the W2182
 #define	W218X_SCLK_CNTL_SCLK_POST_DIV_FAST_SHIFT					4
 #define	W218X_SCLK_CNTL_UNK7										GENMASK(10, 7)			 // Writable, reset 0x0
 #define	W218X_SCLK_CNTL_UNK7_SHIFT									7
-#define	W218X_SCLK_CNTL_SCLK_POST_DIV_SLOW							GENMASK(13, 11)			 // Marvin map; writable on the C81
+#define	W218X_SCLK_CNTL_SCLK_POST_DIV_SLOW							GENMASK(13, 11)			 // Marvin map; writable on the W2182
 #define	W218X_SCLK_CNTL_SCLK_POST_DIV_SLOW_SHIFT					11
 #define	W218X_SCLK_CNTL_UNK14										BIT(14)					 // Writable, reset 0
-#define	W218X_SCLK_CNTL_DISP_CG_OK2SWITCH_EN						BIT(15)					 // Marvin map; writable on the C81
-#define	W218X_SCLK_CNTL_SCLK_FORCE_MUX								GENMASK(21, 16)			 // Marvin map; writable on the C81
+#define	W218X_SCLK_CNTL_DISP_CG_OK2SWITCH_EN						BIT(15)					 // Marvin map; writable on the W2182
+#define	W218X_SCLK_CNTL_SCLK_FORCE_MUX								GENMASK(21, 16)			 // Marvin map; writable on the W2182
 #define	W218X_SCLK_CNTL_SCLK_FORCE_MUX_SHIFT						16
-#define	W218X_SCLK_CNTL_BUSY_EXTEND_MUX								GENMASK(26, 22)			 // Marvin map; writable on the C81
+#define	W218X_SCLK_CNTL_BUSY_EXTEND_MUX								GENMASK(26, 22)			 // Marvin map; writable on the W2182
 #define	W218X_SCLK_CNTL_BUSY_EXTEND_MUX_SHIFT						22
 #define	W218X_SCLK_CNTL_UNK27										GENMASK(28, 27)			 // Writable, reset 0x0
 #define	W218X_SCLK_CNTL_UNK27_SHIFT									27
@@ -414,13 +414,13 @@
 
 /* P domain clock source control */
 #define	W218X_PCLK_SCLK_CNTL										0x0090
-#define	W218X_PCLK_SCLK_CNTL_PCLK_SRC_SEL							GENMASK(1, 0)			 // Marvin map; writable on the C81
+#define	W218X_PCLK_SCLK_CNTL_PCLK_SRC_SEL							GENMASK(1, 0)			 // Marvin map; writable on the W2182
 #define	W218X_PCLK_SCLK_CNTL_PCLK_SRC_SEL_SHIFT						0
-#define	W218X_PCLK_SCLK_CNTL_CG_DEBUG_PCLK							GENMASK(3, 2)			 // Marvin map; writable on the C81
+#define	W218X_PCLK_SCLK_CNTL_CG_DEBUG_PCLK							GENMASK(3, 2)			 // Marvin map; writable on the W2182
 #define	W218X_PCLK_SCLK_CNTL_CG_DEBUG_PCLK_SHIFT					2
-#define	W218X_PCLK_SCLK_CNTL_PCLK_POST_DIV							GENMASK(6, 4)			 // Marvin map; writable on the C81
+#define	W218X_PCLK_SCLK_CNTL_PCLK_POST_DIV							GENMASK(6, 4)			 // Marvin map; writable on the W2182
 #define	W218X_PCLK_SCLK_CNTL_PCLK_POST_DIV_SHIFT					4
-#define	W218X_PCLK_SCLK_CNTL_EREG_SCLK_TRACKS_E2_CLK				BIT(7)					 // Marvin map; writable on the C81
+#define	W218X_PCLK_SCLK_CNTL_EREG_SCLK_TRACKS_E2_CLK				BIT(7)					 // Marvin map; writable on the W2182
 #define	W218X_PCLK_SCLK_CNTL_UNK8									GENMASK(11, 8)			 // Writable, reset 0x2
 #define	W218X_PCLK_SCLK_CNTL_UNK8_SHIFT								8
 #define	W218X_PCLK_SCLK_CNTL_UNK12									GENMASK(31, 12)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
@@ -434,15 +434,15 @@
 #define	W218X_CLK_TEST_CNTL_TESTCLK_SEL_XTAL						0x2
 #define	W218X_CLK_TEST_CNTL_TESTCLK_SEL_VCLK						0x11
 #define	W218X_CLK_TEST_CNTL_TESTCLK_SEL_VCLK_SOURCE					0x16
-#define	W218X_CLK_TEST_CNTL_CG_DEBUG_TESTSEL						GENMASK(7, 5)			 // Marvin map; writable on the C81
+#define	W218X_CLK_TEST_CNTL_CG_DEBUG_TESTSEL						GENMASK(7, 5)			 // Marvin map; writable on the W2182
 #define	W218X_CLK_TEST_CNTL_CG_DEBUG_TESTSEL_SHIFT					5
 #define	W218X_CLK_TEST_CNTL_START_CHECK_FREQ						BIT(8)					 // Start counting
 #define	W218X_CLK_TEST_CNTL_TSTCOUNT_RST							BIT(9)					 // Reset the counter
-#define	W218X_CLK_TEST_CNTL_TESTCLK_THROUGH_VCLKO					BIT(10)					 // Marvin map; writable on the C81
+#define	W218X_CLK_TEST_CNTL_TESTCLK_THROUGH_VCLKO					BIT(10)					 // Marvin map; writable on the W2182
 #define	W218X_CLK_TEST_CNTL_UNK11									BIT(11)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_CLK_TEST_CNTL_PLL_LOCKED								BIT(12)					 // Marvin map; reads 0 after writes on the C81
+#define	W218X_CLK_TEST_CNTL_PLL_LOCKED								BIT(12)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_CLK_TEST_CNTL_UNK13									BIT(13)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_CLK_TEST_CNTL_PLL_32_LOCKED							BIT(14)					 // Marvin map; reads 1 after writes on the C81
+#define	W218X_CLK_TEST_CNTL_PLL_32_LOCKED							BIT(14)					 // Marvin map; reads 1 after writes on the W2182
 #define	W218X_CLK_TEST_CNTL_UNK15									BIT(15)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CLK_TEST_CNTL_TEST_COUNT								GENMASK(23, 16)			 // Counted clock edges
 #define	W218X_CLK_TEST_CNTL_TEST_COUNT_SHIFT						16
@@ -454,40 +454,40 @@
 
 /* Power management control */
 #define	W218X_PWRMGT_CNTL											0x0098
-#define	W218X_PWRMGT_CNTL_PWM_ENABLE								BIT(0)					 // Marvin map; writable on the C81
-#define	W218X_PWRMGT_CNTL_CG_DEBUG_PWM								BIT(1)					 // Marvin map; writable on the C81
+#define	W218X_PWRMGT_CNTL_PWM_ENABLE								BIT(0)					 // Marvin map; writable on the W2182
+#define	W218X_PWRMGT_CNTL_CG_DEBUG_PWM								BIT(1)					 // Marvin map; writable on the W2182
 #define	W218X_PWRMGT_CNTL_PWM_MODE_REQ								GENMASK(3, 2)			 // Requested power-management mode, reported in STATUS.SYSTEM_PWM_MODE
 #define	W218X_PWRMGT_CNTL_PWM_MODE_REQ_SHIFT						2
-#define	W218X_PWRMGT_CNTL_PWM_WAKEUP_COND							GENMASK(5, 4)			 // Marvin map; writable on the C81
+#define	W218X_PWRMGT_CNTL_PWM_WAKEUP_COND							GENMASK(5, 4)			 // Marvin map; writable on the W2182
 #define	W218X_PWRMGT_CNTL_PWM_WAKEUP_COND_SHIFT						4
-#define	W218X_PWRMGT_CNTL_PWM_FAST_NOML_HW_EN						BIT(6)					 // Marvin map; writable on the C81
-#define	W218X_PWRMGT_CNTL_PWM_NOML_FAST_HW_EN						BIT(7)					 // Marvin map; writable on the C81
-#define	W218X_PWRMGT_CNTL_PWM_FAST_NOML_COND						GENMASK(11, 8)			 // Marvin map; writable on the C81
+#define	W218X_PWRMGT_CNTL_PWM_FAST_NOML_HW_EN						BIT(6)					 // Marvin map; writable on the W2182
+#define	W218X_PWRMGT_CNTL_PWM_NOML_FAST_HW_EN						BIT(7)					 // Marvin map; writable on the W2182
+#define	W218X_PWRMGT_CNTL_PWM_FAST_NOML_COND						GENMASK(11, 8)			 // Marvin map; writable on the W2182
 #define	W218X_PWRMGT_CNTL_PWM_FAST_NOML_COND_SHIFT					8
-#define	W218X_PWRMGT_CNTL_PWM_NOML_FAST_COND						GENMASK(15, 12)			 // Marvin map; writable on the C81
+#define	W218X_PWRMGT_CNTL_PWM_NOML_FAST_COND						GENMASK(15, 12)			 // Marvin map; writable on the W2182
 #define	W218X_PWRMGT_CNTL_PWM_NOML_FAST_COND_SHIFT					12
-#define	W218X_PWRMGT_CNTL_PWM_IDLE_TIMER							GENMASK(23, 16)			 // Marvin map; writable on the C81
+#define	W218X_PWRMGT_CNTL_PWM_IDLE_TIMER							GENMASK(23, 16)			 // Marvin map; writable on the W2182
 #define	W218X_PWRMGT_CNTL_PWM_IDLE_TIMER_SHIFT						16
 #define	W218X_PWRMGT_CNTL_UNK24										GENMASK(31, 24)			 // Writable, reset 0x0
 #define	W218X_PWRMGT_CNTL_UNK24_SHIFT								24
 
 /* Power management control 2; the power init sets bits 5, 8, 13 and 14 */
 #define	W218X_PWRMGT_CNTL_2											0x009C
-#define	W218X_PWRMGT_CNTL_2_PWM_TIMER_EXTENDED						GENMASK(3, 0)			 // Marvin map; writable on the C81
+#define	W218X_PWRMGT_CNTL_2_PWM_TIMER_EXTENDED						GENMASK(3, 0)			 // Marvin map; writable on the W2182
 #define	W218X_PWRMGT_CNTL_2_PWM_TIMER_EXTENDED_SHIFT				0
-#define	W218X_PWRMGT_CNTL_2_SCLK_SEL_IGNORE_PWM						BIT(4)					 // Marvin map; writable on the C81
-#define	W218X_PWRMGT_CNTL_2_PCLK_SEL_IGNORE_PWM						BIT(5)					 // Marvin map; writable on the C81
-#define	W218X_PWRMGT_CNTL_2_SCLK_FREQ_CHANGE_ONLY_PLL_SRC			BIT(6)					 // Marvin map; writable on the C81
-#define	W218X_PWRMGT_CNTL_2_PWM_AUTO_SUSPEND_EN						BIT(7)					 // Marvin map; writable on the C81
-#define	W218X_PWRMGT_CNTL_2_PWM_WAKEUP_COND_EXT						BIT(8)					 // Marvin map; writable on the C81
+#define	W218X_PWRMGT_CNTL_2_SCLK_SEL_IGNORE_PWM						BIT(4)					 // Marvin map; writable on the W2182
+#define	W218X_PWRMGT_CNTL_2_PCLK_SEL_IGNORE_PWM						BIT(5)					 // Marvin map; writable on the W2182
+#define	W218X_PWRMGT_CNTL_2_SCLK_FREQ_CHANGE_ONLY_PLL_SRC			BIT(6)					 // Marvin map; writable on the W2182
+#define	W218X_PWRMGT_CNTL_2_PWM_AUTO_SUSPEND_EN						BIT(7)					 // Marvin map; writable on the W2182
+#define	W218X_PWRMGT_CNTL_2_PWM_WAKEUP_COND_EXT						BIT(8)					 // Marvin map; writable on the W2182
 #define	W218X_PWRMGT_CNTL_2_UNK9									BIT(9)					 // Cleared by ati_set_power_state for standby
 #define	W218X_PWRMGT_CNTL_2_UNK10									BIT(10)					 // Set by ati_set_power_state for standby mode 6 (PLL_32 off)
 #define	W218X_PWRMGT_CNTL_2_UNK11									BIT(11)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_PWRMGT_CNTL_2_UNK12									BIT(12)					 // Writable, reset 0
-#define	W218X_PWRMGT_CNTL_2_VCLK_SEL_IGNORE_PWM						BIT(13)					 // Marvin map; writable on the C81
-#define	W218X_PWRMGT_CNTL_2_CCLK_SEL_IGNORE_PWM						BIT(14)					 // Marvin map; writable on the C81
+#define	W218X_PWRMGT_CNTL_2_VCLK_SEL_IGNORE_PWM						BIT(13)					 // Marvin map; writable on the W2182
+#define	W218X_PWRMGT_CNTL_2_CCLK_SEL_IGNORE_PWM						BIT(14)					 // Marvin map; writable on the W2182
 #define	W218X_PWRMGT_CNTL_2_UNK15									BIT(15)					 // Writable, reset 0
-#define	W218X_PWRMGT_CNTL_2_PWM_BUSY_SUSPEND_TIMER					GENMASK(23, 16)			 // Marvin map; writable on the C81
+#define	W218X_PWRMGT_CNTL_2_PWM_BUSY_SUSPEND_TIMER					GENMASK(23, 16)			 // Marvin map; writable on the W2182
 #define	W218X_PWRMGT_CNTL_2_PWM_BUSY_SUSPEND_TIMER_SHIFT			16
 #define	W218X_PWRMGT_CNTL_2_UNK24									GENMASK(31, 24)			 // Writable, reset 0x0
 #define	W218X_PWRMGT_CNTL_2_UNK24_SHIFT								24
@@ -508,13 +508,13 @@
 
 /* PLL_32 reference and feedback dividers */
 #define	W218X_PLL_32_REF_FB_DIV										0x00B4
-#define	W218X_PLL_32_REF_FB_DIV_PLL_32_FB_DIV						GENMASK(7, 0)			 // Marvin map; writable on the C81
+#define	W218X_PLL_32_REF_FB_DIV_PLL_32_FB_DIV						GENMASK(7, 0)			 // Marvin map; writable on the W2182
 #define	W218X_PLL_32_REF_FB_DIV_PLL_32_FB_DIV_SHIFT					0
-#define	W218X_PLL_32_REF_FB_DIV_PLL_32_RESET_TIME					GENMASK(9, 8)			 // Marvin map; writable on the C81
+#define	W218X_PLL_32_REF_FB_DIV_PLL_32_RESET_TIME					GENMASK(9, 8)			 // Marvin map; writable on the W2182
 #define	W218X_PLL_32_REF_FB_DIV_PLL_32_RESET_TIME_SHIFT				8
-#define	W218X_PLL_32_REF_FB_DIV_PLL_32_LOCK_TIME					GENMASK(15, 10)			 // Marvin map; writable on the C81
+#define	W218X_PLL_32_REF_FB_DIV_PLL_32_LOCK_TIME					GENMASK(15, 10)			 // Marvin map; writable on the W2182
 #define	W218X_PLL_32_REF_FB_DIV_PLL_32_LOCK_TIME_SHIFT				10
-#define	W218X_PLL_32_REF_FB_DIV_PLL_32_REF_DIV						GENMASK(17, 16)			 // Marvin map; writable on the C81
+#define	W218X_PLL_32_REF_FB_DIV_PLL_32_REF_DIV						GENMASK(17, 16)			 // Marvin map; writable on the W2182
 #define	W218X_PLL_32_REF_FB_DIV_PLL_32_REF_DIV_SHIFT				16
 #define	W218X_PLL_32_REF_FB_DIV_UNK18								BIT(18)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_PLL_32_REF_FB_DIV_UNK19								GENMASK(27, 19)			 // Writable, reset 0x20
@@ -526,27 +526,27 @@
 
 /* PLL_32 control */
 #define	W218X_PLL_32_CNTL											0x00B8
-#define	W218X_PLL_32_CNTL_PLL_32_PWDN								BIT(0)					 // Marvin map; writable on the C81
-#define	W218X_PLL_32_CNTL_PLL_32_RESET								BIT(1)					 // Marvin map; writable on the C81
-#define	W218X_PLL_32_CNTL_PLL_32_PM_EN								BIT(2)					 // Marvin map; writable on the C81
-#define	W218X_PLL_32_CNTL_PLL_32_PCP								GENMASK(5, 3)			 // Marvin map; writable on the C81
+#define	W218X_PLL_32_CNTL_PLL_32_PWDN								BIT(0)					 // Marvin map; writable on the W2182
+#define	W218X_PLL_32_CNTL_PLL_32_RESET								BIT(1)					 // Marvin map; writable on the W2182
+#define	W218X_PLL_32_CNTL_PLL_32_PM_EN								BIT(2)					 // Marvin map; writable on the W2182
+#define	W218X_PLL_32_CNTL_PLL_32_PCP								GENMASK(5, 3)			 // Marvin map; writable on the W2182
 #define	W218X_PLL_32_CNTL_PLL_32_PCP_SHIFT							3
-#define	W218X_PLL_32_CNTL_PLL_32_PDC								GENMASK(7, 6)			 // Marvin map; writable on the C81
+#define	W218X_PLL_32_CNTL_PLL_32_PDC								GENMASK(7, 6)			 // Marvin map; writable on the W2182
 #define	W218X_PLL_32_CNTL_PLL_32_PDC_SHIFT							6
-#define	W218X_PLL_32_CNTL_PLL_32_MODE								BIT(8)					 // Marvin map; writable on the C81
-#define	W218X_PLL_32_CNTL_PLL_32_REFCLK_SEL							BIT(9)					 // Marvin map; writable on the C81
-#define	W218X_PLL_32_CNTL_PLL_32_FBCLK_SEL							BIT(10)					 // Marvin map; writable on the C81
-#define	W218X_PLL_32_CNTL_PLL_32_TMONEN								BIT(11)					 // Marvin map; writable on the C81
-#define	W218X_PLL_32_CNTL_PLL_32_PVG								GENMASK(15, 12)			 // Marvin map; writable on the C81
+#define	W218X_PLL_32_CNTL_PLL_32_MODE								BIT(8)					 // Marvin map; writable on the W2182
+#define	W218X_PLL_32_CNTL_PLL_32_REFCLK_SEL							BIT(9)					 // Marvin map; writable on the W2182
+#define	W218X_PLL_32_CNTL_PLL_32_FBCLK_SEL							BIT(10)					 // Marvin map; writable on the W2182
+#define	W218X_PLL_32_CNTL_PLL_32_TMONEN								BIT(11)					 // Marvin map; writable on the W2182
+#define	W218X_PLL_32_CNTL_PLL_32_PVG								GENMASK(15, 12)			 // Marvin map; writable on the W2182
 #define	W218X_PLL_32_CNTL_PLL_32_PVG_SHIFT							12
 #define	W218X_PLL_32_CNTL_UNK16										GENMASK(31, 16)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_PLL_32_CNTL_UNK16_SHIFT								16
 
 /* CCLK source and divider */
 #define	W218X_CCLK_CNTL												0x00BC
-#define	W218X_CCLK_CNTL_CCLK_SRC_SEL								GENMASK(1, 0)			 // Marvin map; writable on the C81
+#define	W218X_CCLK_CNTL_CCLK_SRC_SEL								GENMASK(1, 0)			 // Marvin map; writable on the W2182
 #define	W218X_CCLK_CNTL_CCLK_SRC_SEL_SHIFT							0
-#define	W218X_CCLK_CNTL_CCLK_POST_DIV								GENMASK(4, 2)			 // Marvin map; writable on the C81
+#define	W218X_CCLK_CNTL_CCLK_POST_DIV								GENMASK(4, 2)			 // Marvin map; writable on the W2182
 #define	W218X_CCLK_CNTL_CCLK_POST_DIV_SHIFT							2
 #define	W218X_CCLK_CNTL_UNK5										GENMASK(7, 5)			 // Writable, reset 0x0
 #define	W218X_CCLK_CNTL_UNK5_SHIFT									5
@@ -592,7 +592,7 @@
 #define	W218X_MMREG_0C4_UNK29										GENMASK(31, 29)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_MMREG_0C4_UNK29_SHIFT									29
 
-/* PLL_32_I2S dividers (W2282 TRM Figure 3.64: 9-bit and 10-bit); programmed by ati_configure_pll32_i2s, left off on the C81 */
+/* PLL_32_I2S dividers (W2282 TRM Figure 3.64: 9-bit and 10-bit); programmed by ati_configure_pll32_i2s, left off on the W2182 */
 #define	W218X_PLL_32_I2S_REF_FB_DIV									0x00D0
 #define	W218X_PLL_32_I2S_REF_FB_DIV_FB_DIV							GENMASK(9, 0)			 // Divider - 1 from the clock table
 #define	W218X_PLL_32_I2S_REF_FB_DIV_FB_DIV_SHIFT					0
@@ -607,7 +607,7 @@
 #define	W218X_PLL_32_I2S_REF_FB_DIV_UNK29_SHIFT						29
 #define	W218X_PLL_32_I2S_REF_FB_DIV_UNK31							BIT(31)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
 
-/* PLL_32_I2S control, PLL_32_CNTL layout (W2282 TRM Figure 3.64); left off on the C81 */
+/* PLL_32_I2S control, PLL_32_CNTL layout (W2282 TRM Figure 3.64); left off on the W2182 */
 #define	W218X_PLL_32_I2S_CNTL										0x00D4
 #define	W218X_PLL_32_I2S_CNTL_PWDN									BIT(0)					 // Power down
 #define	W218X_PLL_32_I2S_CNTL_RESET									BIT(1)					 // Reset
@@ -672,75 +672,75 @@
 
 /* Engine status */
 #define	W218X_RBBM_STATUS											0x0140
-#define	W218X_RBBM_STATUS_CMDFIFO_AVAIL								GENMASK(6, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RBBM_STATUS_CMDFIFO_AVAIL								GENMASK(6, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RBBM_STATUS_CMDFIFO_AVAIL_SHIFT						0
 #define	W218X_RBBM_STATUS_UNK7										BIT(7)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_RBBM_STATUS_HIRQ_ON_RBB								BIT(8)					 // Marvin map; reads 1 after writes on the C81
-#define	W218X_RBBM_STATUS_CPRQ_ON_RBB								BIT(9)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RBBM_STATUS_CFRQ_ON_RBB								BIT(10)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RBBM_STATUS_HIRQ_IN_RTBUF								BIT(11)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RBBM_STATUS_CPRQ_IN_RTBUF								BIT(12)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RBBM_STATUS_CFRQ_IN_RTBUF								BIT(13)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RBBM_STATUS_CF_PIPE_BUSY								BIT(14)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RBBM_STATUS_ENG_EV_BUSY								BIT(15)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RBBM_STATUS_CP_CMDSTRM_BUSY							BIT(16)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RBBM_STATUS_E2_BUSY									BIT(17)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RBBM_STATUS_JM_BUSY									BIT(18)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RBBM_STATUS_BM_NOT_CLEAN								BIT(19)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RBBM_STATUS_E3_BUSY									BIT(20)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RBBM_STATUS_SAB_BUSY									BIT(21)					 // Marvin map; reads 0 after writes on the C81
+#define	W218X_RBBM_STATUS_HIRQ_ON_RBB								BIT(8)					 // Marvin map; reads 1 after writes on the W2182
+#define	W218X_RBBM_STATUS_CPRQ_ON_RBB								BIT(9)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RBBM_STATUS_CFRQ_ON_RBB								BIT(10)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RBBM_STATUS_HIRQ_IN_RTBUF								BIT(11)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RBBM_STATUS_CPRQ_IN_RTBUF								BIT(12)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RBBM_STATUS_CFRQ_IN_RTBUF								BIT(13)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RBBM_STATUS_CF_PIPE_BUSY								BIT(14)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RBBM_STATUS_ENG_EV_BUSY								BIT(15)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RBBM_STATUS_CP_CMDSTRM_BUSY							BIT(16)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RBBM_STATUS_E2_BUSY									BIT(17)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RBBM_STATUS_JM_BUSY									BIT(18)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RBBM_STATUS_BM_NOT_CLEAN								BIT(19)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RBBM_STATUS_E3_BUSY									BIT(20)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RBBM_STATUS_SAB_BUSY									BIT(21)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_RBBM_STATUS_UNK22										GENMASK(30, 22)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RBBM_STATUS_UNK22_SHIFT								22
 #define	W218X_RBBM_STATUS_GUI_ACTIVE								BIT(31)					 // 2D engine busy
 
 /* Register backbone control: settle and abort timing */
 #define	W218X_RBBM_CNTL												0x0144
-#define	W218X_RBBM_CNTL_RB_SETTLE									GENMASK(3, 0)			 // Marvin map; writable on the C81
+#define	W218X_RBBM_CNTL_RB_SETTLE									GENMASK(3, 0)			 // Marvin map; writable on the W2182
 #define	W218X_RBBM_CNTL_RB_SETTLE_SHIFT								0
-#define	W218X_RBBM_CNTL_ABORTCLKS_HI								GENMASK(6, 4)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_RBBM_CNTL_ABORTCLKS_HI								GENMASK(6, 4)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_RBBM_CNTL_ABORTCLKS_HI_SHIFT							4
 #define	W218X_RBBM_CNTL_UNK7										BIT(7)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_RBBM_CNTL_ABORTCLKS_CP								GENMASK(10, 8)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_RBBM_CNTL_ABORTCLKS_CP								GENMASK(10, 8)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_RBBM_CNTL_ABORTCLKS_CP_SHIFT							8
 #define	W218X_RBBM_CNTL_UNK11										BIT(11)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_RBBM_CNTL_ABORTCLKS_CFIFO								GENMASK(14, 12)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_RBBM_CNTL_ABORTCLKS_CFIFO								GENMASK(14, 12)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_RBBM_CNTL_ABORTCLKS_CFIFO_SHIFT						12
 #define	W218X_RBBM_CNTL_UNK15										BIT(15)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_RBBM_CNTL_CPQ_DATA_SWAP								BIT(16)					 // Marvin map; writable on the C81
-#define	W218X_RBBM_CNTL_NO_ABORT_I2C								BIT(17)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RBBM_CNTL_NO_ABORT_E3									BIT(18)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RBBM_CNTL_NO_ABORT_RTDMA								BIT(19)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RBBM_CNTL_NO_ABORT_SAB								BIT(20)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RBBM_CNTL_NO_ABORT_IDCT								BIT(21)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RBBM_CNTL_NO_ABORT_USB								BIT(22)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RBBM_CNTL_NO_ABORT_TS									BIT(23)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RBBM_CNTL_NO_ABORT_CP									BIT(24)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RBBM_CNTL_NO_ABORT_HI									BIT(25)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RBBM_CNTL_NO_ABORT_SD									BIT(26)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RBBM_CNTL_NO_ABORT_MC									BIT(27)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RBBM_CNTL_NO_ABORT_BM									BIT(28)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RBBM_CNTL_NO_ABORT_VIP								BIT(29)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RBBM_CNTL_NO_ABORT_DISP								BIT(30)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RBBM_CNTL_NO_ABORT_CG									BIT(31)					 // Marvin map; reads 0 after writes on the C81
+#define	W218X_RBBM_CNTL_CPQ_DATA_SWAP								BIT(16)					 // Marvin map; writable on the W2182
+#define	W218X_RBBM_CNTL_NO_ABORT_I2C								BIT(17)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RBBM_CNTL_NO_ABORT_E3									BIT(18)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RBBM_CNTL_NO_ABORT_RTDMA								BIT(19)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RBBM_CNTL_NO_ABORT_SAB								BIT(20)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RBBM_CNTL_NO_ABORT_IDCT								BIT(21)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RBBM_CNTL_NO_ABORT_USB								BIT(22)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RBBM_CNTL_NO_ABORT_TS									BIT(23)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RBBM_CNTL_NO_ABORT_CP									BIT(24)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RBBM_CNTL_NO_ABORT_HI									BIT(25)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RBBM_CNTL_NO_ABORT_SD									BIT(26)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RBBM_CNTL_NO_ABORT_MC									BIT(27)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RBBM_CNTL_NO_ABORT_BM									BIT(28)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RBBM_CNTL_NO_ABORT_VIP								BIT(29)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RBBM_CNTL_NO_ABORT_DISP								BIT(30)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RBBM_CNTL_NO_ABORT_CG									BIT(31)					 // Marvin map; reads 0 after writes on the W2182
 
 /* Block soft resets; bit 20 holds media DSP 0 */
 #define	W218X_RBBM_SOFT_RESET										0x0148
-#define	W218X_RBBM_SOFT_RESET_SOFT_RESET_CP							BIT(0)					 // Marvin map; writable on the C81
-#define	W218X_RBBM_SOFT_RESET_SOFT_RESET_HI							BIT(1)					 // Marvin map; writable on the C81
-#define	W218X_RBBM_SOFT_RESET_SOFT_RESET_TS							BIT(2)					 // Marvin map; writable on the C81
+#define	W218X_RBBM_SOFT_RESET_SOFT_RESET_CP							BIT(0)					 // Marvin map; writable on the W2182
+#define	W218X_RBBM_SOFT_RESET_SOFT_RESET_HI							BIT(1)					 // Marvin map; writable on the W2182
+#define	W218X_RBBM_SOFT_RESET_SOFT_RESET_TS							BIT(2)					 // Marvin map; writable on the W2182
 #define	W218X_RBBM_SOFT_RESET_JPEG									BIT(3)					 // JPEG reset; a pulse before each encode lets the output channel finish (ati-vip)
-#define	W218X_RBBM_SOFT_RESET_SOFT_RESET_E3							BIT(4)					 // Marvin map; writable on the C81
-#define	W218X_RBBM_SOFT_RESET_SOFT_RESET_E2							BIT(5)					 // Marvin map; writable on the C81
-#define	W218X_RBBM_SOFT_RESET_SOFT_RESET_USB						BIT(6)					 // Marvin map; writable on the C81
-#define	W218X_RBBM_SOFT_RESET_SOFT_RESET_SD							BIT(7)					 // Marvin map; writable on the C81
-#define	W218X_RBBM_SOFT_RESET_SOFT_RESET_MC							BIT(8)					 // Marvin map; writable on the C81
-#define	W218X_RBBM_SOFT_RESET_SOFT_RESET_BM							BIT(9)					 // Marvin map; writable on the C81
+#define	W218X_RBBM_SOFT_RESET_SOFT_RESET_E3							BIT(4)					 // Marvin map; writable on the W2182
+#define	W218X_RBBM_SOFT_RESET_SOFT_RESET_E2							BIT(5)					 // Marvin map; writable on the W2182
+#define	W218X_RBBM_SOFT_RESET_SOFT_RESET_USB						BIT(6)					 // Marvin map; writable on the W2182
+#define	W218X_RBBM_SOFT_RESET_SOFT_RESET_SD							BIT(7)					 // Marvin map; writable on the W2182
+#define	W218X_RBBM_SOFT_RESET_SOFT_RESET_MC							BIT(8)					 // Marvin map; writable on the W2182
+#define	W218X_RBBM_SOFT_RESET_SOFT_RESET_BM							BIT(9)					 // Marvin map; writable on the W2182
 #define	W218X_RBBM_SOFT_RESET_VIP									BIT(10)					 // VIP reset; a pulse rearms capture after a stop in mid-frame (ati-vip)
-#define	W218X_RBBM_SOFT_RESET_SOFT_RESET_DISP						BIT(11)					 // Marvin map; writable on the C81
-#define	W218X_RBBM_SOFT_RESET_SOFT_RESET_CG							BIT(12)					 // Marvin map; writable on the C81
-#define	W218X_RBBM_SOFT_RESET_SOFT_RESET_SAB						BIT(13)					 // Marvin map; writable on the C81
-#define	W218X_RBBM_SOFT_RESET_SOFT_RESET_I2C						BIT(14)					 // Marvin map; writable on the C81
-#define	W218X_RBBM_SOFT_RESET_SOFT_RESET_QSPI						BIT(15)					 // Marvin map; writable on the C81
+#define	W218X_RBBM_SOFT_RESET_SOFT_RESET_DISP						BIT(11)					 // Marvin map; writable on the W2182
+#define	W218X_RBBM_SOFT_RESET_SOFT_RESET_CG							BIT(12)					 // Marvin map; writable on the W2182
+#define	W218X_RBBM_SOFT_RESET_SOFT_RESET_SAB						BIT(13)					 // Marvin map; writable on the W2182
+#define	W218X_RBBM_SOFT_RESET_SOFT_RESET_I2C						BIT(14)					 // Marvin map; writable on the W2182
+#define	W218X_RBBM_SOFT_RESET_SOFT_RESET_QSPI						BIT(15)					 // Marvin map; writable on the W2182
 #define	W218X_RBBM_SOFT_RESET_UNK16									GENMASK(19, 16)			 // Writable, reset 0x0
 #define	W218X_RBBM_SOFT_RESET_UNK16_SHIFT							16
 #define	W218X_RBBM_SOFT_RESET_DSP0									BIT(20)					 // Hold media DSP 0 in reset
@@ -749,16 +749,16 @@
 #define	W218X_RBBM_SOFT_RESET_UNK23									GENMASK(31, 23)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RBBM_SOFT_RESET_UNK23_SHIFT							23
 
-/* Not referenced by the C81 firmware; ati-host checks its reset value; reset 0x800 */
+/* Not referenced by host firmware; ati-host checks its reset value; reset 0x800 */
 #define	W218X_MMREG_154												0x0154
 #define	W218X_MMREG_154_UNK0										GENMASK(9, 0)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_MMREG_154_UNK0_SHIFT									0
 #define	W218X_MMREG_154_UNK10										GENMASK(31, 10)			 // Writable
 #define	W218X_MMREG_154_UNK10_SHIFT									10
 
-/* The 705P firmware writes 0x244 with the display interfaces (ati_configure_display_interfaces) */
+/* Host firmware writes 0x244 with the display interfaces (ati_configure_display_interfaces) */
 #define	W218X_MMREG_158												0x0158
-#define	W218X_MMREG_158_UNK0										GENMASK(31, 0)			 // Written 0x244 by the 705P firmware
+#define	W218X_MMREG_158_UNK0										GENMASK(31, 0)			 // Written 0x244 by host firmware
 #define	W218X_MMREG_158_UNK0_SHIFT									0
 
 /* Media DSP interrupt masks; the firmware clears a bit to let that core interrupt the host */
@@ -775,10 +775,10 @@
 /* Memory controller channel enables; the firmware sets EN_MEM_CH1 and EN_MEM_CH2 */
 #define	W218X_MEM_CNTL												0x0180
 #define	W218X_MEM_CNTL_UNK0											BIT(0)					 // Writable, reset 1
-#define	W218X_MEM_CNTL_EN_MEM_CH1									BIT(1)					 // Marvin map; writable on the C81
-#define	W218X_MEM_CNTL_EN_MEM_CH2									BIT(2)					 // Marvin map; writable on the C81
-#define	W218X_MEM_CNTL_INT_MEM_MAPPING								BIT(3)					 // Marvin map; writable on the C81
-#define	W218X_MEM_CNTL_MC_CIF_CLEAN_DELAY							GENMASK(5, 4)			 // Marvin map; writable on the C81
+#define	W218X_MEM_CNTL_EN_MEM_CH1									BIT(1)					 // Marvin map; writable on the W2182
+#define	W218X_MEM_CNTL_EN_MEM_CH2									BIT(2)					 // Marvin map; writable on the W2182
+#define	W218X_MEM_CNTL_INT_MEM_MAPPING								BIT(3)					 // Marvin map; writable on the W2182
+#define	W218X_MEM_CNTL_MC_CIF_CLEAN_DELAY							GENMASK(5, 4)			 // Marvin map; writable on the W2182
 #define	W218X_MEM_CNTL_MC_CIF_CLEAN_DELAY_SHIFT						4
 #define	W218X_MEM_CNTL_UNK6											GENMASK(10, 6)			 // Writable, reset 0xD
 #define	W218X_MEM_CNTL_UNK6_SHIFT									6
@@ -787,11 +787,11 @@
 
 /* Memory arbiter */
 #define	W218X_MEM_ARB												0x0184
-#define	W218X_MEM_ARB_DISP_TIME_SLOT								GENMASK(3, 0)			 // Marvin map; writable on the C81
+#define	W218X_MEM_ARB_DISP_TIME_SLOT								GENMASK(3, 0)			 // Marvin map; writable on the W2182
 #define	W218X_MEM_ARB_DISP_TIME_SLOT_SHIFT							0
-#define	W218X_MEM_ARB_DISP_TIMER									GENMASK(7, 4)			 // Marvin map; writable on the C81
+#define	W218X_MEM_ARB_DISP_TIMER									GENMASK(7, 4)			 // Marvin map; writable on the W2182
 #define	W218X_MEM_ARB_DISP_TIMER_SHIFT								4
-#define	W218X_MEM_ARB_ARB_OPTION									BIT(8)					 // Marvin map; writable on the C81
+#define	W218X_MEM_ARB_ARB_OPTION									BIT(8)					 // Marvin map; writable on the W2182
 #define	W218X_MEM_ARB_UNK9											BIT(9)					 // Writable, reset 0
 #define	W218X_MEM_ARB_UNK10											GENMASK(31, 10)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_MEM_ARB_UNK10_SHIFT									10
@@ -805,31 +805,31 @@
 
 /* External SDRAM control */
 #define	W218X_MEM_EXT_CNTL											0x018C
-#define	W218X_MEM_EXT_CNTL_MEM_EXT_ENABLE							BIT(0)					 // Wallaby map; writable on the C81
-#define	W218X_MEM_EXT_CNTL_MEM_AP_ENABLE							BIT(1)					 // Wallaby map; writable on the C81
-#define	W218X_MEM_EXT_CNTL_MEM_ADDR_MAPPING							GENMASK(3, 2)			 // Wallaby map; partly writable on the C81
+#define	W218X_MEM_EXT_CNTL_MEM_EXT_ENABLE							BIT(0)					 // Wallaby map; writable on the W2182
+#define	W218X_MEM_EXT_CNTL_MEM_AP_ENABLE							BIT(1)					 // Wallaby map; writable on the W2182
+#define	W218X_MEM_EXT_CNTL_MEM_ADDR_MAPPING							GENMASK(3, 2)			 // Wallaby map; partly writable on the W2182
 #define	W218X_MEM_EXT_CNTL_MEM_ADDR_MAPPING_SHIFT					2
-#define	W218X_MEM_EXT_CNTL_MEM_WDOE_CNTL							GENMASK(5, 4)			 // Wallaby map; writable on the C81
+#define	W218X_MEM_EXT_CNTL_MEM_WDOE_CNTL							GENMASK(5, 4)			 // Wallaby map; writable on the W2182
 #define	W218X_MEM_EXT_CNTL_MEM_WDOE_CNTL_SHIFT						4
-#define	W218X_MEM_EXT_CNTL_MEM_WDOE_EXTEND							BIT(6)					 // Wallaby map; writable on the C81
+#define	W218X_MEM_EXT_CNTL_MEM_WDOE_EXTEND							BIT(6)					 // Wallaby map; writable on the W2182
 #define	W218X_MEM_EXT_CNTL_UNK7										BIT(7)					 // Writable, reset 0
-#define	W218X_MEM_EXT_CNTL_MEM_PAGE_TIMER							GENMASK(15, 8)			 // Wallaby map; writable on the C81
+#define	W218X_MEM_EXT_CNTL_MEM_PAGE_TIMER							GENMASK(15, 8)			 // Wallaby map; writable on the W2182
 #define	W218X_MEM_EXT_CNTL_MEM_PAGE_TIMER_SHIFT						8
-#define	W218X_MEM_EXT_CNTL_MEM_DYNAMIC_CKE							BIT(16)					 // Wallaby map; writable on the C81
-#define	W218X_MEM_EXT_CNTL_MEM_SDRAM_TRI_EN							BIT(17)					 // Wallaby map; writable on the C81
-#define	W218X_MEM_EXT_CNTL_MEM_SELF_REFRESH_EN						BIT(18)					 // Wallaby map; writable on the C81
+#define	W218X_MEM_EXT_CNTL_MEM_DYNAMIC_CKE							BIT(16)					 // Wallaby map; writable on the W2182
+#define	W218X_MEM_EXT_CNTL_MEM_SDRAM_TRI_EN							BIT(17)					 // Wallaby map; writable on the W2182
+#define	W218X_MEM_EXT_CNTL_MEM_SELF_REFRESH_EN						BIT(18)					 // Wallaby map; writable on the W2182
 #define	W218X_MEM_EXT_CNTL_MEM_POWER_DOWN							BIT(19)					 // Power the SDRAM down; clearing it powers the SDRAM up
-#define	W218X_MEM_EXT_CNTL_MEM_HW_POWER_DOWN_EN						BIT(20)					 // Wallaby map; writable on the C81
-#define	W218X_MEM_EXT_CNTL_MEM_POWER_DOWN_STAT						BIT(21)					 // Wallaby map; writable on the C81
+#define	W218X_MEM_EXT_CNTL_MEM_HW_POWER_DOWN_EN						BIT(20)					 // Wallaby map; writable on the W2182
+#define	W218X_MEM_EXT_CNTL_MEM_POWER_DOWN_STAT						BIT(21)					 // Wallaby map; writable on the W2182
 #define	W218X_MEM_EXT_CNTL_UNK22									GENMASK(24, 22)			 // Writable, reset 0x0
 #define	W218X_MEM_EXT_CNTL_UNK22_SHIFT								22
-#define	W218X_MEM_EXT_CNTL_MEM_PD_MCK								BIT(25)					 // Wallaby map; writable on the C81
-#define	W218X_MEM_EXT_CNTL_MEM_PD_MA								BIT(26)					 // Wallaby map; writable on the C81
-#define	W218X_MEM_EXT_CNTL_MEM_PD_MDQ								BIT(27)					 // Wallaby map; writable on the C81
-#define	W218X_MEM_EXT_CNTL_MEM_TRISTATE_MCK							BIT(28)					 // Wallaby map; writable on the C81
-#define	W218X_MEM_EXT_CNTL_MEM_TRISTATE_MA							BIT(29)					 // Wallaby map; writable on the C81
-#define	W218X_MEM_EXT_CNTL_MEM_TRISTATE_MCKE						BIT(30)					 // Wallaby map; writable on the C81
-#define	W218X_MEM_EXT_CNTL_MEM_INVERT_MCK							BIT(31)					 // Wallaby map; writable on the C81
+#define	W218X_MEM_EXT_CNTL_MEM_PD_MCK								BIT(25)					 // Wallaby map; writable on the W2182
+#define	W218X_MEM_EXT_CNTL_MEM_PD_MA								BIT(26)					 // Wallaby map; writable on the W2182
+#define	W218X_MEM_EXT_CNTL_MEM_PD_MDQ								BIT(27)					 // Wallaby map; writable on the W2182
+#define	W218X_MEM_EXT_CNTL_MEM_TRISTATE_MCK							BIT(28)					 // Wallaby map; writable on the W2182
+#define	W218X_MEM_EXT_CNTL_MEM_TRISTATE_MA							BIT(29)					 // Wallaby map; writable on the W2182
+#define	W218X_MEM_EXT_CNTL_MEM_TRISTATE_MCKE						BIT(30)					 // Wallaby map; writable on the W2182
+#define	W218X_MEM_EXT_CNTL_MEM_INVERT_MCK							BIT(31)					 // Wallaby map; writable on the W2182
 
 /* External SDRAM location in the chip address space */
 #define	W218X_MC_EXT_MEM_LOCATION									0x0190
@@ -840,69 +840,69 @@
 
 /* External SDRAM timing; the firmware writes the refresh period to bits 31:24 */
 #define	W218X_MEM_EXT_TIMING_CNTL									0x0194
-#define	W218X_MEM_EXT_TIMING_CNTL_MEM_TRP							GENMASK(1, 0)			 // Wallaby map; writable on the C81
+#define	W218X_MEM_EXT_TIMING_CNTL_MEM_TRP							GENMASK(1, 0)			 // Wallaby map; writable on the W2182
 #define	W218X_MEM_EXT_TIMING_CNTL_MEM_TRP_SHIFT						0
-#define	W218X_MEM_EXT_TIMING_CNTL_MEM_TRCD							GENMASK(3, 2)			 // Wallaby map; writable on the C81
+#define	W218X_MEM_EXT_TIMING_CNTL_MEM_TRCD							GENMASK(3, 2)			 // Wallaby map; writable on the W2182
 #define	W218X_MEM_EXT_TIMING_CNTL_MEM_TRCD_SHIFT					2
-#define	W218X_MEM_EXT_TIMING_CNTL_MEM_TRAS							GENMASK(6, 4)			 // Wallaby map; writable on the C81
+#define	W218X_MEM_EXT_TIMING_CNTL_MEM_TRAS							GENMASK(6, 4)			 // Wallaby map; writable on the W2182
 #define	W218X_MEM_EXT_TIMING_CNTL_MEM_TRAS_SHIFT					4
 #define	W218X_MEM_EXT_TIMING_CNTL_UNK7								BIT(7)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_MEM_EXT_TIMING_CNTL_MEM_TRRD							GENMASK(9, 8)			 // Wallaby map; writable on the C81
+#define	W218X_MEM_EXT_TIMING_CNTL_MEM_TRRD							GENMASK(9, 8)			 // Wallaby map; writable on the W2182
 #define	W218X_MEM_EXT_TIMING_CNTL_MEM_TRRD_SHIFT					8
-#define	W218X_MEM_EXT_TIMING_CNTL_MEM_TR2W							GENMASK(11, 10)			 // Wallaby map; writable on the C81
+#define	W218X_MEM_EXT_TIMING_CNTL_MEM_TR2W							GENMASK(11, 10)			 // Wallaby map; writable on the W2182
 #define	W218X_MEM_EXT_TIMING_CNTL_MEM_TR2W_SHIFT					10
-#define	W218X_MEM_EXT_TIMING_CNTL_MEM_TWR							GENMASK(13, 12)			 // Wallaby map; writable on the C81
+#define	W218X_MEM_EXT_TIMING_CNTL_MEM_TWR							GENMASK(13, 12)			 // Wallaby map; writable on the W2182
 #define	W218X_MEM_EXT_TIMING_CNTL_MEM_TWR_SHIFT						12
 #define	W218X_MEM_EXT_TIMING_CNTL_UNK14								GENMASK(17, 14)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_MEM_EXT_TIMING_CNTL_UNK14_SHIFT						14
-#define	W218X_MEM_EXT_TIMING_CNTL_MEM_TWR_MODE						BIT(18)					 // Wallaby map; writable on the C81
+#define	W218X_MEM_EXT_TIMING_CNTL_MEM_TWR_MODE						BIT(18)					 // Wallaby map; writable on the W2182
 #define	W218X_MEM_EXT_TIMING_CNTL_UNK19								BIT(19)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_MEM_EXT_TIMING_CNTL_MEM_REFRESH_DIS					BIT(20)					 // Wallaby map; writable on the C81
+#define	W218X_MEM_EXT_TIMING_CNTL_MEM_REFRESH_DIS					BIT(20)					 // Wallaby map; writable on the W2182
 #define	W218X_MEM_EXT_TIMING_CNTL_UNK21								GENMASK(23, 21)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_MEM_EXT_TIMING_CNTL_UNK21_SHIFT						21
-#define	W218X_MEM_EXT_TIMING_CNTL_MEM_REFRESH_RATE					GENMASK(31, 24)			 // Wallaby map; writable on the C81
+#define	W218X_MEM_EXT_TIMING_CNTL_MEM_REFRESH_RATE					GENMASK(31, 24)			 // Wallaby map; writable on the W2182
 #define	W218X_MEM_EXT_TIMING_CNTL_MEM_REFRESH_RATE_SHIFT			24
 
 /* External SDRAM mode register; the firmware pulses bit 31 to load it */
 #define	W218X_MEM_SDRAM_MODE_REG									0x0198
-#define	W218X_MEM_SDRAM_MODE_REG_MEM_MODE_REG						GENMASK(13, 0)			 // Wallaby map; writable on the C81
+#define	W218X_MEM_SDRAM_MODE_REG_MEM_MODE_REG						GENMASK(13, 0)			 // Wallaby map; writable on the W2182
 #define	W218X_MEM_SDRAM_MODE_REG_MEM_MODE_REG_SHIFT					0
 #define	W218X_MEM_SDRAM_MODE_REG_UNK14								GENMASK(15, 14)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_MEM_SDRAM_MODE_REG_UNK14_SHIFT						14
-#define	W218X_MEM_SDRAM_MODE_REG_MEM_READ_LATENCY					GENMASK(17, 16)			 // Wallaby map; writable on the C81
+#define	W218X_MEM_SDRAM_MODE_REG_MEM_READ_LATENCY					GENMASK(17, 16)			 // Wallaby map; writable on the W2182
 #define	W218X_MEM_SDRAM_MODE_REG_MEM_READ_LATENCY_SHIFT				16
-#define	W218X_MEM_SDRAM_MODE_REG_MEM_SCHMEN_LATENCY					GENMASK(19, 18)			 // Wallaby map; writable on the C81
+#define	W218X_MEM_SDRAM_MODE_REG_MEM_SCHMEN_LATENCY					GENMASK(19, 18)			 // Wallaby map; writable on the W2182
 #define	W218X_MEM_SDRAM_MODE_REG_MEM_SCHMEN_LATENCY_SHIFT			18
-#define	W218X_MEM_SDRAM_MODE_REG_MEM_CAS_LATENCY					GENMASK(21, 20)			 // Wallaby map; writable on the C81
+#define	W218X_MEM_SDRAM_MODE_REG_MEM_CAS_LATENCY					GENMASK(21, 20)			 // Wallaby map; writable on the W2182
 #define	W218X_MEM_SDRAM_MODE_REG_MEM_CAS_LATENCY_SHIFT				20
-#define	W218X_MEM_SDRAM_MODE_REG_MEM_SCHMEN_EXTEND					BIT(22)					 // Wallaby map; writable on the C81
+#define	W218X_MEM_SDRAM_MODE_REG_MEM_SCHMEN_EXTEND					BIT(22)					 // Wallaby map; writable on the W2182
 #define	W218X_MEM_SDRAM_MODE_REG_UNK23								GENMASK(24, 23)			 // Writable, reset 0x0
 #define	W218X_MEM_SDRAM_MODE_REG_UNK23_SHIFT						23
 #define	W218X_MEM_SDRAM_MODE_REG_UNK25								GENMASK(30, 25)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_MEM_SDRAM_MODE_REG_UNK25_SHIFT						25
-#define	W218X_MEM_SDRAM_MODE_REG_MEM_SDRAM_RESET					BIT(31)					 // Wallaby map; writable on the C81
+#define	W218X_MEM_SDRAM_MODE_REG_MEM_SDRAM_RESET					BIT(31)					 // Wallaby map; writable on the W2182
 
 /* External memory pad control */
 #define	W218X_MEM_IO_CNTL											0x019C
-#define	W218X_MEM_IO_CNTL_MEM_SN_MCK								GENMASK(3, 0)			 // Wallaby map; writable on the C81
+#define	W218X_MEM_IO_CNTL_MEM_SN_MCK								GENMASK(3, 0)			 // Wallaby map; writable on the W2182
 #define	W218X_MEM_IO_CNTL_MEM_SN_MCK_SHIFT							0
-#define	W218X_MEM_IO_CNTL_MEM_SN_MA									GENMASK(7, 4)			 // Wallaby map; writable on the C81
+#define	W218X_MEM_IO_CNTL_MEM_SN_MA									GENMASK(7, 4)			 // Wallaby map; writable on the W2182
 #define	W218X_MEM_IO_CNTL_MEM_SN_MA_SHIFT							4
-#define	W218X_MEM_IO_CNTL_MEM_SN_MDQ								GENMASK(11, 8)			 // Wallaby map; writable on the C81
+#define	W218X_MEM_IO_CNTL_MEM_SN_MDQ								GENMASK(11, 8)			 // Wallaby map; writable on the W2182
 #define	W218X_MEM_IO_CNTL_MEM_SN_MDQ_SHIFT							8
-#define	W218X_MEM_IO_CNTL_MEM_SRN_MCK								BIT(12)					 // Wallaby map; writable on the C81
-#define	W218X_MEM_IO_CNTL_MEM_SRN_MA								BIT(13)					 // Wallaby map; writable on the C81
-#define	W218X_MEM_IO_CNTL_MEM_SRN_MDQ								BIT(14)					 // Wallaby map; writable on the C81
+#define	W218X_MEM_IO_CNTL_MEM_SRN_MCK								BIT(12)					 // Wallaby map; writable on the W2182
+#define	W218X_MEM_IO_CNTL_MEM_SRN_MA								BIT(13)					 // Wallaby map; writable on the W2182
+#define	W218X_MEM_IO_CNTL_MEM_SRN_MDQ								BIT(14)					 // Wallaby map; writable on the W2182
 #define	W218X_MEM_IO_CNTL_UNK15										BIT(15)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_MEM_IO_CNTL_MEM_SP_MCK								GENMASK(19, 16)			 // Wallaby map; writable on the C81
+#define	W218X_MEM_IO_CNTL_MEM_SP_MCK								GENMASK(19, 16)			 // Wallaby map; writable on the W2182
 #define	W218X_MEM_IO_CNTL_MEM_SP_MCK_SHIFT							16
-#define	W218X_MEM_IO_CNTL_MEM_SP_MA									GENMASK(23, 20)			 // Wallaby map; writable on the C81
+#define	W218X_MEM_IO_CNTL_MEM_SP_MA									GENMASK(23, 20)			 // Wallaby map; writable on the W2182
 #define	W218X_MEM_IO_CNTL_MEM_SP_MA_SHIFT							20
-#define	W218X_MEM_IO_CNTL_MEM_SP_MDQ								GENMASK(27, 24)			 // Wallaby map; writable on the C81
+#define	W218X_MEM_IO_CNTL_MEM_SP_MDQ								GENMASK(27, 24)			 // Wallaby map; writable on the W2182
 #define	W218X_MEM_IO_CNTL_MEM_SP_MDQ_SHIFT							24
-#define	W218X_MEM_IO_CNTL_MEM_SRP_MCK								BIT(28)					 // Wallaby map; writable on the C81
-#define	W218X_MEM_IO_CNTL_MEM_SRP_MA								BIT(29)					 // Wallaby map; writable on the C81
-#define	W218X_MEM_IO_CNTL_MEM_SRP_MDQ								BIT(30)					 // Wallaby map; writable on the C81
+#define	W218X_MEM_IO_CNTL_MEM_SRP_MCK								BIT(28)					 // Wallaby map; writable on the W2182
+#define	W218X_MEM_IO_CNTL_MEM_SRP_MA								BIT(29)					 // Wallaby map; writable on the W2182
+#define	W218X_MEM_IO_CNTL_MEM_SRP_MDQ								BIT(30)					 // Wallaby map; writable on the W2182
 #define	W218X_MEM_IO_CNTL_UNK31										BIT(31)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
 
 /* External memory configuration, set from the OEM ExtMemCfg table (asicextmemv1.cpp) */
@@ -910,7 +910,7 @@
 #define	W218X_MC_EXT_BLK_CNTL_UNK0									BIT(0)					 // Writable, reset 0
 #define	W218X_MC_EXT_BLK_CNTL_UNK1									GENMASK(7, 1)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_MC_EXT_BLK_CNTL_UNK1_SHIFT							1
-#define	W218X_MC_EXT_BLK_CNTL_MEM_ENHIO_ENABLE						BIT(8)					 // Marvin map; writable on the C81
+#define	W218X_MC_EXT_BLK_CNTL_MEM_ENHIO_ENABLE						BIT(8)					 // Marvin map; writable on the W2182
 #define	W218X_MC_EXT_BLK_CNTL_UNK9									GENMASK(15, 9)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_MC_EXT_BLK_CNTL_UNK9_SHIFT							9
 #define	W218X_MC_EXT_BLK_CNTL_EXT_MEM_CFG16							GENMASK(17, 16)			 // ExtMemCfg dependent
@@ -927,7 +927,7 @@
 
 /* Memory controller built-in self test */
 #define	W218X_MC_BIST_CNTL											0x01A4
-#define	W218X_MC_BIST_CNTL_MC_BIST_CNTL								GENMASK(15, 0)			 // Marvin map; writable on the C81
+#define	W218X_MC_BIST_CNTL_MC_BIST_CNTL								GENMASK(15, 0)			 // Marvin map; writable on the W2182
 #define	W218X_MC_BIST_CNTL_MC_BIST_CNTL_SHIFT						0
 #define	W218X_MC_BIST_CNTL_UNK16									GENMASK(22, 16)			 // Writable, reset 0x0
 #define	W218X_MC_BIST_CNTL_UNK16_SHIFT								16
@@ -940,15 +940,15 @@
 #define	W218X_MC_STATUS_MEM_POWER_DOWN_STAT							BIT(1)					 // The SDRAM power-down has completed
 #define	W218X_MC_STATUS_UNK2										GENMASK(5, 2)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_MC_STATUS_UNK2_SHIFT									2
-#define	W218X_MC_STATUS_ENHIO_MEM_BUSY_STAT							BIT(6)					 // Marvin map; reads 0 after writes on the C81
+#define	W218X_MC_STATUS_ENHIO_MEM_BUSY_STAT							BIT(6)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_MC_STATUS_UNK7										BIT(7)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_MC_STATUS_INVALID_WRITE_STAT							BIT(8)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_MC_STATUS_INVALID_READ_STAT							BIT(9)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_MC_STATUS_READ_DATA_ERROR_STAT						BIT(10)					 // Marvin map; reads 0 after writes on the C81
+#define	W218X_MC_STATUS_INVALID_WRITE_STAT							BIT(8)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_MC_STATUS_INVALID_READ_STAT							BIT(9)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_MC_STATUS_READ_DATA_ERROR_STAT						BIT(10)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_MC_STATUS_UNK11										BIT(11)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_MC_STATUS_INT_MEM_CH0_BUSY_STAT						BIT(12)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_MC_STATUS_INT_MEM_CH1_BUSY_STAT						BIT(13)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_MC_STATUS_INT_MEM_CH2_BUSY_STAT						BIT(14)					 // Marvin map; reads 0 after writes on the C81
+#define	W218X_MC_STATUS_INT_MEM_CH0_BUSY_STAT						BIT(12)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_MC_STATUS_INT_MEM_CH1_BUSY_STAT						BIT(13)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_MC_STATUS_INT_MEM_CH2_BUSY_STAT						BIT(14)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_MC_STATUS_UNK15										BIT(15)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_MC_STATUS_UNK16										GENMASK(17, 16)			 // Reads 1 after writing ones or zeros
 #define	W218X_MC_STATUS_UNK16_SHIFT									16
@@ -967,10 +967,10 @@
 #define	W218X_MC_DEBUG_UNK0											BIT(0)					 // Set by ati_set_power_state for standby, cleared on wake
 #define	W218X_MC_DEBUG_UNK1											GENMASK(27, 1)			 // Writable, reset 0x7
 #define	W218X_MC_DEBUG_UNK1_SHIFT									1
-#define	W218X_MC_DEBUG_MC_DEBUG_SEL									GENMASK(31, 28)			 // Marvin map; writable on the C81
+#define	W218X_MC_DEBUG_MC_DEBUG_SEL									GENMASK(31, 28)			 // Marvin map; writable on the W2182
 #define	W218X_MC_DEBUG_MC_DEBUG_SEL_SHIFT							28
 
-/* Not referenced by the C81 firmware; ati-host checks its reset value; reset 0x1080 */
+/* Not referenced by host firmware; ati-host checks its reset value; reset 0x1080 */
 #define	W218X_MMREG_1C8												0x01C8
 #define	W218X_MMREG_1C8_UNK0										GENMASK(15, 0)			 // Writable
 #define	W218X_MMREG_1C8_UNK0_SHIFT									0
@@ -1000,7 +1000,7 @@
 #define	W218X_MMREG_1F4_UNK18										GENMASK(31, 18)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_MMREG_1F4_UNK18_SHIFT									18
 
-/* Not referenced by the C81 firmware; ati-host checks its reset value; reset 0x1FA00, the same as MMREG_1F4 */
+/* Not referenced by host firmware; ati-host checks its reset value; reset 0x1FA00, the same as MMREG_1F4 */
 #define	W218X_MMREG_1F8												0x01F8
 #define	W218X_MMREG_1F8_UNK0										GENMASK(17, 0)			 // Writable
 #define	W218X_MMREG_1F8_UNK0_SHIFT									0
@@ -1011,106 +1011,106 @@
 #define	W218X_GEN_INT_CNTL											0x0200
 #define	W218X_GEN_INT_CNTL_CRTC_VBLANK_INT_EN						BIT(0)					 // Drive MM_INT0 while CRTC_VBLANK_STAT is set (ati-irq)
 #define	W218X_GEN_INT_CNTL_CRTC_VLINE_INT_EN						BIT(1)					 // Drive MM_INT0 while CRTC_VLINE_STAT is set (ati-irq)
-#define	W218X_GEN_INT_CNTL_CRTC_HWINT1_INT_EN						BIT(2)					 // Marvin map; writable on the C81
-#define	W218X_GEN_INT_CNTL_CRTC_HWINT2_INT_EN						BIT(3)					 // Marvin map; writable on the C81
-#define	W218X_GEN_INT_CNTL_USB_MAIN_INT_EN							BIT(4)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_GEN_INT_CNTL_USB_TOP_INT_EN							BIT(5)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_GEN_INT_CNTL_USB_FUNC_INT_EN							BIT(6)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_GEN_INT_CNTL_USB_HOST_INT_EN							BIT(7)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_GEN_INT_CNTL_TS_EVENT_INT_EN							BIT(8)					 // Marvin map; reads 0 after writes on the C81
+#define	W218X_GEN_INT_CNTL_CRTC_HWINT1_INT_EN						BIT(2)					 // Marvin map; writable on the W2182
+#define	W218X_GEN_INT_CNTL_CRTC_HWINT2_INT_EN						BIT(3)					 // Marvin map; writable on the W2182
+#define	W218X_GEN_INT_CNTL_USB_MAIN_INT_EN							BIT(4)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_GEN_INT_CNTL_USB_TOP_INT_EN							BIT(5)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_GEN_INT_CNTL_USB_FUNC_INT_EN							BIT(6)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_GEN_INT_CNTL_USB_HOST_INT_EN							BIT(7)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_GEN_INT_CNTL_TS_EVENT_INT_EN							BIT(8)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_GEN_INT_CNTL_UNK9										BIT(9)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_GEN_INT_CNTL_I2C_DATA_INT_EN							BIT(10)					 // Marvin map; writable on the C81
+#define	W218X_GEN_INT_CNTL_I2C_DATA_INT_EN							BIT(10)					 // Marvin map; writable on the W2182
 #define	W218X_GEN_INT_CNTL_CLI_ACTIVE_INT_EN						BIT(11)					 // Drive MM_INT0 while CLI_ACTIVE_STAT is set (ati-irq)
 #define	W218X_GEN_INT_CNTL_UNK12									BIT(12)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_GEN_INT_CNTL_UNK13									GENMASK(16, 13)			 // Writable, reset 0x0
 #define	W218X_GEN_INT_CNTL_UNK13_SHIFT								13
-#define	W218X_GEN_INT_CNTL_VIP_INT_EN								BIT(17)					 // Marvin map; writable on the C81
-#define	W218X_GEN_INT_CNTL_RTDMA_INT_EN								BIT(18)					 // Marvin map; writable on the C81
+#define	W218X_GEN_INT_CNTL_VIP_INT_EN								BIT(17)					 // Marvin map; writable on the W2182
+#define	W218X_GEN_INT_CNTL_RTDMA_INT_EN								BIT(18)					 // Marvin map; writable on the W2182
 #define	W218X_GEN_INT_CNTL_GUI_IDLE_INT_EN							BIT(19)					 // Drive MM_INT0 while GUI_IDLE_STAT is set (ati-irq)
-#define	W218X_GEN_INT_CNTL_RB_WATERMARK_INT_EN						BIT(20)					 // Marvin map; writable on the C81
+#define	W218X_GEN_INT_CNTL_RB_WATERMARK_INT_EN						BIT(20)					 // Marvin map; writable on the W2182
 #define	W218X_GEN_INT_CNTL_UNK21									GENMASK(22, 21)			 // Writable, reset 0x0
 #define	W218X_GEN_INT_CNTL_UNK21_SHIFT								21
 #define	W218X_GEN_INT_CNTL_UNK23									GENMASK(24, 23)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_GEN_INT_CNTL_UNK23_SHIFT								23
-#define	W218X_GEN_INT_CNTL_SD_INT_EN								BIT(25)					 // Marvin map; writable on the C81
+#define	W218X_GEN_INT_CNTL_SD_INT_EN								BIT(25)					 // Marvin map; writable on the W2182
 #define	W218X_GEN_INT_CNTL_DSP1_INT_EN								BIT(26)					 // Drive MM_INT0 while DSP1_INT_STAT is set (ati-media)
 #define	W218X_GEN_INT_CNTL_UNK27									BIT(27)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_GEN_INT_CNTL_PM4_IDLE_INT_EN							BIT(28)					 // Drive MM_INT0 while PM4_IDLE_INT_STAT is set (ati-irq)
-#define	W218X_GEN_INT_CNTL_QSPI_INT_EN								BIT(29)					 // Marvin map; writable on the C81
-#define	W218X_GEN_INT_CNTL_DMA_INT_EN								BIT(30)					 // Marvin map; writable on the C81
+#define	W218X_GEN_INT_CNTL_QSPI_INT_EN								BIT(29)					 // Marvin map; writable on the W2182
+#define	W218X_GEN_INT_CNTL_DMA_INT_EN								BIT(30)					 // Marvin map; writable on the W2182
 #define	W218X_GEN_INT_CNTL_UNK31									BIT(31)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
 
 /* Interrupt status; writing 1 acknowledges */
 #define	W218X_GEN_INT_STATUS										0x0204
 #define	W218X_GEN_INT_STATUS_CRTC_VBLANK_STAT						BIT(0)					 // Vertical blank
 #define	W218X_GEN_INT_STATUS_CRTC_VLINE_STAT						BIT(1)					 // Vertical line
-#define	W218X_GEN_INT_STATUS_CRTC_HWINT1_STAT						BIT(2)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_GEN_INT_STATUS_CRTC_HWINT2_STAT						BIT(3)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_GEN_INT_STATUS_USB_MAIN_STAT							BIT(4)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_GEN_INT_STATUS_USB_TOP_STAT							BIT(5)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_GEN_INT_STATUS_USB_FUNC_STAT							BIT(6)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_GEN_INT_STATUS_USB_HOST_STAT							BIT(7)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_GEN_INT_STATUS_TS_EVENT_STAT							BIT(8)					 // Marvin map; reads 0 after writes on the C81
+#define	W218X_GEN_INT_STATUS_CRTC_HWINT1_STAT						BIT(2)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_GEN_INT_STATUS_CRTC_HWINT2_STAT						BIT(3)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_GEN_INT_STATUS_USB_MAIN_STAT							BIT(4)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_GEN_INT_STATUS_USB_TOP_STAT							BIT(5)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_GEN_INT_STATUS_USB_FUNC_STAT							BIT(6)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_GEN_INT_STATUS_USB_HOST_STAT							BIT(7)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_GEN_INT_STATUS_TS_EVENT_STAT							BIT(8)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_GEN_INT_STATUS_UNK9									BIT(9)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_GEN_INT_STATUS_I2C_DATA_STAT							BIT(10)					 // Marvin map; reads 0 after writes on the C81
+#define	W218X_GEN_INT_STATUS_I2C_DATA_STAT							BIT(10)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_GEN_INT_STATUS_CLI_ACTIVE_STAT						BIT(11)					 // CLI transfer done
 #define	W218X_GEN_INT_STATUS_UNK12									GENMASK(16, 12)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_GEN_INT_STATUS_UNK12_SHIFT							12
-#define	W218X_GEN_INT_STATUS_VIP_STAT								BIT(17)					 // Marvin map; reads 0 after writes on the C81
+#define	W218X_GEN_INT_STATUS_VIP_STAT								BIT(17)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_GEN_INT_STATUS_JPEG_STAT								BIT(18)					 // JPEG encode written out: set with RTDMA_VP_WR_STA_ACK.IDLE (ati-vip)
 #define	W218X_GEN_INT_STATUS_GUI_IDLE_STAT							BIT(19)					 // Engine idle; set after the CP has processed the ring (Marvin GEN_INT_STATUS layout)
-#define	W218X_GEN_INT_STATUS_RB_WATERMARK_STAT						BIT(20)					 // Marvin map; reads 0 after writes on the C81
+#define	W218X_GEN_INT_STATUS_RB_WATERMARK_STAT						BIT(20)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_GEN_INT_STATUS_UNK21									BIT(21)					 // The firmware waits here for the TFT-CLI frame end; stays 0 on revision 0x10 (ati-display)
 #define	W218X_GEN_INT_STATUS_UNK22									GENMASK(24, 22)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_GEN_INT_STATUS_UNK22_SHIFT							22
-#define	W218X_GEN_INT_STATUS_SD_INT									BIT(25)					 // Marvin map; reads 0 after writes on the C81
+#define	W218X_GEN_INT_STATUS_SD_INT									BIT(25)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_GEN_INT_STATUS_DSP1_INT_STAT							BIT(26)					 // Media DSP 1 doorbell: set by a DSP write to DSP1_CTRL_DOORBELL (ati-media)
 #define	W218X_GEN_INT_STATUS_UNK27									BIT(27)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_GEN_INT_STATUS_PM4_IDLE_INT_STAT						BIT(28)					 // Command processor idle
-#define	W218X_GEN_INT_STATUS_QSPI_INT_STAT							BIT(29)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_GEN_INT_STATUS_DMA_STAT								BIT(30)					 // Marvin map; reads 0 after writes on the C81
+#define	W218X_GEN_INT_STATUS_QSPI_INT_STAT							BIT(29)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_GEN_INT_STATUS_DMA_STAT								BIT(30)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_GEN_INT_STATUS_UNK31									BIT(31)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
 
 /* Ring buffer control */
 #define	W218X_CP_RB_CNTL											0x0210
 #define	W218X_CP_RB_CNTL_RB_BUFSZ									GENMASK(5, 0)			 // Ring size, 2^(RB_BUFSZ + 1) dwords
 #define	W218X_CP_RB_CNTL_RB_BUFSZ_SHIFT								0
-#define	W218X_CP_RB_CNTL_RB_WATERMARK								GENMASK(7, 6)			 // Marvin map; writable on the C81
+#define	W218X_CP_RB_CNTL_RB_WATERMARK								GENMASK(7, 6)			 // Marvin map; writable on the W2182
 #define	W218X_CP_RB_CNTL_RB_WATERMARK_SHIFT							6
-#define	W218X_CP_RB_CNTL_RB_BLKSZ									GENMASK(13, 8)			 // Marvin map; writable on the C81
+#define	W218X_CP_RB_CNTL_RB_BLKSZ									GENMASK(13, 8)			 // Marvin map; writable on the W2182
 #define	W218X_CP_RB_CNTL_RB_BLKSZ_SHIFT								8
 #define	W218X_CP_RB_CNTL_UNK14										GENMASK(15, 14)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CP_RB_CNTL_UNK14_SHIFT								14
-#define	W218X_CP_RB_CNTL_BUF_SWAP									GENMASK(17, 16)			 // Marvin map; writable on the C81
+#define	W218X_CP_RB_CNTL_BUF_SWAP									GENMASK(17, 16)			 // Marvin map; writable on the W2182
 #define	W218X_CP_RB_CNTL_BUF_SWAP_SHIFT								16
-#define	W218X_CP_RB_CNTL_MAX_FETCH									GENMASK(19, 18)			 // Marvin map; writable on the C81
+#define	W218X_CP_RB_CNTL_MAX_FETCH									GENMASK(19, 18)			 // Marvin map; writable on the W2182
 #define	W218X_CP_RB_CNTL_MAX_FETCH_SHIFT							18
 #define	W218X_CP_RB_CNTL_UNK20										GENMASK(26, 20)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CP_RB_CNTL_UNK20_SHIFT								20
 #define	W218X_CP_RB_CNTL_RB_NO_UPDATE								BIT(27)					 // Do not write the read pointer back to memory
 #define	W218X_CP_RB_CNTL_UNK28										GENMASK(30, 28)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CP_RB_CNTL_UNK28_SHIFT								28
-#define	W218X_CP_RB_CNTL_RB_RPTR_WR_ENA								BIT(31)					 // Marvin map; writable on the C81
+#define	W218X_CP_RB_CNTL_RB_RPTR_WR_ENA								BIT(31)					 // Marvin map; writable on the W2182
 
 /* Ring buffer base address */
 #define	W218X_CP_RB_BASE											0x0214
 #define	W218X_CP_RB_BASE_UNK0										GENMASK(1, 0)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CP_RB_BASE_UNK0_SHIFT									0
-#define	W218X_CP_RB_BASE_RB_BASE									GENMASK(23, 2)			 // Marvin map; writable on the C81
+#define	W218X_CP_RB_BASE_RB_BASE									GENMASK(23, 2)			 // Marvin map; writable on the W2182
 #define	W218X_CP_RB_BASE_RB_BASE_SHIFT								2
 #define	W218X_CP_RB_BASE_UNK24										GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CP_RB_BASE_UNK24_SHIFT								24
 
 /* Ring buffer read pointer in dwords */
 #define	W218X_CP_RB_RPTR											0x021C
-#define	W218X_CP_RB_RPTR_RB_RPTR									GENMASK(22, 0)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_CP_RB_RPTR_RB_RPTR									GENMASK(22, 0)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_CP_RB_RPTR_RB_RPTR_SHIFT								0
 #define	W218X_CP_RB_RPTR_UNK23										GENMASK(31, 23)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CP_RB_RPTR_UNK23_SHIFT								23
 
 /* Ring buffer write pointer in dwords */
 #define	W218X_CP_RB_WPTR											0x0220
-#define	W218X_CP_RB_WPTR_RB_WPTR									GENMASK(22, 0)			 // Marvin map; writable on the C81
+#define	W218X_CP_RB_WPTR_RB_WPTR									GENMASK(22, 0)			 // Marvin map; writable on the W2182
 #define	W218X_CP_RB_WPTR_RB_WPTR_SHIFT								0
 #define	W218X_CP_RB_WPTR_UNK23										GENMASK(31, 23)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CP_RB_WPTR_UNK23_SHIFT								23
@@ -1119,23 +1119,23 @@
 #define	W218X_CP_IB_BASE											0x0228
 #define	W218X_CP_IB_BASE_UNK0										GENMASK(1, 0)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CP_IB_BASE_UNK0_SHIFT									0
-#define	W218X_CP_IB_BASE_IB_BASE									GENMASK(23, 2)			 // Marvin map; writable on the C81
+#define	W218X_CP_IB_BASE_IB_BASE									GENMASK(23, 2)			 // Marvin map; writable on the W2182
 #define	W218X_CP_IB_BASE_IB_BASE_SHIFT								2
 #define	W218X_CP_IB_BASE_UNK24										GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CP_IB_BASE_UNK24_SHIFT								24
 
 /* Indirect buffer size in dwords; writing it runs the buffer, reads 0 once consumed */
 #define	W218X_CP_IB_BUFSZ											0x022C
-#define	W218X_CP_IB_BUFSZ_IB_BUFSZ									GENMASK(22, 0)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_CP_IB_BUFSZ_IB_BUFSZ									GENMASK(22, 0)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_CP_IB_BUFSZ_IB_BUFSZ_SHIFT							0
 #define	W218X_CP_IB_BUFSZ_UNK23										GENMASK(31, 23)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CP_IB_BUFSZ_UNK23_SHIFT								23
 
 /* Command stream queue control */
 #define	W218X_CP_CSQ_CNTL											0x0230
-#define	W218X_CP_CSQ_CNTL_CSQ_CNT_PRIMARY							GENMASK(7, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_CP_CSQ_CNTL_CSQ_CNT_PRIMARY							GENMASK(7, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_CP_CSQ_CNTL_CSQ_CNT_PRIMARY_SHIFT						0
-#define	W218X_CP_CSQ_CNTL_CSQ_CNT_INDIRECT							GENMASK(15, 8)			 // Marvin map; partly writable on the C81
+#define	W218X_CP_CSQ_CNTL_CSQ_CNT_INDIRECT							GENMASK(15, 8)			 // Marvin map; partly writable on the W2182
 #define	W218X_CP_CSQ_CNTL_CSQ_CNT_INDIRECT_SHIFT					8
 #define	W218X_CP_CSQ_CNTL_UNK16										GENMASK(27, 16)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CP_CSQ_CNTL_UNK16_SHIFT								16
@@ -1160,119 +1160,119 @@
 #define	W218X_CP_ME_CNTL_ME_STATMUX_PC								0xF0000
 #define	W218X_CP_ME_CNTL_UNK21										GENMASK(28, 21)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CP_ME_CNTL_UNK21_SHIFT								21
-#define	W218X_CP_ME_CNTL_ME_BUSY									BIT(29)					 // Marvin map; reads 0 after writes on the C81
+#define	W218X_CP_ME_CNTL_ME_BUSY									BIT(29)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_CP_ME_CNTL_ME_MODE									BIT(30)					 // Halt the micro engine
-#define	W218X_CP_ME_CNTL_ME_STEP									BIT(31)					 // Marvin map; reads 0 after writes on the C81
+#define	W218X_CP_ME_CNTL_ME_STEP									BIT(31)					 // Marvin map; reads 0 after writes on the W2182
 
 /* Micro engine RAM write address */
 #define	W218X_CP_ME_RAM_ADDR										0x0244
-#define	W218X_CP_ME_RAM_ADDR_ME_RAM_ADDR							GENMASK(7, 0)			 // Marvin map; writable on the C81
+#define	W218X_CP_ME_RAM_ADDR_ME_RAM_ADDR							GENMASK(7, 0)			 // Marvin map; writable on the W2182
 #define	W218X_CP_ME_RAM_ADDR_ME_RAM_ADDR_SHIFT						0
 #define	W218X_CP_ME_RAM_ADDR_UNK8									GENMASK(31, 8)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CP_ME_RAM_ADDR_UNK8_SHIFT								8
 
 /* Micro engine RAM read address */
 #define	W218X_CP_ME_RAM_RADDR										0x0248
-#define	W218X_CP_ME_RAM_RADDR_ME_RAM_RADDR							GENMASK(7, 0)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_CP_ME_RAM_RADDR_ME_RAM_RADDR							GENMASK(7, 0)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_CP_ME_RAM_RADDR_ME_RAM_RADDR_SHIFT					0
 #define	W218X_CP_ME_RAM_RADDR_UNK8									GENMASK(31, 8)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CP_ME_RAM_RADDR_UNK8_SHIFT							8
 
 /* Micro engine RAM data bits 37:32 */
 #define	W218X_CP_ME_RAM_DATAH										0x024C
-#define	W218X_CP_ME_RAM_DATAH_ME_RAM_DATAH							GENMASK(5, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_CP_ME_RAM_DATAH_ME_RAM_DATAH							GENMASK(5, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_CP_ME_RAM_DATAH_ME_RAM_DATAH_SHIFT					0
 #define	W218X_CP_ME_RAM_DATAH_UNK6									GENMASK(31, 6)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CP_ME_RAM_DATAH_UNK6_SHIFT							6
 
 /* Micro engine RAM data bits 31:0; a read advances the read address */
 #define	W218X_CP_ME_RAM_DATAL										0x0250
-#define	W218X_CP_ME_RAM_DATAL_ME_RAM_DATAL							GENMASK(31, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_CP_ME_RAM_DATAL_ME_RAM_DATAL							GENMASK(31, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_CP_ME_RAM_DATAL_ME_RAM_DATAL_SHIFT					0
 
 /* Scratch register 0, mirrored by the SCRATCH configuration register */
 #define	W218X_SCRATCH_REG0											0x0260
-#define	W218X_SCRATCH_REG0_SCRATCH_REG0								GENMASK(31, 0)			 // Marvin map; writable on the C81
+#define	W218X_SCRATCH_REG0_SCRATCH_REG0								GENMASK(31, 0)			 // Marvin map; writable on the W2182
 #define	W218X_SCRATCH_REG0_SCRATCH_REG0_SHIFT						0
 
 /* Scratch register 1 */
 #define	W218X_SCRATCH_REG1											0x0264
-#define	W218X_SCRATCH_REG1_SCRATCH_REG1								GENMASK(31, 0)			 // Marvin map; writable on the C81
+#define	W218X_SCRATCH_REG1_SCRATCH_REG1								GENMASK(31, 0)			 // Marvin map; writable on the W2182
 #define	W218X_SCRATCH_REG1_SCRATCH_REG1_SHIFT						0
 
 /* Scratch register 2 */
 #define	W218X_SCRATCH_REG2											0x0268
-#define	W218X_SCRATCH_REG2_SCRATCH_REG2								GENMASK(31, 0)			 // Marvin map; writable on the C81
+#define	W218X_SCRATCH_REG2_SCRATCH_REG2								GENMASK(31, 0)			 // Marvin map; writable on the W2182
 #define	W218X_SCRATCH_REG2_SCRATCH_REG2_SHIFT						0
 
 /* Scratch register 3 */
 #define	W218X_SCRATCH_REG3											0x026C
-#define	W218X_SCRATCH_REG3_SCRATCH_REG3								GENMASK(31, 0)			 // Marvin map; writable on the C81
+#define	W218X_SCRATCH_REG3_SCRATCH_REG3								GENMASK(31, 0)			 // Marvin map; writable on the W2182
 #define	W218X_SCRATCH_REG3_SCRATCH_REG3_SHIFT						0
 
 /* Scratch register 4 */
 #define	W218X_SCRATCH_REG4											0x0270
-#define	W218X_SCRATCH_REG4_SCRATCH_REG4								GENMASK(31, 0)			 // Marvin map; writable on the C81
+#define	W218X_SCRATCH_REG4_SCRATCH_REG4								GENMASK(31, 0)			 // Marvin map; writable on the W2182
 #define	W218X_SCRATCH_REG4_SCRATCH_REG4_SHIFT						0
 
 /* Scratch register 5 */
 #define	W218X_SCRATCH_REG5											0x0274
-#define	W218X_SCRATCH_REG5_SCRATCH_REG5								GENMASK(31, 0)			 // Marvin map; writable on the C81
+#define	W218X_SCRATCH_REG5_SCRATCH_REG5								GENMASK(31, 0)			 // Marvin map; writable on the W2182
 #define	W218X_SCRATCH_REG5_SCRATCH_REG5_SHIFT						0
 
 /* Bus master DMA status */
 #define	W218X_DMA_STATUS											0x02B0
-#define	W218X_DMA_STATUS_DTAQ_AVAIL									GENMASK(4, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_DMA_STATUS_DTAQ_AVAIL									GENMASK(4, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_DMA_STATUS_DTAQ_AVAIL_SHIFT							0
 #define	W218X_DMA_STATUS_UNK5										GENMASK(7, 5)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_DMA_STATUS_UNK5_SHIFT									5
-#define	W218X_DMA_STATUS_LAST_TABLE_NUM								GENMASK(11, 8)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_DMA_STATUS_LAST_TABLE_NUM								GENMASK(11, 8)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_DMA_STATUS_LAST_TABLE_NUM_SHIFT						8
-#define	W218X_DMA_STATUS_CURRENT_TABLE_NUM							GENMASK(15, 12)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_DMA_STATUS_CURRENT_TABLE_NUM							GENMASK(15, 12)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_DMA_STATUS_CURRENT_TABLE_NUM_SHIFT					12
 #define	W218X_DMA_STATUS_UNK16										GENMASK(19, 16)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_DMA_STATUS_UNK16_SHIFT								16
-#define	W218X_DMA_STATUS_ABORT_EN									BIT(20)					 // Marvin map; writable on the C81
-#define	W218X_DMA_STATUS_ACTIVE										BIT(21)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_DMA_STATUS_SWAP										GENMASK(23, 22)			 // Marvin map; writable on the C81
+#define	W218X_DMA_STATUS_ABORT_EN									BIT(20)					 // Marvin map; writable on the W2182
+#define	W218X_DMA_STATUS_ACTIVE										BIT(21)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_DMA_STATUS_SWAP										GENMASK(23, 22)			 // Marvin map; writable on the W2182
 #define	W218X_DMA_STATUS_SWAP_SHIFT									22
 #define	W218X_DMA_STATUS_UNK24										GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_DMA_STATUS_UNK24_SHIFT								24
 
 /* Command stream queue pointers */
 #define	W218X_CP_CSQ_STAT											0x02EC
-#define	W218X_CP_CSQ_STAT_CSQ_RPTR_PRIMARY							GENMASK(7, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_CP_CSQ_STAT_CSQ_RPTR_PRIMARY							GENMASK(7, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_CP_CSQ_STAT_CSQ_RPTR_PRIMARY_SHIFT					0
-#define	W218X_CP_CSQ_STAT_CSQ_WPTR_PRIMARY							GENMASK(15, 8)			 // Marvin map; partly writable on the C81
+#define	W218X_CP_CSQ_STAT_CSQ_WPTR_PRIMARY							GENMASK(15, 8)			 // Marvin map; partly writable on the W2182
 #define	W218X_CP_CSQ_STAT_CSQ_WPTR_PRIMARY_SHIFT					8
-#define	W218X_CP_CSQ_STAT_CSQ_RPTR_INDIRECT							GENMASK(23, 16)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_CP_CSQ_STAT_CSQ_RPTR_INDIRECT							GENMASK(23, 16)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_CP_CSQ_STAT_CSQ_RPTR_INDIRECT_SHIFT					16
-#define	W218X_CP_CSQ_STAT_CSQ_WPTR_INDIRECT							GENMASK(31, 24)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_CP_CSQ_STAT_CSQ_WPTR_INDIRECT							GENMASK(31, 24)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_CP_CSQ_STAT_CSQ_WPTR_INDIRECT_SHIFT					24
 
 /* Command processor busy flags */
 #define	W218X_CP_STAT												0x02F0
-#define	W218X_CP_STAT_MRU_BUSY										BIT(0)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_CP_STAT_MWU_BUSY										BIT(1)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_CP_STAT_RSIU_BUSY										BIT(2)					 // Marvin map; reads 1 after writes on the C81
-#define	W218X_CP_STAT_RCIU_BUSY										BIT(3)					 // Marvin map; reads 0 after writes on the C81
+#define	W218X_CP_STAT_MRU_BUSY										BIT(0)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_CP_STAT_MWU_BUSY										BIT(1)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_CP_STAT_RSIU_BUSY										BIT(2)					 // Marvin map; reads 1 after writes on the W2182
+#define	W218X_CP_STAT_RCIU_BUSY										BIT(3)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_CP_STAT_UNK4											GENMASK(8, 4)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CP_STAT_UNK4_SHIFT									4
-#define	W218X_CP_STAT_CSF_PRIMARY_BUSY								BIT(9)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_CP_STAT_CSF_INDIRECT_BUSY								BIT(10)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_CP_STAT_CSQ_PRIMARY_BUSY								BIT(11)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_CP_STAT_CSQ_INDIRECT_BUSY								BIT(12)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_CP_STAT_CSI_BUSY										BIT(13)					 // Marvin map; reads 0 after writes on the C81
+#define	W218X_CP_STAT_CSF_PRIMARY_BUSY								BIT(9)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_CP_STAT_CSF_INDIRECT_BUSY								BIT(10)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_CP_STAT_CSQ_PRIMARY_BUSY								BIT(11)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_CP_STAT_CSQ_INDIRECT_BUSY								BIT(12)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_CP_STAT_CSI_BUSY										BIT(13)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_CP_STAT_UNK14											GENMASK(27, 14)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CP_STAT_UNK14_SHIFT									14
-#define	W218X_CP_STAT_GUIDMA_BUSY									BIT(28)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_CP_STAT_VIDDMA_BUSY									BIT(29)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_CP_STAT_CMDSTRM_BUSY									BIT(30)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_CP_STAT_CP_BUSY										BIT(31)					 // Marvin map; reads 0 after writes on the C81
+#define	W218X_CP_STAT_GUIDMA_BUSY									BIT(28)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_CP_STAT_VIDDMA_BUSY									BIT(29)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_CP_STAT_CMDSTRM_BUSY									BIT(30)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_CP_STAT_CP_BUSY										BIT(31)					 // Marvin map; reads 0 after writes on the W2182
 
 /* Ring buffer read pointer write */
 #define	W218X_CP_RB_RPTR_WR											0x02F8
-#define	W218X_CP_RB_RPTR_WR_RB_RPTR_WR								GENMASK(22, 0)			 // Marvin map; writable on the C81
+#define	W218X_CP_RB_RPTR_WR_RB_RPTR_WR								GENMASK(22, 0)			 // Marvin map; writable on the W2182
 #define	W218X_CP_RB_RPTR_WR_RB_RPTR_WR_SHIFT						0
 #define	W218X_CP_RB_RPTR_WR_UNK23									GENMASK(31, 23)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CP_RB_RPTR_WR_UNK23_SHIFT								23
@@ -1281,50 +1281,50 @@
 #define	W218X_LCD_FORMAT											0x0400
 #define	W218X_LCD_FORMAT_LCD_TYPE									GENMASK(3, 0)			 // Panel type
 #define	W218X_LCD_FORMAT_LCD_TYPE_SHIFT								0
-#define	W218X_LCD_FORMAT_COLOR_TO_MONO								BIT(4)					 // Marvin map; writable on the C81
-#define	W218X_LCD_FORMAT_DATA_INV									BIT(5)					 // Marvin map; writable on the C81
-#define	W218X_LCD_FORMAT_STN_FM										GENMASK(7, 6)			 // Marvin map; writable on the C81
+#define	W218X_LCD_FORMAT_COLOR_TO_MONO								BIT(4)					 // Marvin map; writable on the W2182
+#define	W218X_LCD_FORMAT_DATA_INV									BIT(5)					 // Marvin map; writable on the W2182
+#define	W218X_LCD_FORMAT_STN_FM										GENMASK(7, 6)			 // Marvin map; writable on the W2182
 #define	W218X_LCD_FORMAT_STN_FM_SHIFT								6
-#define	W218X_LCD_FORMAT_TFT_FM										GENMASK(9, 8)			 // Marvin map; writable on the C81
+#define	W218X_LCD_FORMAT_TFT_FM										GENMASK(9, 8)			 // Marvin map; writable on the W2182
 #define	W218X_LCD_FORMAT_TFT_FM_SHIFT								8
-#define	W218X_LCD_FORMAT_SCAN_LR_EN									BIT(10)					 // Marvin map; writable on the C81
-#define	W218X_LCD_FORMAT_SCAN_UD_EN									BIT(11)					 // Marvin map; writable on the C81
-#define	W218X_LCD_FORMAT_POL_INV									BIT(12)					 // Marvin map; writable on the C81
-#define	W218X_LCD_FORMAT_RST_FM										BIT(13)					 // Marvin map; writable on the C81
-#define	W218X_LCD_FORMAT_YUV_TO_RGB									BIT(14)					 // Marvin map; writable on the C81
-#define	W218X_LCD_FORMAT_HR_TFT										BIT(15)					 // Marvin map; writable on the C81
-#define	W218X_LCD_FORMAT_ULC_PANEL									BIT(16)					 // Marvin map; reads 0 after writes on the C81
+#define	W218X_LCD_FORMAT_SCAN_LR_EN									BIT(10)					 // Marvin map; writable on the W2182
+#define	W218X_LCD_FORMAT_SCAN_UD_EN									BIT(11)					 // Marvin map; writable on the W2182
+#define	W218X_LCD_FORMAT_POL_INV									BIT(12)					 // Marvin map; writable on the W2182
+#define	W218X_LCD_FORMAT_RST_FM										BIT(13)					 // Marvin map; writable on the W2182
+#define	W218X_LCD_FORMAT_YUV_TO_RGB									BIT(14)					 // Marvin map; writable on the W2182
+#define	W218X_LCD_FORMAT_HR_TFT										BIT(15)					 // Marvin map; writable on the W2182
+#define	W218X_LCD_FORMAT_ULC_PANEL									BIT(16)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_LCD_FORMAT_UNK17										GENMASK(31, 17)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_LCD_FORMAT_UNK17_SHIFT								17
 
 /* Colour outside the graphic window */
 #define	W218X_LCD_BACKGROUND_COLOR									0x0404
-#define	W218X_LCD_BACKGROUND_COLOR_LCD_BG_RED						GENMASK(7, 0)			 // Marvin map; writable on the C81
+#define	W218X_LCD_BACKGROUND_COLOR_LCD_BG_RED						GENMASK(7, 0)			 // Marvin map; writable on the W2182
 #define	W218X_LCD_BACKGROUND_COLOR_LCD_BG_RED_SHIFT					0
-#define	W218X_LCD_BACKGROUND_COLOR_LCD_BG_GREEN						GENMASK(15, 8)			 // Marvin map; writable on the C81
+#define	W218X_LCD_BACKGROUND_COLOR_LCD_BG_GREEN						GENMASK(15, 8)			 // Marvin map; writable on the W2182
 #define	W218X_LCD_BACKGROUND_COLOR_LCD_BG_GREEN_SHIFT				8
-#define	W218X_LCD_BACKGROUND_COLOR_LCD_BG_BLUE						GENMASK(23, 16)			 // Marvin map; writable on the C81
+#define	W218X_LCD_BACKGROUND_COLOR_LCD_BG_BLUE						GENMASK(23, 16)			 // Marvin map; writable on the W2182
 #define	W218X_LCD_BACKGROUND_COLOR_LCD_BG_BLUE_SHIFT				16
 #define	W218X_LCD_BACKGROUND_COLOR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_LCD_BACKGROUND_COLOR_UNK24_SHIFT						24
 
 /* LCD data pad pull-down and drive strength */
 #define	W218X_LCDD_CNTL1											0x0408
-#define	W218X_LCDD_CNTL1_LCDD_PD									GENMASK(17, 0)			 // Marvin map; writable on the C81
+#define	W218X_LCDD_CNTL1_LCDD_PD									GENMASK(17, 0)			 // Marvin map; writable on the W2182
 #define	W218X_LCDD_CNTL1_LCDD_PD_SHIFT								0
-#define	W218X_LCDD_CNTL1_LCDD_SRP									BIT(18)					 // Marvin map; writable on the C81
-#define	W218X_LCDD_CNTL1_LCDD_SRN									BIT(19)					 // Marvin map; writable on the C81
-#define	W218X_LCDD_CNTL1_LCDD_SP									GENMASK(23, 20)			 // Marvin map; writable on the C81
+#define	W218X_LCDD_CNTL1_LCDD_SRP									BIT(18)					 // Marvin map; writable on the W2182
+#define	W218X_LCDD_CNTL1_LCDD_SRN									BIT(19)					 // Marvin map; writable on the W2182
+#define	W218X_LCDD_CNTL1_LCDD_SP									GENMASK(23, 20)			 // Marvin map; writable on the W2182
 #define	W218X_LCDD_CNTL1_LCDD_SP_SHIFT								20
-#define	W218X_LCDD_CNTL1_LCDD_SN									GENMASK(27, 24)			 // Marvin map; writable on the C81
+#define	W218X_LCDD_CNTL1_LCDD_SN									GENMASK(27, 24)			 // Marvin map; writable on the W2182
 #define	W218X_LCDD_CNTL1_LCDD_SN_SHIFT								24
-#define	W218X_LCDD_CNTL1_LCDD_ALIGN									BIT(28)					 // Marvin map; writable on the C81
+#define	W218X_LCDD_CNTL1_LCDD_ALIGN									BIT(28)					 // Marvin map; writable on the W2182
 #define	W218X_LCDD_CNTL1_UNK29										GENMASK(31, 29)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_LCDD_CNTL1_UNK29_SHIFT								29
 
 /* LCD data pad output enables, one bit per LCDD pad */
 #define	W218X_LCDD_CNTL2											0x040C
-#define	W218X_LCDD_CNTL2_LCDD_OE									GENMASK(17, 0)			 // Marvin map; writable on the C81
+#define	W218X_LCDD_CNTL2_LCDD_OE									GENMASK(17, 0)			 // Marvin map; writable on the W2182
 #define	W218X_LCDD_CNTL2_LCDD_OE_SHIFT								0
 #define	W218X_LCDD_CNTL2_UNK18										GENMASK(31, 18)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_LCDD_CNTL2_UNK18_SHIFT								18
@@ -1332,67 +1332,67 @@
 /* LCD control pad configuration */
 #define	W218X_GENLCD_CNTL1											0x0410
 #define	W218X_GENLCD_CNTL1_DCLK_OE									BIT(0)					 // Drive the DCLK pad
-#define	W218X_GENLCD_CNTL1_DCLK_PD									BIT(1)					 // Marvin map; writable on the C81
-#define	W218X_GENLCD_CNTL1_DCLK_SRP									BIT(2)					 // Marvin map; writable on the C81
-#define	W218X_GENLCD_CNTL1_DCLK_SRN									BIT(3)					 // Marvin map; writable on the C81
-#define	W218X_GENLCD_CNTL1_DCLK_SP									GENMASK(7, 4)			 // Marvin map; writable on the C81
+#define	W218X_GENLCD_CNTL1_DCLK_PD									BIT(1)					 // Marvin map; writable on the W2182
+#define	W218X_GENLCD_CNTL1_DCLK_SRP									BIT(2)					 // Marvin map; writable on the W2182
+#define	W218X_GENLCD_CNTL1_DCLK_SRN									BIT(3)					 // Marvin map; writable on the W2182
+#define	W218X_GENLCD_CNTL1_DCLK_SP									GENMASK(7, 4)			 // Marvin map; writable on the W2182
 #define	W218X_GENLCD_CNTL1_DCLK_SP_SHIFT							4
-#define	W218X_GENLCD_CNTL1_DCLK_SN									GENMASK(11, 8)			 // Marvin map; writable on the C81
+#define	W218X_GENLCD_CNTL1_DCLK_SN									GENMASK(11, 8)			 // Marvin map; writable on the W2182
 #define	W218X_GENLCD_CNTL1_DCLK_SN_SHIFT							8
-#define	W218X_GENLCD_CNTL1_SS_OE									BIT(12)					 // Marvin map; writable on the C81
-#define	W218X_GENLCD_CNTL1_SS_PD									BIT(13)					 // Marvin map; writable on the C81
+#define	W218X_GENLCD_CNTL1_SS_OE									BIT(12)					 // Marvin map; writable on the W2182
+#define	W218X_GENLCD_CNTL1_SS_PD									BIT(13)					 // Marvin map; writable on the W2182
 #define	W218X_GENLCD_CNTL1_LS_OE									BIT(14)					 // Drive the LS pad
-#define	W218X_GENLCD_CNTL1_LS_PD									BIT(15)					 // Marvin map; writable on the C81
+#define	W218X_GENLCD_CNTL1_LS_PD									BIT(15)					 // Marvin map; writable on the W2182
 #define	W218X_GENLCD_CNTL1_GS_OE									BIT(16)					 // Drive the GS pad
-#define	W218X_GENLCD_CNTL1_GS_PD									BIT(17)					 // Marvin map; writable on the C81
-#define	W218X_GENLCD_CNTL1_GOE_OE									BIT(18)					 // Marvin map; writable on the C81
-#define	W218X_GENLCD_CNTL1_GOE_PD									BIT(19)					 // Marvin map; writable on the C81
-#define	W218X_GENLCD_CNTL1_REV_OE									BIT(20)					 // Marvin map; writable on the C81
-#define	W218X_GENLCD_CNTL1_REV_PD									BIT(21)					 // Marvin map; writable on the C81
-#define	W218X_GENLCD_CNTL1_FRAME_OE									BIT(22)					 // Marvin map; writable on the C81
-#define	W218X_GENLCD_CNTL1_FRAME_PD									BIT(23)					 // Marvin map; writable on the C81
+#define	W218X_GENLCD_CNTL1_GS_PD									BIT(17)					 // Marvin map; writable on the W2182
+#define	W218X_GENLCD_CNTL1_GOE_OE									BIT(18)					 // Marvin map; writable on the W2182
+#define	W218X_GENLCD_CNTL1_GOE_PD									BIT(19)					 // Marvin map; writable on the W2182
+#define	W218X_GENLCD_CNTL1_REV_OE									BIT(20)					 // Marvin map; writable on the W2182
+#define	W218X_GENLCD_CNTL1_REV_PD									BIT(21)					 // Marvin map; writable on the W2182
+#define	W218X_GENLCD_CNTL1_FRAME_OE									BIT(22)					 // Marvin map; writable on the W2182
+#define	W218X_GENLCD_CNTL1_FRAME_PD									BIT(23)					 // Marvin map; writable on the W2182
 #define	W218X_GENLCD_CNTL1_UNK24									GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_GENLCD_CNTL1_UNK24_SHIFT								24
 
 /* LCD control pad configuration */
 #define	W218X_GENLCD_CNTL2											0x0414
 #define	W218X_GENLCD_CNTL2_GCLK_OE									BIT(0)					 // Drive the GCLK pad
-#define	W218X_GENLCD_CNTL2_GCLK_PD									BIT(1)					 // Marvin map; writable on the C81
-#define	W218X_GENLCD_CNTL2_GCLK_SRP									BIT(2)					 // Marvin map; writable on the C81
-#define	W218X_GENLCD_CNTL2_GCLK_SRN									BIT(3)					 // Marvin map; writable on the C81
-#define	W218X_GENLCD_CNTL2_GCLK_SP									GENMASK(7, 4)			 // Marvin map; writable on the C81
+#define	W218X_GENLCD_CNTL2_GCLK_PD									BIT(1)					 // Marvin map; writable on the W2182
+#define	W218X_GENLCD_CNTL2_GCLK_SRP									BIT(2)					 // Marvin map; writable on the W2182
+#define	W218X_GENLCD_CNTL2_GCLK_SRN									BIT(3)					 // Marvin map; writable on the W2182
+#define	W218X_GENLCD_CNTL2_GCLK_SP									GENMASK(7, 4)			 // Marvin map; writable on the W2182
 #define	W218X_GENLCD_CNTL2_GCLK_SP_SHIFT							4
-#define	W218X_GENLCD_CNTL2_GCLK_SN									GENMASK(11, 8)			 // Marvin map; writable on the C81
+#define	W218X_GENLCD_CNTL2_GCLK_SN									GENMASK(11, 8)			 // Marvin map; writable on the W2182
 #define	W218X_GENLCD_CNTL2_GCLK_SN_SHIFT							8
-#define	W218X_GENLCD_CNTL2_GENLCD_SRP								BIT(12)					 // Marvin map; writable on the C81
-#define	W218X_GENLCD_CNTL2_GENLCD_SRN								BIT(13)					 // Marvin map; writable on the C81
-#define	W218X_GENLCD_CNTL2_GENLCD_SP								GENMASK(17, 14)			 // Marvin map; writable on the C81
+#define	W218X_GENLCD_CNTL2_GENLCD_SRP								BIT(12)					 // Marvin map; writable on the W2182
+#define	W218X_GENLCD_CNTL2_GENLCD_SRN								BIT(13)					 // Marvin map; writable on the W2182
+#define	W218X_GENLCD_CNTL2_GENLCD_SP								GENMASK(17, 14)			 // Marvin map; writable on the W2182
 #define	W218X_GENLCD_CNTL2_GENLCD_SP_SHIFT							14
-#define	W218X_GENLCD_CNTL2_GENLCD_SN								GENMASK(21, 18)			 // Marvin map; writable on the C81
+#define	W218X_GENLCD_CNTL2_GENLCD_SN								GENMASK(21, 18)			 // Marvin map; writable on the W2182
 #define	W218X_GENLCD_CNTL2_GENLCD_SN_SHIFT							18
 #define	W218X_GENLCD_CNTL2_UNK22									GENMASK(31, 22)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_GENLCD_CNTL2_UNK22_SHIFT								22
 
 /* LCD panel pad configuration */
 #define	W218X_GENLCD_CNTL3											0x0418
-#define	W218X_GENLCD_CNTL3_PS1_OE									BIT(0)					 // Marvin map; writable on the C81
-#define	W218X_GENLCD_CNTL3_PS1_PD									BIT(1)					 // Marvin map; writable on the C81
-#define	W218X_GENLCD_CNTL3_PS2_OE									BIT(2)					 // Marvin map; writable on the C81
-#define	W218X_GENLCD_CNTL3_PS2_PD									BIT(3)					 // Marvin map; writable on the C81
-#define	W218X_GENLCD_CNTL3_REV2_OE									BIT(4)					 // Marvin map; writable on the C81
-#define	W218X_GENLCD_CNTL3_REV2_PD									BIT(5)					 // Marvin map; writable on the C81
-#define	W218X_GENLCD_CNTL3_AWL_OE									BIT(6)					 // Marvin map; writable on the C81
-#define	W218X_GENLCD_CNTL3_AWL_PD									BIT(7)					 // Marvin map; writable on the C81
-#define	W218X_GENLCD_CNTL3_DINV_OE									BIT(8)					 // Marvin map; writable on the C81
-#define	W218X_GENLCD_CNTL3_DINV_PD									BIT(9)					 // Marvin map; writable on the C81
-#define	W218X_GENLCD_CNTL3_PSK_OUT									BIT(10)					 // Marvin map; writable on the C81
-#define	W218X_GENLCD_CNTL3_PSD_OUT									BIT(11)					 // Marvin map; writable on the C81
-#define	W218X_GENLCD_CNTL3_ECK_OUT									BIT(12)					 // Marvin map; writable on the C81
-#define	W218X_GENLCD_CNTL3_CV4_OUT									BIT(13)					 // Marvin map; writable on the C81
-#define	W218X_GENLCD_CNTL3_PS1_OUT									BIT(14)					 // Marvin map; writable on the C81
-#define	W218X_GENLCD_CNTL3_PS2_OUT									BIT(15)					 // Marvin map; writable on the C81
-#define	W218X_GENLCD_CNTL3_REV_OUT									BIT(16)					 // Marvin map; writable on the C81
-#define	W218X_GENLCD_CNTL3_REV2_OUT									BIT(17)					 // Marvin map; writable on the C81
+#define	W218X_GENLCD_CNTL3_PS1_OE									BIT(0)					 // Marvin map; writable on the W2182
+#define	W218X_GENLCD_CNTL3_PS1_PD									BIT(1)					 // Marvin map; writable on the W2182
+#define	W218X_GENLCD_CNTL3_PS2_OE									BIT(2)					 // Marvin map; writable on the W2182
+#define	W218X_GENLCD_CNTL3_PS2_PD									BIT(3)					 // Marvin map; writable on the W2182
+#define	W218X_GENLCD_CNTL3_REV2_OE									BIT(4)					 // Marvin map; writable on the W2182
+#define	W218X_GENLCD_CNTL3_REV2_PD									BIT(5)					 // Marvin map; writable on the W2182
+#define	W218X_GENLCD_CNTL3_AWL_OE									BIT(6)					 // Marvin map; writable on the W2182
+#define	W218X_GENLCD_CNTL3_AWL_PD									BIT(7)					 // Marvin map; writable on the W2182
+#define	W218X_GENLCD_CNTL3_DINV_OE									BIT(8)					 // Marvin map; writable on the W2182
+#define	W218X_GENLCD_CNTL3_DINV_PD									BIT(9)					 // Marvin map; writable on the W2182
+#define	W218X_GENLCD_CNTL3_PSK_OUT									BIT(10)					 // Marvin map; writable on the W2182
+#define	W218X_GENLCD_CNTL3_PSD_OUT									BIT(11)					 // Marvin map; writable on the W2182
+#define	W218X_GENLCD_CNTL3_ECK_OUT									BIT(12)					 // Marvin map; writable on the W2182
+#define	W218X_GENLCD_CNTL3_CV4_OUT									BIT(13)					 // Marvin map; writable on the W2182
+#define	W218X_GENLCD_CNTL3_PS1_OUT									BIT(14)					 // Marvin map; writable on the W2182
+#define	W218X_GENLCD_CNTL3_PS2_OUT									BIT(15)					 // Marvin map; writable on the W2182
+#define	W218X_GENLCD_CNTL3_REV_OUT									BIT(16)					 // Marvin map; writable on the W2182
+#define	W218X_GENLCD_CNTL3_REV2_OUT									BIT(17)					 // Marvin map; writable on the W2182
 #define	W218X_GENLCD_CNTL3_UNK18									GENMASK(31, 18)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_GENLCD_CNTL3_UNK18_SHIFT								18
 
@@ -1412,7 +1412,7 @@
 
 /* GPIO 0-15 pad control */
 #define	W218X_GPIO_CNTL1											0x0424
-#define	W218X_GPIO_CNTL1_GIO_PD										GENMASK(15, 0)			 // Marvin map; writable on the C81
+#define	W218X_GPIO_CNTL1_GIO_PD										GENMASK(15, 0)			 // Marvin map; writable on the W2182
 #define	W218X_GPIO_CNTL1_GIO_PD_SHIFT								0
 #define	W218X_GPIO_CNTL1_GIO_SCHMEN									GENMASK(31, 16)			 // Input receiver enable
 #define	W218X_GPIO_CNTL1_GIO_SCHMEN_SHIFT							16
@@ -1421,18 +1421,18 @@
 #define	W218X_GPIO_CNTL2											0x0428
 #define	W218X_GPIO_CNTL2_GIO_IN										GENMASK(15, 0)			 // Pad level, 0 while the receiver is disabled
 #define	W218X_GPIO_CNTL2_GIO_IN_SHIFT								0
-#define	W218X_GPIO_CNTL2_GIO_SRP									BIT(16)					 // Marvin map; writable on the C81
-#define	W218X_GPIO_CNTL2_GIO_SRN									BIT(17)					 // Marvin map; writable on the C81
-#define	W218X_GPIO_CNTL2_GIO_SP										GENMASK(21, 18)			 // Marvin map; writable on the C81
+#define	W218X_GPIO_CNTL2_GIO_SRP									BIT(16)					 // Marvin map; writable on the W2182
+#define	W218X_GPIO_CNTL2_GIO_SRN									BIT(17)					 // Marvin map; writable on the W2182
+#define	W218X_GPIO_CNTL2_GIO_SP										GENMASK(21, 18)			 // Marvin map; writable on the W2182
 #define	W218X_GPIO_CNTL2_GIO_SP_SHIFT								18
-#define	W218X_GPIO_CNTL2_GIO_SN										GENMASK(25, 22)			 // Marvin map; writable on the C81
+#define	W218X_GPIO_CNTL2_GIO_SN										GENMASK(25, 22)			 // Marvin map; writable on the W2182
 #define	W218X_GPIO_CNTL2_GIO_SN_SHIFT								22
 #define	W218X_GPIO_CNTL2_UNK26										GENMASK(31, 26)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_GPIO_CNTL2_UNK26_SHIFT								26
 
 /* GPIO 16-31 pad control */
 #define	W218X_GPIO_CNTL3											0x042C
-#define	W218X_GPIO_CNTL3_GIO2_PD									GENMASK(15, 0)			 // Marvin map; writable on the C81
+#define	W218X_GPIO_CNTL3_GIO2_PD									GENMASK(15, 0)			 // Marvin map; writable on the W2182
 #define	W218X_GPIO_CNTL3_GIO2_PD_SHIFT								0
 #define	W218X_GPIO_CNTL3_GIO2_SCHMEN								GENMASK(31, 16)			 // Input receiver enable
 #define	W218X_GPIO_CNTL3_GIO2_SCHMEN_SHIFT							16
@@ -1441,11 +1441,11 @@
 #define	W218X_GPIO_CNTL4											0x0430
 #define	W218X_GPIO_CNTL4_GIO2_IN									GENMASK(15, 0)			 // Pad level, 0 while the receiver is disabled
 #define	W218X_GPIO_CNTL4_GIO2_IN_SHIFT								0
-#define	W218X_GPIO_CNTL4_GIO2_SRP									BIT(16)					 // Marvin map; writable on the C81
-#define	W218X_GPIO_CNTL4_GIO2_SRN									BIT(17)					 // Marvin map; writable on the C81
-#define	W218X_GPIO_CNTL4_GIO2_SP									GENMASK(21, 18)			 // Marvin map; writable on the C81
+#define	W218X_GPIO_CNTL4_GIO2_SRP									BIT(16)					 // Marvin map; writable on the W2182
+#define	W218X_GPIO_CNTL4_GIO2_SRN									BIT(17)					 // Marvin map; writable on the W2182
+#define	W218X_GPIO_CNTL4_GIO2_SP									GENMASK(21, 18)			 // Marvin map; writable on the W2182
 #define	W218X_GPIO_CNTL4_GIO2_SP_SHIFT								18
-#define	W218X_GPIO_CNTL4_GIO2_SN									GENMASK(25, 22)			 // Marvin map; writable on the C81
+#define	W218X_GPIO_CNTL4_GIO2_SN									GENMASK(25, 22)			 // Marvin map; writable on the W2182
 #define	W218X_GPIO_CNTL4_GIO2_SN_SHIFT								22
 #define	W218X_GPIO_CNTL4_UNK26										GENMASK(31, 26)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_GPIO_CNTL4_UNK26_SHIFT								26
@@ -1539,7 +1539,7 @@
 #define	W218X_MMREG_480_UNK20										GENMASK(31, 20)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_MMREG_480_UNK20_SHIFT									20
 
-/* Not referenced by the C81 firmware; reset 0x3FFFF, 18 bits like the LCDD pad masks */
+/* Not referenced by host firmware; reset 0x3FFFF, 18 bits like the LCDD pad masks */
 #define	W218X_MMREG_488												0x0488
 #define	W218X_MMREG_488_UNK0										GENMASK(17, 0)			 // Writable
 #define	W218X_MMREG_488_UNK0_SHIFT									0
@@ -1570,7 +1570,7 @@
 
 /* Display status; bit 10 active vertical, bit 16 CLI clock selected */
 #define	W218X_GEN_STATUS											0x04B0
-#define	W218X_GEN_STATUS_STATUS										GENMASK(15, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_GEN_STATUS_STATUS										GENMASK(15, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_GEN_STATUS_STATUS_SHIFT								0
 #define	W218X_GEN_STATUS_CLI_CLK_SEL								BIT(16)					 // Reads 1 once the display clock runs from the CLI clock (ati-display)
 #define	W218X_GEN_STATUS_UNK17										GENMASK(31, 17)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
@@ -1611,7 +1611,7 @@
 
 /* Graphic surface address */
 #define	W218X_GRAPHIC_OFFSET										0x04BC
-#define	W218X_GRAPHIC_OFFSET_GRAPHIC_OFFSET							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_GRAPHIC_OFFSET_GRAPHIC_OFFSET							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_GRAPHIC_OFFSET_GRAPHIC_OFFSET_SHIFT					0
 #define	W218X_GRAPHIC_OFFSET_UNK24									GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_GRAPHIC_OFFSET_UNK24_SHIFT							24
@@ -1630,7 +1630,7 @@
 
 /* Graphic surface pitch in bytes */
 #define	W218X_GRAPHIC_PITCH											0x04D4
-#define	W218X_GRAPHIC_PITCH_GRAPHIC_PITCH							GENMASK(11, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_GRAPHIC_PITCH_GRAPHIC_PITCH							GENMASK(11, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_GRAPHIC_PITCH_GRAPHIC_PITCH_SHIFT						0
 #define	W218X_GRAPHIC_PITCH_UNK12									GENMASK(31, 12)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_GRAPHIC_PITCH_UNK12_SHIFT								12
@@ -1692,139 +1692,139 @@
 
 /* Scan start signal */
 #define	W218X_CRTC_SS												0x04F4
-#define	W218X_CRTC_SS_SS_START										GENMASK(10, 0)			 // Marvin map; writable on the C81
+#define	W218X_CRTC_SS_SS_START										GENMASK(10, 0)			 // Marvin map; writable on the W2182
 #define	W218X_CRTC_SS_SS_START_SHIFT								0
 #define	W218X_CRTC_SS_UNK11											GENMASK(15, 11)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CRTC_SS_UNK11_SHIFT									11
-#define	W218X_CRTC_SS_SS_END										GENMASK(26, 16)			 // Marvin map; writable on the C81
+#define	W218X_CRTC_SS_SS_END										GENMASK(26, 16)			 // Marvin map; writable on the W2182
 #define	W218X_CRTC_SS_SS_END_SHIFT									16
 #define	W218X_CRTC_SS_UNK27											BIT(27)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_CRTC_SS_SS_ALIGN										BIT(28)					 // Marvin map; writable on the C81
-#define	W218X_CRTC_SS_SS_POL										BIT(29)					 // Marvin map; writable on the C81
-#define	W218X_CRTC_SS_SS_RUN_MODE									BIT(30)					 // Marvin map; writable on the C81
-#define	W218X_CRTC_SS_SS_EN											BIT(31)					 // Marvin map; writable on the C81
+#define	W218X_CRTC_SS_SS_ALIGN										BIT(28)					 // Marvin map; writable on the W2182
+#define	W218X_CRTC_SS_SS_POL										BIT(29)					 // Marvin map; writable on the W2182
+#define	W218X_CRTC_SS_SS_RUN_MODE									BIT(30)					 // Marvin map; writable on the W2182
+#define	W218X_CRTC_SS_SS_EN											BIT(31)					 // Marvin map; writable on the W2182
 
 /* Latch start signal */
 #define	W218X_CRTC_LS												0x04F8
-#define	W218X_CRTC_LS_LS_START										GENMASK(10, 0)			 // Marvin map; writable on the C81
+#define	W218X_CRTC_LS_LS_START										GENMASK(10, 0)			 // Marvin map; writable on the W2182
 #define	W218X_CRTC_LS_LS_START_SHIFT								0
 #define	W218X_CRTC_LS_UNK11											GENMASK(15, 11)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CRTC_LS_UNK11_SHIFT									11
-#define	W218X_CRTC_LS_LS_END										GENMASK(26, 16)			 // Marvin map; writable on the C81
+#define	W218X_CRTC_LS_LS_END										GENMASK(26, 16)			 // Marvin map; writable on the W2182
 #define	W218X_CRTC_LS_LS_END_SHIFT									16
 #define	W218X_CRTC_LS_UNK27											BIT(27)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_CRTC_LS_LS_ALIGN										BIT(28)					 // Marvin map; writable on the C81
-#define	W218X_CRTC_LS_LS_POL										BIT(29)					 // Marvin map; writable on the C81
-#define	W218X_CRTC_LS_LS_RUN_MODE									BIT(30)					 // Marvin map; writable on the C81
-#define	W218X_CRTC_LS_LS_EN											BIT(31)					 // Marvin map; writable on the C81
+#define	W218X_CRTC_LS_LS_ALIGN										BIT(28)					 // Marvin map; writable on the W2182
+#define	W218X_CRTC_LS_LS_POL										BIT(29)					 // Marvin map; writable on the W2182
+#define	W218X_CRTC_LS_LS_RUN_MODE									BIT(30)					 // Marvin map; writable on the W2182
+#define	W218X_CRTC_LS_LS_EN											BIT(31)					 // Marvin map; writable on the W2182
 
 /* REV signal */
 #define	W218X_CRTC_REV												0x04FC
-#define	W218X_CRTC_REV_REV_POS										GENMASK(10, 0)			 // Marvin map; writable on the C81
+#define	W218X_CRTC_REV_REV_POS										GENMASK(10, 0)			 // Marvin map; writable on the W2182
 #define	W218X_CRTC_REV_REV_POS_SHIFT								0
 #define	W218X_CRTC_REV_UNK11										GENMASK(15, 11)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CRTC_REV_UNK11_SHIFT									11
-#define	W218X_CRTC_REV_REV_ALIGN									BIT(16)					 // Marvin map; writable on the C81
-#define	W218X_CRTC_REV_REV_FREQ_NREF								GENMASK(21, 17)			 // Marvin map; writable on the C81
+#define	W218X_CRTC_REV_REV_ALIGN									BIT(16)					 // Marvin map; writable on the W2182
+#define	W218X_CRTC_REV_REV_FREQ_NREF								GENMASK(21, 17)			 // Marvin map; writable on the W2182
 #define	W218X_CRTC_REV_REV_FREQ_NREF_SHIFT							17
-#define	W218X_CRTC_REV_REV_EN										BIT(22)					 // Marvin map; writable on the C81
+#define	W218X_CRTC_REV_REV_EN										BIT(22)					 // Marvin map; writable on the W2182
 #define	W218X_CRTC_REV_UNK23										GENMASK(31, 23)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CRTC_REV_UNK23_SHIFT									23
 
 /* DCLK signal */
 #define	W218X_CRTC_DCLK												0x0500
-#define	W218X_CRTC_DCLK_DCLK_START									GENMASK(10, 0)			 // Marvin map; writable on the C81
+#define	W218X_CRTC_DCLK_DCLK_START									GENMASK(10, 0)			 // Marvin map; writable on the W2182
 #define	W218X_CRTC_DCLK_DCLK_START_SHIFT							0
 #define	W218X_CRTC_DCLK_UNK11										GENMASK(15, 11)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CRTC_DCLK_UNK11_SHIFT									11
-#define	W218X_CRTC_DCLK_DCLK_END									GENMASK(26, 16)			 // Marvin map; writable on the C81
+#define	W218X_CRTC_DCLK_DCLK_END									GENMASK(26, 16)			 // Marvin map; writable on the W2182
 #define	W218X_CRTC_DCLK_DCLK_END_SHIFT								16
-#define	W218X_CRTC_DCLK_DCLK_RUN_MODE								GENMASK(28, 27)			 // Marvin map; writable on the C81
+#define	W218X_CRTC_DCLK_DCLK_RUN_MODE								GENMASK(28, 27)			 // Marvin map; writable on the W2182
 #define	W218X_CRTC_DCLK_DCLK_RUN_MODE_SHIFT							27
-#define	W218X_CRTC_DCLK_DCLK_POL									BIT(29)					 // Marvin map; writable on the C81
-#define	W218X_CRTC_DCLK_DCLK_ALIGN									BIT(30)					 // Marvin map; writable on the C81
-#define	W218X_CRTC_DCLK_DCLK_EN										BIT(31)					 // Marvin map; writable on the C81
+#define	W218X_CRTC_DCLK_DCLK_POL									BIT(29)					 // Marvin map; writable on the W2182
+#define	W218X_CRTC_DCLK_DCLK_ALIGN									BIT(30)					 // Marvin map; writable on the W2182
+#define	W218X_CRTC_DCLK_DCLK_EN										BIT(31)					 // Marvin map; writable on the W2182
 
 /* Gate start signal */
 #define	W218X_CRTC_GS												0x0504
-#define	W218X_CRTC_GS_GS_START										GENMASK(10, 0)			 // Marvin map; writable on the C81
+#define	W218X_CRTC_GS_GS_START										GENMASK(10, 0)			 // Marvin map; writable on the W2182
 #define	W218X_CRTC_GS_GS_START_SHIFT								0
 #define	W218X_CRTC_GS_UNK11											GENMASK(15, 11)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CRTC_GS_UNK11_SHIFT									11
-#define	W218X_CRTC_GS_GS_END										GENMASK(26, 16)			 // Marvin map; writable on the C81
+#define	W218X_CRTC_GS_GS_END										GENMASK(26, 16)			 // Marvin map; writable on the W2182
 #define	W218X_CRTC_GS_GS_END_SHIFT									16
 #define	W218X_CRTC_GS_UNK27											GENMASK(28, 27)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CRTC_GS_UNK27_SHIFT									27
-#define	W218X_CRTC_GS_GS_ALIGN										BIT(29)					 // Marvin map; writable on the C81
-#define	W218X_CRTC_GS_GS_POL										BIT(30)					 // Marvin map; writable on the C81
-#define	W218X_CRTC_GS_GS_EN											BIT(31)					 // Marvin map; writable on the C81
+#define	W218X_CRTC_GS_GS_ALIGN										BIT(29)					 // Marvin map; writable on the W2182
+#define	W218X_CRTC_GS_GS_POL										BIT(30)					 // Marvin map; writable on the W2182
+#define	W218X_CRTC_GS_GS_EN											BIT(31)					 // Marvin map; writable on the W2182
 
 /* Gate start vertical position */
 #define	W218X_CRTC_VPOS_GS											0x0508
-#define	W218X_CRTC_VPOS_GS_GS_VPOS_START							GENMASK(9, 0)			 // Marvin map; writable on the C81
+#define	W218X_CRTC_VPOS_GS_GS_VPOS_START							GENMASK(9, 0)			 // Marvin map; writable on the W2182
 #define	W218X_CRTC_VPOS_GS_GS_VPOS_START_SHIFT						0
 #define	W218X_CRTC_VPOS_GS_UNK10									GENMASK(15, 10)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CRTC_VPOS_GS_UNK10_SHIFT								10
-#define	W218X_CRTC_VPOS_GS_GS_VPOS_END								GENMASK(25, 16)			 // Marvin map; writable on the C81
+#define	W218X_CRTC_VPOS_GS_GS_VPOS_END								GENMASK(25, 16)			 // Marvin map; writable on the W2182
 #define	W218X_CRTC_VPOS_GS_GS_VPOS_END_SHIFT						16
 #define	W218X_CRTC_VPOS_GS_UNK26									GENMASK(31, 26)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CRTC_VPOS_GS_UNK26_SHIFT								26
 
 /* GCLK signal */
 #define	W218X_CRTC_GCLK												0x050C
-#define	W218X_CRTC_GCLK_GCLK_START									GENMASK(10, 0)			 // Marvin map; writable on the C81
+#define	W218X_CRTC_GCLK_GCLK_START									GENMASK(10, 0)			 // Marvin map; writable on the W2182
 #define	W218X_CRTC_GCLK_GCLK_START_SHIFT							0
 #define	W218X_CRTC_GCLK_UNK11										GENMASK(15, 11)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CRTC_GCLK_UNK11_SHIFT									11
-#define	W218X_CRTC_GCLK_GCLK_END									GENMASK(26, 16)			 // Marvin map; writable on the C81
+#define	W218X_CRTC_GCLK_GCLK_END									GENMASK(26, 16)			 // Marvin map; writable on the W2182
 #define	W218X_CRTC_GCLK_GCLK_END_SHIFT								16
 #define	W218X_CRTC_GCLK_UNK27										GENMASK(28, 27)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CRTC_GCLK_UNK27_SHIFT									27
-#define	W218X_CRTC_GCLK_GCLK_ALIGN									BIT(29)					 // Marvin map; writable on the C81
-#define	W218X_CRTC_GCLK_GCLK_POL									BIT(30)					 // Marvin map; writable on the C81
-#define	W218X_CRTC_GCLK_GCLK_EN										BIT(31)					 // Marvin map; writable on the C81
+#define	W218X_CRTC_GCLK_GCLK_ALIGN									BIT(29)					 // Marvin map; writable on the W2182
+#define	W218X_CRTC_GCLK_GCLK_POL									BIT(30)					 // Marvin map; writable on the W2182
+#define	W218X_CRTC_GCLK_GCLK_EN										BIT(31)					 // Marvin map; writable on the W2182
 
 /* Gate output enable signal */
 #define	W218X_CRTC_GOE												0x0510
-#define	W218X_CRTC_GOE_GOE_START									GENMASK(10, 0)			 // Marvin map; writable on the C81
+#define	W218X_CRTC_GOE_GOE_START									GENMASK(10, 0)			 // Marvin map; writable on the W2182
 #define	W218X_CRTC_GOE_GOE_START_SHIFT								0
 #define	W218X_CRTC_GOE_UNK11										GENMASK(15, 11)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CRTC_GOE_UNK11_SHIFT									11
-#define	W218X_CRTC_GOE_GOE_END										GENMASK(26, 16)			 // Marvin map; writable on the C81
+#define	W218X_CRTC_GOE_GOE_END										GENMASK(26, 16)			 // Marvin map; writable on the W2182
 #define	W218X_CRTC_GOE_GOE_END_SHIFT								16
 #define	W218X_CRTC_GOE_UNK27										GENMASK(28, 27)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CRTC_GOE_UNK27_SHIFT									27
-#define	W218X_CRTC_GOE_GOE_ALIGN									BIT(29)					 // Marvin map; writable on the C81
-#define	W218X_CRTC_GOE_GOE_POL										BIT(30)					 // Marvin map; writable on the C81
-#define	W218X_CRTC_GOE_GOE_EN										BIT(31)					 // Marvin map; writable on the C81
+#define	W218X_CRTC_GOE_GOE_ALIGN									BIT(29)					 // Marvin map; writable on the W2182
+#define	W218X_CRTC_GOE_GOE_POL										BIT(30)					 // Marvin map; writable on the W2182
+#define	W218X_CRTC_GOE_GOE_EN										BIT(31)					 // Marvin map; writable on the W2182
 
 /* FRAME signal */
 #define	W218X_CRTC_FRAME											0x0514
-#define	W218X_CRTC_FRAME_CRTC_FR_START								GENMASK(10, 0)			 // Marvin map; writable on the C81
+#define	W218X_CRTC_FRAME_CRTC_FR_START								GENMASK(10, 0)			 // Marvin map; writable on the W2182
 #define	W218X_CRTC_FRAME_CRTC_FR_START_SHIFT						0
 #define	W218X_CRTC_FRAME_UNK11										GENMASK(15, 11)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CRTC_FRAME_UNK11_SHIFT								11
-#define	W218X_CRTC_FRAME_CRTC_FR_END								GENMASK(26, 16)			 // Marvin map; writable on the C81
+#define	W218X_CRTC_FRAME_CRTC_FR_END								GENMASK(26, 16)			 // Marvin map; writable on the W2182
 #define	W218X_CRTC_FRAME_CRTC_FR_END_SHIFT							16
 #define	W218X_CRTC_FRAME_UNK27										GENMASK(29, 27)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CRTC_FRAME_UNK27_SHIFT								27
-#define	W218X_CRTC_FRAME_CRTC_FRAME_EN								BIT(30)					 // Marvin map; writable on the C81
-#define	W218X_CRTC_FRAME_CRTC_FRAME_ALIGN							BIT(31)					 // Marvin map; writable on the C81
+#define	W218X_CRTC_FRAME_CRTC_FRAME_EN								BIT(30)					 // Marvin map; writable on the W2182
+#define	W218X_CRTC_FRAME_CRTC_FRAME_ALIGN							BIT(31)					 // Marvin map; writable on the W2182
 
 /* FRAME signal vertical position */
 #define	W218X_CRTC_FRAME_VPOS										0x0518
-#define	W218X_CRTC_FRAME_VPOS_CRTC_FR_VPOS							GENMASK(9, 0)			 // Marvin map; writable on the C81
+#define	W218X_CRTC_FRAME_VPOS_CRTC_FR_VPOS							GENMASK(9, 0)			 // Marvin map; writable on the W2182
 #define	W218X_CRTC_FRAME_VPOS_CRTC_FR_VPOS_SHIFT					0
 #define	W218X_CRTC_FRAME_VPOS_UNK10									GENMASK(31, 10)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CRTC_FRAME_VPOS_UNK10_SHIFT							10
 
 /* CRTC counter value while stopped */
 #define	W218X_CRTC_DEFAULT_COUNT									0x0550
-#define	W218X_CRTC_DEFAULT_COUNT_CRTC_HCOUNT_DEF					GENMASK(10, 0)			 // Marvin map; writable on the C81
+#define	W218X_CRTC_DEFAULT_COUNT_CRTC_HCOUNT_DEF					GENMASK(10, 0)			 // Marvin map; writable on the W2182
 #define	W218X_CRTC_DEFAULT_COUNT_CRTC_HCOUNT_DEF_SHIFT				0
 #define	W218X_CRTC_DEFAULT_COUNT_UNK11								GENMASK(15, 11)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CRTC_DEFAULT_COUNT_UNK11_SHIFT						11
-#define	W218X_CRTC_DEFAULT_COUNT_CRTC_VCOUNT_DEF					GENMASK(25, 16)			 // Marvin map; writable on the C81
+#define	W218X_CRTC_DEFAULT_COUNT_CRTC_VCOUNT_DEF					GENMASK(25, 16)			 // Marvin map; writable on the W2182
 #define	W218X_CRTC_DEFAULT_COUNT_CRTC_VCOUNT_DEF_SHIFT				16
 #define	W218X_CRTC_DEFAULT_COUNT_UNK26								GENMASK(31, 26)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CRTC_DEFAULT_COUNT_UNK26_SHIFT						26
@@ -1833,7 +1833,7 @@
 #define	W218X_DISP_CLK_CNTL											0x05C0
 #define	W218X_DISP_CLK_CNTL_CLK_EN									GENMASK(1, 0)			 // Display clocks on, set and cleared together (ati_set_display_clock_gate)
 #define	W218X_DISP_CLK_CNTL_CLK_EN_SHIFT							0
-#define	W218X_DISP_CLK_CNTL_UNK2									BIT(2)					 // Set with the display engine; also toggled by the Siemens OEM hook 0xC006
+#define	W218X_DISP_CLK_CNTL_UNK2									BIT(2)					 // Set with the display engine; also toggled by the OEM hook 0xC006
 #define	W218X_DISP_CLK_CNTL_UNK3									BIT(3)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_DISP_CLK_CNTL_UNK4									GENMASK(7, 4)			 // Reads 1 after writing ones or zeros
 #define	W218X_DISP_CLK_CNTL_UNK4_SHIFT								4
@@ -1856,7 +1856,7 @@
 #define	W218X_MMREG_5C4_UNK0										GENMASK(31, 0)			 // Reset 0x07E3FFFF
 #define	W218X_MMREG_5C4_UNK0_SHIFT									0
 
-/* Not referenced by the C81 firmware; reset 0x07E3FFFF, the same as MMREG_5C4 */
+/* Not referenced by host firmware; reset 0x07E3FFFF, the same as MMREG_5C4 */
 #define	W218X_MMREG_5C8												0x05C8
 #define	W218X_MMREG_5C8_UNK0										GENMASK(17, 0)			 // Read only, reads 0x3FFFF
 #define	W218X_MMREG_5C8_UNK0_SHIFT									0
@@ -1869,22 +1869,22 @@
 
 /* Display debug control */
 #define	W218X_DISP_DEBUG											0x0604
-#define	W218X_DISP_DEBUG_EN_CUR1_START_FIRST_LINE					BIT(0)					 // Marvin map; writable on the C81
-#define	W218X_DISP_DEBUG_EN_CUR2_START_FIRST_LINE					BIT(1)					 // Marvin map; writable on the C81
-#define	W218X_DISP_DEBUG_EN_GFX_START_FIRST_LINE					BIT(2)					 // Marvin map; writable on the C81
-#define	W218X_DISP_DEBUG_EN_VID_START_FIRST_LINE					BIT(3)					 // Marvin map; writable on the C81
-#define	W218X_DISP_DEBUG_EN_OVERLAY_COL_DEPTHS						BIT(4)					 // Marvin map; writable on the C81
-#define	W218X_DISP_DEBUG_OVERLAY_COL_DEPTHS							GENMASK(7, 5)			 // Marvin map; partly writable on the C81
+#define	W218X_DISP_DEBUG_EN_CUR1_START_FIRST_LINE					BIT(0)					 // Marvin map; writable on the W2182
+#define	W218X_DISP_DEBUG_EN_CUR2_START_FIRST_LINE					BIT(1)					 // Marvin map; writable on the W2182
+#define	W218X_DISP_DEBUG_EN_GFX_START_FIRST_LINE					BIT(2)					 // Marvin map; writable on the W2182
+#define	W218X_DISP_DEBUG_EN_VID_START_FIRST_LINE					BIT(3)					 // Marvin map; writable on the W2182
+#define	W218X_DISP_DEBUG_EN_OVERLAY_COL_DEPTHS						BIT(4)					 // Marvin map; writable on the W2182
+#define	W218X_DISP_DEBUG_OVERLAY_COL_DEPTHS							GENMASK(7, 5)			 // Marvin map; partly writable on the W2182
 #define	W218X_DISP_DEBUG_OVERLAY_COL_DEPTHS_SHIFT					5
-#define	W218X_DISP_DEBUG_EN_OVERLAY_COL_DEPTHS_565					BIT(8)					 // Marvin map; writable on the C81
-#define	W218X_DISP_DEBUG_EN_MODE_332								BIT(9)					 // Marvin map; writable on the C81
-#define	W218X_DISP_DEBUG_DISP_RESV0									GENMASK(14, 10)			 // Marvin map; partly writable on the C81
+#define	W218X_DISP_DEBUG_EN_OVERLAY_COL_DEPTHS_565					BIT(8)					 // Marvin map; writable on the W2182
+#define	W218X_DISP_DEBUG_EN_MODE_332								BIT(9)					 // Marvin map; writable on the W2182
+#define	W218X_DISP_DEBUG_DISP_RESV0									GENMASK(14, 10)			 // Marvin map; partly writable on the W2182
 #define	W218X_DISP_DEBUG_DISP_RESV0_SHIFT							10
-#define	W218X_DISP_DEBUG_R_SEL										BIT(15)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_DISP_DEBUG_G_SEL										BIT(16)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_DISP_DEBUG_B_SEL										BIT(17)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_DISP_DEBUG_SWAP_R_B									BIT(18)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_DISP_DEBUG_DISP_RESV									GENMASK(31, 19)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_DISP_DEBUG_R_SEL										BIT(15)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_DISP_DEBUG_G_SEL										BIT(16)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_DISP_DEBUG_B_SEL										BIT(17)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_DISP_DEBUG_SWAP_R_B									BIT(18)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_DISP_DEBUG_DISP_RESV									GENMASK(31, 19)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_DISP_DEBUG_DISP_RESV_SHIFT							19
 
 /* Overlay 1 control (AHI ASIC_REG_OV1_VIDEO_CNTL) */
@@ -1955,47 +1955,47 @@
 /* CLI control */
 #define	W218X_CLI_CNTL												0x0764
 #define	W218X_CLI_CNTL_EN_CLI										BIT(0)					 // Enable the CLI and the PWM clock
-#define	W218X_CLI_CNTL_CLI_DEBUG									BIT(1)					 // Marvin map; reads 0 after writes on the C81
+#define	W218X_CLI_CNTL_CLI_DEBUG									BIT(1)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_CLI_CNTL_RESET_CLI									BIT(2)					 // 0 holds the CLI in reset; transfers do not complete
-#define	W218X_CLI_CNTL_CSB_CNTL										BIT(3)					 // Marvin map; writable on the C81
-#define	W218X_CLI_CNTL_CCLK_POL										BIT(4)					 // Marvin map; writable on the C81
-#define	W218X_CLI_CNTL_CCLK_CLK_OPT									GENMASK(6, 5)			 // Marvin map; writable on the C81
+#define	W218X_CLI_CNTL_CSB_CNTL										BIT(3)					 // Marvin map; writable on the W2182
+#define	W218X_CLI_CNTL_CCLK_POL										BIT(4)					 // Marvin map; writable on the W2182
+#define	W218X_CLI_CNTL_CCLK_CLK_OPT									GENMASK(6, 5)			 // Marvin map; writable on the W2182
 #define	W218X_CLI_CNTL_CCLK_CLK_OPT_SHIFT							5
-#define	W218X_CLI_CNTL_RESET_PRIORITY								BIT(7)					 // Marvin map; writable on the C81
+#define	W218X_CLI_CNTL_RESET_PRIORITY								BIT(7)					 // Marvin map; writable on the W2182
 #define	W218X_CLI_CNTL_UNK8											BIT(8)					 // Writable, reset 0
 #define	W218X_CLI_CNTL_UNK9											GENMASK(31, 9)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CLI_CNTL_UNK9_SHIFT									9
 
 /* CLI clock pad control; property 0x40009 (ASIC_PROP_CLI_IO_CNTRL1) writes it raw; Marvin offset + 0x1AC */
 #define	W218X_CLI_IO_CNTL1											0x0768
-#define	W218X_CLI_IO_CNTL1_CCLK_OE									BIT(0)					 // Marvin map; writable on the C81
-#define	W218X_CLI_IO_CNTL1_CCLK_PD									BIT(1)					 // Marvin map; writable on the C81
-#define	W218X_CLI_IO_CNTL1_CCLK_SRP									BIT(2)					 // Marvin map; writable on the C81
-#define	W218X_CLI_IO_CNTL1_CCLK_SRN									BIT(3)					 // Marvin map; writable on the C81
-#define	W218X_CLI_IO_CNTL1_CCLK_SP									GENMASK(7, 4)			 // Marvin map; writable on the C81
+#define	W218X_CLI_IO_CNTL1_CCLK_OE									BIT(0)					 // Marvin map; writable on the W2182
+#define	W218X_CLI_IO_CNTL1_CCLK_PD									BIT(1)					 // Marvin map; writable on the W2182
+#define	W218X_CLI_IO_CNTL1_CCLK_SRP									BIT(2)					 // Marvin map; writable on the W2182
+#define	W218X_CLI_IO_CNTL1_CCLK_SRN									BIT(3)					 // Marvin map; writable on the W2182
+#define	W218X_CLI_IO_CNTL1_CCLK_SP									GENMASK(7, 4)			 // Marvin map; writable on the W2182
 #define	W218X_CLI_IO_CNTL1_CCLK_SP_SHIFT							4
-#define	W218X_CLI_IO_CNTL1_CCLK_SN									GENMASK(11, 8)			 // Marvin map; writable on the C81
+#define	W218X_CLI_IO_CNTL1_CCLK_SN									GENMASK(11, 8)			 // Marvin map; writable on the W2182
 #define	W218X_CLI_IO_CNTL1_CCLK_SN_SHIFT							8
 #define	W218X_CLI_IO_CNTL1_UNK12									GENMASK(31, 12)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CLI_IO_CNTL1_UNK12_SHIFT								12
 
 /* CLI pad control; ati_cli_acquire and property 0x4000A set the five output enables (| 0x155) */
 #define	W218X_CLI_IO_CNTL2											0x076C
-#define	W218X_CLI_IO_CNTL2_CMD_OE									BIT(0)					 // Marvin map; writable on the C81
-#define	W218X_CLI_IO_CNTL2_CMD_PD									BIT(1)					 // Marvin map; writable on the C81
-#define	W218X_CLI_IO_CNTL2_DOUT_OE									BIT(2)					 // Marvin map; writable on the C81
-#define	W218X_CLI_IO_CNTL2_DOUT_PD									BIT(3)					 // Marvin map; writable on the C81
-#define	W218X_CLI_IO_CNTL2_CSB_OE									BIT(4)					 // Marvin map; writable on the C81
-#define	W218X_CLI_IO_CNTL2_CSB_PD									BIT(5)					 // Marvin map; writable on the C81
-#define	W218X_CLI_IO_CNTL2_CSB2_OE									BIT(6)					 // Marvin map; writable on the C81
-#define	W218X_CLI_IO_CNTL2_CSB2_PD									BIT(7)					 // Marvin map; writable on the C81
-#define	W218X_CLI_IO_CNTL2_RST_OE									BIT(8)					 // Marvin map; writable on the C81
-#define	W218X_CLI_IO_CNTL2_RST_PD									BIT(9)					 // Marvin map; writable on the C81
-#define	W218X_CLI_IO_CNTL2_GEN_CLI_SRP								BIT(10)					 // Marvin map; writable on the C81
-#define	W218X_CLI_IO_CNTL2_GEN_CLI_SRN								BIT(11)					 // Marvin map; writable on the C81
-#define	W218X_CLI_IO_CNTL2_GEN_CLI_SP								GENMASK(15, 12)			 // Marvin map; writable on the C81
+#define	W218X_CLI_IO_CNTL2_CMD_OE									BIT(0)					 // Marvin map; writable on the W2182
+#define	W218X_CLI_IO_CNTL2_CMD_PD									BIT(1)					 // Marvin map; writable on the W2182
+#define	W218X_CLI_IO_CNTL2_DOUT_OE									BIT(2)					 // Marvin map; writable on the W2182
+#define	W218X_CLI_IO_CNTL2_DOUT_PD									BIT(3)					 // Marvin map; writable on the W2182
+#define	W218X_CLI_IO_CNTL2_CSB_OE									BIT(4)					 // Marvin map; writable on the W2182
+#define	W218X_CLI_IO_CNTL2_CSB_PD									BIT(5)					 // Marvin map; writable on the W2182
+#define	W218X_CLI_IO_CNTL2_CSB2_OE									BIT(6)					 // Marvin map; writable on the W2182
+#define	W218X_CLI_IO_CNTL2_CSB2_PD									BIT(7)					 // Marvin map; writable on the W2182
+#define	W218X_CLI_IO_CNTL2_RST_OE									BIT(8)					 // Marvin map; writable on the W2182
+#define	W218X_CLI_IO_CNTL2_RST_PD									BIT(9)					 // Marvin map; writable on the W2182
+#define	W218X_CLI_IO_CNTL2_GEN_CLI_SRP								BIT(10)					 // Marvin map; writable on the W2182
+#define	W218X_CLI_IO_CNTL2_GEN_CLI_SRN								BIT(11)					 // Marvin map; writable on the W2182
+#define	W218X_CLI_IO_CNTL2_GEN_CLI_SP								GENMASK(15, 12)			 // Marvin map; writable on the W2182
 #define	W218X_CLI_IO_CNTL2_GEN_CLI_SP_SHIFT							12
-#define	W218X_CLI_IO_CNTL2_GEN_CLI_SN								GENMASK(19, 16)			 // Marvin map; writable on the C81
+#define	W218X_CLI_IO_CNTL2_GEN_CLI_SN								GENMASK(19, 16)			 // Marvin map; writable on the W2182
 #define	W218X_CLI_IO_CNTL2_GEN_CLI_SN_SHIFT							16
 #define	W218X_CLI_IO_CNTL2_UNK20									GENMASK(31, 20)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CLI_IO_CNTL2_UNK20_SHIFT								20
@@ -2010,7 +2010,7 @@
 #define	W218X_PWM_CNTL_UNK25										GENMASK(31, 25)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_PWM_CNTL_UNK25_SHIFT									25
 
-/* Not referenced by the C81 firmware; at Marvin CLI_CRC + 0x1AC, but its reset value 0x1FFFF does not fit that layout */
+/* Not referenced by host firmware; at Marvin CLI_CRC + 0x1AC, but its reset value 0x1FFFF does not fit that layout */
 #define	W218X_MMREG_774												0x0774
 #define	W218X_MMREG_774_UNK0										GENMASK(16, 0)			 // Read only, reads 0x1FFFF
 #define	W218X_MMREG_774_UNK0_SHIFT									0
@@ -2191,7 +2191,7 @@
 #define	W218X_TFT_CLI_SIGNAL_ADJUST_UNK17							GENMASK(31, 17)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_TFT_CLI_SIGNAL_ADJUST_UNK17_SHIFT						17
 
-/* Not referenced by the C81 firmware; same bits as MMREG_774 */
+/* Not referenced by host firmware; same bits as MMREG_774 */
 #define	W218X_MMREG_7B0												0x07B0
 #define	W218X_MMREG_7B0_UNK0										GENMASK(16, 0)			 // Read only, reads 0x1FFFF
 #define	W218X_MMREG_7B0_UNK0_SHIFT									0
@@ -2288,11 +2288,11 @@
 
 /* VIP horizontal capture window */
 #define	W218X_VIP_H_WINDOW											0x080C
-#define	W218X_VIP_H_WINDOW_OFFSET									GENMASK(11, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_VIP_H_WINDOW_OFFSET									GENMASK(11, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_VIP_H_WINDOW_OFFSET_SHIFT								0
 #define	W218X_VIP_H_WINDOW_UNK12									GENMASK(15, 12)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_VIP_H_WINDOW_UNK12_SHIFT								12
-#define	W218X_VIP_H_WINDOW_WIDTH									GENMASK(27, 16)			 // Marvin map; partly writable on the C81
+#define	W218X_VIP_H_WINDOW_WIDTH									GENMASK(27, 16)			 // Marvin map; partly writable on the W2182
 #define	W218X_VIP_H_WINDOW_WIDTH_SHIFT								16
 #define	W218X_VIP_H_WINDOW_UNK28									BIT(28)					 // Writable, reset 0
 #define	W218X_VIP_H_WINDOW_UNK29									GENMASK(31, 29)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
@@ -2303,9 +2303,9 @@
 #define	W218X_VIP_PORT_CONF_FORMAT									GENMASK(2, 0)			 // Port format; 0 syncs on the VIPHREF/VIPVSYNC lines (firmware codes its format flags 1, 2, 4, 8 as 0-3; ati-vip)
 #define	W218X_VIP_PORT_CONF_FORMAT_SHIFT							0
 #define	W218X_VIP_PORT_CONF_UNK3									BIT(3)					 // Writable, reset 0
-#define	W218X_VIP_PORT_CONF_Y_ONLY_LINE								BIT(4)					 // Marvin map; writable on the C81
-#define	W218X_VIP_PORT_CONF_INV_VIP_CLK								BIT(5)					 // Marvin map; writable on the C81
-#define	W218X_VIP_PORT_CONF_SCHMIDT_EN								BIT(6)					 // Marvin map; writable on the C81
+#define	W218X_VIP_PORT_CONF_Y_ONLY_LINE								BIT(4)					 // Marvin map; writable on the W2182
+#define	W218X_VIP_PORT_CONF_INV_VIP_CLK								BIT(5)					 // Marvin map; writable on the W2182
+#define	W218X_VIP_PORT_CONF_SCHMIDT_EN								BIT(6)					 // Marvin map; writable on the W2182
 #define	W218X_VIP_PORT_CONF_INPUT_EN								BIT(7)					 // Without it no frame arrives; the firmware sets it when it opens the VIP (ati-vip)
 #define	W218X_VIP_PORT_CONF_UNK8									GENMASK(14, 8)			 // Writable, reset 0x0
 #define	W218X_VIP_PORT_CONF_UNK8_SHIFT								8
@@ -2315,9 +2315,9 @@
 /* VIP capture configuration; bits 14:12 prescaler */
 #define	W218X_VIP_CAPTURE_CONF										0x0814
 #define	W218X_VIP_CAPTURE_CONF_ONE_FRAME							BIT(0)					 // Capture one frame, then the channel goes idle (ati-vip)
-#define	W218X_VIP_CAPTURE_CONF_FIELD_MODE							BIT(1)					 // Marvin map; writable on the C81
-#define	W218X_VIP_CAPTURE_CONF_START_FIELD							BIT(2)					 // Marvin map; writable on the C81
-#define	W218X_VIP_CAPTURE_CONF_BUF_MODE								GENMASK(4, 3)			 // Marvin map; writable on the C81
+#define	W218X_VIP_CAPTURE_CONF_FIELD_MODE							BIT(1)					 // Marvin map; writable on the W2182
+#define	W218X_VIP_CAPTURE_CONF_START_FIELD							BIT(2)					 // Marvin map; writable on the W2182
+#define	W218X_VIP_CAPTURE_CONF_BUF_MODE								GENMASK(4, 3)			 // Marvin map; writable on the W2182
 #define	W218X_VIP_CAPTURE_CONF_BUF_MODE_SHIFT						3
 #define	W218X_VIP_CAPTURE_CONF_UNK5									GENMASK(19, 5)			 // Writable, reset 0x0
 #define	W218X_VIP_CAPTURE_CONF_UNK5_SHIFT							5
@@ -2334,7 +2334,7 @@
 
 /* VIP field control (Marvin VIP_FIELD_CNTL); ati_jpeg_rtdma_start writes 4 before a direct VIP to JPEG encode; bit 2 is Marvin FIELD_CNTL_EN */
 #define	W218X_VIP_FIELD_CNTL										0x081C
-#define	W218X_VIP_FIELD_CNTL_FIELD_CNTL								GENMASK(1, 0)			 // Marvin map; writable on the C81
+#define	W218X_VIP_FIELD_CNTL_FIELD_CNTL								GENMASK(1, 0)			 // Marvin map; writable on the W2182
 #define	W218X_VIP_FIELD_CNTL_FIELD_CNTL_SHIFT						0
 #define	W218X_VIP_FIELD_CNTL_TO_JPEG								BIT(2)					 // Sends VIP frames to the JPEG path instead of RTDMA channel 0; the firmware sets it to encode straight from the camera (ati-vip)
 #define	W218X_VIP_FIELD_CNTL_UNK3									GENMASK(31, 3)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
@@ -2348,13 +2348,13 @@
 
 /* VIP FIFO setup */
 #define	W218X_VIP_FIFO_CNTL											0x0824
-#define	W218X_VIP_FIFO_CNTL_WATERMARK								GENMASK(3, 0)			 // Marvin map; writable on the C81
+#define	W218X_VIP_FIFO_CNTL_WATERMARK								GENMASK(3, 0)			 // Marvin map; writable on the W2182
 #define	W218X_VIP_FIFO_CNTL_WATERMARK_SHIFT							0
-#define	W218X_VIP_FIFO_CNTL_BLOCK_SIZE								BIT(4)					 // Marvin map; writable on the C81
+#define	W218X_VIP_FIFO_CNTL_BLOCK_SIZE								BIT(4)					 // Marvin map; writable on the W2182
 #define	W218X_VIP_FIFO_CNTL_UNK5									GENMASK(31, 5)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_VIP_FIFO_CNTL_UNK5_SHIFT								5
 
-/* Not referenced by the C81 or 705P firmware; reset 0x200 */
+/* Not referenced by host firmware; reset 0x200 */
 #define	W218X_MMREG_82C												0x082C
 #define	W218X_MMREG_82C_UNK0										GENMASK(8, 0)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_MMREG_82C_UNK0_SHIFT									0
@@ -2429,59 +2429,59 @@
 
 /* SD pad drive strength (srmiodrv SetIODrvSDCClck/Cmd/Dq); same layout as Marvin */
 #define	W218X_SD_IO_CNTL											0x0908
-#define	W218X_SD_IO_CNTL_SDCCLK_SRP									BIT(0)					 // Marvin map; writable on the C81
-#define	W218X_SD_IO_CNTL_SDCCLK_SRN									BIT(1)					 // Marvin map; writable on the C81
-#define	W218X_SD_IO_CNTL_SDCCLK_SP									GENMASK(5, 2)			 // Marvin map; writable on the C81
+#define	W218X_SD_IO_CNTL_SDCCLK_SRP									BIT(0)					 // Marvin map; writable on the W2182
+#define	W218X_SD_IO_CNTL_SDCCLK_SRN									BIT(1)					 // Marvin map; writable on the W2182
+#define	W218X_SD_IO_CNTL_SDCCLK_SP									GENMASK(5, 2)			 // Marvin map; writable on the W2182
 #define	W218X_SD_IO_CNTL_SDCCLK_SP_SHIFT							2
-#define	W218X_SD_IO_CNTL_SDCCLK_SN									GENMASK(9, 6)			 // Marvin map; writable on the C81
+#define	W218X_SD_IO_CNTL_SDCCLK_SN									GENMASK(9, 6)			 // Marvin map; writable on the W2182
 #define	W218X_SD_IO_CNTL_SDCCLK_SN_SHIFT							6
-#define	W218X_SD_IO_CNTL_SDCCMD_SRP									BIT(10)					 // Marvin map; writable on the C81
-#define	W218X_SD_IO_CNTL_SDCCMD_SRN									BIT(11)					 // Marvin map; writable on the C81
-#define	W218X_SD_IO_CNTL_SDCCMD_SP									GENMASK(15, 12)			 // Marvin map; writable on the C81
+#define	W218X_SD_IO_CNTL_SDCCMD_SRP									BIT(10)					 // Marvin map; writable on the W2182
+#define	W218X_SD_IO_CNTL_SDCCMD_SRN									BIT(11)					 // Marvin map; writable on the W2182
+#define	W218X_SD_IO_CNTL_SDCCMD_SP									GENMASK(15, 12)			 // Marvin map; writable on the W2182
 #define	W218X_SD_IO_CNTL_SDCCMD_SP_SHIFT							12
-#define	W218X_SD_IO_CNTL_SDCCMD_SN									GENMASK(19, 16)			 // Marvin map; writable on the C81
+#define	W218X_SD_IO_CNTL_SDCCMD_SN									GENMASK(19, 16)			 // Marvin map; writable on the W2182
 #define	W218X_SD_IO_CNTL_SDCCMD_SN_SHIFT							16
-#define	W218X_SD_IO_CNTL_SDCDQ_SRP									BIT(20)					 // Marvin map; writable on the C81
-#define	W218X_SD_IO_CNTL_SDCDQ_SRN									BIT(21)					 // Marvin map; writable on the C81
-#define	W218X_SD_IO_CNTL_SDCDQ_SP									GENMASK(25, 22)			 // Marvin map; writable on the C81
+#define	W218X_SD_IO_CNTL_SDCDQ_SRP									BIT(20)					 // Marvin map; writable on the W2182
+#define	W218X_SD_IO_CNTL_SDCDQ_SRN									BIT(21)					 // Marvin map; writable on the W2182
+#define	W218X_SD_IO_CNTL_SDCDQ_SP									GENMASK(25, 22)			 // Marvin map; writable on the W2182
 #define	W218X_SD_IO_CNTL_SDCDQ_SP_SHIFT								22
-#define	W218X_SD_IO_CNTL_SDCDQ_SN									GENMASK(29, 26)			 // Marvin map; writable on the C81
+#define	W218X_SD_IO_CNTL_SDCDQ_SN									GENMASK(29, 26)			 // Marvin map; writable on the W2182
 #define	W218X_SD_IO_CNTL_SDCDQ_SN_SHIFT								26
-#define	W218X_SD_IO_CNTL_DIS_IO_AFTER_C0DAT3_DETECTION				BIT(30)					 // Marvin map; writable on the C81
+#define	W218X_SD_IO_CNTL_DIS_IO_AFTER_C0DAT3_DETECTION				BIT(30)					 // Marvin map; writable on the W2182
 #define	W218X_SD_IO_CNTL_UNK31										BIT(31)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
 
 /* SD status; the 0x900 block is the Marvin SD block; not referenced by the firmware */
 #define	W218X_SD_STATUS												0x0910
-#define	W218X_SD_STATUS_WRITE_PROT_CARD_0							BIT(0)					 // Marvin map; reads 1 after writes on the C81
+#define	W218X_SD_STATUS_WRITE_PROT_CARD_0							BIT(0)					 // Marvin map; reads 1 after writes on the W2182
 #define	W218X_SD_STATUS_UNK1										BIT(1)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_SD_STATUS_CARD_DETECTED_TO_SDC0CD_PIN					BIT(2)					 // Marvin map; reads 0 after writes on the C81
+#define	W218X_SD_STATUS_CARD_DETECTED_TO_SDC0CD_PIN					BIT(2)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_SD_STATUS_UNK3										BIT(3)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_SD_STATUS_CARD_DETECTED_TO_SDC0DAT3_PIN				BIT(4)					 // Marvin map; reads 0 after writes on the C81
+#define	W218X_SD_STATUS_CARD_DETECTED_TO_SDC0DAT3_PIN				BIT(4)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_SD_STATUS_UNK5										BIT(5)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_SD_STATUS_ERR_BE_INVALID								BIT(6)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_SD_STATUS_SD_STATUS_SPARE								GENMASK(9, 7)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_SD_STATUS_ERR_BE_INVALID								BIT(6)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_SD_STATUS_SD_STATUS_SPARE								GENMASK(9, 7)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_SD_STATUS_SD_STATUS_SPARE_SHIFT						7
-#define	W218X_SD_STATUS_CLR_W										BIT(10)					 // Marvin map; writable on the C81
+#define	W218X_SD_STATUS_CLR_W										BIT(10)					 // Marvin map; writable on the W2182
 #define	W218X_SD_STATUS_UNK11										GENMASK(14, 11)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SD_STATUS_UNK11_SHIFT									11
-#define	W218X_SD_STATUS_SD_DISABLE									BIT(15)					 // Marvin map; writable on the C81
-#define	W218X_SD_STATUS_EN_FAST_CORE_OP								BIT(16)					 // Marvin map; writable on the C81
-#define	W218X_SD_STATUS_FAST_CORE_WR_LATENCY						BIT(17)					 // Marvin map; writable on the C81
+#define	W218X_SD_STATUS_SD_DISABLE									BIT(15)					 // Marvin map; writable on the W2182
+#define	W218X_SD_STATUS_EN_FAST_CORE_OP								BIT(16)					 // Marvin map; writable on the W2182
+#define	W218X_SD_STATUS_FAST_CORE_WR_LATENCY						BIT(17)					 // Marvin map; writable on the W2182
 #define	W218X_SD_STATUS_UNK18										GENMASK(19, 18)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SD_STATUS_UNK18_SHIFT									18
-#define	W218X_SD_STATUS_ERR_ADDR_OUT_OF_RANGE						BIT(20)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_SD_STATUS_INV_CLKIN									BIT(21)					 // Marvin map; writable on the C81
-#define	W218X_SD_STATUS_DLY_CLKIN									BIT(22)					 // Marvin map; writable on the C81
-#define	W218X_SD_STATUS_MEM_EN_SEL									GENMASK(24, 23)			 // Marvin map; writable on the C81
+#define	W218X_SD_STATUS_ERR_ADDR_OUT_OF_RANGE						BIT(20)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_SD_STATUS_INV_CLKIN									BIT(21)					 // Marvin map; writable on the W2182
+#define	W218X_SD_STATUS_DLY_CLKIN									BIT(22)					 // Marvin map; writable on the W2182
+#define	W218X_SD_STATUS_MEM_EN_SEL									GENMASK(24, 23)			 // Marvin map; writable on the W2182
 #define	W218X_SD_STATUS_MEM_EN_SEL_SHIFT							23
-#define	W218X_SD_STATUS_EN_DIV3_SDCLK								BIT(25)					 // Marvin map; writable on the C81
-#define	W218X_SD_STATUS_EN_DIV1_SDCLK								BIT(26)					 // Marvin map; writable on the C81
-#define	W218X_SD_STATUS_SD_SPARE_WRITE								GENMASK(29, 27)			 // Marvin map; writable on the C81
+#define	W218X_SD_STATUS_EN_DIV3_SDCLK								BIT(25)					 // Marvin map; writable on the W2182
+#define	W218X_SD_STATUS_EN_DIV1_SDCLK								BIT(26)					 // Marvin map; writable on the W2182
+#define	W218X_SD_STATUS_SD_SPARE_WRITE								GENMASK(29, 27)			 // Marvin map; writable on the W2182
 #define	W218X_SD_STATUS_SD_SPARE_WRITE_SHIFT						27
-#define	W218X_SD_STATUS_SD_CORE_PWR									GENMASK(31, 30)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_SD_STATUS_SD_CORE_PWR									GENMASK(31, 30)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_SD_STATUS_SD_CORE_PWR_SHIFT							30
 
-/* Not referenced by the C81 or 705P firmware; reset 0x920F0 */
+/* Not referenced by host firmware; reset 0x920F0 */
 #define	W218X_MMREG_914												0x0914
 #define	W218X_MMREG_914_UNK0										GENMASK(20, 0)			 // Writable
 #define	W218X_MMREG_914_UNK0_SHIFT									0
@@ -2517,29 +2517,29 @@
 #define	W218X_JM_CONTROL_JM_CTL_FMT_CONV_YUV420						0x40
 #define	W218X_JM_CONTROL_JM_DECODE_SCALE							GENMASK(9, 8)			 // Mode 2 output scale 1/2^n; 1/1 copies the planes exactly (ati-vip)
 #define	W218X_JM_CONTROL_JM_DECODE_SCALE_SHIFT						8
-#define	W218X_JM_CONTROL_JM_CTL_RESTART_FREQ						GENMASK(12, 10)			 // Marvin map; writable on the C81
+#define	W218X_JM_CONTROL_JM_CTL_RESTART_FREQ						GENMASK(12, 10)			 // Marvin map; writable on the W2182
 #define	W218X_JM_CONTROL_JM_CTL_RESTART_FREQ_SHIFT					10
-#define	W218X_JM_CONTROL_JM_CTL_ENABLE_EOI							BIT(13)					 // Marvin map; writable on the C81
+#define	W218X_JM_CONTROL_JM_CTL_ENABLE_EOI							BIT(13)					 // Marvin map; writable on the W2182
 #define	W218X_JM_CONTROL_JM_QTABLE_SELECT							GENMASK(15, 14)			 // Table that JM_QTABLE writes fill: 0 luma, 1 chroma (ati-vip)
 #define	W218X_JM_CONTROL_JM_QTABLE_SELECT_SHIFT						14
-#define	W218X_JM_CONTROL_JM_CTL_WR_WMK								GENMASK(19, 16)			 // Marvin map; reads 1 after writes on the C81
+#define	W218X_JM_CONTROL_JM_CTL_WR_WMK								GENMASK(19, 16)			 // Marvin map; reads 1 after writes on the W2182
 #define	W218X_JM_CONTROL_JM_CTL_WR_WMK_SHIFT						16
-#define	W218X_JM_CONTROL_JM_CTL_RD_WMK								GENMASK(23, 20)			 // Marvin map; reads 1 after writes on the C81
+#define	W218X_JM_CONTROL_JM_CTL_RD_WMK								GENMASK(23, 20)			 // Marvin map; reads 1 after writes on the W2182
 #define	W218X_JM_CONTROL_JM_CTL_RD_WMK_SHIFT						20
-#define	W218X_JM_CONTROL_JM_CTL_BIGENDIAN							BIT(24)					 // Marvin map; writable on the C81
-#define	W218X_JM_CONTROL_JM_CTL_AUTO_MS_EN							BIT(25)					 // Marvin map; reads 0 after writes on the C81
+#define	W218X_JM_CONTROL_JM_CTL_BIGENDIAN							BIT(24)					 // Marvin map; writable on the W2182
+#define	W218X_JM_CONTROL_JM_CTL_AUTO_MS_EN							BIT(25)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_JM_CONTROL_UNK26										GENMASK(31, 26)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_JM_CONTROL_UNK26_SHIFT								26
 
 /* JPEG quantizer table, four reciprocals per write */
 #define	W218X_JM_QTABLE												0x0C14
-#define	W218X_JM_QTABLE_JM_QT_VALUE3								GENMASK(7, 0)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_JM_QTABLE_JM_QT_VALUE3								GENMASK(7, 0)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_JM_QTABLE_JM_QT_VALUE3_SHIFT							0
-#define	W218X_JM_QTABLE_JM_QT_VALUE2								GENMASK(15, 8)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_JM_QTABLE_JM_QT_VALUE2								GENMASK(15, 8)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_JM_QTABLE_JM_QT_VALUE2_SHIFT							8
-#define	W218X_JM_QTABLE_JM_QT_VALUE1								GENMASK(23, 16)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_JM_QTABLE_JM_QT_VALUE1								GENMASK(23, 16)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_JM_QTABLE_JM_QT_VALUE1_SHIFT							16
-#define	W218X_JM_QTABLE_JM_QT_VALUE0								GENMASK(31, 24)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_JM_QTABLE_JM_QT_VALUE0								GENMASK(31, 24)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_JM_QTABLE_JM_QT_VALUE0_SHIFT							24
 
 /* No register of its own: reads return JM_CONTROL (ati-host reset table) */
@@ -2561,7 +2561,7 @@
 
 /* JPEG output word count */
 #define	W218X_JM_JPEG_CNT											0x0C20
-#define	W218X_JM_JPEG_CNT_JM_JPEG_CNT								GENMASK(19, 0)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_JM_JPEG_CNT_JM_JPEG_CNT								GENMASK(19, 0)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_JM_JPEG_CNT_JM_JPEG_CNT_SHIFT							0
 #define	W218X_JM_JPEG_CNT_UNK20										GENMASK(31, 20)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_JM_JPEG_CNT_UNK20_SHIFT								20
@@ -2629,7 +2629,7 @@
 #define	W218X_I2C_CNTL_0_I2C_START									BIT(8)					 // Send a start condition
 #define	W218X_I2C_CNTL_0_I2C_STOP									BIT(9)					 // Send a stop condition
 #define	W218X_I2C_CNTL_0_I2C_RECEIVE								BIT(10)					 // Read from the slave
-#define	W218X_I2C_CNTL_0_I2C_ABORT									BIT(11)					 // Marvin map; writable on the C81
+#define	W218X_I2C_CNTL_0_I2C_ABORT									BIT(11)					 // Marvin map; writable on the W2182
 #define	W218X_I2C_CNTL_0_I2C_GO										BIT(12)					 // Start the transfer
 #define	W218X_I2C_CNTL_0_UNK13										GENMASK(15, 13)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_I2C_CNTL_0_UNK13_SHIFT								13
@@ -2646,31 +2646,31 @@
 #define	W218X_I2C_CNTL_1_I2C_ADDR_COUNT_SHIFT						8
 #define	W218X_I2C_CNTL_1_UNK11										GENMASK(15, 11)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_I2C_CNTL_1_UNK11_SHIFT								11
-#define	W218X_I2C_CNTL_1_I2C_SEL									BIT(16)					 // Marvin map; writable on the C81
+#define	W218X_I2C_CNTL_1_I2C_SEL									BIT(16)					 // Marvin map; writable on the W2182
 #define	W218X_I2C_CNTL_1_UNK17										GENMASK(18, 17)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_I2C_CNTL_1_UNK17_SHIFT								17
-#define	W218X_I2C_CNTL_1_I2C_ACK_WAIT								BIT(19)					 // Marvin map; writable on the C81
-#define	W218X_I2C_CNTL_1_I2C_ACK_COUNT								GENMASK(23, 20)			 // Marvin map; writable on the C81
+#define	W218X_I2C_CNTL_1_I2C_ACK_WAIT								BIT(19)					 // Marvin map; writable on the W2182
+#define	W218X_I2C_CNTL_1_I2C_ACK_COUNT								GENMASK(23, 20)			 // Marvin map; writable on the W2182
 #define	W218X_I2C_CNTL_1_I2C_ACK_COUNT_SHIFT						20
 #define	W218X_I2C_CNTL_1_I2C_TIME_LIMIT								GENMASK(31, 24)			 // Transfer timeout
 #define	W218X_I2C_CNTL_1_I2C_TIME_LIMIT_SHIFT						24
 
 /* I2C data FIFO */
 #define	W218X_I2C_DATA												0x0F10
-#define	W218X_I2C_DATA_I2C_DATA										GENMASK(7, 0)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_I2C_DATA_I2C_DATA										GENMASK(7, 0)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_I2C_DATA_I2C_DATA_SHIFT								0
 #define	W218X_I2C_DATA_UNK8											GENMASK(31, 8)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_I2C_DATA_UNK8_SHIFT									8
 
 /* I2C pad control */
 #define	W218X_I2C_PAD												0x0F18
-#define	W218X_I2C_PAD_I2C_SRN										BIT(0)					 // Marvin map; writable on the C81
-#define	W218X_I2C_PAD_I2C_SRP										BIT(1)					 // Marvin map; writable on the C81
-#define	W218X_I2C_PAD_I2C_SP										GENMASK(5, 2)			 // Marvin map; writable on the C81
+#define	W218X_I2C_PAD_I2C_SRN										BIT(0)					 // Marvin map; writable on the W2182
+#define	W218X_I2C_PAD_I2C_SRP										BIT(1)					 // Marvin map; writable on the W2182
+#define	W218X_I2C_PAD_I2C_SP										GENMASK(5, 2)			 // Marvin map; writable on the W2182
 #define	W218X_I2C_PAD_I2C_SP_SHIFT									2
-#define	W218X_I2C_PAD_I2C_SN										GENMASK(9, 6)			 // Marvin map; writable on the C81
+#define	W218X_I2C_PAD_I2C_SN										GENMASK(9, 6)			 // Marvin map; writable on the W2182
 #define	W218X_I2C_PAD_I2C_SN_SHIFT									6
-#define	W218X_I2C_PAD_I2C_SCHMEN									BIT(10)					 // Marvin map; writable on the C81
+#define	W218X_I2C_PAD_I2C_SCHMEN									BIT(10)					 // Marvin map; writable on the W2182
 #define	W218X_I2C_PAD_UNK11											BIT(11)					 // Writable, reset 0
 #define	W218X_I2C_PAD_UNK12											GENMASK(31, 12)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_I2C_PAD_UNK12_SHIFT									12
@@ -3221,22 +3221,22 @@
 
 /* VIP channel configuration */
 #define	W218X_RTDMA_VIP_BUF											0x1308
-#define	W218X_RTDMA_VIP_BUF_NUM_OF_BUF								GENMASK(1, 0)			 // Marvin map; writable on the C81
+#define	W218X_RTDMA_VIP_BUF_NUM_OF_BUF								GENMASK(1, 0)			 // Marvin map; writable on the W2182
 #define	W218X_RTDMA_VIP_BUF_NUM_OF_BUF_SHIFT						0
-#define	W218X_RTDMA_VIP_BUF_START_BUF								GENMASK(3, 2)			 // Marvin map; writable on the C81
+#define	W218X_RTDMA_VIP_BUF_START_BUF								GENMASK(3, 2)			 // Marvin map; writable on the W2182
 #define	W218X_RTDMA_VIP_BUF_START_BUF_SHIFT							2
-#define	W218X_RTDMA_VIP_BUF_NUM_OF_PLANES							GENMASK(5, 4)			 // Marvin map; writable on the C81
+#define	W218X_RTDMA_VIP_BUF_NUM_OF_PLANES							GENMASK(5, 4)			 // Marvin map; writable on the W2182
 #define	W218X_RTDMA_VIP_BUF_NUM_OF_PLANES_SHIFT						4
 #define	W218X_RTDMA_VIP_BUF_NUM_OF_PLANES_PACKED					0x0
 #define	W218X_RTDMA_VIP_BUF_NUM_OF_PLANES_PLANAR					0x20
-#define	W218X_RTDMA_VIP_BUF_BUF_FORMAT								GENMASK(7, 6)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VIP_BUF_BUF_FORMAT								GENMASK(7, 6)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VIP_BUF_BUF_FORMAT_SHIFT						6
 #define	W218X_RTDMA_VIP_BUF_BUF_FORMAT_YUV422						0x0
 #define	W218X_RTDMA_VIP_BUF_BUF_FORMAT_YUV420						0x40
 #define	W218X_RTDMA_VIP_BUF_BUF_FORMAT_RGB16						0x80
 #define	W218X_RTDMA_VIP_BUF_BUF_FORMAT_RGB8							0xC0
-#define	W218X_RTDMA_VIP_BUF_Y_ONLY_LINE								BIT(8)					 // Marvin map; writable on the C81
-#define	W218X_RTDMA_VIP_BUF_MIRROR									BIT(9)					 // Marvin map; writable on the C81
+#define	W218X_RTDMA_VIP_BUF_Y_ONLY_LINE								BIT(8)					 // Marvin map; writable on the W2182
+#define	W218X_RTDMA_VIP_BUF_MIRROR									BIT(9)					 // Marvin map; writable on the W2182
 #define	W218X_RTDMA_VIP_BUF_UNK10									BIT(10)					 // Writable, reset 0
 #define	W218X_RTDMA_VIP_BUF_UNK11									GENMASK(12, 11)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VIP_BUF_UNK11_SHIFT								11
@@ -3247,128 +3247,128 @@
 
 /* Buffer 0 Y plane address */
 #define	W218X_RTDMA_VIP_BUF0_Y_PNTR									0x130C
-#define	W218X_RTDMA_VIP_BUF0_Y_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VIP_BUF0_Y_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VIP_BUF0_Y_PNTR_PNTR_SHIFT						0
 #define	W218X_RTDMA_VIP_BUF0_Y_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VIP_BUF0_Y_PNTR_UNK24_SHIFT						24
 
 /* Buffer 0 U plane address */
 #define	W218X_RTDMA_VIP_BUF0_U_PNTR									0x1310
-#define	W218X_RTDMA_VIP_BUF0_U_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VIP_BUF0_U_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VIP_BUF0_U_PNTR_PNTR_SHIFT						0
 #define	W218X_RTDMA_VIP_BUF0_U_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VIP_BUF0_U_PNTR_UNK24_SHIFT						24
 
 /* Buffer 0 V plane address */
 #define	W218X_RTDMA_VIP_BUF0_V_PNTR									0x1314
-#define	W218X_RTDMA_VIP_BUF0_V_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VIP_BUF0_V_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VIP_BUF0_V_PNTR_PNTR_SHIFT						0
 #define	W218X_RTDMA_VIP_BUF0_V_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VIP_BUF0_V_PNTR_UNK24_SHIFT						24
 
 /* Buffer 1 Y plane address */
 #define	W218X_RTDMA_VIP_BUF1_Y_PNTR									0x1318
-#define	W218X_RTDMA_VIP_BUF1_Y_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VIP_BUF1_Y_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VIP_BUF1_Y_PNTR_PNTR_SHIFT						0
 #define	W218X_RTDMA_VIP_BUF1_Y_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VIP_BUF1_Y_PNTR_UNK24_SHIFT						24
 
 /* Buffer 1 U plane address */
 #define	W218X_RTDMA_VIP_BUF1_U_PNTR									0x131C
-#define	W218X_RTDMA_VIP_BUF1_U_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VIP_BUF1_U_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VIP_BUF1_U_PNTR_PNTR_SHIFT						0
 #define	W218X_RTDMA_VIP_BUF1_U_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VIP_BUF1_U_PNTR_UNK24_SHIFT						24
 
 /* Buffer 1 V plane address */
 #define	W218X_RTDMA_VIP_BUF1_V_PNTR									0x1320
-#define	W218X_RTDMA_VIP_BUF1_V_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VIP_BUF1_V_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VIP_BUF1_V_PNTR_PNTR_SHIFT						0
 #define	W218X_RTDMA_VIP_BUF1_V_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VIP_BUF1_V_PNTR_UNK24_SHIFT						24
 
 /* Buffer 2 Y plane address */
 #define	W218X_RTDMA_VIP_BUF2_Y_PNTR									0x1324
-#define	W218X_RTDMA_VIP_BUF2_Y_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VIP_BUF2_Y_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VIP_BUF2_Y_PNTR_PNTR_SHIFT						0
 #define	W218X_RTDMA_VIP_BUF2_Y_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VIP_BUF2_Y_PNTR_UNK24_SHIFT						24
 
 /* Buffer 2 U plane address */
 #define	W218X_RTDMA_VIP_BUF2_U_PNTR									0x1328
-#define	W218X_RTDMA_VIP_BUF2_U_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VIP_BUF2_U_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VIP_BUF2_U_PNTR_PNTR_SHIFT						0
 #define	W218X_RTDMA_VIP_BUF2_U_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VIP_BUF2_U_PNTR_UNK24_SHIFT						24
 
 /* Buffer 2 V plane address */
 #define	W218X_RTDMA_VIP_BUF2_V_PNTR									0x132C
-#define	W218X_RTDMA_VIP_BUF2_V_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VIP_BUF2_V_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VIP_BUF2_V_PNTR_PNTR_SHIFT						0
 #define	W218X_RTDMA_VIP_BUF2_V_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VIP_BUF2_V_PNTR_UNK24_SHIFT						24
 
 /* Buffer 3 Y plane address */
 #define	W218X_RTDMA_VIP_BUF3_Y_PNTR									0x1330
-#define	W218X_RTDMA_VIP_BUF3_Y_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VIP_BUF3_Y_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VIP_BUF3_Y_PNTR_PNTR_SHIFT						0
 #define	W218X_RTDMA_VIP_BUF3_Y_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VIP_BUF3_Y_PNTR_UNK24_SHIFT						24
 
 /* Buffer 3 U plane address */
 #define	W218X_RTDMA_VIP_BUF3_U_PNTR									0x1334
-#define	W218X_RTDMA_VIP_BUF3_U_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VIP_BUF3_U_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VIP_BUF3_U_PNTR_PNTR_SHIFT						0
 #define	W218X_RTDMA_VIP_BUF3_U_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VIP_BUF3_U_PNTR_UNK24_SHIFT						24
 
 /* Buffer 3 V plane address */
 #define	W218X_RTDMA_VIP_BUF3_V_PNTR									0x1338
-#define	W218X_RTDMA_VIP_BUF3_V_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VIP_BUF3_V_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VIP_BUF3_V_PNTR_PNTR_SHIFT						0
 #define	W218X_RTDMA_VIP_BUF3_V_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VIP_BUF3_V_PNTR_UNK24_SHIFT						24
 
 /* Pitch */
 #define	W218X_RTDMA_VIP_BUF_PITCH									0x133C
-#define	W218X_RTDMA_VIP_BUF_PITCH_PITCH								GENMASK(12, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VIP_BUF_PITCH_PITCH								GENMASK(12, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VIP_BUF_PITCH_PITCH_SHIFT						0
 #define	W218X_RTDMA_VIP_BUF_PITCH_UNK13								GENMASK(31, 13)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VIP_BUF_PITCH_UNK13_SHIFT						13
 
 /* Plane size minus 1 */
 #define	W218X_RTDMA_VIP_PLANE_SIZE									0x1340
-#define	W218X_RTDMA_VIP_PLANE_SIZE_PLANE_HSIZE						GENMASK(11, 0)			 // Marvin map; writable on the C81
+#define	W218X_RTDMA_VIP_PLANE_SIZE_PLANE_HSIZE						GENMASK(11, 0)			 // Marvin map; writable on the W2182
 #define	W218X_RTDMA_VIP_PLANE_SIZE_PLANE_HSIZE_SHIFT				0
 #define	W218X_RTDMA_VIP_PLANE_SIZE_UNK12							GENMASK(15, 12)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VIP_PLANE_SIZE_UNK12_SHIFT						12
-#define	W218X_RTDMA_VIP_PLANE_SIZE_PLANE_VSIZE						GENMASK(27, 16)			 // Marvin map; writable on the C81
+#define	W218X_RTDMA_VIP_PLANE_SIZE_PLANE_VSIZE						GENMASK(27, 16)			 // Marvin map; writable on the W2182
 #define	W218X_RTDMA_VIP_PLANE_SIZE_PLANE_VSIZE_SHIFT				16
 #define	W218X_RTDMA_VIP_PLANE_SIZE_UNK28							GENMASK(31, 28)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VIP_PLANE_SIZE_UNK28_SHIFT						28
 
 /* Block count minus 1 */
 #define	W218X_RTDMA_VIP_BLOCK_SIZE									0x1344
-#define	W218X_RTDMA_VIP_BLOCK_SIZE_BLOCK_HSIZE						GENMASK(11, 0)			 // Marvin map; writable on the C81
+#define	W218X_RTDMA_VIP_BLOCK_SIZE_BLOCK_HSIZE						GENMASK(11, 0)			 // Marvin map; writable on the W2182
 #define	W218X_RTDMA_VIP_BLOCK_SIZE_BLOCK_HSIZE_SHIFT				0
 #define	W218X_RTDMA_VIP_BLOCK_SIZE_UNK12							GENMASK(15, 12)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VIP_BLOCK_SIZE_UNK12_SHIFT						12
-#define	W218X_RTDMA_VIP_BLOCK_SIZE_BLOCK_VSIZE						GENMASK(27, 16)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_RTDMA_VIP_BLOCK_SIZE_BLOCK_VSIZE						GENMASK(27, 16)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_RTDMA_VIP_BLOCK_SIZE_BLOCK_VSIZE_SHIFT				16
 #define	W218X_RTDMA_VIP_BLOCK_SIZE_UNK28							GENMASK(31, 28)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VIP_BLOCK_SIZE_UNK28_SHIFT						28
 
 /* Watermark */
 #define	W218X_RTDMA_VIP_WATERMARK									0x1348
-#define	W218X_RTDMA_VIP_WATERMARK_WATERMARK							GENMASK(7, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VIP_WATERMARK_WATERMARK							GENMASK(7, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VIP_WATERMARK_WATERMARK_SHIFT					0
 #define	W218X_RTDMA_VIP_WATERMARK_UNK8								GENMASK(31, 8)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VIP_WATERMARK_UNK8_SHIFT						8
 
 /* Interrupt control */
 #define	W218X_RTDMA_VIP_INT_CNTRL									0x134C
-#define	W218X_RTDMA_VIP_INT_CNTRL_INT_EN							BIT(0)					 // Marvin map; writable on the C81
-#define	W218X_RTDMA_VIP_INT_CNTRL_INT_NUM_OF_BUF					GENMASK(2, 1)			 // Marvin map; writable on the C81
+#define	W218X_RTDMA_VIP_INT_CNTRL_INT_EN							BIT(0)					 // Marvin map; writable on the W2182
+#define	W218X_RTDMA_VIP_INT_CNTRL_INT_NUM_OF_BUF					GENMASK(2, 1)			 // Marvin map; writable on the W2182
 #define	W218X_RTDMA_VIP_INT_CNTRL_INT_NUM_OF_BUF_SHIFT				1
 #define	W218X_RTDMA_VIP_INT_CNTRL_UNK3								GENMASK(7, 3)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VIP_INT_CNTRL_UNK3_SHIFT						3
@@ -3380,12 +3380,12 @@
 #define	W218X_RTDMA_VIP_STA_ACK										0x1350
 #define	W218X_RTDMA_VIP_STA_ACK_INT_STA								BIT(0)					 // Frame done interrupt status (ati-vip)
 #define	W218X_RTDMA_VIP_STA_ACK_BUF0_STA							BIT(1)					 // Buffer 0 filled (ati-vip)
-#define	W218X_RTDMA_VIP_STA_ACK_BUF1_STA							BIT(2)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RTDMA_VIP_STA_ACK_BUF2_STA							BIT(3)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RTDMA_VIP_STA_ACK_BUF3_STA							BIT(4)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RTDMA_VIP_STA_ACK_INT_BUF								GENMASK(6, 5)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_RTDMA_VIP_STA_ACK_BUF1_STA							BIT(2)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RTDMA_VIP_STA_ACK_BUF2_STA							BIT(3)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RTDMA_VIP_STA_ACK_BUF3_STA							BIT(4)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RTDMA_VIP_STA_ACK_INT_BUF								GENMASK(6, 5)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_RTDMA_VIP_STA_ACK_INT_BUF_SHIFT						5
-#define	W218X_RTDMA_VIP_STA_ACK_INT_TAG								BIT(7)					 // Marvin map; reads 0 after writes on the C81
+#define	W218X_RTDMA_VIP_STA_ACK_INT_TAG								BIT(7)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_RTDMA_VIP_STA_ACK_IDLE								BIT(8)					 // Channel idle
 #define	W218X_RTDMA_VIP_STA_ACK_UNK9								GENMASK(10, 9)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VIP_STA_ACK_UNK9_SHIFT							9
@@ -3396,22 +3396,22 @@
 
 /* VP write channel configuration */
 #define	W218X_RTDMA_VP_WR_BUF										0x1354
-#define	W218X_RTDMA_VP_WR_BUF_NUM_OF_BUF							GENMASK(1, 0)			 // Marvin map; writable on the C81
+#define	W218X_RTDMA_VP_WR_BUF_NUM_OF_BUF							GENMASK(1, 0)			 // Marvin map; writable on the W2182
 #define	W218X_RTDMA_VP_WR_BUF_NUM_OF_BUF_SHIFT						0
-#define	W218X_RTDMA_VP_WR_BUF_START_BUF								GENMASK(3, 2)			 // Marvin map; writable on the C81
+#define	W218X_RTDMA_VP_WR_BUF_START_BUF								GENMASK(3, 2)			 // Marvin map; writable on the W2182
 #define	W218X_RTDMA_VP_WR_BUF_START_BUF_SHIFT						2
-#define	W218X_RTDMA_VP_WR_BUF_NUM_OF_PLANES							GENMASK(5, 4)			 // Marvin map; writable on the C81
+#define	W218X_RTDMA_VP_WR_BUF_NUM_OF_PLANES							GENMASK(5, 4)			 // Marvin map; writable on the W2182
 #define	W218X_RTDMA_VP_WR_BUF_NUM_OF_PLANES_SHIFT					4
 #define	W218X_RTDMA_VP_WR_BUF_NUM_OF_PLANES_PACKED					0x0
 #define	W218X_RTDMA_VP_WR_BUF_NUM_OF_PLANES_PLANAR					0x20
-#define	W218X_RTDMA_VP_WR_BUF_BUF_FORMAT							GENMASK(7, 6)			 // Marvin map; writable on the C81
+#define	W218X_RTDMA_VP_WR_BUF_BUF_FORMAT							GENMASK(7, 6)			 // Marvin map; writable on the W2182
 #define	W218X_RTDMA_VP_WR_BUF_BUF_FORMAT_SHIFT						6
 #define	W218X_RTDMA_VP_WR_BUF_BUF_FORMAT_YUV422						0x0
 #define	W218X_RTDMA_VP_WR_BUF_BUF_FORMAT_YUV420						0x40
 #define	W218X_RTDMA_VP_WR_BUF_BUF_FORMAT_RGB16						0x80
 #define	W218X_RTDMA_VP_WR_BUF_BUF_FORMAT_RGB8						0xC0
-#define	W218X_RTDMA_VP_WR_BUF_Y_ONLY_LINE							BIT(8)					 // Marvin map; writable on the C81
-#define	W218X_RTDMA_VP_WR_BUF_MIRROR								BIT(9)					 // Marvin map; writable on the C81
+#define	W218X_RTDMA_VP_WR_BUF_Y_ONLY_LINE							BIT(8)					 // Marvin map; writable on the W2182
+#define	W218X_RTDMA_VP_WR_BUF_MIRROR								BIT(9)					 // Marvin map; writable on the W2182
 #define	W218X_RTDMA_VP_WR_BUF_UNK10									GENMASK(18, 10)			 // Writable, reset 0x0
 #define	W218X_RTDMA_VP_WR_BUF_UNK10_SHIFT							10
 #define	W218X_RTDMA_VP_WR_BUF_UNK19									GENMASK(31, 19)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
@@ -3419,128 +3419,128 @@
 
 /* Buffer 0 Y plane address */
 #define	W218X_RTDMA_VP_WR_BUF0_Y_PNTR								0x1358
-#define	W218X_RTDMA_VP_WR_BUF0_Y_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VP_WR_BUF0_Y_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VP_WR_BUF0_Y_PNTR_PNTR_SHIFT					0
 #define	W218X_RTDMA_VP_WR_BUF0_Y_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_WR_BUF0_Y_PNTR_UNK24_SHIFT					24
 
 /* Buffer 0 U plane address */
 #define	W218X_RTDMA_VP_WR_BUF0_U_PNTR								0x135C
-#define	W218X_RTDMA_VP_WR_BUF0_U_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VP_WR_BUF0_U_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VP_WR_BUF0_U_PNTR_PNTR_SHIFT					0
 #define	W218X_RTDMA_VP_WR_BUF0_U_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_WR_BUF0_U_PNTR_UNK24_SHIFT					24
 
 /* Buffer 0 V plane address */
 #define	W218X_RTDMA_VP_WR_BUF0_V_PNTR								0x1360
-#define	W218X_RTDMA_VP_WR_BUF0_V_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VP_WR_BUF0_V_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VP_WR_BUF0_V_PNTR_PNTR_SHIFT					0
 #define	W218X_RTDMA_VP_WR_BUF0_V_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_WR_BUF0_V_PNTR_UNK24_SHIFT					24
 
 /* Buffer 1 Y plane address */
 #define	W218X_RTDMA_VP_WR_BUF1_Y_PNTR								0x1364
-#define	W218X_RTDMA_VP_WR_BUF1_Y_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VP_WR_BUF1_Y_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VP_WR_BUF1_Y_PNTR_PNTR_SHIFT					0
 #define	W218X_RTDMA_VP_WR_BUF1_Y_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_WR_BUF1_Y_PNTR_UNK24_SHIFT					24
 
 /* Buffer 1 U plane address */
 #define	W218X_RTDMA_VP_WR_BUF1_U_PNTR								0x1368
-#define	W218X_RTDMA_VP_WR_BUF1_U_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VP_WR_BUF1_U_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VP_WR_BUF1_U_PNTR_PNTR_SHIFT					0
 #define	W218X_RTDMA_VP_WR_BUF1_U_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_WR_BUF1_U_PNTR_UNK24_SHIFT					24
 
 /* Buffer 1 V plane address */
 #define	W218X_RTDMA_VP_WR_BUF1_V_PNTR								0x136C
-#define	W218X_RTDMA_VP_WR_BUF1_V_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VP_WR_BUF1_V_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VP_WR_BUF1_V_PNTR_PNTR_SHIFT					0
 #define	W218X_RTDMA_VP_WR_BUF1_V_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_WR_BUF1_V_PNTR_UNK24_SHIFT					24
 
 /* Buffer 2 Y plane address */
 #define	W218X_RTDMA_VP_WR_BUF2_Y_PNTR								0x1370
-#define	W218X_RTDMA_VP_WR_BUF2_Y_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VP_WR_BUF2_Y_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VP_WR_BUF2_Y_PNTR_PNTR_SHIFT					0
 #define	W218X_RTDMA_VP_WR_BUF2_Y_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_WR_BUF2_Y_PNTR_UNK24_SHIFT					24
 
 /* Buffer 2 U plane address */
 #define	W218X_RTDMA_VP_WR_BUF2_U_PNTR								0x1374
-#define	W218X_RTDMA_VP_WR_BUF2_U_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VP_WR_BUF2_U_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VP_WR_BUF2_U_PNTR_PNTR_SHIFT					0
 #define	W218X_RTDMA_VP_WR_BUF2_U_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_WR_BUF2_U_PNTR_UNK24_SHIFT					24
 
 /* Buffer 2 V plane address */
 #define	W218X_RTDMA_VP_WR_BUF2_V_PNTR								0x1378
-#define	W218X_RTDMA_VP_WR_BUF2_V_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VP_WR_BUF2_V_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VP_WR_BUF2_V_PNTR_PNTR_SHIFT					0
 #define	W218X_RTDMA_VP_WR_BUF2_V_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_WR_BUF2_V_PNTR_UNK24_SHIFT					24
 
 /* Buffer 3 Y plane address */
 #define	W218X_RTDMA_VP_WR_BUF3_Y_PNTR								0x137C
-#define	W218X_RTDMA_VP_WR_BUF3_Y_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VP_WR_BUF3_Y_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VP_WR_BUF3_Y_PNTR_PNTR_SHIFT					0
 #define	W218X_RTDMA_VP_WR_BUF3_Y_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_WR_BUF3_Y_PNTR_UNK24_SHIFT					24
 
 /* Buffer 3 U plane address */
 #define	W218X_RTDMA_VP_WR_BUF3_U_PNTR								0x1380
-#define	W218X_RTDMA_VP_WR_BUF3_U_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VP_WR_BUF3_U_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VP_WR_BUF3_U_PNTR_PNTR_SHIFT					0
 #define	W218X_RTDMA_VP_WR_BUF3_U_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_WR_BUF3_U_PNTR_UNK24_SHIFT					24
 
 /* Buffer 3 V plane address */
 #define	W218X_RTDMA_VP_WR_BUF3_V_PNTR								0x1384
-#define	W218X_RTDMA_VP_WR_BUF3_V_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VP_WR_BUF3_V_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VP_WR_BUF3_V_PNTR_PNTR_SHIFT					0
 #define	W218X_RTDMA_VP_WR_BUF3_V_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_WR_BUF3_V_PNTR_UNK24_SHIFT					24
 
 /* Pitch */
 #define	W218X_RTDMA_VP_WR_BUF_PITCH									0x1388
-#define	W218X_RTDMA_VP_WR_BUF_PITCH_PITCH							GENMASK(12, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VP_WR_BUF_PITCH_PITCH							GENMASK(12, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VP_WR_BUF_PITCH_PITCH_SHIFT						0
 #define	W218X_RTDMA_VP_WR_BUF_PITCH_UNK13							GENMASK(31, 13)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_WR_BUF_PITCH_UNK13_SHIFT						13
 
 /* Plane size minus 1 */
 #define	W218X_RTDMA_VP_WR_PLANE_SIZE								0x138C
-#define	W218X_RTDMA_VP_WR_PLANE_SIZE_PLANE_HSIZE					GENMASK(11, 0)			 // Marvin map; writable on the C81
+#define	W218X_RTDMA_VP_WR_PLANE_SIZE_PLANE_HSIZE					GENMASK(11, 0)			 // Marvin map; writable on the W2182
 #define	W218X_RTDMA_VP_WR_PLANE_SIZE_PLANE_HSIZE_SHIFT				0
 #define	W218X_RTDMA_VP_WR_PLANE_SIZE_UNK12							GENMASK(15, 12)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_WR_PLANE_SIZE_UNK12_SHIFT					12
-#define	W218X_RTDMA_VP_WR_PLANE_SIZE_PLANE_VSIZE					GENMASK(27, 16)			 // Marvin map; writable on the C81
+#define	W218X_RTDMA_VP_WR_PLANE_SIZE_PLANE_VSIZE					GENMASK(27, 16)			 // Marvin map; writable on the W2182
 #define	W218X_RTDMA_VP_WR_PLANE_SIZE_PLANE_VSIZE_SHIFT				16
 #define	W218X_RTDMA_VP_WR_PLANE_SIZE_UNK28							GENMASK(31, 28)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_WR_PLANE_SIZE_UNK28_SHIFT					28
 
 /* Block size minus 1 */
 #define	W218X_RTDMA_VP_WR_BLOCK_SIZE								0x1390
-#define	W218X_RTDMA_VP_WR_BLOCK_SIZE_BLOCK_HSIZE					GENMASK(11, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VP_WR_BLOCK_SIZE_BLOCK_HSIZE					GENMASK(11, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VP_WR_BLOCK_SIZE_BLOCK_HSIZE_SHIFT				0
 #define	W218X_RTDMA_VP_WR_BLOCK_SIZE_UNK12							GENMASK(15, 12)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_WR_BLOCK_SIZE_UNK12_SHIFT					12
-#define	W218X_RTDMA_VP_WR_BLOCK_SIZE_BLOCK_VSIZE					GENMASK(27, 16)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VP_WR_BLOCK_SIZE_BLOCK_VSIZE					GENMASK(27, 16)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VP_WR_BLOCK_SIZE_BLOCK_VSIZE_SHIFT				16
 #define	W218X_RTDMA_VP_WR_BLOCK_SIZE_UNK28							GENMASK(31, 28)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_WR_BLOCK_SIZE_UNK28_SHIFT					28
 
 /* Watermark */
 #define	W218X_RTDMA_VP_WR_WATERMARK									0x1394
-#define	W218X_RTDMA_VP_WR_WATERMARK_WATERMARK						GENMASK(7, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VP_WR_WATERMARK_WATERMARK						GENMASK(7, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VP_WR_WATERMARK_WATERMARK_SHIFT					0
 #define	W218X_RTDMA_VP_WR_WATERMARK_UNK8							GENMASK(31, 8)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_WR_WATERMARK_UNK8_SHIFT						8
 
 /* Enable, bits 0 and 8 */
 #define	W218X_RTDMA_VP_WR_INT_CNTRL									0x1398
-#define	W218X_RTDMA_VP_WR_INT_CNTRL_INT_EN							BIT(0)					 // Marvin map; writable on the C81
-#define	W218X_RTDMA_VP_WR_INT_CNTRL_INT_NUM_OF_BUF					GENMASK(2, 1)			 // Marvin map; writable on the C81
+#define	W218X_RTDMA_VP_WR_INT_CNTRL_INT_EN							BIT(0)					 // Marvin map; writable on the W2182
+#define	W218X_RTDMA_VP_WR_INT_CNTRL_INT_NUM_OF_BUF					GENMASK(2, 1)			 // Marvin map; writable on the W2182
 #define	W218X_RTDMA_VP_WR_INT_CNTRL_INT_NUM_OF_BUF_SHIFT			1
 #define	W218X_RTDMA_VP_WR_INT_CNTRL_UNK3							GENMASK(7, 3)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_WR_INT_CNTRL_UNK3_SHIFT						3
@@ -3552,12 +3552,12 @@
 #define	W218X_RTDMA_VP_WR_STA_ACK									0x139C
 #define	W218X_RTDMA_VP_WR_STA_ACK_INT_STA							BIT(0)					 // Stream done interrupt status (ati-vip)
 #define	W218X_RTDMA_VP_WR_STA_ACK_BUF0_STA							BIT(1)					 // Buffer 0 written (ati-vip)
-#define	W218X_RTDMA_VP_WR_STA_ACK_BUF1_STA							BIT(2)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RTDMA_VP_WR_STA_ACK_BUF2_STA							BIT(3)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RTDMA_VP_WR_STA_ACK_BUF3_STA							BIT(4)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RTDMA_VP_WR_STA_ACK_INT_BUF							GENMASK(6, 5)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_RTDMA_VP_WR_STA_ACK_BUF1_STA							BIT(2)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RTDMA_VP_WR_STA_ACK_BUF2_STA							BIT(3)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RTDMA_VP_WR_STA_ACK_BUF3_STA							BIT(4)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RTDMA_VP_WR_STA_ACK_INT_BUF							GENMASK(6, 5)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_RTDMA_VP_WR_STA_ACK_INT_BUF_SHIFT						5
-#define	W218X_RTDMA_VP_WR_STA_ACK_INT_TAG							BIT(7)					 // Marvin map; reads 0 after writes on the C81
+#define	W218X_RTDMA_VP_WR_STA_ACK_INT_TAG							BIT(7)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_RTDMA_VP_WR_STA_ACK_IDLE								BIT(8)					 // Channel idle
 #define	W218X_RTDMA_VP_WR_STA_ACK_UNK9								GENMASK(10, 9)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_WR_STA_ACK_UNK9_SHIFT						9
@@ -3568,23 +3568,23 @@
 
 /* VP read channel configuration; bit 14 FIFO mode */
 #define	W218X_RTDMA_VP_RD_BUF										0x13A0
-#define	W218X_RTDMA_VP_RD_BUF_NUM_OF_BUF							GENMASK(1, 0)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_RTDMA_VP_RD_BUF_NUM_OF_BUF							GENMASK(1, 0)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_RTDMA_VP_RD_BUF_NUM_OF_BUF_SHIFT						0
-#define	W218X_RTDMA_VP_RD_BUF_START_BUF								GENMASK(3, 2)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_RTDMA_VP_RD_BUF_START_BUF								GENMASK(3, 2)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_RTDMA_VP_RD_BUF_START_BUF_SHIFT						2
-#define	W218X_RTDMA_VP_RD_BUF_NUM_OF_PLANES							GENMASK(5, 4)			 // Marvin map; writable on the C81
+#define	W218X_RTDMA_VP_RD_BUF_NUM_OF_PLANES							GENMASK(5, 4)			 // Marvin map; writable on the W2182
 #define	W218X_RTDMA_VP_RD_BUF_NUM_OF_PLANES_SHIFT					4
 #define	W218X_RTDMA_VP_RD_BUF_NUM_OF_PLANES_PACKED					0x0
 #define	W218X_RTDMA_VP_RD_BUF_NUM_OF_PLANES_PLANAR					0x20
-#define	W218X_RTDMA_VP_RD_BUF_BUF_FORMAT							GENMASK(7, 6)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VP_RD_BUF_BUF_FORMAT							GENMASK(7, 6)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VP_RD_BUF_BUF_FORMAT_SHIFT						6
 #define	W218X_RTDMA_VP_RD_BUF_BUF_FORMAT_YUV422						0x0
 #define	W218X_RTDMA_VP_RD_BUF_BUF_FORMAT_YUV420						0x40
 #define	W218X_RTDMA_VP_RD_BUF_BUF_FORMAT_RGB16						0x80
 #define	W218X_RTDMA_VP_RD_BUF_BUF_FORMAT_RGB8						0xC0
-#define	W218X_RTDMA_VP_RD_BUF_Y_ONLY_LINE							BIT(8)					 // Marvin map; writable on the C81
-#define	W218X_RTDMA_VP_RD_BUF_MIRROR								BIT(9)					 // Marvin map; writable on the C81
-#define	W218X_RTDMA_VP_RD_BUF_INIT_AUTO								BIT(10)					 // Marvin map; writable on the C81
+#define	W218X_RTDMA_VP_RD_BUF_Y_ONLY_LINE							BIT(8)					 // Marvin map; writable on the W2182
+#define	W218X_RTDMA_VP_RD_BUF_MIRROR								BIT(9)					 // Marvin map; writable on the W2182
+#define	W218X_RTDMA_VP_RD_BUF_INIT_AUTO								BIT(10)					 // Marvin map; writable on the W2182
 #define	W218X_RTDMA_VP_RD_BUF_UNK11									GENMASK(12, 11)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_RD_BUF_UNK11_SHIFT							11
 #define	W218X_RTDMA_VP_RD_BUF_UNK13									GENMASK(14, 13)			 // Writable, reset 0x0
@@ -3597,128 +3597,128 @@
 
 /* Buffer 0 Y plane address */
 #define	W218X_RTDMA_VP_RD_BUF0_Y_PNTR								0x13A4
-#define	W218X_RTDMA_VP_RD_BUF0_Y_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VP_RD_BUF0_Y_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VP_RD_BUF0_Y_PNTR_PNTR_SHIFT					0
 #define	W218X_RTDMA_VP_RD_BUF0_Y_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_RD_BUF0_Y_PNTR_UNK24_SHIFT					24
 
 /* Buffer 0 U plane address */
 #define	W218X_RTDMA_VP_RD_BUF0_U_PNTR								0x13A8
-#define	W218X_RTDMA_VP_RD_BUF0_U_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VP_RD_BUF0_U_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VP_RD_BUF0_U_PNTR_PNTR_SHIFT					0
 #define	W218X_RTDMA_VP_RD_BUF0_U_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_RD_BUF0_U_PNTR_UNK24_SHIFT					24
 
 /* Buffer 0 V plane address */
 #define	W218X_RTDMA_VP_RD_BUF0_V_PNTR								0x13AC
-#define	W218X_RTDMA_VP_RD_BUF0_V_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VP_RD_BUF0_V_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VP_RD_BUF0_V_PNTR_PNTR_SHIFT					0
 #define	W218X_RTDMA_VP_RD_BUF0_V_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_RD_BUF0_V_PNTR_UNK24_SHIFT					24
 
 /* Buffer 1 Y plane address */
 #define	W218X_RTDMA_VP_RD_BUF1_Y_PNTR								0x13B0
-#define	W218X_RTDMA_VP_RD_BUF1_Y_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VP_RD_BUF1_Y_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VP_RD_BUF1_Y_PNTR_PNTR_SHIFT					0
 #define	W218X_RTDMA_VP_RD_BUF1_Y_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_RD_BUF1_Y_PNTR_UNK24_SHIFT					24
 
 /* Buffer 1 U plane address */
 #define	W218X_RTDMA_VP_RD_BUF1_U_PNTR								0x13B4
-#define	W218X_RTDMA_VP_RD_BUF1_U_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VP_RD_BUF1_U_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VP_RD_BUF1_U_PNTR_PNTR_SHIFT					0
 #define	W218X_RTDMA_VP_RD_BUF1_U_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_RD_BUF1_U_PNTR_UNK24_SHIFT					24
 
 /* Buffer 1 V plane address */
 #define	W218X_RTDMA_VP_RD_BUF1_V_PNTR								0x13B8
-#define	W218X_RTDMA_VP_RD_BUF1_V_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VP_RD_BUF1_V_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VP_RD_BUF1_V_PNTR_PNTR_SHIFT					0
 #define	W218X_RTDMA_VP_RD_BUF1_V_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_RD_BUF1_V_PNTR_UNK24_SHIFT					24
 
 /* Buffer 2 Y plane address */
 #define	W218X_RTDMA_VP_RD_BUF2_Y_PNTR								0x13BC
-#define	W218X_RTDMA_VP_RD_BUF2_Y_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VP_RD_BUF2_Y_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VP_RD_BUF2_Y_PNTR_PNTR_SHIFT					0
 #define	W218X_RTDMA_VP_RD_BUF2_Y_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_RD_BUF2_Y_PNTR_UNK24_SHIFT					24
 
 /* Buffer 2 U plane address */
 #define	W218X_RTDMA_VP_RD_BUF2_U_PNTR								0x13C0
-#define	W218X_RTDMA_VP_RD_BUF2_U_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VP_RD_BUF2_U_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VP_RD_BUF2_U_PNTR_PNTR_SHIFT					0
 #define	W218X_RTDMA_VP_RD_BUF2_U_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_RD_BUF2_U_PNTR_UNK24_SHIFT					24
 
 /* Buffer 2 V plane address */
 #define	W218X_RTDMA_VP_RD_BUF2_V_PNTR								0x13C4
-#define	W218X_RTDMA_VP_RD_BUF2_V_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VP_RD_BUF2_V_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VP_RD_BUF2_V_PNTR_PNTR_SHIFT					0
 #define	W218X_RTDMA_VP_RD_BUF2_V_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_RD_BUF2_V_PNTR_UNK24_SHIFT					24
 
 /* Buffer 3 Y plane address */
 #define	W218X_RTDMA_VP_RD_BUF3_Y_PNTR								0x13C8
-#define	W218X_RTDMA_VP_RD_BUF3_Y_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VP_RD_BUF3_Y_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VP_RD_BUF3_Y_PNTR_PNTR_SHIFT					0
 #define	W218X_RTDMA_VP_RD_BUF3_Y_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_RD_BUF3_Y_PNTR_UNK24_SHIFT					24
 
 /* Buffer 3 U plane address */
 #define	W218X_RTDMA_VP_RD_BUF3_U_PNTR								0x13CC
-#define	W218X_RTDMA_VP_RD_BUF3_U_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VP_RD_BUF3_U_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VP_RD_BUF3_U_PNTR_PNTR_SHIFT					0
 #define	W218X_RTDMA_VP_RD_BUF3_U_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_RD_BUF3_U_PNTR_UNK24_SHIFT					24
 
 /* Buffer 3 V plane address */
 #define	W218X_RTDMA_VP_RD_BUF3_V_PNTR								0x13D0
-#define	W218X_RTDMA_VP_RD_BUF3_V_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VP_RD_BUF3_V_PNTR_PNTR							GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VP_RD_BUF3_V_PNTR_PNTR_SHIFT					0
 #define	W218X_RTDMA_VP_RD_BUF3_V_PNTR_UNK24							GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_RD_BUF3_V_PNTR_UNK24_SHIFT					24
 
 /* Pitch */
 #define	W218X_RTDMA_VP_RD_BUF_PITCH									0x13D4
-#define	W218X_RTDMA_VP_RD_BUF_PITCH_PITCH							GENMASK(12, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VP_RD_BUF_PITCH_PITCH							GENMASK(12, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VP_RD_BUF_PITCH_PITCH_SHIFT						0
 #define	W218X_RTDMA_VP_RD_BUF_PITCH_UNK13							GENMASK(31, 13)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_RD_BUF_PITCH_UNK13_SHIFT						13
 
 /* Plane size minus 1 */
 #define	W218X_RTDMA_VP_RD_PLANE_SIZE								0x13D8
-#define	W218X_RTDMA_VP_RD_PLANE_SIZE_PLANE_HSIZE					GENMASK(11, 0)			 // Marvin map; writable on the C81
+#define	W218X_RTDMA_VP_RD_PLANE_SIZE_PLANE_HSIZE					GENMASK(11, 0)			 // Marvin map; writable on the W2182
 #define	W218X_RTDMA_VP_RD_PLANE_SIZE_PLANE_HSIZE_SHIFT				0
 #define	W218X_RTDMA_VP_RD_PLANE_SIZE_UNK12							GENMASK(15, 12)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_RD_PLANE_SIZE_UNK12_SHIFT					12
-#define	W218X_RTDMA_VP_RD_PLANE_SIZE_PLANE_VSIZE					GENMASK(27, 16)			 // Marvin map; writable on the C81
+#define	W218X_RTDMA_VP_RD_PLANE_SIZE_PLANE_VSIZE					GENMASK(27, 16)			 // Marvin map; writable on the W2182
 #define	W218X_RTDMA_VP_RD_PLANE_SIZE_PLANE_VSIZE_SHIFT				16
 #define	W218X_RTDMA_VP_RD_PLANE_SIZE_UNK28							GENMASK(31, 28)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_RD_PLANE_SIZE_UNK28_SHIFT					28
 
 /* Block size minus 1 */
 #define	W218X_RTDMA_VP_RD_BLOCK_SIZE								0x13DC
-#define	W218X_RTDMA_VP_RD_BLOCK_SIZE_BLOCK_HSIZE					GENMASK(11, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VP_RD_BLOCK_SIZE_BLOCK_HSIZE					GENMASK(11, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VP_RD_BLOCK_SIZE_BLOCK_HSIZE_SHIFT				0
 #define	W218X_RTDMA_VP_RD_BLOCK_SIZE_UNK12							GENMASK(15, 12)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_RD_BLOCK_SIZE_UNK12_SHIFT					12
-#define	W218X_RTDMA_VP_RD_BLOCK_SIZE_BLOCK_VSIZE					GENMASK(27, 16)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VP_RD_BLOCK_SIZE_BLOCK_VSIZE					GENMASK(27, 16)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VP_RD_BLOCK_SIZE_BLOCK_VSIZE_SHIFT				16
 #define	W218X_RTDMA_VP_RD_BLOCK_SIZE_UNK28							GENMASK(31, 28)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_RD_BLOCK_SIZE_UNK28_SHIFT					28
 
 /* Watermark */
 #define	W218X_RTDMA_VP_RD_WATERMARK									0x13E0
-#define	W218X_RTDMA_VP_RD_WATERMARK_WATERMARK						GENMASK(7, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_RTDMA_VP_RD_WATERMARK_WATERMARK						GENMASK(7, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_RTDMA_VP_RD_WATERMARK_WATERMARK_SHIFT					0
 #define	W218X_RTDMA_VP_RD_WATERMARK_UNK8							GENMASK(31, 8)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_RD_WATERMARK_UNK8_SHIFT						8
 
 /* Enable */
 #define	W218X_RTDMA_VP_RD_INT_CNTRL									0x13E4
-#define	W218X_RTDMA_VP_RD_INT_CNTRL_INT_EN							BIT(0)					 // Marvin map; writable on the C81
-#define	W218X_RTDMA_VP_RD_INT_CNTRL_INT_NUM_OF_BUF					GENMASK(2, 1)			 // Marvin map; writable on the C81
+#define	W218X_RTDMA_VP_RD_INT_CNTRL_INT_EN							BIT(0)					 // Marvin map; writable on the W2182
+#define	W218X_RTDMA_VP_RD_INT_CNTRL_INT_NUM_OF_BUF					GENMASK(2, 1)			 // Marvin map; writable on the W2182
 #define	W218X_RTDMA_VP_RD_INT_CNTRL_INT_NUM_OF_BUF_SHIFT			1
 #define	W218X_RTDMA_VP_RD_INT_CNTRL_UNK3							GENMASK(7, 3)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_RD_INT_CNTRL_UNK3_SHIFT						3
@@ -3728,14 +3728,14 @@
 
 /* Status; writing 1 acknowledges */
 #define	W218X_RTDMA_VP_RD_STA_ACK									0x13E8
-#define	W218X_RTDMA_VP_RD_STA_ACK_INT_STA							BIT(0)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RTDMA_VP_RD_STA_ACK_BUF0_STA							BIT(1)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RTDMA_VP_RD_STA_ACK_BUF1_STA							BIT(2)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RTDMA_VP_RD_STA_ACK_BUF2_STA							BIT(3)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RTDMA_VP_RD_STA_ACK_BUF3_STA							BIT(4)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_RTDMA_VP_RD_STA_ACK_INT_BUF							GENMASK(6, 5)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_RTDMA_VP_RD_STA_ACK_INT_STA							BIT(0)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RTDMA_VP_RD_STA_ACK_BUF0_STA							BIT(1)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RTDMA_VP_RD_STA_ACK_BUF1_STA							BIT(2)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RTDMA_VP_RD_STA_ACK_BUF2_STA							BIT(3)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RTDMA_VP_RD_STA_ACK_BUF3_STA							BIT(4)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_RTDMA_VP_RD_STA_ACK_INT_BUF							GENMASK(6, 5)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_RTDMA_VP_RD_STA_ACK_INT_BUF_SHIFT						5
-#define	W218X_RTDMA_VP_RD_STA_ACK_INT_TAG							BIT(7)					 // Marvin map; reads 0 after writes on the C81
+#define	W218X_RTDMA_VP_RD_STA_ACK_INT_TAG							BIT(7)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_RTDMA_VP_RD_STA_ACK_IDLE								BIT(8)					 // Channel idle
 #define	W218X_RTDMA_VP_RD_STA_ACK_UNK9								GENMASK(31, 9)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_RD_STA_ACK_UNK9_SHIFT						9
@@ -3748,14 +3748,14 @@
 #define	W218X_RTDMA_CNTL_UNK3										GENMASK(31, 3)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_CNTL_UNK3_SHIFT									3
 
-/* Not referenced by the C81 or 705P firmware; reset 4 */
+/* Not referenced by host firmware; reset 4 */
 #define	W218X_MMREG_13F4											0x13F4
 #define	W218X_MMREG_13F4_UNK0										GENMASK(3, 0)			 // Writable
 #define	W218X_MMREG_13F4_UNK0_SHIFT									0
 #define	W218X_MMREG_13F4_UNK4										GENMASK(31, 4)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_MMREG_13F4_UNK4_SHIFT									4
 
-/* Not referenced by the C81 or 705P firmware */
+/* Not referenced by host firmware */
 #define	W218X_MMREG_1D0C											0x1D0C
 #define	W218X_MMREG_1D0C_UNK0										GENMASK(31, 0)			 // Read only, reads 0x44
 #define	W218X_MMREG_1D0C_UNK0_SHIFT									0
@@ -3965,17 +3965,17 @@
 #define	W218X_AUDIO_PORT_FLAGS_UNK10								GENMASK(31, 10)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_AUDIO_PORT_FLAGS_UNK10_SHIFT							10
 
-/* Not referenced by the C81 or 705P firmware */
+/* Not referenced by host firmware */
 #define	W218X_MMREG_1D98											0x1D98
 #define	W218X_MMREG_1D98_UNK0										GENMASK(31, 0)			 // Reads 0, no writable bits
 #define	W218X_MMREG_1D98_UNK0_SHIFT									0
 
-/* Not referenced by the C81 or 705P firmware */
+/* Not referenced by host firmware */
 #define	W218X_MMREG_1D9C											0x1D9C
 #define	W218X_MMREG_1D9C_UNK0										GENMASK(31, 0)			 // Reads 0, no writable bits
 #define	W218X_MMREG_1D9C_UNK0_SHIFT									0
 
-/* Not referenced by the C81 or 705P firmware */
+/* Not referenced by host firmware */
 #define	W218X_MMREG_1DA0											0x1DA0
 #define	W218X_MMREG_1DA0_UNK0										GENMASK(31, 0)			 // Reads 0, no writable bits
 #define	W218X_MMREG_1DA0_UNK0_SHIFT									0
@@ -4073,72 +4073,72 @@
 
 /* Destination chip address */
 #define	W218X_DST_OFFSET											0x2004
-#define	W218X_DST_OFFSET_DST_OFFSET									GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_DST_OFFSET_DST_OFFSET									GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_DST_OFFSET_DST_OFFSET_SHIFT							0
 #define	W218X_DST_OFFSET_UNK24										GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_DST_OFFSET_UNK24_SHIFT								24
 
 /* Destination pitch in pixels */
 #define	W218X_DST_PITCH												0x2008
-#define	W218X_DST_PITCH_DST_PITCH									GENMASK(13, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_DST_PITCH_DST_PITCH									GENMASK(13, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_DST_PITCH_DST_PITCH_SHIFT								0
-#define	W218X_DST_PITCH_MC_DST_PITCH_MUL							GENMASK(15, 14)			 // Marvin map; writable on the C81
+#define	W218X_DST_PITCH_MC_DST_PITCH_MUL							GENMASK(15, 14)			 // Marvin map; writable on the W2182
 #define	W218X_DST_PITCH_MC_DST_PITCH_MUL_SHIFT						14
 #define	W218X_DST_PITCH_UNK16										GENMASK(31, 16)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_DST_PITCH_UNK16_SHIFT									16
 
 /* Source pitch and offset; set by microcode for GMC_SRC_PITCH_OFFSET_CNTL */
 #define	W218X_SRC_PITCH_OFFSET										0x2028
-#define	W218X_SRC_PITCH_OFFSET_SRC_OFFSET							GENMASK(19, 0)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_SRC_PITCH_OFFSET_SRC_OFFSET							GENMASK(19, 0)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_SRC_PITCH_OFFSET_SRC_OFFSET_SHIFT						0
-#define	W218X_SRC_PITCH_OFFSET_SRC_PITCH							GENMASK(29, 20)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_SRC_PITCH_OFFSET_SRC_PITCH							GENMASK(29, 20)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_SRC_PITCH_OFFSET_SRC_PITCH_SHIFT						20
-#define	W218X_SRC_PITCH_OFFSET_SRC_PITCH_MUL						GENMASK(31, 30)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_SRC_PITCH_OFFSET_SRC_PITCH_MUL						GENMASK(31, 30)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_SRC_PITCH_OFFSET_SRC_PITCH_MUL_SHIFT					30
 
 /* Destination pitch and offset; set by microcode for GMC_DST_PITCH_OFFSET_CNTL */
 #define	W218X_DST_PITCH_OFFSET										0x202C
-#define	W218X_DST_PITCH_OFFSET_DST_OFFSET							GENMASK(19, 0)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_DST_PITCH_OFFSET_DST_OFFSET							GENMASK(19, 0)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_DST_PITCH_OFFSET_DST_OFFSET_SHIFT						0
-#define	W218X_DST_PITCH_OFFSET_DST_PITCH							GENMASK(29, 20)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_DST_PITCH_OFFSET_DST_PITCH							GENMASK(29, 20)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_DST_PITCH_OFFSET_DST_PITCH_SHIFT						20
-#define	W218X_DST_PITCH_OFFSET_MC_DST_PITCH_MUL						GENMASK(31, 30)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_DST_PITCH_OFFSET_MC_DST_PITCH_MUL						GENMASK(31, 30)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_DST_PITCH_OFFSET_MC_DST_PITCH_MUL_SHIFT				30
 
 /* Destination position, Y in bits 31:16 */
 #define	W218X_DST_Y_X												0x2038
-#define	W218X_DST_Y_X_DST_X											GENMASK(13, 0)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_DST_Y_X_DST_X											GENMASK(13, 0)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_DST_Y_X_DST_X_SHIFT									0
 #define	W218X_DST_Y_X_UNK14											GENMASK(15, 14)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_DST_Y_X_UNK14_SHIFT									14
-#define	W218X_DST_Y_X_DST_Y											GENMASK(29, 16)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_DST_Y_X_DST_Y											GENMASK(29, 16)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_DST_Y_X_DST_Y_SHIFT									16
 #define	W218X_DST_Y_X_UNK30											GENMASK(31, 30)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_DST_Y_X_UNK30_SHIFT									30
 
 /* Operation size, height in bits 31:16; a write starts the operation */
 #define	W218X_DST_HEIGHT_WIDTH										0x203C
-#define	W218X_DST_HEIGHT_WIDTH_DST_WIDTH_B0							GENMASK(7, 0)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_DST_HEIGHT_WIDTH_DST_WIDTH_B0							GENMASK(7, 0)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_DST_HEIGHT_WIDTH_DST_WIDTH_B0_SHIFT					0
-#define	W218X_DST_HEIGHT_WIDTH_DST_WIDTH_B1							GENMASK(13, 8)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_DST_HEIGHT_WIDTH_DST_WIDTH_B1							GENMASK(13, 8)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_DST_HEIGHT_WIDTH_DST_WIDTH_B1_SHIFT					8
 #define	W218X_DST_HEIGHT_WIDTH_UNK14								GENMASK(15, 14)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_DST_HEIGHT_WIDTH_UNK14_SHIFT							14
-#define	W218X_DST_HEIGHT_WIDTH_DST_HEIGHT							GENMASK(29, 16)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_DST_HEIGHT_WIDTH_DST_HEIGHT							GENMASK(29, 16)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_DST_HEIGHT_WIDTH_DST_HEIGHT_SHIFT						16
 #define	W218X_DST_HEIGHT_WIDTH_UNK30								GENMASK(31, 30)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_DST_HEIGHT_WIDTH_UNK30_SHIFT							30
 
 /* E2 source width */
 #define	W218X_SRC_WIDTH												0x2040
-#define	W218X_SRC_WIDTH_SRC_WIDTH									GENMASK(13, 0)			 // Marvin map; writable on the C81
+#define	W218X_SRC_WIDTH_SRC_WIDTH									GENMASK(13, 0)			 // Marvin map; writable on the W2182
 #define	W218X_SRC_WIDTH_SRC_WIDTH_SHIFT								0
 #define	W218X_SRC_WIDTH_UNK14										GENMASK(31, 14)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SRC_WIDTH_UNK14_SHIFT									14
 
 /* E2 source height */
 #define	W218X_SRC_HEIGHT											0x2044
-#define	W218X_SRC_HEIGHT_SRC_HEIGHT									GENMASK(13, 0)			 // Marvin map; writable on the C81
+#define	W218X_SRC_HEIGHT_SRC_HEIGHT									GENMASK(13, 0)			 // Marvin map; writable on the W2182
 #define	W218X_SRC_HEIGHT_SRC_HEIGHT_SHIFT							0
 #define	W218X_SRC_HEIGHT_UNK14										GENMASK(31, 14)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SRC_HEIGHT_UNK14_SHIFT								14
@@ -4156,27 +4156,27 @@
 
 /* Second source position */
 #define	W218X_SRC2_X_Y												0x2058
-#define	W218X_SRC2_X_Y_SRC_Y										GENMASK(13, 0)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_SRC2_X_Y_SRC_Y										GENMASK(13, 0)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_SRC2_X_Y_SRC_Y_SHIFT									0
 #define	W218X_SRC2_X_Y_UNK14										GENMASK(15, 14)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SRC2_X_Y_UNK14_SHIFT									14
-#define	W218X_SRC2_X_Y_SRC_X										GENMASK(29, 16)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_SRC2_X_Y_SRC_X										GENMASK(29, 16)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_SRC2_X_Y_SRC_X_SHIFT									16
 #define	W218X_SRC2_X_Y_UNK30										GENMASK(31, 30)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SRC2_X_Y_UNK30_SHIFT									30
 
 /* Second source chip address */
 #define	W218X_SRC2_OFFSET											0x2060
-#define	W218X_SRC2_OFFSET_SRC2_OFFSET								GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_SRC2_OFFSET_SRC2_OFFSET								GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_SRC2_OFFSET_SRC2_OFFSET_SHIFT							0
 #define	W218X_SRC2_OFFSET_UNK24										GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SRC2_OFFSET_UNK24_SHIFT								24
 
 /* Second source pitch in pixels */
 #define	W218X_SRC2_PITCH											0x2064
-#define	W218X_SRC2_PITCH_SRC2_PITCH									GENMASK(13, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_SRC2_PITCH_SRC2_PITCH									GENMASK(13, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_SRC2_PITCH_SRC2_PITCH_SHIFT							0
-#define	W218X_SRC2_PITCH_SRC2_PITCH_MUL								GENMASK(15, 14)			 // Marvin map; writable on the C81
+#define	W218X_SRC2_PITCH_SRC2_PITCH_MUL								GENMASK(15, 14)			 // Marvin map; writable on the W2182
 #define	W218X_SRC2_PITCH_SRC2_PITCH_MUL_SHIFT						14
 #define	W218X_SRC2_PITCH_UNK16										GENMASK(31, 16)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SRC2_PITCH_UNK16_SHIFT								16
@@ -4210,7 +4210,7 @@
 #define	W218X_DP_GUI_MASTER_CNTL_GMC_SRC_DATATYPE_SOLID_COLOR_BLT	0x4000
 #define	W218X_DP_GUI_MASTER_CNTL_GMC_SRC_DATATYPE_4BPP				0x5000
 #define	W218X_DP_GUI_MASTER_CNTL_GMC_BYTE_PIX_ORDER					BIT(15)					 // Mono pixels from the least significant bit
-#define	W218X_DP_GUI_MASTER_CNTL_GMC_DEFAULT_SEL					BIT(16)					 // Marvin map; writable on the C81
+#define	W218X_DP_GUI_MASTER_CNTL_GMC_DEFAULT_SEL					BIT(16)					 // Marvin map; writable on the W2182
 #define	W218X_DP_GUI_MASTER_CNTL_GMC_ROP3							GENMASK(24, 17)			 // Raster operation
 #define	W218X_DP_GUI_MASTER_CNTL_GMC_ROP3_SHIFT						17
 #define	W218X_DP_GUI_MASTER_CNTL_GMC_DP_SRC_SOURCE					GENMASK(27, 25)			 // Source location
@@ -4240,24 +4240,24 @@
 
 /* Brush background colour */
 #define	W218X_DP_BRUSH_BKGD_CLR										0x2078
-#define	W218X_DP_BRUSH_BKGD_CLR_DP_BRUSH_BKGD_CLR					GENMASK(31, 0)			 // Marvin map; writable on the C81
+#define	W218X_DP_BRUSH_BKGD_CLR_DP_BRUSH_BKGD_CLR					GENMASK(31, 0)			 // Marvin map; writable on the W2182
 #define	W218X_DP_BRUSH_BKGD_CLR_DP_BRUSH_BKGD_CLR_SHIFT				0
 
 /* Brush foreground colour */
 #define	W218X_DP_BRUSH_FRGD_CLR										0x207C
-#define	W218X_DP_BRUSH_FRGD_CLR_DP_BRUSH_FRGD_CLR					GENMASK(31, 0)			 // Marvin map; writable on the C81
+#define	W218X_DP_BRUSH_FRGD_CLR_DP_BRUSH_FRGD_CLR					GENMASK(31, 0)			 // Marvin map; writable on the W2182
 #define	W218X_DP_BRUSH_FRGD_CLR_DP_BRUSH_FRGD_CLR_SHIFT				0
 
 /* Second source width */
 #define	W218X_SRC2_WIDTH											0x2080
-#define	W218X_SRC2_WIDTH_SRC2_WIDTH									GENMASK(13, 0)			 // Marvin map; writable on the C81
+#define	W218X_SRC2_WIDTH_SRC2_WIDTH									GENMASK(13, 0)			 // Marvin map; writable on the W2182
 #define	W218X_SRC2_WIDTH_SRC2_WIDTH_SHIFT							0
 #define	W218X_SRC2_WIDTH_UNK14										GENMASK(31, 14)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SRC2_WIDTH_UNK14_SHIFT								14
 
 /* Second source height */
 #define	W218X_SRC2_HEIGHT											0x2084
-#define	W218X_SRC2_HEIGHT_SRC2_HEIGHT								GENMASK(13, 0)			 // Marvin map; writable on the C81
+#define	W218X_SRC2_HEIGHT_SRC2_HEIGHT								GENMASK(13, 0)			 // Marvin map; writable on the W2182
 #define	W218X_SRC2_HEIGHT_SRC2_HEIGHT_SHIFT							0
 #define	W218X_SRC2_HEIGHT_UNK14										GENMASK(31, 14)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SRC2_HEIGHT_UNK14_SHIFT								14
@@ -4275,55 +4275,55 @@
 
 /* Brush pattern chip address */
 #define	W218X_BRUSH_OFFSET											0x208C
-#define	W218X_BRUSH_OFFSET_BRUSH_OFFSET								GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_BRUSH_OFFSET_BRUSH_OFFSET								GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_BRUSH_OFFSET_BRUSH_OFFSET_SHIFT						0
 #define	W218X_BRUSH_OFFSET_UNK24									GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_BRUSH_OFFSET_UNK24_SHIFT								24
 
 /* Line start point, Y in bits 31:16 */
 #define	W218X_DST_LINE_START										0x2090
-#define	W218X_DST_LINE_START_DST_START_X							GENMASK(13, 0)			 // Marvin map; writable on the C81
+#define	W218X_DST_LINE_START_DST_START_X							GENMASK(13, 0)			 // Marvin map; writable on the W2182
 #define	W218X_DST_LINE_START_DST_START_X_SHIFT						0
 #define	W218X_DST_LINE_START_UNK14									GENMASK(15, 14)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_DST_LINE_START_UNK14_SHIFT							14
-#define	W218X_DST_LINE_START_DST_START_Y							GENMASK(29, 16)			 // Marvin map; writable on the C81
+#define	W218X_DST_LINE_START_DST_START_Y							GENMASK(29, 16)			 // Marvin map; writable on the W2182
 #define	W218X_DST_LINE_START_DST_START_Y_SHIFT						16
 #define	W218X_DST_LINE_START_UNK30									GENMASK(31, 30)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_DST_LINE_START_UNK30_SHIFT							30
 
 /* Line end point, Y in bits 31:16; a write draws the line without the end point */
 #define	W218X_DST_LINE_END											0x2094
-#define	W218X_DST_LINE_END_DST_END_X								GENMASK(13, 0)			 // Marvin map; writable on the C81
+#define	W218X_DST_LINE_END_DST_END_X								GENMASK(13, 0)			 // Marvin map; writable on the W2182
 #define	W218X_DST_LINE_END_DST_END_X_SHIFT							0
 #define	W218X_DST_LINE_END_UNK14									GENMASK(15, 14)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_DST_LINE_END_UNK14_SHIFT								14
-#define	W218X_DST_LINE_END_DST_END_Y_B0								GENMASK(23, 16)			 // Marvin map; writable on the C81
+#define	W218X_DST_LINE_END_DST_END_Y_B0								GENMASK(23, 16)			 // Marvin map; writable on the W2182
 #define	W218X_DST_LINE_END_DST_END_Y_B0_SHIFT						16
-#define	W218X_DST_LINE_END_DST_END_Y_B1								GENMASK(29, 24)			 // Marvin map; writable on the C81
+#define	W218X_DST_LINE_END_DST_END_Y_B1								GENMASK(29, 24)			 // Marvin map; writable on the W2182
 #define	W218X_DST_LINE_END_DST_END_Y_B1_SHIFT						24
 #define	W218X_DST_LINE_END_UNK30									GENMASK(31, 30)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_DST_LINE_END_UNK30_SHIFT								30
 
 /* Default scissor; 0 at reset clips everything */
 #define	W218X_DEFAULT_SC_BOTTOM_RIGHT								0x20A8
-#define	W218X_DEFAULT_SC_BOTTOM_RIGHT_DEFAULT_SC_RIGHT				GENMASK(13, 0)			 // Marvin map; writable on the C81
+#define	W218X_DEFAULT_SC_BOTTOM_RIGHT_DEFAULT_SC_RIGHT				GENMASK(13, 0)			 // Marvin map; writable on the W2182
 #define	W218X_DEFAULT_SC_BOTTOM_RIGHT_DEFAULT_SC_RIGHT_SHIFT		0
 #define	W218X_DEFAULT_SC_BOTTOM_RIGHT_UNK14							GENMASK(15, 14)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_DEFAULT_SC_BOTTOM_RIGHT_UNK14_SHIFT					14
-#define	W218X_DEFAULT_SC_BOTTOM_RIGHT_DEFAULT_SC_BOTTOM				GENMASK(29, 16)			 // Marvin map; writable on the C81
+#define	W218X_DEFAULT_SC_BOTTOM_RIGHT_DEFAULT_SC_BOTTOM				GENMASK(29, 16)			 // Marvin map; writable on the W2182
 #define	W218X_DEFAULT_SC_BOTTOM_RIGHT_DEFAULT_SC_BOTTOM_SHIFT		16
 #define	W218X_DEFAULT_SC_BOTTOM_RIGHT_UNK30							GENMASK(31, 30)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_DEFAULT_SC_BOTTOM_RIGHT_UNK30_SHIFT					30
 
 /* Span width in bits 31:16 and X; a write fills the span at DST_HEIGHT_Y */
 #define	W218X_DST_WIDTH_X											0x2188
-#define	W218X_DST_WIDTH_X_DST_X										GENMASK(13, 0)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_DST_WIDTH_X_DST_X										GENMASK(13, 0)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_DST_WIDTH_X_DST_X_SHIFT								0
 #define	W218X_DST_WIDTH_X_UNK14										GENMASK(15, 14)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_DST_WIDTH_X_UNK14_SHIFT								14
-#define	W218X_DST_WIDTH_X_DST_WIDTH_B0								GENMASK(23, 16)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_DST_WIDTH_X_DST_WIDTH_B0								GENMASK(23, 16)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_DST_WIDTH_X_DST_WIDTH_B0_SHIFT						16
-#define	W218X_DST_WIDTH_X_DST_WIDTH_B1								GENMASK(29, 24)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_DST_WIDTH_X_DST_WIDTH_B1								GENMASK(29, 24)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_DST_WIDTH_X_DST_WIDTH_B1_SHIFT						24
 #define	W218X_DST_WIDTH_X_UNK30										GENMASK(31, 30)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_DST_WIDTH_X_UNK30_SHIFT								30
@@ -4332,102 +4332,102 @@
 #define	W218X_DST_HEIGHT_WIDTH_8									0x218C
 #define	W218X_DST_HEIGHT_WIDTH_8_UNK0								GENMASK(15, 0)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_DST_HEIGHT_WIDTH_8_UNK0_SHIFT							0
-#define	W218X_DST_HEIGHT_WIDTH_8_DST_WIDTH_B0						GENMASK(23, 16)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_DST_HEIGHT_WIDTH_8_DST_WIDTH_B0						GENMASK(23, 16)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_DST_HEIGHT_WIDTH_8_DST_WIDTH_B0_SHIFT					16
-#define	W218X_DST_HEIGHT_WIDTH_8_DST_HEIGHT							GENMASK(31, 24)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_DST_HEIGHT_WIDTH_8_DST_HEIGHT							GENMASK(31, 24)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_DST_HEIGHT_WIDTH_8_DST_HEIGHT_SHIFT					24
 
 /* Source position, X in bits 31:16 */
 #define	W218X_SRC_X_Y												0x2190
-#define	W218X_SRC_X_Y_SRC_Y											GENMASK(13, 0)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_SRC_X_Y_SRC_Y											GENMASK(13, 0)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_SRC_X_Y_SRC_Y_SHIFT									0
 #define	W218X_SRC_X_Y_UNK14											GENMASK(15, 14)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SRC_X_Y_UNK14_SHIFT									14
-#define	W218X_SRC_X_Y_SRC_X											GENMASK(29, 16)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_SRC_X_Y_SRC_X											GENMASK(29, 16)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_SRC_X_Y_SRC_X_SHIFT									16
 #define	W218X_SRC_X_Y_UNK30											GENMASK(31, 30)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SRC_X_Y_UNK30_SHIFT									30
 
 /* Destination position, X in bits 31:16 */
 #define	W218X_DST_X_Y												0x2194
-#define	W218X_DST_X_Y_DST_Y											GENMASK(13, 0)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_DST_X_Y_DST_Y											GENMASK(13, 0)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_DST_X_Y_DST_Y_SHIFT									0
 #define	W218X_DST_X_Y_UNK14											GENMASK(15, 14)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_DST_X_Y_UNK14_SHIFT									14
-#define	W218X_DST_X_Y_DST_X											GENMASK(29, 16)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_DST_X_Y_DST_X											GENMASK(29, 16)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_DST_X_Y_DST_X_SHIFT									16
 #define	W218X_DST_X_Y_UNK30											GENMASK(31, 30)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_DST_X_Y_UNK30_SHIFT									30
 
 /* Operation size, width in bits 31:16; a write starts the operation */
 #define	W218X_DST_WIDTH_HEIGHT										0x2198
-#define	W218X_DST_WIDTH_HEIGHT_DST_HEIGHT							GENMASK(13, 0)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_DST_WIDTH_HEIGHT_DST_HEIGHT							GENMASK(13, 0)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_DST_WIDTH_HEIGHT_DST_HEIGHT_SHIFT						0
 #define	W218X_DST_WIDTH_HEIGHT_UNK14								GENMASK(15, 14)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_DST_WIDTH_HEIGHT_UNK14_SHIFT							14
-#define	W218X_DST_WIDTH_HEIGHT_DST_WIDTH_B0							GENMASK(23, 16)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_DST_WIDTH_HEIGHT_DST_WIDTH_B0							GENMASK(23, 16)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_DST_WIDTH_HEIGHT_DST_WIDTH_B0_SHIFT					16
-#define	W218X_DST_WIDTH_HEIGHT_DST_WIDTH_B1							GENMASK(29, 24)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_DST_WIDTH_HEIGHT_DST_WIDTH_B1							GENMASK(29, 24)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_DST_WIDTH_HEIGHT_DST_WIDTH_B1_SHIFT					24
 #define	W218X_DST_WIDTH_HEIGHT_UNK30								GENMASK(31, 30)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_DST_WIDTH_HEIGHT_UNK30_SHIFT							30
 
 /* Span height in bits 31:16 and Y */
 #define	W218X_DST_HEIGHT_Y											0x21A0
-#define	W218X_DST_HEIGHT_Y_DST_Y									GENMASK(13, 0)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_DST_HEIGHT_Y_DST_Y									GENMASK(13, 0)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_DST_HEIGHT_Y_DST_Y_SHIFT								0
 #define	W218X_DST_HEIGHT_Y_UNK14									GENMASK(15, 14)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_DST_HEIGHT_Y_UNK14_SHIFT								14
-#define	W218X_DST_HEIGHT_Y_DST_HEIGHT								GENMASK(29, 16)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_DST_HEIGHT_Y_DST_HEIGHT								GENMASK(29, 16)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_DST_HEIGHT_Y_DST_HEIGHT_SHIFT							16
 #define	W218X_DST_HEIGHT_Y_UNK30									GENMASK(31, 30)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_DST_HEIGHT_Y_UNK30_SHIFT								30
 
 /* Source chip address */
 #define	W218X_SRC_OFFSET											0x21AC
-#define	W218X_SRC_OFFSET_SRC_OFFSET									GENMASK(23, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_SRC_OFFSET_SRC_OFFSET									GENMASK(23, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_SRC_OFFSET_SRC_OFFSET_SHIFT							0
 #define	W218X_SRC_OFFSET_UNK24										GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SRC_OFFSET_UNK24_SHIFT								24
 
 /* Source pitch in pixels */
 #define	W218X_SRC_PITCH												0x21B0
-#define	W218X_SRC_PITCH_SRC_PITCH									GENMASK(13, 0)			 // Marvin map; partly writable on the C81
+#define	W218X_SRC_PITCH_SRC_PITCH									GENMASK(13, 0)			 // Marvin map; partly writable on the W2182
 #define	W218X_SRC_PITCH_SRC_PITCH_SHIFT								0
-#define	W218X_SRC_PITCH_SRC_PITCH_MUL								GENMASK(15, 14)			 // Marvin map; writable on the C81
+#define	W218X_SRC_PITCH_SRC_PITCH_MUL								GENMASK(15, 14)			 // Marvin map; writable on the W2182
 #define	W218X_SRC_PITCH_SRC_PITCH_MUL_SHIFT							14
 #define	W218X_SRC_PITCH_UNK16										GENMASK(31, 16)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SRC_PITCH_UNK16_SHIFT									16
 
 /* Scissor top left, inclusive */
 #define	W218X_SC_TOP_LEFT											0x21BC
-#define	W218X_SC_TOP_LEFT_SC_LEFT									GENMASK(13, 0)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_SC_TOP_LEFT_SC_LEFT									GENMASK(13, 0)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_SC_TOP_LEFT_SC_LEFT_SHIFT								0
 #define	W218X_SC_TOP_LEFT_UNK14										GENMASK(15, 14)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SC_TOP_LEFT_UNK14_SHIFT								14
-#define	W218X_SC_TOP_LEFT_SC_TOP									GENMASK(29, 16)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_SC_TOP_LEFT_SC_TOP									GENMASK(29, 16)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_SC_TOP_LEFT_SC_TOP_SHIFT								16
 #define	W218X_SC_TOP_LEFT_UNK30										GENMASK(31, 30)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SC_TOP_LEFT_UNK30_SHIFT								30
 
 /* Scissor bottom right, exclusive */
 #define	W218X_SC_BOTTOM_RIGHT										0x21C0
-#define	W218X_SC_BOTTOM_RIGHT_SC_RIGHT								GENMASK(13, 0)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_SC_BOTTOM_RIGHT_SC_RIGHT								GENMASK(13, 0)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_SC_BOTTOM_RIGHT_SC_RIGHT_SHIFT						0
 #define	W218X_SC_BOTTOM_RIGHT_UNK14									GENMASK(15, 14)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SC_BOTTOM_RIGHT_UNK14_SHIFT							14
-#define	W218X_SC_BOTTOM_RIGHT_SC_BOTTOM								GENMASK(29, 16)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_SC_BOTTOM_RIGHT_SC_BOTTOM								GENMASK(29, 16)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_SC_BOTTOM_RIGHT_SC_BOTTOM_SHIFT						16
 #define	W218X_SC_BOTTOM_RIGHT_UNK30									GENMASK(31, 30)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SC_BOTTOM_RIGHT_UNK30_SHIFT							30
 
 /* Source clip bottom right, exclusive; reads 0 */
 #define	W218X_SRC_SC_BOTTOM_RIGHT									0x21C4
-#define	W218X_SRC_SC_BOTTOM_RIGHT_SC_RIGHT							GENMASK(13, 0)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_SRC_SC_BOTTOM_RIGHT_SC_RIGHT							GENMASK(13, 0)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_SRC_SC_BOTTOM_RIGHT_SC_RIGHT_SHIFT					0
 #define	W218X_SRC_SC_BOTTOM_RIGHT_UNK14								GENMASK(15, 14)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SRC_SC_BOTTOM_RIGHT_UNK14_SHIFT						14
-#define	W218X_SRC_SC_BOTTOM_RIGHT_SC_BOTTOM							GENMASK(29, 16)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_SRC_SC_BOTTOM_RIGHT_SC_BOTTOM							GENMASK(29, 16)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_SRC_SC_BOTTOM_RIGHT_SC_BOTTOM_SHIFT					16
 #define	W218X_SRC_SC_BOTTOM_RIGHT_UNK30								GENMASK(31, 30)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SRC_SC_BOTTOM_RIGHT_UNK30_SHIFT						30
@@ -4447,33 +4447,33 @@
 #define	W218X_DP_CNTL_DST_DIR										0x21CC
 #define	W218X_DP_CNTL_DST_DIR_UNK0									GENMASK(14, 0)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_DP_CNTL_DST_DIR_UNK0_SHIFT							0
-#define	W218X_DP_CNTL_DST_DIR_DST_Y_DIR								BIT(15)					 // Marvin map; writable on the C81
+#define	W218X_DP_CNTL_DST_DIR_DST_Y_DIR								BIT(15)					 // Marvin map; writable on the W2182
 #define	W218X_DP_CNTL_DST_DIR_UNK16									GENMASK(30, 16)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_DP_CNTL_DST_DIR_UNK16_SHIFT							16
-#define	W218X_DP_CNTL_DST_DIR_DST_X_DIR								BIT(31)					 // Marvin map; writable on the C81
+#define	W218X_DP_CNTL_DST_DIR_DST_X_DIR								BIT(31)					 // Marvin map; writable on the W2182
 
 /* Motion compensation start */
 #define	W218X_MVC_CNTL_START										0x21E0
-#define	W218X_MVC_CNTL_START_MC_CNTL_SRC_1_INDEX					GENMASK(3, 0)			 // Marvin map; writable on the C81
+#define	W218X_MVC_CNTL_START_MC_CNTL_SRC_1_INDEX					GENMASK(3, 0)			 // Marvin map; writable on the W2182
 #define	W218X_MVC_CNTL_START_MC_CNTL_SRC_1_INDEX_SHIFT				0
-#define	W218X_MVC_CNTL_START_MC_CNTL_DST_OFFSET						GENMASK(23, 4)			 // Marvin map; writable on the C81
+#define	W218X_MVC_CNTL_START_MC_CNTL_DST_OFFSET						GENMASK(23, 4)			 // Marvin map; writable on the W2182
 #define	W218X_MVC_CNTL_START_MC_CNTL_DST_OFFSET_SHIFT				4
-#define	W218X_MVC_CNTL_START_MC_DST_PITCH_MUL						GENMASK(25, 24)			 // Marvin map; writable on the C81
+#define	W218X_MVC_CNTL_START_MC_DST_PITCH_MUL						GENMASK(25, 24)			 // Marvin map; writable on the W2182
 #define	W218X_MVC_CNTL_START_MC_DST_PITCH_MUL_SHIFT					24
-#define	W218X_MVC_CNTL_START_MC_CNTL_SRC_2_INDEX					GENMASK(28, 26)			 // Marvin map; writable on the C81
+#define	W218X_MVC_CNTL_START_MC_CNTL_SRC_2_INDEX					GENMASK(28, 26)			 // Marvin map; writable on the W2182
 #define	W218X_MVC_CNTL_START_MC_CNTL_SRC_2_INDEX_SHIFT				26
-#define	W218X_MVC_CNTL_START_MC_CNTL_WIDTH_HEIGHT_SEL				GENMASK(31, 29)			 // Marvin map; writable on the C81
+#define	W218X_MVC_CNTL_START_MC_CNTL_WIDTH_HEIGHT_SEL				GENMASK(31, 29)			 // Marvin map; writable on the W2182
 #define	W218X_MVC_CNTL_START_MC_CNTL_WIDTH_HEIGHT_SEL_SHIFT			29
 
 /* E2 global alpha, bytes 0/1/2 for R/G/B */
 #define	W218X_GLOBAL_ALPHA											0x2210
-#define	W218X_GLOBAL_ALPHA_ALPHA_R									GENMASK(7, 0)			 // Marvin map; writable on the C81
+#define	W218X_GLOBAL_ALPHA_ALPHA_R									GENMASK(7, 0)			 // Marvin map; writable on the W2182
 #define	W218X_GLOBAL_ALPHA_ALPHA_R_SHIFT							0
-#define	W218X_GLOBAL_ALPHA_ALPHA_G									GENMASK(15, 8)			 // Marvin map; writable on the C81
+#define	W218X_GLOBAL_ALPHA_ALPHA_G									GENMASK(15, 8)			 // Marvin map; writable on the W2182
 #define	W218X_GLOBAL_ALPHA_ALPHA_G_SHIFT							8
-#define	W218X_GLOBAL_ALPHA_ALPHA_B									GENMASK(23, 16)			 // Marvin map; writable on the C81
+#define	W218X_GLOBAL_ALPHA_ALPHA_B									GENMASK(23, 16)			 // Marvin map; writable on the W2182
 #define	W218X_GLOBAL_ALPHA_ALPHA_B_SHIFT							16
-#define	W218X_GLOBAL_ALPHA_ALPHA_A									GENMASK(31, 24)			 // Marvin map; writable on the C81
+#define	W218X_GLOBAL_ALPHA_ALPHA_A									GENMASK(31, 24)			 // Marvin map; writable on the W2182
 #define	W218X_GLOBAL_ALPHA_ALPHA_A_SHIFT							24
 
 /* E2 arithmetic setup */
@@ -4492,12 +4492,12 @@
 #define	W218X_E2_ARITHMETIC_CNTL_OPCODE_STRETCH_SRC2				0x9
 #define	W218X_E2_ARITHMETIC_CNTL_OPCODE_SRC1_4BPPCPYWEXP			0xA
 #define	W218X_E2_ARITHMETIC_CNTL_OPCODE_DELTA						0x10
-#define	W218X_E2_ARITHMETIC_CNTL_SHIFTRIGHT							GENMASK(8, 5)			 // Marvin map; writable on the C81
+#define	W218X_E2_ARITHMETIC_CNTL_SHIFTRIGHT							GENMASK(8, 5)			 // Marvin map; writable on the W2182
 #define	W218X_E2_ARITHMETIC_CNTL_SHIFTRIGHT_SHIFT					5
 #define	W218X_E2_ARITHMETIC_CNTL_CLAMP								BIT(9)					 // Saturate instead of wrapping
-#define	W218X_E2_ARITHMETIC_CNTL_ROUNDING							GENMASK(11, 10)			 // Marvin map; writable on the C81
+#define	W218X_E2_ARITHMETIC_CNTL_ROUNDING							GENMASK(11, 10)			 // Marvin map; writable on the W2182
 #define	W218X_E2_ARITHMETIC_CNTL_ROUNDING_SHIFT						10
-#define	W218X_E2_ARITHMETIC_CNTL_FILTER_N							GENMASK(14, 12)			 // Marvin map; writable on the C81
+#define	W218X_E2_ARITHMETIC_CNTL_FILTER_N							GENMASK(14, 12)			 // Marvin map; writable on the W2182
 #define	W218X_E2_ARITHMETIC_CNTL_FILTER_N_SHIFT						12
 #define	W218X_E2_ARITHMETIC_CNTL_UNK15								BIT(15)					 // Writable, reset 0
 #define	W218X_E2_ARITHMETIC_CNTL_SRCBLEND_INV						BIT(16)					 // Use 15 minus the source factor
@@ -4515,9 +4515,9 @@
 #define	W218X_E2_ARITHMETIC_CNTL_DSTBLEND_SHIFT						25
 #define	W218X_E2_ARITHMETIC_CNTL_DSTBLEND_GLOBALALPHA				0x0
 #define	W218X_E2_ARITHMETIC_CNTL_DSTBLEND_ZERO						0x2000000
-#define	W218X_E2_ARITHMETIC_CNTL_DST_SIGNED							BIT(29)					 // Marvin map; writable on the C81
-#define	W218X_E2_ARITHMETIC_CNTL_AUTOINC							BIT(30)					 // Marvin map; writable on the C81
-#define	W218X_E2_ARITHMETIC_CNTL_MC_BLEND_ROUND_DISABLE				BIT(31)					 // Marvin map; writable on the C81
+#define	W218X_E2_ARITHMETIC_CNTL_DST_SIGNED							BIT(29)					 // Marvin map; writable on the W2182
+#define	W218X_E2_ARITHMETIC_CNTL_AUTOINC							BIT(30)					 // Marvin map; writable on the W2182
+#define	W218X_E2_ARITHMETIC_CNTL_MC_BLEND_ROUND_DISABLE				BIT(31)					 // Marvin map; writable on the W2182
 
 /* Colour compare control */
 #define	W218X_CLR_CMP_CNTL											0x2230
@@ -4549,27 +4549,27 @@
 
 /* Source key colour */
 #define	W218X_CLR_CMP_CLR_SRC										0x2234
-#define	W218X_CLR_CMP_CLR_SRC_CLR_CMP_CLR_SRC						GENMASK(31, 0)			 // Marvin map; writable on the C81
+#define	W218X_CLR_CMP_CLR_SRC_CLR_CMP_CLR_SRC						GENMASK(31, 0)			 // Marvin map; writable on the W2182
 #define	W218X_CLR_CMP_CLR_SRC_CLR_CMP_CLR_SRC_SHIFT					0
 
 /* Destination key colour */
 #define	W218X_CLR_CMP_CLR_DST										0x2238
-#define	W218X_CLR_CMP_CLR_DST_CLR_CMP_CLR_DST						GENMASK(31, 0)			 // Marvin map; writable on the C81
+#define	W218X_CLR_CMP_CLR_DST_CLR_CMP_CLR_DST						GENMASK(31, 0)			 // Marvin map; writable on the W2182
 #define	W218X_CLR_CMP_CLR_DST_CLR_CMP_CLR_DST_SHIFT					0
 
 /* Compared colour bits */
 #define	W218X_CLR_CMP_MSK											0x223C
-#define	W218X_CLR_CMP_MSK_CLR_CMP_MSK								GENMASK(31, 0)			 // Marvin map; writable on the C81
+#define	W218X_CLR_CMP_MSK_CLR_CMP_MSK								GENMASK(31, 0)			 // Marvin map; writable on the W2182
 #define	W218X_CLR_CMP_MSK_CLR_CMP_MSK_SHIFT							0
 
 /* Source foreground colour */
 #define	W218X_DP_SRC_FRGD_CLR										0x2240
-#define	W218X_DP_SRC_FRGD_CLR_DP_SRC_FRGD_CLR						GENMASK(31, 0)			 // Marvin map; writable on the C81
+#define	W218X_DP_SRC_FRGD_CLR_DP_SRC_FRGD_CLR						GENMASK(31, 0)			 // Marvin map; writable on the W2182
 #define	W218X_DP_SRC_FRGD_CLR_DP_SRC_FRGD_CLR_SHIFT					0
 
 /* Source background colour */
 #define	W218X_DP_SRC_BKGD_CLR										0x2244
-#define	W218X_DP_SRC_BKGD_CLR_DP_SRC_BKGD_CLR						GENMASK(31, 0)			 // Marvin map; writable on the C81
+#define	W218X_DP_SRC_BKGD_CLR_DP_SRC_BKGD_CLR						GENMASK(31, 0)			 // Marvin map; writable on the W2182
 #define	W218X_DP_SRC_BKGD_CLR_DP_SRC_BKGD_CLR_SHIFT					0
 
 /* Data types */
@@ -4630,12 +4630,12 @@
 #define	W218X_DP_MIX_DP_ROP4_MASK_SOURCE_SHIFT						26
 #define	W218X_DP_MIX_DP_ROP4_MASK_SOURCE_HOSTDATA_BIT				0xC000000
 #define	W218X_DP_MIX_UNK29											BIT(29)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_DP_MIX_DIS_ROP_SRC_USES_DST_W_H						BIT(30)					 // Marvin map; writable on the C81
+#define	W218X_DP_MIX_DIS_ROP_SRC_USES_DST_W_H						BIT(30)					 // Marvin map; writable on the W2182
 #define	W218X_DP_MIX_DIS_SRC_USES_DST_DIRMAJ						BIT(31)					 // Walk the source in the destination direction and major
 
 /* Written colour bits */
 #define	W218X_DP_WRITE_MSK											0x22CC
-#define	W218X_DP_WRITE_MSK_DP_WRITE_MSK								GENMASK(31, 0)			 // Marvin map; writable on the C81
+#define	W218X_DP_WRITE_MSK_DP_WRITE_MSK								GENMASK(31, 0)			 // Marvin map; writable on the W2182
 #define	W218X_DP_WRITE_MSK_DP_WRITE_MSK_SHIFT						0
 
 /* Host data */
@@ -4645,10 +4645,10 @@
 
 /* Last host data dword of an operation */
 #define	W218X_HOST_DATA_LAST										0x23E0
-#define	W218X_HOST_DATA_LAST_HOST_DATA_LAST							GENMASK(31, 0)			 // Marvin map; reads 0 after writes on the C81
+#define	W218X_HOST_DATA_LAST_HOST_DATA_LAST							GENMASK(31, 0)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_HOST_DATA_LAST_HOST_DATA_LAST_SHIFT					0
 
-/* Written once at host interface init by ati_configure_display_interfaces (C81 and 705P) */
+/* Written once at host interface init by ati_configure_display_interfaces */
 #define	W218X_MMREG_23E8											0x23E8
 #define	W218X_MMREG_23E8_UNK0										BIT(0)					 // Writable, reset 1
 #define	W218X_MMREG_23E8_UNK1										BIT(1)					 // Cleared at host interface init
@@ -4674,25 +4674,25 @@
 #define	W218X_WAIT_UNTIL_WAIT_DB_BUF_UPDATE							BIT(3)					 // Stall while a GRAPHIC_DB_BUF_CNTL update is pending; released by the frame that applies it (ati-display)
 #define	W218X_WAIT_UNTIL_WAIT_VSYNC									BIT(4)					 // Stall until the next frame ends (firmware ati_display_set_surface, AHI WAIT_UNTIL__WAIT_VSYNC)
 #define	W218X_WAIT_UNTIL_UNK5										BIT(5)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_WAIT_UNTIL_WAIT_RTDMA_IDLE							BIT(6)					 // Marvin map; reads 1 after writes on the C81
-#define	W218X_WAIT_UNTIL_WAIT_RTDMA_VIP_WRITE_IDLE					BIT(7)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_WAIT_UNTIL_WAIT_RTDMA_VP_WRITE_IDLE					BIT(8)					 // Marvin map; reads 0 after writes on the C81
-#define	W218X_WAIT_UNTIL_WAIT_DMA_IDLE								BIT(9)					 // Marvin map; reads 1 after writes on the C81
-#define	W218X_WAIT_UNTIL_WAIT_CMDFIFO								BIT(10)					 // Marvin map; reads 0 after writes on the C81
+#define	W218X_WAIT_UNTIL_WAIT_RTDMA_IDLE							BIT(6)					 // Marvin map; reads 1 after writes on the W2182
+#define	W218X_WAIT_UNTIL_WAIT_RTDMA_VIP_WRITE_IDLE					BIT(7)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_WAIT_UNTIL_WAIT_RTDMA_VP_WRITE_IDLE					BIT(8)					 // Marvin map; reads 0 after writes on the W2182
+#define	W218X_WAIT_UNTIL_WAIT_DMA_IDLE								BIT(9)					 // Marvin map; reads 1 after writes on the W2182
+#define	W218X_WAIT_UNTIL_WAIT_CMDFIFO								BIT(10)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_WAIT_UNTIL_UNK11										GENMASK(13, 11)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_WAIT_UNTIL_UNK11_SHIFT								11
-#define	W218X_WAIT_UNTIL_WAIT_2D_IDLE								BIT(14)					 // Marvin map; reads 1 after writes on the C81
-#define	W218X_WAIT_UNTIL_WAIT_3D_IDLECLEAN							BIT(15)					 // Marvin map; reads 1 after writes on the C81
-#define	W218X_WAIT_UNTIL_WAIT_2D_IDLECLEAN							BIT(16)					 // Marvin map; reads 1 after writes on the C81
+#define	W218X_WAIT_UNTIL_WAIT_2D_IDLE								BIT(14)					 // Marvin map; reads 1 after writes on the W2182
+#define	W218X_WAIT_UNTIL_WAIT_3D_IDLECLEAN							BIT(15)					 // Marvin map; reads 1 after writes on the W2182
+#define	W218X_WAIT_UNTIL_WAIT_2D_IDLECLEAN							BIT(16)					 // Marvin map; reads 1 after writes on the W2182
 #define	W218X_WAIT_UNTIL_UNK17										BIT(17)					 // Reads 1 after writing ones or zeros
-#define	W218X_WAIT_UNTIL_WAIT_BM_CLEAN								BIT(18)					 // Marvin map; reads 1 after writes on the C81
+#define	W218X_WAIT_UNTIL_WAIT_BM_CLEAN								BIT(18)					 // Marvin map; reads 1 after writes on the W2182
 #define	W218X_WAIT_UNTIL_UNK19										BIT(19)					 // Reads 1 after writing ones or zeros
-#define	W218X_WAIT_UNTIL_CMDFIFO_ENTRIES							GENMASK(26, 20)			 // Marvin map; partly writable on the C81
+#define	W218X_WAIT_UNTIL_CMDFIFO_ENTRIES							GENMASK(26, 20)			 // Marvin map; partly writable on the W2182
 #define	W218X_WAIT_UNTIL_CMDFIFO_ENTRIES_SHIFT						20
 #define	W218X_WAIT_UNTIL_UNK27										GENMASK(31, 27)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_WAIT_UNTIL_UNK27_SHIFT								27
 
-/* Not referenced by the C81 or 705P firmware */
+/* Not referenced by host firmware */
 #define	W218X_MMREG_240C											0x240C
 #define	W218X_MMREG_240C_UNK0										GENMASK(31, 0)			 // Read only, reads 0x110
 #define	W218X_MMREG_240C_UNK0_SHIFT									0
