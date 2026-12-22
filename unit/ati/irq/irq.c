@@ -47,12 +47,32 @@ static void test_int0_output(void) {
 	ati_mm_write(W218X_CIF_CNTL, ati_mm_read(W218X_CIF_CNTL) | W218X_CIF_CNTL_INTB_OE);
 	ati_mm_write(W218X_GEN_INT_STATUS, W218X_GEN_INT_STATUS_CLI_ACTIVE_STAT);
 	test_check("acknowledging the status releases the pin", !int0_is_low());
+}
 
+static void int0_input_init(uint32_t pull) {
+	gpio_init_input(GPIO_MM_INT0, GPIO_IS_NONE, GPIO_PS_MANUAL, pull, GPIO_ENAQ_OFF);
+}
+
+static void test_int0_active_high(void) {
+	test_category("MM_INT0 output, INTERRUPT_ACTIVE_HIGH");
 	ati_mm_write(W218X_CIF_CNTL, ati_mm_read(W218X_CIF_CNTL) | W218X_CIF_CNTL_INTERRUPT_ACTIVE_HIGH);
-	test_check("INTERRUPT_ACTIVE_HIGH, nothing pending: the open-drain pin is released", !int0_is_low());
+	test_check("nothing pending: the pin follows a pull-up", !int0_is_low());
+	int0_input_init(GPIO_PDPU_PULLDOWN);
+	test_check("nothing pending: the pin follows a pull-down", int0_is_low());
 	test_check("CLI transfer completes", cli_complete_once());
-	test_check("INTERRUPT_ACTIVE_HIGH, source pending: the open-drain pin stays released", !int0_is_low());
+	test_check("a pending source drives the pin high", !int0_is_low());
 	ati_mm_write(W218X_GEN_INT_STATUS, W218X_GEN_INT_STATUS_CLI_ACTIVE_STAT);
+	test_check("acknowledging the status releases the pin", int0_is_low());
+
+	int0_input_init(GPIO_PDPU_NONE);
+	ati_mm_write(W218X_CIF_IO, ati_mm_read(W218X_CIF_IO) | W218X_CIF_IO_EN_INTB_PD);
+	test_check("CLI transfer completes", cli_complete_once());
+	test_check("a pending source drives the pin high against EN_INTB_PD", !int0_is_low());
+	ati_mm_write(W218X_GEN_INT_STATUS, W218X_GEN_INT_STATUS_CLI_ACTIVE_STAT);
+	test_check("EN_INTB_PD pulls the released pin low", int0_is_low());
+	ati_mm_write(W218X_CIF_IO, ati_mm_read(W218X_CIF_IO) & ~W218X_CIF_IO_EN_INTB_PD);
+
+	int0_input_init(GPIO_PDPU_PULLUP);
 	ati_mm_write(W218X_CIF_CNTL, ati_mm_read(W218X_CIF_CNTL) & ~W218X_CIF_CNTL_INTERRUPT_ACTIVE_HIGH);
 }
 
@@ -159,6 +179,7 @@ int main(void) {
 	if (!test_check("ATI answers after power-up", ati_power_on()))
 		return test_finish();
 	test_int0_output();
+	test_int0_active_high();
 	test_int1_output();
 	test_crtc_sources();
 	test_cp_sources();
