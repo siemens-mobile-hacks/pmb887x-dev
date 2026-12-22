@@ -8,6 +8,8 @@
 #error MMICIF is available only on PMB8876
 #endif
 
+#define TIMING_SET 1U
+
 #if defined(BOARD_SIEMENS_C81)
 
 static void enable_ati_endpoint(void) {
@@ -115,15 +117,15 @@ static void test_reset_values(void) {
 	test_module_clock("module clock is enabled", MMICIF_CLC);
 	test_module_id("module ID", 0xF053C000U, MMICIF_ID);
 	test_eq_u32("CONFIG reset value", 0, MMICIF_CONFIG);
-	test_eq_u32("UNK2C reset value", 0, MMICIF_UNK2C);
-	test_eq_u32("UNK44 reset value", 0, MMICIF_UNK44);
-	test_eq_u32("TRANSFER_CONFIG reset value", 0, MMICIF_TRANSFER_CONFIG);
-	test_eq_u32("UNK4C reset value", 0, MMICIF_UNK4C);
-	test_eq_u32("UNK50 reset value", 0, MMICIF_UNK50);
-	test_eq_u32("UNK54 reset value", 0, MMICIF_UNK54);
-	test_eq_u32("IRQSM reset value", 0, MMICIF_IRQSM);
-	test_eq_u32("IRQSS reset value", 0, MMICIF_IRQSS);
-	test_eq_u32("UNK80 reset value", 0, MMICIF_UNK80);
+	test_eq_u32("TXADDR reset value", 0, MMICIF_TXADDR);
+	test_eq_u32("TCON reset value", 0, MMICIF_TCON(TIMING_SET));
+	test_eq_u32("TIMA reset value", 0, MMICIF_TIMA(TIMING_SET));
+	test_eq_u32("TIMB reset value", 0, MMICIF_TIMB(TIMING_SET));
+	test_eq_u32("TIMC reset value", 0, MMICIF_TIMC(TIMING_SET));
+	test_eq_u32("TIMD reset value", 0, MMICIF_TIMD(TIMING_SET));
+	test_eq_u32("IMSC reset value", 0, MMICIF_IMSC);
+	test_eq_u32("MIS reset value", 0, MMICIF_MIS);
+	test_eq_u32("DMAE reset value", 0, MMICIF_DMAE);
 }
 
 static void test_firmware_configuration(void) {
@@ -131,61 +133,49 @@ static void test_firmware_configuration(void) {
 	MMICIF_CLC = (MMICIF_CLC & 0xFF0000C2U) | 0x00010100U;
 	test_eq_u32("CLC accepts the firmware configuration", 0x00010100U, MMICIF_CLC);
 
-	MMICIF_CONFIG = (MMICIF_CONFIG & ~0x3U) | 0x1U;
-	test_eq_u32("CONFIG accepts interface selection 1", 1, MMICIF_CONFIG & 0x3U);
+	MMICIF_CONFIG = (MMICIF_CONFIG & ~MMICIF_CONFIG_MODE) | (1U << MMICIF_CONFIG_MODE_SHIFT);
+	test_eq_u32("CONFIG accepts the firmware mode", 1U, MMICIF_CONFIG & MMICIF_CONFIG_MODE);
 
-	MMICIF_UNK2C = 0x02000000U;
-	test_eq_u32("UNK2C accepts the firmware value", 0x02000000U, MMICIF_UNK2C);
+	MMICIF_TXADDR = MMICIF_MMAP_BASE - MMICIF_BASE;
+	test_eq_u32("TXADDR accepts the firmware value", MMICIF_MMAP_BASE - MMICIF_BASE, MMICIF_TXADDR);
 
-	MMICIF_UNK44 = (MMICIF_UNK44 & ~0x3D0U) | 0x40U;
-	MMICIF_UNK44 = (MMICIF_UNK44 & ~0x3C0U) | 0x140U;
-	test_eq_u32("UNK44 accepts the firmware value", 0x140U, MMICIF_UNK44 & 0x3F8U);
+	MMICIF_TCON(TIMING_SET) = (MMICIF_TCON(TIMING_SET) & ~0x3D0U) | 0x40U;
+	MMICIF_TCON(TIMING_SET) = (MMICIF_TCON(TIMING_SET) & ~0x3C0U) | 0x140U;
+	test_eq_u32("TCON accepts the firmware value", 0x140U, MMICIF_TCON(TIMING_SET) & 0x3F8U);
 
-	MMICIF_TRANSFER_CONFIG = 0x0400090AU;
-	test_eq_u32("TRANSFER_CONFIG accepts the firmware value", 0x0400090AU, MMICIF_TRANSFER_CONFIG);
-	test_eq_u32(
-		"TRANSFER_CONFIG selects read mode",
-		MMICIF_TRANSFER_CONFIG_MODE_READ,
-		MMICIF_TRANSFER_CONFIG & MMICIF_TRANSFER_CONFIG_MODE
-	);
-	MMICIF_TRANSFER_CONFIG =
-		(MMICIF_TRANSFER_CONFIG & ~MMICIF_TRANSFER_CONFIG_MODE) |
-		MMICIF_TRANSFER_CONFIG_MODE_WRITE;
-	test_eq_u32(
-		"TRANSFER_CONFIG switches to write mode",
-		MMICIF_TRANSFER_CONFIG_MODE_WRITE,
-		MMICIF_TRANSFER_CONFIG & MMICIF_TRANSFER_CONFIG_MODE
-	);
-	MMICIF_TRANSFER_CONFIG =
-		(MMICIF_TRANSFER_CONFIG & ~MMICIF_TRANSFER_CONFIG_MODE) |
-		MMICIF_TRANSFER_CONFIG_MODE_READ;
-	test_eq_u32(
-		"TRANSFER_CONFIG switches back to read mode",
-		MMICIF_TRANSFER_CONFIG_MODE_READ,
-		MMICIF_TRANSFER_CONFIG & MMICIF_TRANSFER_CONFIG_MODE
-	);
+	uint32_t tima = (10U << MMICIF_TIMA_CYCLE_SHIFT) | (9U << MMICIF_TIMA_POS1_SHIFT) |
+		(4U << MMICIF_TIMA_POS3_SHIFT);
+	MMICIF_TIMA(TIMING_SET) = tima;
+	test_eq_u32("TIMA accepts the firmware value", tima, MMICIF_TIMA(TIMING_SET));
+	MMICIF_TIMA(TIMING_SET) = (tima & ~MMICIF_TIMA_CYCLE) | (3U << MMICIF_TIMA_CYCLE_SHIFT);
+	test_eq_u32("TIMA takes the firmware write cycle", 3U, MMICIF_TIMA(TIMING_SET) & MMICIF_TIMA_CYCLE);
+	MMICIF_TIMA(TIMING_SET) = tima;
+	test_eq_u32("TIMA takes the firmware read cycle back", 10U, MMICIF_TIMA(TIMING_SET) & MMICIF_TIMA_CYCLE);
 
-	MMICIF_UNK4C = 0;
-	MMICIF_UNK50 = 0x1F1F1F00U;
-	MMICIF_UNK54 = 0x09000200U;
-	test_eq_u32("UNK4C accepts the firmware value", 0, MMICIF_UNK4C);
-	test_eq_u32("UNK50 accepts the firmware value", 0x1F1F1F00U, MMICIF_UNK50);
-	test_eq_u32("UNK54 accepts the firmware value", 0x09000200U, MMICIF_UNK54);
+	uint32_t timc = (31U << MMICIF_TIMC_POS1_SHIFT) | (31U << MMICIF_TIMC_POS2_SHIFT) |
+		(31U << MMICIF_TIMC_POS3_SHIFT);
+	uint32_t timd = (2U << MMICIF_TIMD_POS1_SHIFT) | (9U << MMICIF_TIMD_POS3_SHIFT);
+	MMICIF_TIMB(TIMING_SET) = 0;
+	MMICIF_TIMC(TIMING_SET) = timc;
+	MMICIF_TIMD(TIMING_SET) = timd;
+	test_eq_u32("TIMB accepts the firmware value", 0, MMICIF_TIMB(TIMING_SET));
+	test_eq_u32("TIMC accepts the firmware value", timc, MMICIF_TIMC(TIMING_SET));
+	test_eq_u32("TIMD accepts the firmware value", timd, MMICIF_TIMD(TIMING_SET));
 
-	MMICIF_IRQSC = 0xFFU;
-	MMICIF_IRQSM = 0xFFU;
-	MMICIF_UNK80 = 0;
-	test_eq_u32("IRQSM accepts the firmware mask", 0xFFU, MMICIF_IRQSM);
-	test_eq_u32("IRQSC is write-only", 0, MMICIF_IRQSC);
-	test_eq_u32("UNK80 accepts the firmware value", 0, MMICIF_UNK80);
+	MMICIF_ICR = 0xFFU;
+	MMICIF_IMSC = 0xFFU;
+	MMICIF_DMAE = 0;
+	test_eq_u32("IMSC accepts the firmware mask", 0xFFU, MMICIF_IMSC);
+	test_eq_u32("ICR is write-only", 0, MMICIF_ICR);
+	test_eq_u32("DMAE accepts the firmware value", 0, MMICIF_DMAE);
 }
 
-static void test_unk80_write_mask(void) {
-	test_category("UNK80 write mask");
-	MMICIF_UNK80 = UINT32_MAX;
-	test_eq_u32("only bits 0-3 are writable", 0x0FU, MMICIF_UNK80);
-	MMICIF_UNK80 = 0;
-	test_eq_u32("writable bits clear", 0, MMICIF_UNK80);
+static void test_dmae_write_mask(void) {
+	test_category("DMAE write mask");
+	MMICIF_DMAE = UINT32_MAX;
+	test_eq_u32("only bits 0-3 are writable", 0x0FU, MMICIF_DMAE);
+	MMICIF_DMAE = 0;
+	test_eq_u32("writable bits clear", 0, MMICIF_DMAE);
 }
 
 static bool window_read_faults(uint32_t size) {
@@ -249,7 +239,7 @@ static void test_ati_host_window(void) {
 	test_check("ATI MMReg read completes", success);
 	if (!success)
 		return;
-	uint32_t expected = (original & ~BIT(1)) | BIT(2);
+	uint32_t expected = (original & ~BIT(TIMING_SET)) | BIT(2);
 	mmicif_host_write32(0x00010058U, expected);
 	stopwatch_usleep_wd(1000);
 	success = mmicif_host_read32(0x00010058U, &actual);
@@ -264,7 +254,7 @@ int main(void) {
 	test_start("MMICIF");
 	test_reset_values();
 	test_firmware_configuration();
-	test_unk80_write_mask();
+	test_dmae_write_mask();
 	test_window_access("Window with the module clock", 1 << MOD_CLC_RMC_SHIFT, false);
 	test_window_access("Window with DISR", (1 << MOD_CLC_RMC_SHIFT) | MOD_CLC_DISR, true);
 	test_window_access("Window with RMC=0", 0, true);

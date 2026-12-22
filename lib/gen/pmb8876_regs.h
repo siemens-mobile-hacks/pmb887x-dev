@@ -266,6 +266,9 @@
 #define	MCI_DMA_RX_REQUEST			6
 #define	MCI_DMA_RX_SELECT			1
 #define	MCI_DMA_RX_AHB				DMAC_CH_CONTROL_S_AHB2
+#define	MMICIF_DMA_TX_REQUEST		4
+#define	MMICIF_DMA_TX_SELECT		1
+#define	MMICIF_DMA_TX_AHB			DMAC_CH_CONTROL_D_AHB2
 #define	SIM_DMA_TX_REQUEST			8
 #define	SIM_DMA_TX_SELECT			0
 #define	SIM_DMA_TX_AHB				DMAC_CH_CONTROL_D_AHB1
@@ -5634,46 +5637,158 @@
 
 // MMICIF [MOD_NUM=F053, MOD_REV=12, MOD_32BIT=C0]
 // Multi Media Controller Interface
-#define	MMICIF_BASE							0xF8000000
-#define	MMICIF_MMAP_BASE					(MMICIF_BASE + 0x2000000)
-#define	MMICIF_MMAP_SIZE					0x1000000
+#define	MMICIF_BASE					0xF8000000
+#define	MMICIF_MMAP_BASE			(MMICIF_BASE + 0x2000000)
+#define	MMICIF_MMAP_SIZE			0x1000000
 
 /* Clock Control Register */
-#define	MMICIF_CLC							MMIO32(MMICIF_BASE + 0x00)
+#define	MMICIF_CLC					MMIO32(MMICIF_BASE + 0x00)
 
 /* Identification Register */
-#define	MMICIF_ID							MMIO32(MMICIF_BASE + 0x04)
+#define	MMICIF_ID					MMIO32(MMICIF_BASE + 0x04)
 
 /* Interface Configuration Register */
-#define	MMICIF_CONFIG						MMIO32(MMICIF_BASE + 0x08)
+#define	MMICIF_CONFIG				MMIO32(MMICIF_BASE + 0x08)
+#define	MMICIF_CONFIG_MODE			GENMASK(4, 0)
+#define	MMICIF_CONFIG_MODE_SHIFT	0
 
-#define	MMICIF_UNK2C						MMIO32(MMICIF_BASE + 0x2C)
+#define	MMICIF_CON1					MMIO32(MMICIF_BASE + 0x10)
 
-#define	MMICIF_UNK44						MMIO32(MMICIF_BASE + 0x44)
+#define	MMICIF_CON2					MMIO32(MMICIF_BASE + 0x14)
+#define	MMICIF_CON2_MMAP_DIS		GENMASK(3, 0)								 // Any set bit makes every MMAP window access abort
+#define	MMICIF_CON2_MMAP_DIS_SHIFT	0
 
-/* Transfer Configuration Register */
-#define	MMICIF_TRANSFER_CONFIG				MMIO32(MMICIF_BASE + 0x48)
-#define	MMICIF_TRANSFER_CONFIG_MODE			GENMASK(4, 0)
-#define	MMICIF_TRANSFER_CONFIG_MODE_SHIFT	0
-#define	MMICIF_TRANSFER_CONFIG_MODE_WRITE	0x3
-#define	MMICIF_TRANSFER_CONFIG_MODE_READ	0xA
+#define	MMICIF_CON3					MMIO32(MMICIF_BASE + 0x18)
 
-#define	MMICIF_UNK4C						MMIO32(MMICIF_BASE + 0x4C)
+#define	MMICIF_STAT1				MMIO32(MMICIF_BASE + 0x1C)
 
-#define	MMICIF_UNK50						MMIO32(MMICIF_BASE + 0x50)
+#define	MMICIF_STAT2				MMIO32(MMICIF_BASE + 0x20)
 
-#define	MMICIF_UNK54						MMIO32(MMICIF_BASE + 0x54)
+/* Transmit Word Count Register; a written count becomes the length of the next DMA transfer (at once when idle) and then reads as zero */
+#define	MMICIF_TXCNT				MMIO32(MMICIF_BASE + 0x24)
+#define	MMICIF_TXCNT_WORDS			GENMASK(13, 0)
+#define	MMICIF_TXCNT_WORDS_SHIFT	0
 
-/* Interrupt Request Source Mask Register */
-#define	MMICIF_IRQSM						MMIO32(MMICIF_BASE + 0x70)
-#define	MMICIF_IRQSM_EVENT0					BIT(0)
+/* Transmit FIFO Status Register */
+#define	MMICIF_TXSTAT				MMIO32(MMICIF_BASE + 0x28)
+#define	MMICIF_TXSTAT_LEVEL			GENMASK(5, 0)								 // Filled FIFO stages
+#define	MMICIF_TXSTAT_LEVEL_SHIFT	0
 
-/* Interrupt Request Source Status Register */
-#define	MMICIF_IRQSS						MMIO32(MMICIF_BASE + 0x74)
-#define	MMICIF_IRQSS_EVENT0					BIT(0)
+/* Transmit Address Register; target of TXD writes in the MMICIF address space (MMAP window at 0x02000000) */
+#define	MMICIF_TXADDR				MMIO32(MMICIF_BASE + 0x2C)
+#define	MMICIF_TXADDR_ADDR			GENMASK(25, 2)
+#define	MMICIF_TXADDR_ADDR_SHIFT	2
 
-/* Interrupt Request Source Clear Register */
-#define	MMICIF_IRQSC						MMIO32(MMICIF_BASE + 0x78)
-#define	MMICIF_IRQSC_EVENT0					BIT(0)
+/* Timing Set Control Register */
+#define	MMICIF_TCON(n)				MMIO32(MMICIF_BASE + 0x30 + ((n) * 0x14))
 
-#define	MMICIF_UNK80						MMIO32(MMICIF_BASE + 0x80)
+/* Timing Set Register A */
+#define	MMICIF_TIMA(n)				MMIO32(MMICIF_BASE + 0x34 + ((n) * 0x14))
+#define	MMICIF_TIMA_CYCLE			GENMASK(4, 0)								 // Bus cycle length in module clocks
+#define	MMICIF_TIMA_CYCLE_SHIFT		0
+#define	MMICIF_TIMA_POS1			GENMASK(12, 8)								 // Edge position, at most CYCLE
+#define	MMICIF_TIMA_POS1_SHIFT		8
+#define	MMICIF_TIMA_POS2			GENMASK(20, 16)								 // Edge position
+#define	MMICIF_TIMA_POS2_SHIFT		16
+#define	MMICIF_TIMA_POS3			GENMASK(28, 24)								 // Edge position
+#define	MMICIF_TIMA_POS3_SHIFT		24
+
+/* Timing Set Register B */
+#define	MMICIF_TIMB(n)				MMIO32(MMICIF_BASE + 0x38 + ((n) * 0x14))
+#define	MMICIF_TIMB_POS0			GENMASK(4, 0)								 // Edge position
+#define	MMICIF_TIMB_POS0_SHIFT		0
+#define	MMICIF_TIMB_POS1			GENMASK(12, 8)								 // Edge position
+#define	MMICIF_TIMB_POS1_SHIFT		8
+#define	MMICIF_TIMB_POS2			GENMASK(20, 16)								 // Edge position
+#define	MMICIF_TIMB_POS2_SHIFT		16
+
+/* Timing Set Register C */
+#define	MMICIF_TIMC(n)				MMIO32(MMICIF_BASE + 0x3C + ((n) * 0x14))
+#define	MMICIF_TIMC_POS0			GENMASK(4, 0)								 // Edge position
+#define	MMICIF_TIMC_POS0_SHIFT		0
+#define	MMICIF_TIMC_POS1			GENMASK(12, 8)								 // Edge position
+#define	MMICIF_TIMC_POS1_SHIFT		8
+#define	MMICIF_TIMC_UNK15			BIT(15)
+#define	MMICIF_TIMC_POS2			GENMASK(20, 16)								 // Edge position
+#define	MMICIF_TIMC_POS2_SHIFT		16
+#define	MMICIF_TIMC_POS3			GENMASK(28, 24)								 // Edge position
+#define	MMICIF_TIMC_POS3_SHIFT		24
+#define	MMICIF_TIMC_UNK31			BIT(31)
+
+/* Timing Set Register D */
+#define	MMICIF_TIMD(n)				MMIO32(MMICIF_BASE + 0x40 + ((n) * 0x14))
+#define	MMICIF_TIMD_POS0			GENMASK(4, 0)								 // Edge position
+#define	MMICIF_TIMD_POS0_SHIFT		0
+#define	MMICIF_TIMD_POS1			GENMASK(12, 8)								 // Edge position
+#define	MMICIF_TIMD_POS1_SHIFT		8
+#define	MMICIF_TIMD_UNK15			BIT(15)
+#define	MMICIF_TIMD_POS2			GENMASK(20, 16)								 // Edge position
+#define	MMICIF_TIMD_POS2_SHIFT		16
+#define	MMICIF_TIMD_POS3			GENMASK(28, 24)								 // Edge position
+#define	MMICIF_TIMD_POS3_SHIFT		24
+#define	MMICIF_TIMD_UNK31			BIT(31)
+
+/* Raw Interrupt Status Register */
+#define	MMICIF_RIS					MMIO32(MMICIF_BASE + 0x6C)
+#define	MMICIF_RIS_LSREQ			BIT(0)										 // Last single request
+#define	MMICIF_RIS_SREQ				BIT(1)										 // Single request
+#define	MMICIF_RIS_LBREQ			BIT(2)										 // Last burst request
+#define	MMICIF_RIS_BREQ				BIT(3)										 // Burst request
+#define	MMICIF_RIS_UNK4				BIT(4)
+#define	MMICIF_RIS_UNK5				BIT(5)
+#define	MMICIF_RIS_UNK6				BIT(6)
+#define	MMICIF_RIS_UNK7				BIT(7)
+
+/* Interrupt Mask Control Register */
+#define	MMICIF_IMSC					MMIO32(MMICIF_BASE + 0x70)
+#define	MMICIF_IMSC_LSREQ			BIT(0)										 // Last single request
+#define	MMICIF_IMSC_SREQ			BIT(1)										 // Single request
+#define	MMICIF_IMSC_LBREQ			BIT(2)										 // Last burst request
+#define	MMICIF_IMSC_BREQ			BIT(3)										 // Burst request
+#define	MMICIF_IMSC_UNK4			BIT(4)
+#define	MMICIF_IMSC_UNK5			BIT(5)
+#define	MMICIF_IMSC_UNK6			BIT(6)
+#define	MMICIF_IMSC_UNK7			BIT(7)
+
+/* Masked Interrupt Status Register */
+#define	MMICIF_MIS					MMIO32(MMICIF_BASE + 0x74)
+#define	MMICIF_MIS_LSREQ			BIT(0)										 // Last single request
+#define	MMICIF_MIS_SREQ				BIT(1)										 // Single request
+#define	MMICIF_MIS_LBREQ			BIT(2)										 // Last burst request
+#define	MMICIF_MIS_BREQ				BIT(3)										 // Burst request
+#define	MMICIF_MIS_UNK4				BIT(4)
+#define	MMICIF_MIS_UNK5				BIT(5)
+#define	MMICIF_MIS_UNK6				BIT(6)
+#define	MMICIF_MIS_UNK7				BIT(7)
+
+/* Interrupt Clear Register */
+#define	MMICIF_ICR					MMIO32(MMICIF_BASE + 0x78)
+#define	MMICIF_ICR_LSREQ			BIT(0)										 // Last single request
+#define	MMICIF_ICR_SREQ				BIT(1)										 // Single request
+#define	MMICIF_ICR_LBREQ			BIT(2)										 // Last burst request
+#define	MMICIF_ICR_BREQ				BIT(3)										 // Burst request
+#define	MMICIF_ICR_UNK4				BIT(4)
+#define	MMICIF_ICR_UNK5				BIT(5)
+#define	MMICIF_ICR_UNK6				BIT(6)
+#define	MMICIF_ICR_UNK7				BIT(7)
+
+/* Interrupt Set Register */
+#define	MMICIF_ISR					MMIO32(MMICIF_BASE + 0x7C)
+#define	MMICIF_ISR_LSREQ			BIT(0)										 // Last single request
+#define	MMICIF_ISR_SREQ				BIT(1)										 // Single request
+#define	MMICIF_ISR_LBREQ			BIT(2)										 // Last burst request
+#define	MMICIF_ISR_BREQ				BIT(3)										 // Burst request
+#define	MMICIF_ISR_UNK4				BIT(4)
+#define	MMICIF_ISR_UNK5				BIT(5)
+#define	MMICIF_ISR_UNK6				BIT(6)
+#define	MMICIF_ISR_UNK7				BIT(7)
+
+/* DMA Request Enable Register */
+#define	MMICIF_DMAE					MMIO32(MMICIF_BASE + 0x80)
+#define	MMICIF_DMAE_LSREQ			BIT(0)										 // Last single request
+#define	MMICIF_DMAE_SREQ			BIT(1)										 // Single request
+#define	MMICIF_DMAE_LBREQ			BIT(2)										 // Last burst request
+#define	MMICIF_DMAE_BREQ			BIT(3)										 // Burst request
+
+/* Transmit FIFO Data Register */
+#define	MMICIF_TXD(n)				MMIO32(MMICIF_BASE + 0x4000 + ((n) * 0x4))
