@@ -312,6 +312,7 @@
 #define	D1094XX_SWITCH_MUX_4							0x4F
 #define	D1094XX_SWITCH_MUX_4_SECOND_WORD				BIT(0)			 // Route the second I2S word to MONO
 #define	D1094XX_SWITCH_MUX_4_FIRST_WORD					BIT(1)			 // Route the first I2S word to MONO
+#define	D1094XX_SWITCH_MUX_4_SECOND_WORD_MUX			BIT(2)			 // Route the second I2S word to MONO through MUX_INPUT
 
 /* Amplifier paths 4 and 5 gain */
 #define	D1094XX_AMPLIFIER_GAIN_4_5						0x50
@@ -326,8 +327,8 @@
 
 /* Audio DAC control */
 #define	D1094XX_DAC_CONTROL								0x52
-#define	D1094XX_DAC_CONTROL_VALUE						GENMASK(7, 0)	 // DAC control bits
-#define	D1094XX_DAC_CONTROL_VALUE_SHIFT					0
+#define	D1094XX_DAC_CONTROL_SECOND_EN					BIT(4)			 // Enable the DAC of the second I2S word
+#define	D1094XX_DAC_CONTROL_EN							BIT(6)			 // Enable the DACs of both I2S words
 
 /* Amplifier paths 7 and 8 gain */
 #define	D1094XX_AMPLIFIER_GAIN_7_8						0x53
@@ -342,13 +343,15 @@
 
 /* DAC-to-stereo-output routing */
 #define	D1094XX_SWITCH_MUX_5							0x55
-#define	D1094XX_SWITCH_MUX_5_VALUE						GENMASK(7, 0)	 // Route mask
+#define	D1094XX_SWITCH_MUX_5_VALUE						GENMASK(5, 0)	 // Route mask
 #define	D1094XX_SWITCH_MUX_5_VALUE_SHIFT				0
+#define	D1094XX_SWITCH_MUX_5_SECOND_EN					BIT(6)			 // Enable the DAC of the second I2S word together with DAC_CONTROL.SECOND_EN
 
 /* Audio-mux input selection */
 #define	D1094XX_MUX_INPUT								0x56
 #define	D1094XX_MUX_INPUT_VALUE							GENMASK(7, 0)	 // Input code
 #define	D1094XX_MUX_INPUT_VALUE_SHIFT					0
+#define	D1094XX_MUX_INPUT_VALUE_SECOND_WORD				0x1
 
 /* LINEA/LINEB output routing */
 #define	D1094XX_SWITCH_MUX_3							0x57

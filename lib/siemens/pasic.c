@@ -158,10 +158,8 @@ bool pasic_switch_mux_set(enum pasic_switch_mux_path path, uint8_t value) {
 			return pasic_register_write(D1094XX_SWITCH_MUX_3, value);
 		case PASIC_SWITCH_MUX_PATH_4:
 			return pasic_register_write(D1094XX_SWITCH_MUX_4, value);
-		case PASIC_SWITCH_MUX_PATH_5: {
-			bool is_model_4 = pasic_family == PASIC_FAMILY_DIALOG_MODEL_4 || pasic_family == PASIC_FAMILY_ST_MODEL_4;
-			return pasic_register_write(D1094XX_SWITCH_MUX_5, is_model_4 ? (value & ~BIT(6)) : value);
-		}
+		case PASIC_SWITCH_MUX_PATH_5:
+			return pasic_register_write(D1094XX_SWITCH_MUX_5, value);
 	}
 	return false;
 }
