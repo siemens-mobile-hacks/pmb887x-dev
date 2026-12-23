@@ -6,6 +6,12 @@
 #ifndef TEST_MMC_CAPACITY
 #define TEST_MMC_CAPACITY 0
 #endif
+#ifndef TEST_MMC_REGISTERS
+#define TEST_MMC_REGISTERS 0
+#endif
+#ifndef TEST_WRITE
+#define TEST_WRITE 0
+#endif
 
 #define MCI_WRITE_GAP_US 10
 #define MCI_COMMAND_WAIT_MS 100
@@ -13,6 +19,7 @@
 #define MCI_IDENTIFICATION_CLKDIV 4
 #define MCI_TRANSFER_CLKDIV 0
 #define MCI_DATA_TIMEOUT_CYCLES 0x00FFFFFF
+#define MCI_BUSY_TIMEOUT_CYCLES 500
 #define MCI_FIFO_HALF_WORDS 8
 #define MCI_DMA_CHANNEL 0
 #define MCI_FIFO_WINDOW_BASE 0xF7304000
@@ -36,6 +43,8 @@
 #define SD_R1_CURRENT_STATE_SHIFT 9
 #define SD_RESPONSE_RESERVED_INDEX 0x3F
 #define SD_MBR_SIGNATURE_OFFSET 510
+#define MMC_RCA 1
+#define MMC_SPEC_VERS_EXT_CSD 4
 
 #define MCI_COMMAND_STATUS ( \
 	MCI_STATUS_CMDCRCFAIL | \
@@ -52,12 +61,14 @@
 #define MCI_DATA_ERRORS ( \
 	MCI_STATUS_DATACRCFAIL | \
 	MCI_STATUS_DATATIMEOUT | \
+	MCI_STATUS_TXUNDERRUN | \
 	MCI_STATUS_RXOVERRUN | \
 	MCI_STATUS_STARTBITERR \
 )
 #define MCI_DATA_CLEAR ( \
 	MCI_CLEAR_DATACRCFAILCLR | \
 	MCI_CLEAR_DATATIMEOUTCLR | \
+	MCI_CLEAR_TXUNDERRUNCLR | \
 	MCI_CLEAR_RXOVERRUNCLR | \
 	MCI_CLEAR_DATAENDCLR | \
 	MCI_CLEAR_STARTBITERRCLR | \
@@ -69,14 +80,17 @@ enum sd_command {
 	MMC_SEND_OP_COND = 1,
 	SD_ALL_SEND_CID = 2,
 	SD_SEND_RELATIVE_ADDR = 3,
+	SD_APP_SET_BUS_WIDTH = 6,
 	SD_SELECT_CARD = 7,
 	SD_SEND_IF_COND = 8,
+	MMC_SEND_EXT_CSD = 8,
 	SD_SEND_CSD = 9,
 	SD_STOP_TRANSMISSION = 12,
 	SD_SEND_STATUS = 13,
 	SD_SET_BLOCKLEN = 16,
 	SD_READ_SINGLE_BLOCK = 17,
 	SD_READ_MULTIPLE_BLOCK = 18,
+	SD_WRITE_BLOCK = 24,
 	SD_APP_SEND_OP_COND = 41,
 	SD_APP_CMD = 55,
 };
@@ -87,10 +101,16 @@ enum sd_response {
 	SD_RESPONSE_LONG = MCI_COMMAND_RESPONSE | MCI_COMMAND_LONGRSP,
 };
 
+enum sd_bus_width {
+	SD_BUS_WIDTH_1 = 0,
+	SD_BUS_WIDTH_4 = 2,
+};
+
 enum sd_card_state {
 	SD_STATE_STBY = 3,
 	SD_STATE_TRAN = 4,
 	SD_STATE_DATA = 5,
+	SD_STATE_PRG = 7,
 };
 
 #if defined(PMB8876) && defined(GPIO_MMC_VCC_EN) && defined(GPIO_MMC_CD)
@@ -301,6 +321,7 @@ static bool test_card_selection(sd_card_t *card) {
 }
 
 static mci_block_read_t mci_read_block_pio(
+	enum sd_command command,
 	uint32_t address,
 	uint32_t *block,
 	volatile uint32_t *source,
@@ -314,7 +335,7 @@ static mci_block_read_t mci_read_block_pio(
 	stopwatch_usleep_wd(MCI_WRITE_GAP_US);
 
 	mci_block_read_t result = { 0 };
-	result.command_status = mci_execute_command(SD_READ_SINGLE_BLOCK, address, SD_RESPONSE_SHORT);
+	result.command_status = mci_execute_command(command, address, SD_RESPONSE_SHORT);
 	result.r1 = MCI_RESPONSE0;
 
 	stopwatch_t start = stopwatch_get();
@@ -337,6 +358,70 @@ static mci_block_read_t mci_read_block_pio(
 		test_watchdog_serve();
 	result.data_status = MCI_STATUS;
 	return result;
+}
+
+static void mmc_print_bytes(const uint8_t *data, size_t size) {
+	for (size_t i = 0; i < size; i++)
+		printf("%02X", data[i]);
+	printf("\n");
+}
+
+static void test_mmc_registers(void) {
+	mci_execute_command(SD_GO_IDLE_STATE, 0, SD_RESPONSE_NONE);
+	stopwatch_t start = stopwatch_get();
+	uint32_t status;
+	do {
+		status = mci_execute_command(MMC_SEND_OP_COND, SD_OCR_HCS | SD_OCR_VOLTAGE_WINDOW, SD_RESPONSE_SHORT);
+		test_watchdog_serve();
+	} while (!(MCI_RESPONSE0 & SD_OCR_BUSY) && stopwatch_elapsed_ms(start) < SD_READY_WAIT_MS);
+	uint32_t ocr = MCI_RESPONSE0;
+	printf("# OCR: %08lX after %lu ms\n", ocr, (uint32_t) stopwatch_elapsed_ms(start));
+	if (!test_check("MMC answers CMD1 and reaches ready", status == MCI_STATUS_CMDCRCFAIL && (ocr & SD_OCR_BUSY)))
+		return;
+
+	uint8_t cid[16];
+	status = mci_execute_command(SD_ALL_SEND_CID, 0, SD_RESPONSE_LONG);
+	mci_read_long_response(cid);
+	printf("# CID: ");
+	mmc_print_bytes(cid, sizeof(cid));
+	test_eq_u32("CMD2 returns the CID", MCI_STATUS_CMDRESPEND, status);
+
+	status = mci_execute_command(SD_SEND_RELATIVE_ADDR, MMC_RCA << 16, SD_RESPONSE_SHORT);
+	test_eq_u32("CMD3 assigns the RCA", MCI_STATUS_CMDRESPEND, status);
+
+	uint8_t csd[16];
+	status = mci_execute_command(SD_SEND_CSD, MMC_RCA << 16, SD_RESPONSE_LONG);
+	mci_read_long_response(csd);
+	printf("# CSD: ");
+	mmc_print_bytes(csd, sizeof(csd));
+	test_eq_u32("CMD9 returns the CSD", MCI_STATUS_CMDRESPEND, status);
+	test_eq_u32("CSD CRC7 matches its contents", sd_crc7(csd, 15), csd[15] >> 1);
+	uint64_t capacity = csd_get_byte_addressed_capacity(csd);
+	printf("# CSD capacity: %lu KiB\n", (uint32_t) (capacity >> 10));
+
+	status = mci_execute_command(SD_SELECT_CARD, MMC_RCA << 16, SD_RESPONSE_SHORT);
+	if (!test_eq_u32("CMD7 selects the MMC", MCI_STATUS_CMDRESPEND, status))
+		return;
+	mci_execute_command(SD_SEND_STATUS, MMC_RCA << 16, SD_RESPONSE_SHORT);
+	printf("# Card status: %08lX\n", MCI_RESPONSE0);
+
+	bool is_sector_addressed = (ocr & SD_OCR_HCS) != 0;
+	if (!is_sector_addressed)
+		mci_execute_command(SD_SET_BLOCKLEN, SD_BLOCK_SIZE, SD_RESPONSE_SHORT);
+
+	if (sd_register_get_bits(csd, 122, 4) >= MMC_SPEC_VERS_EXT_CSD) {
+		mci_block_read_t read = mci_read_block_pio(MMC_SEND_EXT_CSD, 0, fifo_block, &MCI_FIFO(0), 0);
+		MCI_DATACTRL = 0;
+		test_eq_u32("CMD8 returns the whole EXT_CSD", SD_BLOCK_SIZE / 4, read.words);
+		test_eq_u32("EXT_CSD transfers without data errors", MCI_STATUS_DATAEND,
+			read.data_status & (MCI_STATUS_DATAEND | MCI_DATA_ERRORS));
+		for (size_t offset = 0; offset < SD_BLOCK_SIZE; offset += 32) {
+			printf("# EXT_CSD[%03u]: ", (unsigned) offset);
+			mmc_print_bytes((const uint8_t *) fifo_block + offset, 32);
+		}
+	} else {
+		printf("# EXT_CSD: absent before MMC 4.0\n");
+	}
 }
 
 static void test_mmc_capacity(void) {
@@ -377,7 +462,8 @@ static void test_mmc_capacity(void) {
 	if (!test_check("CMD16 selects 512-byte blocks", status == MCI_STATUS_CMDRESPEND))
 		return;
 
-	mci_block_read_t read = mci_read_block_pio(capacity - SD_BLOCK_SIZE, fifo_block, &MCI_FIFO(0), 0);
+	uint32_t last_block = capacity - SD_BLOCK_SIZE;
+	mci_block_read_t read = mci_read_block_pio(SD_READ_SINGLE_BLOCK, last_block, fifo_block, &MCI_FIFO(0), 0);
 	test_eq_u32("the last block in the CSD transfers completely", SD_BLOCK_SIZE / 4, read.words);
 	test_eq_u32("the last block completes without data errors", MCI_STATUS_DATAEND,
 		read.data_status & (MCI_STATUS_DATAEND | MCI_DATA_ERRORS));
@@ -390,7 +476,7 @@ static void test_mmc_capacity(void) {
 static void test_block_read(void) {
 	test_category("Single block read");
 
-	mci_block_read_t read = mci_read_block_pio(0, fifo_block, &MCI_FIFO(0), 0);
+	mci_block_read_t read = mci_read_block_pio(SD_READ_SINGLE_BLOCK, 0, fifo_block, &MCI_FIFO(0), 0);
 
 	test_eq_u32("CMD17 response passes the CRC check", MCI_STATUS_CMDRESPEND, read.command_status);
 	test_eq_u32("CMD17 is received in the transfer state", SD_STATE_TRAN, sd_r1_get_state(read.r1));
@@ -415,7 +501,7 @@ static void test_window_block_read(void) {
 	test_category("Single block read through the FIFO window");
 
 	volatile uint32_t *window = (volatile uint32_t *) MCI_FIFO_WINDOW_BASE;
-	mci_block_read_t read = mci_read_block_pio(0, window_block, window, 1);
+	mci_block_read_t read = mci_read_block_pio(SD_READ_SINGLE_BLOCK, 0, window_block, window, 1);
 
 	test_eq_u32("CMD17 response passes the CRC check", MCI_STATUS_CMDRESPEND, read.command_status);
 	printf("# window data: %lu words, DATACNT=%lu FIFOCNT=%lu STATUS=%08lX\n", (uint32_t) read.words, MCI_DATACNT,
@@ -493,7 +579,7 @@ static void test_multi_block_read(sd_card_t *card) {
 	test_category("Multiple block read with commands during the transfer");
 
 	uint32_t second_address = card->is_high_capacity ? 1 : SD_BLOCK_SIZE;
-	mci_block_read_t read = mci_read_block_pio(second_address, second_block, &MCI_FIFO(0), 0);
+	mci_block_read_t read = mci_read_block_pio(SD_READ_SINGLE_BLOCK, second_address, second_block, &MCI_FIFO(0), 0);
 	test_eq_u32("block 1 reads through the FIFO", MCI_STATUS_DATAEND | MCI_STATUS_DATABLOCKEND,
 		read.data_status & (MCI_STATUS_DATAEND | MCI_STATUS_DATABLOCKEND | MCI_DATA_ERRORS));
 
@@ -520,6 +606,141 @@ static void test_multi_block_read(sd_card_t *card) {
 		sizeof(second_block));
 	test_eq_u32("CMD12 response passes the CRC check", MCI_STATUS_CMDRESPEND, stop_status);
 }
+
+static bool sd_set_bus_width(const sd_card_t *card, enum sd_bus_width width) {
+	mci_execute_command(SD_APP_CMD, card->rca << 16, SD_RESPONSE_SHORT);
+	return mci_execute_command(SD_APP_SET_BUS_WIDTH, width, SD_RESPONSE_SHORT) == MCI_STATUS_CMDRESPEND;
+}
+
+static uint32_t sd_wait_transfer_state(const sd_card_t *card) {
+	stopwatch_t start = stopwatch_get();
+	uint32_t state;
+	do {
+		mci_execute_command(SD_SEND_STATUS, card->rca << 16, SD_RESPONSE_SHORT);
+		state = sd_r1_get_state(MCI_RESPONSE0);
+	} while (state != SD_STATE_TRAN && stopwatch_elapsed_ms(start) < MCI_DATA_WAIT_MS);
+	return state;
+}
+
+static void test_read_error(const sd_card_t *card, const char *check, uint32_t expected) {
+	mci_block_read_t read = mci_read_block_pio(SD_READ_SINGLE_BLOCK, 0, second_block, &MCI_FIFO(0), 0);
+	MCI_DATACTRL = 0;
+	test_eq_u32(check, expected, read.data_status & (MCI_STATUS_DATAEND | MCI_DATA_ERRORS));
+	test_eq_u32("the card returns to the transfer state", SD_STATE_TRAN, sd_wait_transfer_state(card));
+}
+
+static void test_narrow_read(void) {
+	mci_block_read_t read = mci_read_block_pio(SD_READ_SINGLE_BLOCK, 0, second_block, &MCI_FIFO(0), 0);
+	MCI_DATACTRL = 0;
+	test_eq_u32("the block is readable again with matching widths", MCI_STATUS_DATAEND,
+		read.data_status & (MCI_STATUS_DATAEND | MCI_DATA_ERRORS));
+	test_eq_memory("the block is unchanged", fifo_block, second_block, sizeof(fifo_block));
+}
+
+static void test_bus_width_mismatch(const sd_card_t *card) {
+	test_category("Bus width mismatch");
+	GPIO_PIN(GPIO_MMCI_DAT2) = GPIO_IS_ALT0 | GPIO_OS_ALT0 | GPIO_PS_ALT | GPIO_PDPU_PULLUP;
+	GPIO_PIN(GPIO_MMCI_DAT3) = GPIO_IS_ALT0 | GPIO_OS_ALT0 | GPIO_PS_ALT | GPIO_PDPU_PULLUP;
+
+	MCI_CLOCK |= MCI_CLOCK_WIDEBUS;
+	stopwatch_usleep_wd(MCI_WRITE_GAP_US);
+	test_read_error(card, "a wide host reports STARTBITERR for a 1-bit card", MCI_STATUS_STARTBITERR);
+	mci_set_clock(MCI_TRANSFER_CLKDIV);
+	test_narrow_read();
+
+	if (!test_check("ACMD6 selects the 4-bit bus", sd_set_bus_width(card, SD_BUS_WIDTH_4)))
+		return;
+	test_read_error(card, "a 1-bit host reports DATACRCFAIL for a 4-bit card", MCI_STATUS_DATACRCFAIL);
+	test_check("ACMD6 selects the 1-bit bus", sd_set_bus_width(card, SD_BUS_WIDTH_1));
+	test_narrow_read();
+}
+
+static uint32_t mci_wait_data_status(uint32_t expected) {
+	stopwatch_t start = stopwatch_get();
+	while ((MCI_STATUS & expected) == 0 && stopwatch_elapsed_ms(start) < MCI_DATA_WAIT_MS)
+		test_watchdog_serve();
+	return MCI_STATUS;
+}
+
+static bool sd_start_block_write(uint32_t address, uint32_t timeout_cycles) {
+	mci_block_read_t read = mci_read_block_pio(SD_READ_SINGLE_BLOCK, address, fifo_block, &MCI_FIFO(0), 0);
+	MCI_DATACTRL = 0;
+	bool is_read = read.words == ARRAY_SIZE(fifo_block) && (read.data_status & MCI_DATA_ERRORS) == 0;
+	if (!test_check("the original block is readable", is_read))
+		return false;
+	uint32_t status = mci_execute_command(SD_WRITE_BLOCK, address, SD_RESPONSE_SHORT);
+	if (!test_eq_u32("CMD24 response passes the CRC check", MCI_STATUS_CMDRESPEND, status))
+		return false;
+
+	MCI_CLEAR = MCI_DATA_CLEAR;
+	MCI_DATATIMER = timeout_cycles;
+	MCI_DATALENGTH = SD_BLOCK_SIZE;
+	MCI_DATACTRL = MCI_DATACTRL_ENABLE | MCI_DATACTRL_DIRECTION_WRITE | MCI_DATACTRL_MODE_BLOCK |
+		(SD_BLOCK_SIZE_LOG2 << MCI_DATACTRL_BLOCKSIZE_SHIFT);
+	size_t words = 0;
+	while (words < ARRAY_SIZE(fifo_block)) {
+		uint32_t data_status = MCI_STATUS;
+		if ((data_status & MCI_DATA_ERRORS) != 0)
+			break;
+		if ((data_status & MCI_STATUS_TXFIFOFULL) == 0)
+			MCI_FIFO(0) = fifo_block[words++];
+	}
+	return test_eq_u32("FIFO accepts the whole block", ARRAY_SIZE(fifo_block), words);
+}
+
+static void test_written_block(const sd_card_t *card, uint32_t address) {
+	test_eq_u32("card returns to the transfer state", SD_STATE_TRAN, sd_wait_transfer_state(card));
+	MCI_DATACTRL = 0;
+	mci_read_block_pio(SD_READ_SINGLE_BLOCK, address, second_block, &MCI_FIFO(0), 0);
+	MCI_DATACTRL = 0;
+	test_eq_memory("the written block reads back", fifo_block, second_block, sizeof(fifo_block));
+}
+
+static void test_write_data_end(const sd_card_t *card, uint32_t address) {
+	test_category("Data end while the card programs");
+	if (!sd_start_block_write(address, MCI_DATA_TIMEOUT_CYCLES))
+		return;
+
+	uint32_t end_status = mci_wait_data_status(MCI_STATUS_DATAEND | MCI_DATA_ERRORS);
+	mci_execute_command(SD_SEND_STATUS, card->rca << 16, SD_RESPONSE_SHORT);
+	uint32_t end_r1 = MCI_RESPONSE0;
+	sd_wait_transfer_state(card);
+	uint32_t ready_status = MCI_STATUS;
+
+	printf("# STATUS=%08lX R1=%08lX at DATAEND, STATUS=%08lX when ready\n", end_status, end_r1, ready_status);
+	test_eq_u32("the block ends without errors", MCI_STATUS_DATAEND | MCI_STATUS_DATABLOCKEND,
+		end_status & (MCI_STATUS_DATAEND | MCI_STATUS_DATABLOCKEND | MCI_DATA_ERRORS));
+	test_eq_u32("DATAEND comes while the card programs", SD_STATE_PRG, sd_r1_get_state(end_r1));
+	test_eq_u32("data path stays active while the card is busy", MCI_STATUS_TXACTIVE,
+		end_status & MCI_STATUS_TXACTIVE);
+	test_eq_u32("data path stops without errors when the card is ready", 0,
+		ready_status & (MCI_STATUS_TXACTIVE | MCI_DATA_ERRORS));
+	test_written_block(card, address);
+}
+
+static void test_write_busy_timeout(const sd_card_t *card, uint32_t address) {
+	test_category("Data timeout while the card programs");
+	if (!sd_start_block_write(address, MCI_BUSY_TIMEOUT_CYCLES))
+		return;
+
+	uint32_t status = mci_wait_data_status(MCI_STATUS_DATATIMEOUT);
+	mci_execute_command(SD_SEND_STATUS, card->rca << 16, SD_RESPONSE_SHORT);
+	uint32_t r1 = MCI_RESPONSE0;
+
+	printf("# STATUS=%08lX R1=%08lX at the timeout\n", status, r1);
+	test_eq_u32("DATATIMEOUT follows DATAEND", MCI_STATUS_DATATIMEOUT | MCI_STATUS_DATAEND | MCI_STATUS_DATABLOCKEND,
+		status & (MCI_STATUS_DATAEND | MCI_STATUS_DATABLOCKEND | MCI_DATA_ERRORS));
+	test_eq_u32("the timeout comes while the card programs", SD_STATE_PRG, sd_r1_get_state(r1));
+	test_eq_u32("the timeout stops the data path", 0, status & MCI_STATUS_TXACTIVE);
+	test_written_block(card, address);
+}
+
+static void test_block_write(const sd_card_t *card) {
+	uint32_t block = sd_csd_get_capacity(card->csd) / SD_BLOCK_SIZE / 2;
+	uint32_t address = card->is_high_capacity ? block : block * SD_BLOCK_SIZE;
+	test_write_data_end(card, address);
+	test_write_busy_timeout(card, address);
+}
 #endif
 
 int main(void) {
@@ -529,15 +750,22 @@ int main(void) {
 	if (sd_is_card_present()) {
 		sd_card_t card = { 0 };
 		sd_power_on();
-		if (TEST_MMC_CAPACITY) {
+		if (TEST_MMC_REGISTERS) {
+			test_mmc_registers();
+		} else if (TEST_MMC_CAPACITY) {
 			test_mmc_capacity();
-		} else if (test_card_identification(&card) && test_card_selection(&card)) {
+		} else if (!test_card_identification(&card) || !test_card_selection(&card)) {
+			printf("# the card is not usable\n");
+		} else if (TEST_WRITE) {
+			test_block_write(&card);
+		} else {
 			test_block_read();
 			test_dma_block_read("Single block read through DMA", (uint32_t) &MCI_FIFO(0), 0);
 			test_multi_block_read(&card);
 			test_window_block_read();
 			test_dma_block_read("Single block read through the FIFO window by DMA", MCI_FIFO_WINDOW_BASE,
 				DMAC_CH_CONTROL_SI);
+			test_bus_width_mismatch(&card);
 		}
 	} else {
 		test_skip("SD card", "MMC_CD reports an empty slot");
