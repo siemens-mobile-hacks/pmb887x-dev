@@ -237,6 +237,8 @@ add_peripheral_test(ati-dsp-exceptions ati/dsp/exceptions.c ati/dsp/monitor.c at
 add_peripheral_test(ati-dsp-flow ati/dsp/flow.c ati/dsp/monitor.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-dsp-cache ati/dsp/cache.c ati/dsp/monitor.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-dsp-timing ati/dsp/timing.c ati/dsp/monitor.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-dsp-hifi ati/dsp/hifi.c ati/dsp/hifi-model.c ati/dsp/monitor.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-dsp-benchmark ati/dsp/benchmark.c ati/dsp/monitor.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(
 	ati-tft-cli
 	ati/tft-cli/tft-cli.c

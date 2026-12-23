@@ -178,6 +178,8 @@ success.
 | `ati-dsp-flow` | ATI media DSP register windows with overflow and underflow for direct and register calls, `movsp`, and zero-overhead loops |
 | `ati-dsp-cache` | ATI media DSP region attributes and TLB probes, cache write-back and invalidation by address and by index, lock, unlock and prefetch, code written by the host, by the core, and by the other core |
 | `ati-dsp-timing` | ATI media DSP cycles of cached instructions, memory and register accesses, and `CCOUNT` against SCLK |
+| `ati-dsp-hifi` | Every HiFi instruction of the ATI media DSP on random vectors against the C model `ati/dsp/hifi-model.c`, with memory |
+| `ati-dsp-benchmark` | Fixed load of the ATI media DSP for speed comparison: CRC-32, windowed recursion, HiFi multiply-accumulate |
 
 `ebu-flash` uses CFI query and read-array commands without programming or erasing flash.
 On the CF75 and E71, either writable window accepts commands where CS0 and CS4 coincide.

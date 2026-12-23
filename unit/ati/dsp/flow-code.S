@@ -1,18 +1,7 @@
-#include "monitor-layout.h"
 #include "snippet.inc"
 
-#define PS_WOE_SHIFT 18
 #define FRAME_BYTES 48
 #define CALLER_FRAME_BYTES 64
-
-	/* Clobbers a4. */
-	.macro windows_enable
-	movi a4, 1 << (PS_WOE_SHIFT - 16)
-	slli a4, a4, 16
-	addi a4, a4, DSP_PS_MONITOR
-	wsr a4, ps
-	rsync
-	.endm
 
 	/*
 	 * a1 = stack, a2 = depth, a3 = address of the function at offset 4; result: a4 = 1 + 2 + ... + depth.

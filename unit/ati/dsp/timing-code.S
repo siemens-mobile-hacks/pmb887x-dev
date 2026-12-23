@@ -1,4 +1,3 @@
-#include "monitor-layout.h"
 #include "snippet.inc"
 
 #define SLOT_LINES 4

@@ -460,6 +460,13 @@ devices = ["siemens-c81"]
 [ati-dsp-timing]
 devices = ["siemens-c81"]
 
+[ati-dsp-hifi]
+devices = ["siemens-c81"]
+timeout = 300
+
+[ati-dsp-benchmark]
+devices = ["siemens-c81"]
+
 [scu]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
