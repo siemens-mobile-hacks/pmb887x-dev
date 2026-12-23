@@ -142,11 +142,13 @@
 #define	BOARD_RECEIVER_PINS_A_EP_P1							1
 #define	BOARD_RECEIVER_PINS_B_EP_N1							1
 #define	BOARD_RECEIVER_TYPE_SPEAKER							1
+#define	BOARD_RF_PINS_AX_BB_IX								1
+#define	BOARD_RF_PINS_A_BB_I								1
+#define	BOARD_RF_PINS_BX_BB_QX								1
+#define	BOARD_RF_PINS_B_BB_Q								1
 #define	BOARD_RF_PINS_CLK_RF_CLK							1
 #define	BOARD_RF_PINS_DA_RF_DATA							1
 #define	BOARD_RF_PINS_EN_RF_EN								1
-#define	BOARD_RF_PORT_IQ_TX_DSP								1
-#define	BOARD_RF_PORT_IQ_TX_DSP_IQ_RX						1
 #define	BOARD_RF_TEMP_PINS_A_M_1							1
 #define	BOARD_RF_TEMP_PROPS_BETA							3375
 #define	BOARD_RF_TEMP_PROPS_R25								10000

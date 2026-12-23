@@ -128,11 +128,13 @@
 #define	BOARD_PMIC_PINS_SDA_SDA							1
 #define	BOARD_PMIC_PROPS_ADDR							8
 #define	BOARD_PMIC_TYPE_PMB6812							1
+#define	BOARD_RF_PINS_AX_BB_IX							1
+#define	BOARD_RF_PINS_A_BB_I							1
+#define	BOARD_RF_PINS_BX_BB_QX							1
+#define	BOARD_RF_PINS_B_BB_Q							1
 #define	BOARD_RF_PINS_CLK_RF_CLK						1
 #define	BOARD_RF_PINS_DA_RF_DATA						1
 #define	BOARD_RF_PINS_EN_RF_EN							1
-#define	BOARD_RF_PORT_IQ_TX_DSP							1
-#define	BOARD_RF_PORT_IQ_TX_DSP_IQ_RX					1
 #define	BOARD_RF_TYPE_PMB6272							1
 #define	BOARD_SDRAM_PINS_CE_EBU_CS1						1
 #define	BOARD_SDRAM_PINS_DQ0_EBU_AD0					1
