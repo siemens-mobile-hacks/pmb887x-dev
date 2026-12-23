@@ -385,6 +385,18 @@ static void stream_disable_display(void) {
 	ati_mm_update(W218X_DISP_CLK_CNTL, DISPLAY_CLOCKS, 0);
 }
 
+static void stream_port_enable(void) {
+	ati_cli_register_access(true);
+	ati_mm_update(W218X_TFT_CLI_CNTL, 0, W218X_TFT_CLI_CNTL_STREAM_EN);
+	ati_cli_register_access(false);
+}
+
+static void stream_port_disable(void) {
+	ati_cli_register_access(true);
+	ati_mm_update(W218X_TFT_CLI_CNTL, W218X_TFT_CLI_CNTL_STREAM_EN, 0);
+	ati_cli_register_access(false);
+}
+
 /* The firmware order (ati_set_cli_bypass_mode): RAMWR goes out through CLI1, then the display engine takes the port
  * without a return to bypass, which would strobe the panel. */
 static bool stream_enter(uint16_t (*get_pixel)(uint32_t index)) {
@@ -397,9 +409,7 @@ static bool stream_enter(uint16_t (*get_pixel)(uint32_t index)) {
 	bool sent = cli_send(CLI_PHASE_COMMAND, COMMANDS, sizeof(COMMANDS));
 
 	ati_mm_update(W218X_CLI_ACCESS_CNTL, W218X_CLI_ACCESS_CNTL_CLI1_ON_TFT_PORT, 0);
-	ati_cli_register_access(true);
-	ati_mm_update(W218X_TFT_CLI_CNTL, 0, W218X_TFT_CLI_CNTL_STREAM_EN);
-	ati_cli_register_access(false);
+	stream_port_enable();
 	return sent;
 }
 
@@ -413,9 +423,7 @@ static void stream_leave(void) {
 	stream_set_clock_mode(0);
 	stopwatch_usleep_wd(FRAME_PERIOD_US * 2);
 	stream_disable_display();
-	ati_cli_register_access(true);
-	ati_mm_update(W218X_TFT_CLI_CNTL, W218X_TFT_CLI_CNTL_STREAM_EN, 0);
-	ati_cli_register_access(false);
+	stream_port_disable();
 	cli_cpu_mode_leave();
 }
 
@@ -538,6 +546,93 @@ static void test_frames(const struct lcd_controller *lcd) {
 	test_check("CLOCK_MODE 1 repeats frames at the pixel clock without a trigger (+- 3%)", running &&
 		test_u32_in_interval(period_us, FRAME_PERIOD_US * 97 / 100, FRAME_PERIOD_US * 103 / 100));
 	check_panel_frame("repeated frames fill the panel GRAM", lcd, equal_channels_pixel);
+}
+
+static bool stream_wait_cli_clock(void) {
+	stopwatch_t started = stopwatch_get();
+	while ((ati_mm_read(W218X_GEN_STATUS) & W218X_GEN_STATUS_CLI_CLK_SEL) == 0) {
+		if (stopwatch_elapsed_us(started) > FRAME_PERIOD_US * 3)
+			return false;
+		test_watchdog_serve();
+	}
+	return true;
+}
+
+/* Returns the time from a vertical blank to CLI_CLK_SEL, with CLOCK_MODE cleared @delay_us after the blank. */
+static uint32_t stream_measure_stop(uint32_t delay_us, bool *stopped) {
+	stream_enter(equal_channels_pixel);
+	stream_set_clock_mode(1);
+	stream_enable_display();
+	*stopped = wait_vblank() && wait_vblank();
+	stopwatch_t started = stopwatch_get();
+	stopwatch_usleep_wd(delay_us);
+	*stopped &= (ati_mm_read(W218X_GEN_STATUS) & W218X_GEN_STATUS_CLI_CLK_SEL) == 0;
+	stream_set_clock_mode(0);
+	*stopped &= stream_wait_cli_clock();
+	uint32_t stop_us = stopwatch_elapsed_us(started);
+	ati_mm_write(W218X_GEN_INT_STATUS, W218X_GEN_INT_STATUS_CRTC_VBLANK_STAT);
+	stopwatch_usleep_wd(FRAME_PERIOD_US * 3 / 2);
+	*stopped &= (ati_mm_read(W218X_GEN_INT_STATUS) & W218X_GEN_INT_STATUS_CRTC_VBLANK_STAT) == 0;
+	stream_leave();
+	return stop_us;
+}
+
+static uint16_t halves_pixel(uint32_t index) {
+	return index < FRAME_PIXELS / 2 ? 0xFFFF : 0;
+}
+
+static bool panel_line_is(const struct lcd_controller *lcd, uint32_t line, uint16_t pixel) {
+	uint8_t level = rgb555_channel_to_666(pixel, 0);
+	struct lcd_color color = { 0 };
+	if (!lcd->set_window(0, 0, line, line) || !lcd->read_pixels(&color, 1))
+		return false;
+	printf("# line %lu: %02X %02X %02X, expected %02X\n", line, color.red, color.green, color.blue, level);
+	return color.red == level && color.green == level && color.blue == level;
+}
+
+/* The panel gets no RAMWR for the second frame, so it lands where the stream stopped. */
+static void test_restart_after_stop(const struct lcd_controller *lcd) {
+	bool sent = panel_set_pixel_format(PCF8882_COLMOD_P_PIXEL_18_BIT) &&
+		lcd->set_window(0, ATI_BOARD_PANEL_WIDTH - 1, 0, ATI_BOARD_PANEL_HEIGHT - 1) && stream_enter(halves_pixel);
+	stream_set_clock_mode(1);
+	stream_enable_display();
+	sent &= wait_vblank() && wait_vblank();
+	stopwatch_usleep_wd(FRAME_PERIOD_US / 2);
+	stream_set_clock_mode(0);
+	sent &= stream_wait_cli_clock();
+	stream_disable_display();
+	stream_port_disable();
+	stream_port_enable();
+	stream_enable_display();
+	stream_send_frame();
+	bool is_top_first = panel_line_is(lcd, ATI_BOARD_PANEL_HEIGHT / 4, halves_pixel(0));
+	bool is_bottom_last = panel_line_is(lcd, ATI_BOARD_PANEL_HEIGHT * 3 / 4, halves_pixel(FRAME_PIXELS - 1));
+	test_check("a frame after CLI_CLK_SEL starts at the top of the panel without RAMWR", sent && is_top_first &&
+		is_bottom_last);
+	panel_set_pixel_format(PCF8882_COLMOD_P_PIXEL_16_BIT);
+}
+
+static void test_continuous_stop(const struct lcd_controller *lcd) {
+	test_category("End of the continuous mode");
+	static const struct {
+		const char *name;
+		uint32_t delay_us;
+		uint32_t frames;
+	} CASES[] = {
+		{ "clearing CLOCK_MODE in the active lines ends the frame before CLI_CLK_SEL", FRAME_PERIOD_US / 4, 1 },
+		{ "clearing CLOCK_MODE in the vertical blank sends one more frame before CLI_CLK_SEL",
+			FRAME_PERIOD_US * 15 / 16, 2 },
+	};
+	for (uint32_t i = 0; i < ARRAY_SIZE(CASES); i++) {
+		uint32_t expected_us = CASES[i].frames * FRAME_PERIOD_US;
+		bool stopped = false;
+		uint32_t stop_us = stream_measure_stop(CASES[i].delay_us, &stopped);
+		printf("# CLOCK_MODE cleared after %lu us, CLI_CLK_SEL after %lu us, expected %lu us\n", CASES[i].delay_us,
+			stop_us, expected_us);
+		test_check(CASES[i].name, stopped &&
+			test_u32_in_interval(stop_us, expected_us * 97 / 100, expected_us * 101 / 100));
+	}
+	test_restart_after_stop(lcd);
 }
 
 /* Every OVERLAY_WIDTH bytes of the Y plane have their own level, so the panel shows which pitch is in use. */
@@ -736,6 +831,7 @@ int main(void) {
 	 * bypass read back changed (0xFFE0 as 0xF7E9), so the GRAM checks run on the first initialization. */
 	test_data_words(lcd);
 	test_frames(lcd);
+	test_continuous_stop(lcd);
 	test_overlay_latch(lcd);
 	test_overlay_colors(lcd);
 	test_cpu_mode_bytes(lcd);
