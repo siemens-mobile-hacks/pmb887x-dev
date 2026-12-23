@@ -122,17 +122,17 @@ void ati_board_power_up(void) {
 }
 
 static bool panel_detect_dclk_level(bool ls_high) {
-	uint32_t levels = W218X_MMREG_48C_LCD_PAD_GPIO_ALL | BIT(ATI_LCD_PAD_GCLK) | (ls_high ? BIT(ATI_LCD_PAD_LS) : 0);
-	ati_mm_write(W218X_MMREG_48C, levels);
+	uint32_t levels = W218X_LCD_PAD_OUT_GPIO_ALL | BIT(ATI_LCD_PAD_GCLK) | (ls_high ? BIT(ATI_LCD_PAD_LS) : 0);
+	ati_mm_write(W218X_LCD_PAD_OUT, levels);
 	stopwatch_usleep_wd(PANEL_DETECT_SETTLE_US);
-	return (ati_mm_read(W218X_MMREG_490) & BIT(ATI_LCD_PAD_DCLK)) != 0;
+	return (ati_mm_read(W218X_LCD_PAD_IN) & BIT(ATI_LCD_PAD_DCLK)) != 0;
 }
 
 enum ati_board_panel ati_board_panel_detect(void) {
 	ati_mm_write(W218X_LCDD_CNTL1, 0);
 	ati_mm_write(W218X_LCDD_CNTL2, 0);
 	ati_mm_write(W218X_GENLCD_CNTL1, W218X_GENLCD_CNTL1_LS_OE);
-	ati_mm_write(W218X_MMREG_470, BIT(ATI_LCD_PAD_INPUT_DCLK));
+	ati_mm_write(W218X_LCD_PAD_IE, BIT(ATI_LCD_PAD_INPUT_DCLK));
 	bool low_cd = panel_detect_dclk_level(false);
 	bool high_cd = panel_detect_dclk_level(true);
 	printf("# panel detection: DCLK pad %d with LS low, %d with LS high\n", low_cd, high_cd);

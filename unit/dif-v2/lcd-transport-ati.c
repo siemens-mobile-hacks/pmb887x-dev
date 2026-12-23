@@ -93,12 +93,12 @@ static uint32_t panel_selected_pads(void) {
 }
 
 static void panel_pads_set(uint32_t levels) {
-	ati_mm_write(W218X_MMREG_48C, W218X_MMREG_48C_LCD_PAD_GPIO_ALL | levels);
+	ati_mm_write(W218X_LCD_PAD_OUT, W218X_LCD_PAD_OUT_GPIO_ALL | levels);
 }
 
 static void panel_pads_drive_data(bool output) {
 	ati_mm_write(W218X_LCDD_CNTL2, (output ? PANEL_DATA_PADS : 0) | BIT(ATI_LCD_PAD_LCDD16));
-	ati_mm_write(W218X_MMREG_470, output ? 0 : PANEL_DATA_PADS);
+	ati_mm_write(W218X_LCD_PAD_IE, output ? 0 : PANEL_DATA_PADS);
 }
 
 static void panel_pads_begin(void) {
@@ -122,7 +122,7 @@ static void panel_pads_write_command(uint8_t command) {
 
 static uint8_t panel_pads_read_byte(void) {
 	panel_pads_set(panel_selected_pads() & ~BIT(ATI_LCD_PAD_GCLK));
-	uint32_t levels = ati_mm_read(W218X_MMREG_490);
+	uint32_t levels = ati_mm_read(W218X_LCD_PAD_IN);
 	panel_pads_set(panel_selected_pads());
 	return levels >> ATI_LCD_PAD_LCDD8;
 }
@@ -139,7 +139,7 @@ static void transport_init(void) {
 	 * drives the bus in every data cycle, and every switch between the core and GPIO modes can strobe GS. The pads
 	 * therefore enter the GPIO mode once, with GCLK high, and keep it; bypass drives the bypassed pads over it. */
 	panel_pads_set(PANEL_IDLE_PADS);
-	ati_mm_update(W218X_MMREG_058, 0, W218X_MMREG_058_DIF_BYPASS_DISCONNECT);
+	ati_mm_update(W218X_HOST_IF_CNTL, 0, W218X_HOST_IF_CNTL_DIF_BYPASS_DISCONNECT);
 	ati_mm_write(W218X_CLIBYP, W218X_CLIBYP_CLIBYP_ENABLE | W218X_CLIBYP_CLIBYP_PIN_POL |
 		W218X_CLIBYP_CLIBYP_PIN_SELECT | ati_board_lcd_bypass_route);
 }

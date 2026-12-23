@@ -51,7 +51,7 @@ enum cli_phase {
 };
 
 static const uint32_t PAD_REGISTERS[] = {
-	W218X_MMREG_48C, W218X_LCDD_CNTL1, W218X_LCDD_CNTL2, W218X_GENLCD_CNTL1, W218X_GENLCD_CNTL2, W218X_MMREG_470,
+	W218X_LCD_PAD_OUT, W218X_LCDD_CNTL1, W218X_LCDD_CNTL2, W218X_GENLCD_CNTL1, W218X_GENLCD_CNTL2, W218X_LCD_PAD_IE,
 	W218X_CLIBYP, W218X_CLI_PAD_OWNER, W218X_CLI_ACCESS_CNTL,
 };
 
@@ -114,23 +114,23 @@ static void cli_cpu_mode_enter(uint32_t port_flags) {
 	ati_cli_register_access(false);
 	ati_mm_update(W218X_CLI_ACCESS_CNTL, W218X_CLI_ACCESS_CNTL_UNK16, W218X_CLI_ACCESS_CNTL_CLI1_ON_TFT_PORT);
 	ati_mm_write(W218X_CLI_PORT_CNTL, ati_mm_read(W218X_TFT_CLI_PORT_CNTL) | port_flags);
-	ati_mm_write(W218X_MMREG_77C, ati_mm_read(W218X_TFT_CLI_SIGNAL_ADJUST));
+	ati_mm_write(W218X_CLI_SIGNAL_ADJUST, ati_mm_read(W218X_TFT_CLI_SIGNAL_ADJUST));
 	ati_mm_write(W218X_CLIBYP, 0);
 	ati_mm_write(W218X_CLI_PAD_OWNER, 0);
-	ati_mm_write(W218X_MMREG_48C, 0);
+	ati_mm_write(W218X_LCD_PAD_OUT, 0);
 }
 
-/* MMREG_494 keeps chosen pads as GPIO at their MMREG_48C level, as ati_prepare_detected_display does with GCLK:
+/* LCD_PAD_GPIO keeps chosen pads as GPIO at their LCD_PAD_OUT level, as ati_prepare_detected_display does with GCLK:
  * the core holds GCLK (the panel XRD) low, so data bytes reach the panel only while GCLK is held high. A later
  * CLI_PORT_CNTL write sets the CLI pad mux again and drops the hold. */
 static void cli_hold_pads(uint32_t pads) {
 	ati_mm_write(W218X_GENLCD_CNTL2, ati_mm_read(W218X_GENLCD_CNTL2) | W218X_GENLCD_CNTL2_GCLK_OE);
-	ati_mm_write(W218X_MMREG_48C, pads);
-	ati_mm_write(W218X_MMREG_494, pads);
+	ati_mm_write(W218X_LCD_PAD_OUT, pads);
+	ati_mm_write(W218X_LCD_PAD_GPIO, pads);
 }
 
 static void cli_cpu_mode_leave(void) {
-	ati_mm_write(W218X_MMREG_494, 0);
+	ati_mm_write(W218X_LCD_PAD_GPIO, 0);
 	for (uint32_t i = 0; i < ARRAY_SIZE(PAD_REGISTERS); i++)
 		ati_mm_write(PAD_REGISTERS[i], saved_pads[i]);
 	stopwatch_usleep_wd(PAD_RESTORE_SETTLE_US);
@@ -190,7 +190,7 @@ static bool lcdd16_level(bool reset_released) {
 	uint32_t reset_cli = reset_released ? W218X_CLI_CNTL_RESET_CLI : 0;
 	ati_mm_write(W218X_CLI_CNTL, (cli_cntl & ~W218X_CLI_CNTL_RESET_CLI) | reset_cli);
 	stopwatch_usleep(CLI_RESET_SETTLE_US);
-	bool level = (ati_mm_read(W218X_MMREG_490) & BIT(ATI_LCD_PAD_LCDD16)) != 0;
+	bool level = (ati_mm_read(W218X_LCD_PAD_IN) & BIT(ATI_LCD_PAD_LCDD16)) != 0;
 	ati_mm_write(W218X_CLI_CNTL, cli_cntl);
 	return level;
 }
@@ -198,7 +198,7 @@ static bool lcdd16_level(bool reset_released) {
 static void test_cli_reset_pad(const struct lcd_controller *lcd) {
 	test_category("CLI reset on the LCDD16 pad");
 	cli_cpu_mode_enter(0);
-	ati_mm_write(W218X_MMREG_470, ati_mm_read(W218X_MMREG_470) | BIT(ATI_LCD_PAD_LCDD16));
+	ati_mm_write(W218X_LCD_PAD_IE, ati_mm_read(W218X_LCD_PAD_IE) | BIT(ATI_LCD_PAD_LCDD16));
 	bool held = lcdd16_level(false);
 	bool released = lcdd16_level(true);
 	cli_cpu_mode_leave();

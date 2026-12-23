@@ -332,14 +332,14 @@
 #define	W218X_MMREG_050_UNK24_SHIFT									24
 
 /* Host interface options; bit 9 lets DIF_BYPASS disconnect the host interface */
-#define	W218X_MMREG_058												0x0058
-#define	W218X_MMREG_058_UNK0										GENMASK(8, 0)			 // Writable, reset 0x0
-#define	W218X_MMREG_058_UNK0_SHIFT									0
-#define	W218X_MMREG_058_DIF_BYPASS_DISCONNECT						BIT(9)					 // Let DIF_BYPASS disconnect the host interface
-#define	W218X_MMREG_058_UNK10										GENMASK(12, 10)			 // Writable, reset 0x0
-#define	W218X_MMREG_058_UNK10_SHIFT									10
-#define	W218X_MMREG_058_UNK13										GENMASK(31, 13)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_MMREG_058_UNK13_SHIFT									13
+#define	W218X_HOST_IF_CNTL											0x0058
+#define	W218X_HOST_IF_CNTL_UNK0										GENMASK(8, 0)			 // Writable, reset 0x0
+#define	W218X_HOST_IF_CNTL_UNK0_SHIFT								0
+#define	W218X_HOST_IF_CNTL_DIF_BYPASS_DISCONNECT					BIT(9)					 // Let DIF_BYPASS disconnect the host interface
+#define	W218X_HOST_IF_CNTL_UNK10									GENMASK(12, 10)			 // Writable, reset 0x0
+#define	W218X_HOST_IF_CNTL_UNK10_SHIFT								10
+#define	W218X_HOST_IF_CNTL_UNK13									GENMASK(31, 13)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_HOST_IF_CNTL_UNK13_SHIFT								13
 
 /* PLL2 reference and feedback dividers */
 #define	W218X_PLL_REF_FB_DIV										0x0084
@@ -418,8 +418,10 @@
 #define	W218X_PCLK_SCLK_CNTL_CG_DEBUG_PCLK_SHIFT					2
 #define	W218X_PCLK_SCLK_CNTL_PCLK_POST_DIV							GENMASK(7, 4)			 // Pixel clock divider minus 1 (ati-tft-cli)
 #define	W218X_PCLK_SCLK_CNTL_PCLK_POST_DIV_SHIFT					4
-#define	W218X_PCLK_SCLK_CNTL_UNK8									GENMASK(11, 8)			 // Writable, reset 0x2
-#define	W218X_PCLK_SCLK_CNTL_UNK8_SHIFT								8
+#define	W218X_PCLK_SCLK_CNTL_UNK8									BIT(8)					 // Writable, reset 0
+#define	W218X_PCLK_SCLK_CNTL_PE_PWR									BIT(9)					 // Pixel engine power (ASIC_ACTION_PWRMGT_PE_PWR_SET); reset 1
+#define	W218X_PCLK_SCLK_CNTL_UNK10									GENMASK(11, 10)			 // Written 2 with the 6-bit RGB interface; reset 0
+#define	W218X_PCLK_SCLK_CNTL_UNK10_SHIFT							10
 #define	W218X_PCLK_SCLK_CNTL_UNK12									GENMASK(31, 12)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_PCLK_SCLK_CNTL_UNK12_SHIFT							12
 
@@ -481,28 +483,28 @@
 #define	W218X_PWRMGT_CNTL_2_UNK9									BIT(9)					 // Cleared by ati_set_power_state for standby
 #define	W218X_PWRMGT_CNTL_2_UNK10									BIT(10)					 // Set by ati_set_power_state for standby mode 6 (PLL_32 off)
 #define	W218X_PWRMGT_CNTL_2_UNK11									BIT(11)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_PWRMGT_CNTL_2_UNK12									BIT(12)					 // Writable, reset 0
+#define	W218X_PWRMGT_CNTL_2_UNK12									BIT(12)					 // Set for OEM hwAutoFastTurboSwitch: one of the header names PWM_FAST0_FAST1_HW_EN, PWM_FAST1_FAST0_HW_EN
 #define	W218X_PWRMGT_CNTL_2_VCLK_SEL_IGNORE_PWM						BIT(13)					 // Marvin map; writable on the W2182
 #define	W218X_PWRMGT_CNTL_2_CCLK_SEL_IGNORE_PWM						BIT(14)					 // Marvin map; writable on the W2182
-#define	W218X_PWRMGT_CNTL_2_UNK15									BIT(15)					 // Writable, reset 0
+#define	W218X_PWRMGT_CNTL_2_UNK15									BIT(15)					 // Set for OEM hwAutoModeSwitch or hwAutoFastTurboSwitch
 #define	W218X_PWRMGT_CNTL_2_PWM_BUSY_SUSPEND_TIMER					GENMASK(23, 16)			 // Marvin map; writable on the W2182
 #define	W218X_PWRMGT_CNTL_2_PWM_BUSY_SUSPEND_TIMER_SHIFT			16
 #define	W218X_PWRMGT_CNTL_2_UNK24									GENMASK(31, 24)			 // Writable, reset 0x0
 #define	W218X_PWRMGT_CNTL_2_UNK24_SHIFT								24
 
 /* Clock test status; bit 2 marks an invalid count */
-#define	W218X_MMREG_0A0												0x00A0
-#define	W218X_MMREG_0A0_UNK0										BIT(0)					 // Reads 1 after writing ones or zeros
-#define	W218X_MMREG_0A0_UNK1										BIT(1)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_MMREG_0A0_TEST_COUNT_INVALID							BIT(2)					 // CLK_TEST_CNTL.TEST_COUNT overflowed; the firmware then reports 0x100
-#define	W218X_MMREG_0A0_UNK3										BIT(3)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_MMREG_0A0_UNK4										BIT(4)					 // Reads 1 after writing ones or zeros
-#define	W218X_MMREG_0A0_UNK5										GENMASK(15, 5)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_MMREG_0A0_UNK5_SHIFT									5
-#define	W218X_MMREG_0A0_UNK16										GENMASK(27, 16)			 // Writable, reset 0x0
-#define	W218X_MMREG_0A0_UNK16_SHIFT									16
-#define	W218X_MMREG_0A0_UNK28										GENMASK(31, 28)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_MMREG_0A0_UNK28_SHIFT									28
+#define	W218X_CLK_TEST_STATUS										0x00A0
+#define	W218X_CLK_TEST_STATUS_UNK0									BIT(0)					 // Reads 1 after writing ones or zeros
+#define	W218X_CLK_TEST_STATUS_UNK1									BIT(1)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_CLK_TEST_STATUS_TEST_COUNT_INVALID					BIT(2)					 // CLK_TEST_CNTL.TEST_COUNT overflowed; the firmware then reports 0x100
+#define	W218X_CLK_TEST_STATUS_UNK3									BIT(3)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_CLK_TEST_STATUS_UNK4									BIT(4)					 // Reads 1 after writing ones or zeros
+#define	W218X_CLK_TEST_STATUS_UNK5									GENMASK(15, 5)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_CLK_TEST_STATUS_UNK5_SHIFT							5
+#define	W218X_CLK_TEST_STATUS_UNK16									GENMASK(27, 16)			 // Writable, reset 0x0
+#define	W218X_CLK_TEST_STATUS_UNK16_SHIFT							16
+#define	W218X_CLK_TEST_STATUS_UNK28									GENMASK(31, 28)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_CLK_TEST_STATUS_UNK28_SHIFT							28
 
 /* PLL_32 reference and feedback dividers */
 #define	W218X_PLL_32_REF_FB_DIV										0x00B4
@@ -564,31 +566,38 @@
 #define	W218X_VCLK_CNTL_UNK8										GENMASK(31, 8)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_VCLK_CNTL_UNK8_SHIFT									8
 
-/* Power sequencing control, written from the OEM power table at power init (asicpwrv2.cpp) */
-#define	W218X_MMREG_0C4												0x00C4
-#define	W218X_MMREG_0C4_UNK0										BIT(0)					 // Copied from an OEM power flag
-#define	W218X_MMREG_0C4_UNK1										BIT(1)					 // Writable, reset 0
-#define	W218X_MMREG_0C4_UNK2										BIT(2)					 // Copied from an OEM power flag
-#define	W218X_MMREG_0C4_UNK3										BIT(3)					 // Set when an OEM time in reference clocks exceeds 64
-#define	W218X_MMREG_0C4_DELAY0										GENMASK(5, 4)			 // Crystal delay code from an OEM time in microseconds
-#define	W218X_MMREG_0C4_DELAY0_SHIFT								4
-#define	W218X_MMREG_0C4_DELAY1										GENMASK(7, 6)			 // Crystal delay code from an OEM time in microseconds
-#define	W218X_MMREG_0C4_DELAY1_SHIFT								6
-#define	W218X_MMREG_0C4_UNK8										BIT(8)					 // Toggled by ati_set_mmreg_c4_power_bits, which then waits 1 ms
-#define	W218X_MMREG_0C4_UNK9										GENMASK(10, 9)			 // 0 or 3, written with UNK8
-#define	W218X_MMREG_0C4_UNK9_SHIFT									9
-#define	W218X_MMREG_0C4_UNK11										GENMASK(15, 11)			 // OEM power value, 2 bits wide in one OEM mode
-#define	W218X_MMREG_0C4_UNK11_SHIFT									11
-#define	W218X_MMREG_0C4_UNK16										GENMASK(18, 16)			 // Writable, reset 0x0
-#define	W218X_MMREG_0C4_UNK16_SHIFT									16
-#define	W218X_MMREG_0C4_UNK19										GENMASK(23, 19)			 // OEM power value, 2 bits wide in one OEM mode
-#define	W218X_MMREG_0C4_UNK19_SHIFT									19
-#define	W218X_MMREG_0C4_UNK24										BIT(24)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_MMREG_0C4_UNK25										BIT(25)					 // Reads 1 after writing ones or zeros
-#define	W218X_MMREG_0C4_UNK26										GENMASK(28, 26)			 // Writable, reset 0x0
-#define	W218X_MMREG_0C4_UNK26_SHIFT									26
-#define	W218X_MMREG_0C4_UNK29										GENMASK(31, 29)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_MMREG_0C4_UNK29_SHIFT									29
+/* Dynamic core voltage control, set from AhiPwrMgtParms_t dynVolt* at power init; the firmware keeps it off */
+#define	W218X_DYN_VOLT_CNTL											0x00C4
+#define	W218X_DYN_VOLT_CNTL_DYN_VOLT_EN								BIT(0)					 // OEM dynVoltEn; the firmware rejects anything but 0
+#define	W218X_DYN_VOLT_CNTL_UNK1									BIT(1)					 // Writable, reset 0
+#define	W218X_DYN_VOLT_CNTL_DYN_VOLT_MODE							BIT(2)					 // OEM dynVoltMode: 0 VID or DAC, 1 PWM
+#define	W218X_DYN_VOLT_CNTL_DYN_VOLT_THRESH							BIT(3)					 // OEM dynVoltThresh: 0 for 64 XCLK, 1 for 128 XCLK
+#define	W218X_DYN_VOLT_CNTL_DYN_VOLT_DELAY_RISE						GENMASK(5, 4)			 // OEM dynVoltDelayRise: 0-3 for 260, 520, 780, 1040 XCLK
+#define	W218X_DYN_VOLT_CNTL_DYN_VOLT_DELAY_RISE_SHIFT				4
+#define	W218X_DYN_VOLT_CNTL_DYN_VOLT_DELAY_FALL						GENMASK(7, 6)			 // OEM dynVoltDelayFall: 0-3 for 260, 520, 780, 1040 XCLK
+#define	W218X_DYN_VOLT_CNTL_DYN_VOLT_DELAY_FALL_SHIFT				6
+#define	W218X_DYN_VOLT_CNTL_UNK8									BIT(8)					 // Applies the level of UNK9 by software; the firmware then waits 1 ms
+#define	W218X_DYN_VOLT_CNTL_UNK9									GENMASK(10, 9)			 // Software level, 0 low or 1 high; written with UNK8
+#define	W218X_DYN_VOLT_CNTL_UNK9_SHIFT								9
+#define	W218X_DYN_VOLT_CNTL_DYN_VOLT_V0								GENMASK(15, 11)			 // OEM dynVoltV0: PWM duty, 0 low, 8 half, 16 and more high; 2 bits in VID mode
+#define	W218X_DYN_VOLT_CNTL_DYN_VOLT_V0_SHIFT						11
+#define	W218X_DYN_VOLT_CNTL_UNK16									GENMASK(18, 16)			 // Writable, reset 0x0
+#define	W218X_DYN_VOLT_CNTL_UNK16_SHIFT								16
+#define	W218X_DYN_VOLT_CNTL_DYN_VOLT_V1								GENMASK(23, 19)			 // OEM dynVoltV1, coded as DYN_VOLT_V0
+#define	W218X_DYN_VOLT_CNTL_DYN_VOLT_V1_SHIFT						19
+#define	W218X_DYN_VOLT_CNTL_UNK24									BIT(24)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_DYN_VOLT_CNTL_UNK25									BIT(25)					 // Reads 1 after writing ones or zeros
+#define	W218X_DYN_VOLT_CNTL_UNK26									GENMASK(28, 26)			 // Writable, reset 0x0
+#define	W218X_DYN_VOLT_CNTL_UNK26_SHIFT								26
+#define	W218X_DYN_VOLT_CNTL_UNK29									GENMASK(31, 29)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_DYN_VOLT_CNTL_UNK29_SHIFT								29
+
+/* TFT-CLI clock, VCLK_CNTL layout; set from the pixel clock and the CLI clocks per pixel; not probed */
+#define	W218X_TFT_CLI_CLK_CNTL										0x00CC
+#define	W218X_TFT_CLI_CLK_CNTL_SRC_SEL								GENMASK(1, 0)			 // 0 reference clock, 1 PLL2
+#define	W218X_TFT_CLI_CLK_CNTL_SRC_SEL_SHIFT						0
+#define	W218X_TFT_CLI_CLK_CNTL_POST_DIV								GENMASK(5, 2)			 // Divider minus 1
+#define	W218X_TFT_CLI_CLK_CNTL_POST_DIV_SHIFT						2
 
 /* PLL_32_I2S dividers (W2282 TRM Figure 3.64: 9-bit and 10-bit); programmed by ati_configure_pll32_i2s, left off on the W2182 */
 #define	W218X_PLL_32_I2S_REF_FB_DIV									0x00D0
@@ -639,34 +648,34 @@
 #define	W218X_I2S_DAC_CNTL_UNK27_SHIFT								27
 
 /* Audio clock selects, written only by ati_configure_i2s_clocks */
-#define	W218X_MMREG_0DC												0x00DC
-#define	W218X_MMREG_0DC_CLK0_SEL									GENMASK(1, 0)			 // Source select of the first audio clock
-#define	W218X_MMREG_0DC_CLK0_SEL_SHIFT								0
-#define	W218X_MMREG_0DC_UNK2										BIT(2)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_MMREG_0DC_UNK3										BIT(3)					 // Always set
-#define	W218X_MMREG_0DC_UNK4										GENMASK(5, 4)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_MMREG_0DC_UNK4_SHIFT									4
-#define	W218X_MMREG_0DC_UNK6										BIT(6)					 // Set by audio clock modes 0, 2, 4
-#define	W218X_MMREG_0DC_UNK7										BIT(7)					 // Set by every audio clock mode on chips with an OEM flag
-#define	W218X_MMREG_0DC_CLK0_ON										GENMASK(9, 8)			 // First audio clock active, both bits
-#define	W218X_MMREG_0DC_CLK0_ON_SHIFT								8
-#define	W218X_MMREG_0DC_UNK10										GENMASK(11, 10)			 // Modes 0 and 1 without the OEM flag
-#define	W218X_MMREG_0DC_UNK10_SHIFT									10
-#define	W218X_MMREG_0DC_UNK12										GENMASK(14, 12)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_MMREG_0DC_UNK12_SHIFT									12
-#define	W218X_MMREG_0DC_UNK15										BIT(15)					 // Set by mode 2
-#define	W218X_MMREG_0DC_UNK16										BIT(16)					 // Set by every mode
-#define	W218X_MMREG_0DC_UNK17										GENMASK(18, 17)			 // 1 for modes 0-1, 0 for 2-3, 2 for 4-5
-#define	W218X_MMREG_0DC_UNK17_SHIFT									17
-#define	W218X_MMREG_0DC_UNK19										BIT(19)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_MMREG_0DC_CLK1_ON										GENMASK(21, 20)			 // Second audio clock active, both bits
-#define	W218X_MMREG_0DC_CLK1_ON_SHIFT								20
-#define	W218X_MMREG_0DC_UNK22										GENMASK(23, 22)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_MMREG_0DC_UNK22_SHIFT									22
-#define	W218X_MMREG_0DC_UNK24										BIT(24)					 // Cleared
-#define	W218X_MMREG_0DC_CLK2_ON										BIT(25)					 // Third audio clock active
-#define	W218X_MMREG_0DC_UNK26										GENMASK(31, 26)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_MMREG_0DC_UNK26_SHIFT									26
+#define	W218X_AUDIO_CLK_CNTL										0x00DC
+#define	W218X_AUDIO_CLK_CNTL_CLK0_SEL								GENMASK(1, 0)			 // Source select of the first audio clock
+#define	W218X_AUDIO_CLK_CNTL_CLK0_SEL_SHIFT							0
+#define	W218X_AUDIO_CLK_CNTL_UNK2									BIT(2)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_AUDIO_CLK_CNTL_UNK3									BIT(3)					 // Always set
+#define	W218X_AUDIO_CLK_CNTL_UNK4									GENMASK(5, 4)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_AUDIO_CLK_CNTL_UNK4_SHIFT								4
+#define	W218X_AUDIO_CLK_CNTL_UNK6									BIT(6)					 // Set by audio clock modes 0, 2, 4
+#define	W218X_AUDIO_CLK_CNTL_UNK7									BIT(7)					 // Set by every audio clock mode on chips with an OEM flag
+#define	W218X_AUDIO_CLK_CNTL_CLK0_ON								GENMASK(9, 8)			 // First audio clock active, both bits
+#define	W218X_AUDIO_CLK_CNTL_CLK0_ON_SHIFT							8
+#define	W218X_AUDIO_CLK_CNTL_UNK10									GENMASK(11, 10)			 // Modes 0 and 1 without the OEM flag
+#define	W218X_AUDIO_CLK_CNTL_UNK10_SHIFT							10
+#define	W218X_AUDIO_CLK_CNTL_UNK12									GENMASK(14, 12)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_AUDIO_CLK_CNTL_UNK12_SHIFT							12
+#define	W218X_AUDIO_CLK_CNTL_UNK15									BIT(15)					 // Set by mode 2
+#define	W218X_AUDIO_CLK_CNTL_UNK16									BIT(16)					 // Set by every mode
+#define	W218X_AUDIO_CLK_CNTL_UNK17									GENMASK(18, 17)			 // 1 for modes 0-1, 0 for 2-3, 2 for 4-5
+#define	W218X_AUDIO_CLK_CNTL_UNK17_SHIFT							17
+#define	W218X_AUDIO_CLK_CNTL_UNK19									BIT(19)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_AUDIO_CLK_CNTL_CLK1_ON								GENMASK(21, 20)			 // Second audio clock active, both bits
+#define	W218X_AUDIO_CLK_CNTL_CLK1_ON_SHIFT							20
+#define	W218X_AUDIO_CLK_CNTL_UNK22									GENMASK(23, 22)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_AUDIO_CLK_CNTL_UNK22_SHIFT							22
+#define	W218X_AUDIO_CLK_CNTL_UNK24									BIT(24)					 // Cleared
+#define	W218X_AUDIO_CLK_CNTL_CLK2_ON								BIT(25)					 // Third audio clock active
+#define	W218X_AUDIO_CLK_CNTL_UNK26									GENMASK(31, 26)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_AUDIO_CLK_CNTL_UNK26_SHIFT							26
 
 /* Engine status */
 #define	W218X_RBBM_STATUS											0x0140
@@ -760,15 +769,15 @@
 #define	W218X_MMREG_158_UNK0_SHIFT									0
 
 /* Media DSP interrupt masks; the firmware clears a bit to let that core interrupt the host */
-#define	W218X_MMREG_15C												0x015C
-#define	W218X_MMREG_15C_UNK0										GENMASK(13, 0)			 // Writable, reset 0x0
-#define	W218X_MMREG_15C_UNK0_SHIFT									0
-#define	W218X_MMREG_15C_DSP0_INT_MASK								BIT(14)					 // Mask the DSP 0 interrupt (GEN_INT_STATUS bit 14)
-#define	W218X_MMREG_15C_UNK15										GENMASK(25, 15)			 // Writable, reset 0x0
-#define	W218X_MMREG_15C_UNK15_SHIFT									15
-#define	W218X_MMREG_15C_DSP1_INT_MASK								BIT(26)					 // Mask the DSP 1 interrupt (GEN_INT_STATUS bit 26)
-#define	W218X_MMREG_15C_UNK27										GENMASK(31, 27)			 // Writable, reset 0x0
-#define	W218X_MMREG_15C_UNK27_SHIFT									27
+#define	W218X_DSP_INT_MASK											0x015C
+#define	W218X_DSP_INT_MASK_UNK0										GENMASK(13, 0)			 // Writable, reset 0x0
+#define	W218X_DSP_INT_MASK_UNK0_SHIFT								0
+#define	W218X_DSP_INT_MASK_DSP0_INT_MASK							BIT(14)					 // Mask the DSP 0 interrupt (GEN_INT_STATUS bit 14)
+#define	W218X_DSP_INT_MASK_UNK15									GENMASK(25, 15)			 // Writable, reset 0x0
+#define	W218X_DSP_INT_MASK_UNK15_SHIFT								15
+#define	W218X_DSP_INT_MASK_DSP1_INT_MASK							BIT(26)					 // Mask the DSP 1 interrupt (GEN_INT_STATUS bit 26)
+#define	W218X_DSP_INT_MASK_UNK27									GENMASK(31, 27)			 // Writable, reset 0x0
+#define	W218X_DSP_INT_MASK_UNK27_SHIFT								27
 
 /* Memory controller channel enables; the firmware sets EN_MEM_CH1 and EN_MEM_CH2 */
 #define	W218X_MEM_CNTL												0x0180
@@ -871,11 +880,11 @@
 #define	W218X_MEM_SDRAM_MODE_REG_MEM_READ_LATENCY_SHIFT				16
 #define	W218X_MEM_SDRAM_MODE_REG_MEM_SCHMEN_LATENCY					GENMASK(19, 18)			 // Wallaby map; writable on the W2182
 #define	W218X_MEM_SDRAM_MODE_REG_MEM_SCHMEN_LATENCY_SHIFT			18
-#define	W218X_MEM_SDRAM_MODE_REG_MEM_CAS_LATENCY					GENMASK(21, 20)			 // Wallaby map; writable on the W2182
+#define	W218X_MEM_SDRAM_MODE_REG_MEM_CAS_LATENCY					GENMASK(21, 20)			 // 2 for CL2, 3 for CL3; follows the CL of MEM_MODE_REG
 #define	W218X_MEM_SDRAM_MODE_REG_MEM_CAS_LATENCY_SHIFT				20
 #define	W218X_MEM_SDRAM_MODE_REG_MEM_SCHMEN_EXTEND					BIT(22)					 // Wallaby map; writable on the W2182
-#define	W218X_MEM_SDRAM_MODE_REG_UNK23								GENMASK(24, 23)			 // Writable, reset 0x0
-#define	W218X_MEM_SDRAM_MODE_REG_UNK23_SHIFT						23
+#define	W218X_MEM_SDRAM_MODE_REG_UNK23								BIT(23)					 // Writable, reset 0
+#define	W218X_MEM_SDRAM_MODE_REG_DATA_BUS_32BIT						BIT(24)					 // Set for the x32 ExtMemCfg entries, clear for x16
 #define	W218X_MEM_SDRAM_MODE_REG_UNK25								GENMASK(30, 25)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_MEM_SDRAM_MODE_REG_UNK25_SHIFT						25
 #define	W218X_MEM_SDRAM_MODE_REG_MEM_SDRAM_RESET					BIT(31)					 // Wallaby map; writable on the W2182
@@ -903,7 +912,7 @@
 #define	W218X_MEM_IO_CNTL_MEM_SRP_MDQ								BIT(30)					 // Wallaby map; writable on the W2182
 #define	W218X_MEM_IO_CNTL_UNK31										BIT(31)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
 
-/* External memory configuration, set from the OEM ExtMemCfg table (asicextmemv1.cpp) */
+/* External SDRAM geometry, set from OEM extMemCfg (asicextmemv1.cpp) */
 #define	W218X_MC_EXT_BLK_CNTL										0x01A0
 #define	W218X_MC_EXT_BLK_CNTL_UNK0									BIT(0)					 // Writable, reset 0
 #define	W218X_MC_EXT_BLK_CNTL_UNK1									GENMASK(7, 1)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
@@ -911,14 +920,14 @@
 #define	W218X_MC_EXT_BLK_CNTL_MEM_ENHIO_ENABLE						BIT(8)					 // Marvin map; writable on the W2182
 #define	W218X_MC_EXT_BLK_CNTL_UNK9									GENMASK(15, 9)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_MC_EXT_BLK_CNTL_UNK9_SHIFT							9
-#define	W218X_MC_EXT_BLK_CNTL_EXT_MEM_CFG16							GENMASK(17, 16)			 // ExtMemCfg dependent
-#define	W218X_MC_EXT_BLK_CNTL_EXT_MEM_CFG16_SHIFT					16
-#define	W218X_MC_EXT_BLK_CNTL_EXT_MEM_CFG18							GENMASK(19, 18)			 // ExtMemCfg dependent
-#define	W218X_MC_EXT_BLK_CNTL_EXT_MEM_CFG18_SHIFT					18
-#define	W218X_MC_EXT_BLK_CNTL_EXT_MEM_CFG20							BIT(20)					 // ExtMemCfg dependent
+#define	W218X_MC_EXT_BLK_CNTL_COL_BITS								GENMASK(17, 16)			 // SDRAM column address bits minus 7
+#define	W218X_MC_EXT_BLK_CNTL_COL_BITS_SHIFT						16
+#define	W218X_MC_EXT_BLK_CNTL_ROW_BITS								GENMASK(19, 18)			 // SDRAM row address bits minus 9
+#define	W218X_MC_EXT_BLK_CNTL_ROW_BITS_SHIFT						18
+#define	W218X_MC_EXT_BLK_CNTL_BANKS_4								BIT(20)					 // 0 for 2 banks, 1 for 4
 #define	W218X_MC_EXT_BLK_CNTL_UNK21									GENMASK(23, 21)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_MC_EXT_BLK_CNTL_UNK21_SHIFT							21
-#define	W218X_MC_EXT_BLK_CNTL_EXT_MEM_CFG24							BIT(24)					 // Set by most ExtMemCfg entries
+#define	W218X_MC_EXT_BLK_CNTL_EXT_MEM_CFG24							BIT(24)					 // Clear only for extMemCfg 5 and 14: 7 column bits, CL3
 #define	W218X_MC_EXT_BLK_CNTL_UNK25									BIT(25)					 // Writable, reset 0
 #define	W218X_MC_EXT_BLK_CNTL_UNK26									GENMASK(31, 26)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_MC_EXT_BLK_CNTL_UNK26_SHIFT							26
@@ -1449,81 +1458,90 @@
 #define	W218X_GPIO_CNTL4_UNK26_SHIFT								26
 
 /* GPIO 0-15 pad function select, 2 bits per GPIO (bits 2n+1:2n); 2 = CLI, 1 or 3 = PWM (ati_cli_set_data_width, ati_pwm_configure) */
-#define	W218X_MMREG_44C												0x044C
-#define	W218X_MMREG_44C_GPIO0_FUNC									GENMASK(1, 0)
-#define	W218X_MMREG_44C_GPIO0_FUNC_SHIFT							0
-#define	W218X_MMREG_44C_GPIO1_FUNC									GENMASK(3, 2)
-#define	W218X_MMREG_44C_GPIO1_FUNC_SHIFT							2
-#define	W218X_MMREG_44C_GPIO2_FUNC									GENMASK(5, 4)
-#define	W218X_MMREG_44C_GPIO2_FUNC_SHIFT							4
-#define	W218X_MMREG_44C_GPIO3_FUNC									GENMASK(7, 6)
-#define	W218X_MMREG_44C_GPIO3_FUNC_SHIFT							6
-#define	W218X_MMREG_44C_GPIO4_FUNC									GENMASK(9, 8)
-#define	W218X_MMREG_44C_GPIO4_FUNC_SHIFT							8
-#define	W218X_MMREG_44C_GPIO5_FUNC									GENMASK(11, 10)
-#define	W218X_MMREG_44C_GPIO5_FUNC_SHIFT							10
-#define	W218X_MMREG_44C_GPIO6_FUNC									GENMASK(13, 12)
-#define	W218X_MMREG_44C_GPIO6_FUNC_SHIFT							12
-#define	W218X_MMREG_44C_GPIO7_FUNC									GENMASK(15, 14)
-#define	W218X_MMREG_44C_GPIO7_FUNC_SHIFT							14
-#define	W218X_MMREG_44C_GPIO8_FUNC									GENMASK(17, 16)
-#define	W218X_MMREG_44C_GPIO8_FUNC_SHIFT							16
-#define	W218X_MMREG_44C_GPIO9_FUNC									GENMASK(19, 18)
-#define	W218X_MMREG_44C_GPIO9_FUNC_SHIFT							18
-#define	W218X_MMREG_44C_GPIO10_FUNC									GENMASK(21, 20)
-#define	W218X_MMREG_44C_GPIO10_FUNC_SHIFT							20
-#define	W218X_MMREG_44C_GPIO11_FUNC									GENMASK(23, 22)
-#define	W218X_MMREG_44C_GPIO11_FUNC_SHIFT							22
-#define	W218X_MMREG_44C_GPIO12_FUNC									GENMASK(25, 24)
-#define	W218X_MMREG_44C_GPIO12_FUNC_SHIFT							24
-#define	W218X_MMREG_44C_GPIO13_FUNC									GENMASK(27, 26)
-#define	W218X_MMREG_44C_GPIO13_FUNC_SHIFT							26
-#define	W218X_MMREG_44C_GPIO14_FUNC									GENMASK(29, 28)
-#define	W218X_MMREG_44C_GPIO14_FUNC_SHIFT							28
-#define	W218X_MMREG_44C_GPIO15_FUNC									GENMASK(31, 30)
-#define	W218X_MMREG_44C_GPIO15_FUNC_SHIFT							30
+#define	W218X_GPIO_FUNC1											0x044C
+#define	W218X_GPIO_FUNC1_GPIO0_FUNC									GENMASK(1, 0)
+#define	W218X_GPIO_FUNC1_GPIO0_FUNC_SHIFT							0
+#define	W218X_GPIO_FUNC1_GPIO1_FUNC									GENMASK(3, 2)
+#define	W218X_GPIO_FUNC1_GPIO1_FUNC_SHIFT							2
+#define	W218X_GPIO_FUNC1_GPIO2_FUNC									GENMASK(5, 4)
+#define	W218X_GPIO_FUNC1_GPIO2_FUNC_SHIFT							4
+#define	W218X_GPIO_FUNC1_GPIO3_FUNC									GENMASK(7, 6)
+#define	W218X_GPIO_FUNC1_GPIO3_FUNC_SHIFT							6
+#define	W218X_GPIO_FUNC1_GPIO4_FUNC									GENMASK(9, 8)
+#define	W218X_GPIO_FUNC1_GPIO4_FUNC_SHIFT							8
+#define	W218X_GPIO_FUNC1_GPIO5_FUNC									GENMASK(11, 10)
+#define	W218X_GPIO_FUNC1_GPIO5_FUNC_SHIFT							10
+#define	W218X_GPIO_FUNC1_GPIO6_FUNC									GENMASK(13, 12)
+#define	W218X_GPIO_FUNC1_GPIO6_FUNC_SHIFT							12
+#define	W218X_GPIO_FUNC1_GPIO7_FUNC									GENMASK(15, 14)
+#define	W218X_GPIO_FUNC1_GPIO7_FUNC_SHIFT							14
+#define	W218X_GPIO_FUNC1_GPIO8_FUNC									GENMASK(17, 16)
+#define	W218X_GPIO_FUNC1_GPIO8_FUNC_SHIFT							16
+#define	W218X_GPIO_FUNC1_GPIO9_FUNC									GENMASK(19, 18)
+#define	W218X_GPIO_FUNC1_GPIO9_FUNC_SHIFT							18
+#define	W218X_GPIO_FUNC1_GPIO10_FUNC								GENMASK(21, 20)
+#define	W218X_GPIO_FUNC1_GPIO10_FUNC_SHIFT							20
+#define	W218X_GPIO_FUNC1_GPIO11_FUNC								GENMASK(23, 22)
+#define	W218X_GPIO_FUNC1_GPIO11_FUNC_SHIFT							22
+#define	W218X_GPIO_FUNC1_GPIO12_FUNC								GENMASK(25, 24)
+#define	W218X_GPIO_FUNC1_GPIO12_FUNC_SHIFT							24
+#define	W218X_GPIO_FUNC1_GPIO13_FUNC								GENMASK(27, 26)
+#define	W218X_GPIO_FUNC1_GPIO13_FUNC_SHIFT							26
+#define	W218X_GPIO_FUNC1_GPIO14_FUNC								GENMASK(29, 28)
+#define	W218X_GPIO_FUNC1_GPIO14_FUNC_SHIFT							28
+#define	W218X_GPIO_FUNC1_GPIO15_FUNC								GENMASK(31, 30)
+#define	W218X_GPIO_FUNC1_GPIO15_FUNC_SHIFT							30
 
 /* GPIO 16-19 pad function select; 1 = PWM (ati_pwm_configure) */
-#define	W218X_MMREG_450												0x0450
-#define	W218X_MMREG_450_UNK0										GENMASK(13, 0)			 // Writable, reset 0x0
-#define	W218X_MMREG_450_UNK0_SHIFT									0
-#define	W218X_MMREG_450_GPIO16_FUNC									GENMASK(15, 14)			 // PWM1 output when 1
-#define	W218X_MMREG_450_GPIO16_FUNC_SHIFT							14
-#define	W218X_MMREG_450_GPIO16_FUNC_PWM								0x4000
-#define	W218X_MMREG_450_UNK16										GENMASK(17, 16)			 // Writable, reset 0x0
-#define	W218X_MMREG_450_UNK16_SHIFT									16
-#define	W218X_MMREG_450_GPIO17_FUNC									GENMASK(19, 18)			 // PWM2 output when 1
-#define	W218X_MMREG_450_GPIO17_FUNC_SHIFT							18
-#define	W218X_MMREG_450_GPIO17_FUNC_PWM								0x40000
-#define	W218X_MMREG_450_GPIO18_FUNC									GENMASK(21, 20)			 // PWM3 output when 1
-#define	W218X_MMREG_450_GPIO18_FUNC_SHIFT							20
-#define	W218X_MMREG_450_GPIO18_FUNC_PWM								0x100000
-#define	W218X_MMREG_450_GPIO19_FUNC									GENMASK(23, 22)			 // PWM4 output when 1
-#define	W218X_MMREG_450_GPIO19_FUNC_SHIFT							22
-#define	W218X_MMREG_450_GPIO19_FUNC_PWM								0x400000
-#define	W218X_MMREG_450_UNK24										GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_MMREG_450_UNK24_SHIFT									24
+#define	W218X_GPIO_FUNC2											0x0450
+#define	W218X_GPIO_FUNC2_UNK0										GENMASK(13, 0)			 // Writable, reset 0x0
+#define	W218X_GPIO_FUNC2_UNK0_SHIFT									0
+#define	W218X_GPIO_FUNC2_GPIO16_FUNC								GENMASK(15, 14)			 // PWM1 output when 1
+#define	W218X_GPIO_FUNC2_GPIO16_FUNC_SHIFT							14
+#define	W218X_GPIO_FUNC2_GPIO16_FUNC_PWM							0x4000
+#define	W218X_GPIO_FUNC2_UNK16										GENMASK(17, 16)			 // Writable, reset 0x0
+#define	W218X_GPIO_FUNC2_UNK16_SHIFT								16
+#define	W218X_GPIO_FUNC2_GPIO17_FUNC								GENMASK(19, 18)			 // PWM2 output when 1
+#define	W218X_GPIO_FUNC2_GPIO17_FUNC_SHIFT							18
+#define	W218X_GPIO_FUNC2_GPIO17_FUNC_PWM							0x40000
+#define	W218X_GPIO_FUNC2_GPIO18_FUNC								GENMASK(21, 20)			 // PWM3 output when 1
+#define	W218X_GPIO_FUNC2_GPIO18_FUNC_SHIFT							20
+#define	W218X_GPIO_FUNC2_GPIO18_FUNC_PWM							0x100000
+#define	W218X_GPIO_FUNC2_GPIO19_FUNC								GENMASK(23, 22)			 // PWM4 output when 1
+#define	W218X_GPIO_FUNC2_GPIO19_FUNC_SHIFT							22
+#define	W218X_GPIO_FUNC2_GPIO19_FUNC_PWM							0x400000
+#define	W218X_GPIO_FUNC2_UNK24										GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_GPIO_FUNC2_UNK24_SHIFT								24
 
 /* Straps; bits 27:24 are writable, writing 1 to bit 28 cuts the host off the chip (ati-reg-probe-bits) */
-#define	W218X_MMREG_458												0x0458
-#define	W218X_MMREG_458_UNK0										GENMASK(21, 0)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_MMREG_458_UNK0_SHIFT									0
-#define	W218X_MMREG_458_XCLK_SRC									BIT(22)					 // 0: the PLL_32 runs from the 32 kHz clock, 1: direct crystal (ati_initialize_clock_parameters)
-#define	W218X_MMREG_458_UNK23										BIT(23)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_MMREG_458_UNK24										GENMASK(27, 24)			 // Writable, reset 0x0
-#define	W218X_MMREG_458_UNK24_SHIFT									24
-#define	W218X_MMREG_458_UNK28										BIT(28)					 // Writing 1 cuts the host off the chip until it is powered up again (ati-reg-probe-bits)
-#define	W218X_MMREG_458_UNK29										GENMASK(31, 29)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_MMREG_458_UNK29_SHIFT									29
+#define	W218X_STRAPS												0x0458
+#define	W218X_STRAPS_UNK0											GENMASK(21, 0)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_STRAPS_UNK0_SHIFT										0
+#define	W218X_STRAPS_XCLK_SRC										BIT(22)					 // 0: the PLL_32 runs from the 32 kHz clock, 1: direct crystal (ati_initialize_clock_parameters)
+#define	W218X_STRAPS_UNK23											BIT(23)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_STRAPS_UNK24											GENMASK(27, 24)			 // Writable, reset 0x0
+#define	W218X_STRAPS_UNK24_SHIFT									24
+#define	W218X_STRAPS_UNK28											BIT(28)					 // Writing 1 cuts the host off the chip until it is powered up again (ati-reg-probe-bits)
+#define	W218X_STRAPS_UNK29											GENMASK(31, 29)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_STRAPS_UNK29_SHIFT									29
+
+/* 6-bit RGB panel interface; not probed */
+#define	W218X_RGB6_CNTL												0x046C
+#define	W218X_RGB6_CNTL_RGB6_EN										BIT(0)					 // OEM rgb6BitEnable
+#define	W218X_RGB6_CNTL_RGB6_IO_SELECT								GENMASK(2, 1)			 // OEM rgb6BitIoSelect
+#define	W218X_RGB6_CNTL_RGB6_IO_SELECT_SHIFT						1
+#define	W218X_RGB6_CNTL_RGB6_IO_SELECT_LCDD_5_0						0x0
+#define	W218X_RGB6_CNTL_RGB6_IO_SELECT_LCDD_11_6					0x2
+#define	W218X_RGB6_CNTL_RGB6_IO_SELECT_LCDD_17_12					0x4
 
 /* LCD pad input enables (srmgpiov3 op 1) */
-#define	W218X_MMREG_470												0x0470
-#define	W218X_MMREG_470_LCD_PAD_IE									GENMASK(25, 0)			 // Bit n = LCDD n (17:0); LS 18, GS 19, SS 20, pad 0x77 21, pad 0x78 22, DCLK 23, GCLK 24, pad 0x79 25
-#define	W218X_MMREG_470_LCD_PAD_IE_SHIFT							0
-#define	W218X_MMREG_470_UNK26										GENMASK(31, 26)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_MMREG_470_UNK26_SHIFT									26
+#define	W218X_LCD_PAD_IE											0x0470
+#define	W218X_LCD_PAD_IE_PADS										GENMASK(25, 0)			 // Bit n = LCDD n (17:0); LS 18, GS 19, SS 20, pad 0x77 21, pad 0x78 22, DCLK 23, GCLK 24, pad 0x79 25
+#define	W218X_LCD_PAD_IE_PADS_SHIFT									0
+#define	W218X_LCD_PAD_IE_UNK26										GENMASK(31, 26)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_LCD_PAD_IE_UNK26_SHIFT								26
 
-/* LCD pad control, srmgpiov3 op 5; same bit per pad as MMREG_470 */
+/* LCD pad control, srmgpiov3 op 5; same bit per pad as LCD_PAD_IE */
 #define	W218X_MMREG_478												0x0478
 #define	W218X_MMREG_478_UNK0										GENMASK(25, 0)			 // Function unknown
 #define	W218X_MMREG_478_UNK0_SHIFT									0
@@ -1545,26 +1563,26 @@
 #define	W218X_MMREG_488_UNK18_SHIFT									18
 
 /* LCD pad GPIO output levels */
-#define	W218X_MMREG_48C												0x048C
-#define	W218X_MMREG_48C_LCD_PAD_OUT									GENMASK(25, 0)			 // Bit n = srmgpiov3 LCD pad n: LCDD0-17 in bits 17:0, DCLK 18, SS 19, LS 20, GS 21, GCLK 22, pads 0x77-0x79 in 23-25
-#define	W218X_MMREG_48C_LCD_PAD_OUT_SHIFT							0
-#define	W218X_MMREG_48C_UNK26										GENMASK(30, 26)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_MMREG_48C_UNK26_SHIFT									26
-#define	W218X_MMREG_48C_LCD_PAD_GPIO_ALL							BIT(31)					 // Put every LCD pad in GPIO mode; used instead of MMREG_494 on revision 0 chips
+#define	W218X_LCD_PAD_OUT											0x048C
+#define	W218X_LCD_PAD_OUT_PADS										GENMASK(25, 0)			 // Bit n = srmgpiov3 LCD pad n: LCDD0-17 in bits 17:0, DCLK 18, SS 19, LS 20, GS 21, GCLK 22, pads 0x77-0x79 in 23-25
+#define	W218X_LCD_PAD_OUT_PADS_SHIFT								0
+#define	W218X_LCD_PAD_OUT_UNK26										GENMASK(30, 26)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_LCD_PAD_OUT_UNK26_SHIFT								26
+#define	W218X_LCD_PAD_OUT_GPIO_ALL									BIT(31)					 // Put every LCD pad in GPIO mode; used instead of LCD_PAD_GPIO on revision 0 chips
 
 /* LCD pad input levels, read only */
-#define	W218X_MMREG_490												0x0490
-#define	W218X_MMREG_490_LCD_PAD_IN									GENMASK(25, 0)			 // Bit n = srmgpiov3 LCD pad n: LCDD0-17 in bits 17:0, DCLK 18, SS 19, LS 20, GS 21, GCLK 22, pads 0x77-0x79 in 23-25
-#define	W218X_MMREG_490_LCD_PAD_IN_SHIFT							0
-#define	W218X_MMREG_490_UNK26										GENMASK(31, 26)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_MMREG_490_UNK26_SHIFT									26
+#define	W218X_LCD_PAD_IN											0x0490
+#define	W218X_LCD_PAD_IN_PADS										GENMASK(25, 0)			 // Bit n = srmgpiov3 LCD pad n: LCDD0-17 in bits 17:0, DCLK 18, SS 19, LS 20, GS 21, GCLK 22, pads 0x77-0x79 in 23-25
+#define	W218X_LCD_PAD_IN_PADS_SHIFT									0
+#define	W218X_LCD_PAD_IN_UNK26										GENMASK(31, 26)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_LCD_PAD_IN_UNK26_SHIFT								26
 
-/* Per-pad GPIO mode: a set bit drives that LCD pad from MMREG_48C while the others stay with the CLI core (ati_gpio_apply) */
-#define	W218X_MMREG_494												0x0494
-#define	W218X_MMREG_494_LCD_PAD_GPIO								GENMASK(25, 0)			 // Bit n = srmgpiov3 LCD pad n: LCDD0-17 in bits 17:0, DCLK 18, SS 19, LS 20, GS 21, GCLK 22, pads 0x77-0x79 in 23-25
-#define	W218X_MMREG_494_LCD_PAD_GPIO_SHIFT							0
-#define	W218X_MMREG_494_UNK26										GENMASK(31, 26)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_MMREG_494_UNK26_SHIFT									26
+/* Per-pad GPIO mode: a set bit drives that LCD pad from LCD_PAD_OUT while the others stay with the CLI core (ati_gpio_apply) */
+#define	W218X_LCD_PAD_GPIO											0x0494
+#define	W218X_LCD_PAD_GPIO_PADS										GENMASK(25, 0)			 // Bit n = srmgpiov3 LCD pad n: LCDD0-17 in bits 17:0, DCLK 18, SS 19, LS 20, GS 21, GCLK 22, pads 0x77-0x79 in 23-25
+#define	W218X_LCD_PAD_GPIO_PADS_SHIFT								0
+#define	W218X_LCD_PAD_GPIO_UNK26									GENMASK(31, 26)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_LCD_PAD_GPIO_UNK26_SHIFT								26
 
 /* Display status; bit 10 active vertical, bit 16 CLI clock selected */
 #define	W218X_GEN_STATUS											0x04B0
@@ -1836,6 +1854,135 @@
 #define	W218X_DISP_YUV_CNTL_UNK4									GENMASK(31, 4)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_DISP_YUV_CNTL_UNK4_SHIFT								4
 
+/* Gamma correction enables (W2294 TRM 3.10.3.4 GAMMA CTRL); not probed */
+#define	W218X_GAMMA_CNTL											0x0598
+#define	W218X_GAMMA_CNTL_GRAPHIC_EN									BIT(0)					 // Graphics; set for rgbGammaSelect 2 and 3
+#define	W218X_GAMMA_CNTL_OV1_EN										BIT(1)					 // Overlay 1; set with OV2_EN for rgbGammaSelect 1 and 3
+#define	W218X_GAMMA_CNTL_OV2_EN										BIT(2)					 // Overlay 2
+
+/* Red curve points 1-4, Marvin layout; OEM redGammaValue1; not probed */
+#define	W218X_GAMMA_VALUE1											0x059C
+#define	W218X_GAMMA_VALUE1_GAMMA1									GENMASK(7, 0)
+#define	W218X_GAMMA_VALUE1_GAMMA1_SHIFT								0
+#define	W218X_GAMMA_VALUE1_GAMMA2									GENMASK(15, 8)
+#define	W218X_GAMMA_VALUE1_GAMMA2_SHIFT								8
+#define	W218X_GAMMA_VALUE1_GAMMA3									GENMASK(23, 16)
+#define	W218X_GAMMA_VALUE1_GAMMA3_SHIFT								16
+#define	W218X_GAMMA_VALUE1_GAMMA4									GENMASK(31, 24)
+#define	W218X_GAMMA_VALUE1_GAMMA4_SHIFT								24
+
+/* Red curve points 5-8, Marvin layout; OEM redGammaValue2; not probed */
+#define	W218X_GAMMA_VALUE2											0x05A0
+#define	W218X_GAMMA_VALUE2_GAMMA5									GENMASK(7, 0)
+#define	W218X_GAMMA_VALUE2_GAMMA5_SHIFT								0
+#define	W218X_GAMMA_VALUE2_GAMMA6									GENMASK(15, 8)
+#define	W218X_GAMMA_VALUE2_GAMMA6_SHIFT								8
+#define	W218X_GAMMA_VALUE2_GAMMA7									GENMASK(23, 16)
+#define	W218X_GAMMA_VALUE2_GAMMA7_SHIFT								16
+#define	W218X_GAMMA_VALUE2_GAMMA8									GENMASK(31, 24)
+#define	W218X_GAMMA_VALUE2_GAMMA8_SHIFT								24
+
+/* Red curve segment slopes, Marvin layout; OEM redGammaSlope; not probed */
+#define	W218X_GAMMA_SLOPE											0x05A4
+#define	W218X_GAMMA_SLOPE_SLOPE1									GENMASK(2, 0)
+#define	W218X_GAMMA_SLOPE_SLOPE1_SHIFT								0
+#define	W218X_GAMMA_SLOPE_SLOPE2									GENMASK(5, 3)
+#define	W218X_GAMMA_SLOPE_SLOPE2_SHIFT								3
+#define	W218X_GAMMA_SLOPE_SLOPE3									GENMASK(8, 6)
+#define	W218X_GAMMA_SLOPE_SLOPE3_SHIFT								6
+#define	W218X_GAMMA_SLOPE_SLOPE4									GENMASK(11, 9)
+#define	W218X_GAMMA_SLOPE_SLOPE4_SHIFT								9
+#define	W218X_GAMMA_SLOPE_SLOPE5									GENMASK(14, 12)
+#define	W218X_GAMMA_SLOPE_SLOPE5_SHIFT								12
+#define	W218X_GAMMA_SLOPE_SLOPE6									GENMASK(17, 15)
+#define	W218X_GAMMA_SLOPE_SLOPE6_SHIFT								15
+#define	W218X_GAMMA_SLOPE_SLOPE7									GENMASK(20, 18)
+#define	W218X_GAMMA_SLOPE_SLOPE7_SHIFT								18
+#define	W218X_GAMMA_SLOPE_SLOPE8									GENMASK(23, 21)
+#define	W218X_GAMMA_SLOPE_SLOPE8_SHIFT								21
+
+/* Green curve points 1-4, Marvin layout; OEM greenGammaValue1; not probed */
+#define	W218X_GAMMA_VALUE1_GREEN									0x05A8
+#define	W218X_GAMMA_VALUE1_GREEN_GAMMA1								GENMASK(7, 0)
+#define	W218X_GAMMA_VALUE1_GREEN_GAMMA1_SHIFT						0
+#define	W218X_GAMMA_VALUE1_GREEN_GAMMA2								GENMASK(15, 8)
+#define	W218X_GAMMA_VALUE1_GREEN_GAMMA2_SHIFT						8
+#define	W218X_GAMMA_VALUE1_GREEN_GAMMA3								GENMASK(23, 16)
+#define	W218X_GAMMA_VALUE1_GREEN_GAMMA3_SHIFT						16
+#define	W218X_GAMMA_VALUE1_GREEN_GAMMA4								GENMASK(31, 24)
+#define	W218X_GAMMA_VALUE1_GREEN_GAMMA4_SHIFT						24
+
+/* Green curve points 5-8, Marvin layout; OEM greenGammaValue2; not probed */
+#define	W218X_GAMMA_VALUE2_GREEN									0x05AC
+#define	W218X_GAMMA_VALUE2_GREEN_GAMMA5								GENMASK(7, 0)
+#define	W218X_GAMMA_VALUE2_GREEN_GAMMA5_SHIFT						0
+#define	W218X_GAMMA_VALUE2_GREEN_GAMMA6								GENMASK(15, 8)
+#define	W218X_GAMMA_VALUE2_GREEN_GAMMA6_SHIFT						8
+#define	W218X_GAMMA_VALUE2_GREEN_GAMMA7								GENMASK(23, 16)
+#define	W218X_GAMMA_VALUE2_GREEN_GAMMA7_SHIFT						16
+#define	W218X_GAMMA_VALUE2_GREEN_GAMMA8								GENMASK(31, 24)
+#define	W218X_GAMMA_VALUE2_GREEN_GAMMA8_SHIFT						24
+
+/* Green curve segment slopes, Marvin layout; OEM greenGammaSlope; not probed */
+#define	W218X_GAMMA_SLOPE_GREEN										0x05B0
+#define	W218X_GAMMA_SLOPE_GREEN_SLOPE1								GENMASK(2, 0)
+#define	W218X_GAMMA_SLOPE_GREEN_SLOPE1_SHIFT						0
+#define	W218X_GAMMA_SLOPE_GREEN_SLOPE2								GENMASK(5, 3)
+#define	W218X_GAMMA_SLOPE_GREEN_SLOPE2_SHIFT						3
+#define	W218X_GAMMA_SLOPE_GREEN_SLOPE3								GENMASK(8, 6)
+#define	W218X_GAMMA_SLOPE_GREEN_SLOPE3_SHIFT						6
+#define	W218X_GAMMA_SLOPE_GREEN_SLOPE4								GENMASK(11, 9)
+#define	W218X_GAMMA_SLOPE_GREEN_SLOPE4_SHIFT						9
+#define	W218X_GAMMA_SLOPE_GREEN_SLOPE5								GENMASK(14, 12)
+#define	W218X_GAMMA_SLOPE_GREEN_SLOPE5_SHIFT						12
+#define	W218X_GAMMA_SLOPE_GREEN_SLOPE6								GENMASK(17, 15)
+#define	W218X_GAMMA_SLOPE_GREEN_SLOPE6_SHIFT						15
+#define	W218X_GAMMA_SLOPE_GREEN_SLOPE7								GENMASK(20, 18)
+#define	W218X_GAMMA_SLOPE_GREEN_SLOPE7_SHIFT						18
+#define	W218X_GAMMA_SLOPE_GREEN_SLOPE8								GENMASK(23, 21)
+#define	W218X_GAMMA_SLOPE_GREEN_SLOPE8_SHIFT						21
+
+/* Blue curve points 1-4, Marvin layout; OEM blueGammaValue1; not probed */
+#define	W218X_GAMMA_VALUE1_BLUE										0x05B4
+#define	W218X_GAMMA_VALUE1_BLUE_GAMMA1								GENMASK(7, 0)
+#define	W218X_GAMMA_VALUE1_BLUE_GAMMA1_SHIFT						0
+#define	W218X_GAMMA_VALUE1_BLUE_GAMMA2								GENMASK(15, 8)
+#define	W218X_GAMMA_VALUE1_BLUE_GAMMA2_SHIFT						8
+#define	W218X_GAMMA_VALUE1_BLUE_GAMMA3								GENMASK(23, 16)
+#define	W218X_GAMMA_VALUE1_BLUE_GAMMA3_SHIFT						16
+#define	W218X_GAMMA_VALUE1_BLUE_GAMMA4								GENMASK(31, 24)
+#define	W218X_GAMMA_VALUE1_BLUE_GAMMA4_SHIFT						24
+
+/* Blue curve points 5-8, Marvin layout; OEM blueGammaValue2; not probed */
+#define	W218X_GAMMA_VALUE2_BLUE										0x05B8
+#define	W218X_GAMMA_VALUE2_BLUE_GAMMA5								GENMASK(7, 0)
+#define	W218X_GAMMA_VALUE2_BLUE_GAMMA5_SHIFT						0
+#define	W218X_GAMMA_VALUE2_BLUE_GAMMA6								GENMASK(15, 8)
+#define	W218X_GAMMA_VALUE2_BLUE_GAMMA6_SHIFT						8
+#define	W218X_GAMMA_VALUE2_BLUE_GAMMA7								GENMASK(23, 16)
+#define	W218X_GAMMA_VALUE2_BLUE_GAMMA7_SHIFT						16
+#define	W218X_GAMMA_VALUE2_BLUE_GAMMA8								GENMASK(31, 24)
+#define	W218X_GAMMA_VALUE2_BLUE_GAMMA8_SHIFT						24
+
+/* Blue curve segment slopes, Marvin layout; OEM blueGammaSlope; not probed */
+#define	W218X_GAMMA_SLOPE_BLUE										0x05BC
+#define	W218X_GAMMA_SLOPE_BLUE_SLOPE1								GENMASK(2, 0)
+#define	W218X_GAMMA_SLOPE_BLUE_SLOPE1_SHIFT							0
+#define	W218X_GAMMA_SLOPE_BLUE_SLOPE2								GENMASK(5, 3)
+#define	W218X_GAMMA_SLOPE_BLUE_SLOPE2_SHIFT							3
+#define	W218X_GAMMA_SLOPE_BLUE_SLOPE3								GENMASK(8, 6)
+#define	W218X_GAMMA_SLOPE_BLUE_SLOPE3_SHIFT							6
+#define	W218X_GAMMA_SLOPE_BLUE_SLOPE4								GENMASK(11, 9)
+#define	W218X_GAMMA_SLOPE_BLUE_SLOPE4_SHIFT							9
+#define	W218X_GAMMA_SLOPE_BLUE_SLOPE5								GENMASK(14, 12)
+#define	W218X_GAMMA_SLOPE_BLUE_SLOPE5_SHIFT							12
+#define	W218X_GAMMA_SLOPE_BLUE_SLOPE6								GENMASK(17, 15)
+#define	W218X_GAMMA_SLOPE_BLUE_SLOPE6_SHIFT							15
+#define	W218X_GAMMA_SLOPE_BLUE_SLOPE7								GENMASK(20, 18)
+#define	W218X_GAMMA_SLOPE_BLUE_SLOPE7_SHIFT							18
+#define	W218X_GAMMA_SLOPE_BLUE_SLOPE8								GENMASK(23, 21)
+#define	W218X_GAMMA_SLOPE_BLUE_SLOPE8_SHIFT							21
+
 /* Display clock control (shadow in the driver context); no RUNNING bit is ever polled */
 #define	W218X_DISP_CLK_CNTL											0x05C0
 #define	W218X_DISP_CLK_CNTL_CLK_EN									GENMASK(1, 0)			 // Display clocks on, set and cleared together (ati_set_display_clock_gate)
@@ -2092,11 +2239,11 @@
 #define	W218X_OV1_SCALE_CNTL_SCALE_EN								BIT(0)					 // Step through the source by OV1_H_STEP and OV1_V_STEP
 #define	W218X_OV1_SCALE_CNTL_UNK1									GENMASK(3, 1)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_OV1_SCALE_CNTL_UNK1_SHIFT								1
-#define	W218X_OV1_SCALE_CNTL_UNK4									BIT(4)					 // Firmware overlay flag 4
+#define	W218X_OV1_SCALE_CNTL_FILTER_HORZ							BIT(4)					 // AHIFLAG_FILTER_HORZ
 #define	W218X_OV1_SCALE_CNTL_UNK5									BIT(5)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_OV1_SCALE_CNTL_UNK6									BIT(6)					 // Firmware overlay flag 8
+#define	W218X_OV1_SCALE_CNTL_FILTER_VERT							BIT(6)					 // AHIFLAG_FILTER_VERT; the firmware also sets it for a wide window
 #define	W218X_OV1_SCALE_CNTL_UNK7									BIT(7)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_OV1_SCALE_CNTL_UNK8									BIT(8)					 // Firmware overlay flag 0x10
+#define	W218X_OV1_SCALE_CNTL_ROTATE_PERF_MODE						BIT(8)					 // AHIFLAG_ROTATE_PERF_MODE: less bandwidth for 90 and 270 degrees with downscaling
 #define	W218X_OV1_SCALE_CNTL_UNK9									GENMASK(31, 9)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_OV1_SCALE_CNTL_UNK9_SHIFT								9
 
@@ -2261,7 +2408,7 @@
 #define	W218X_CLI_PORT_CNTL_LCD_BUS_WIDTH_SHIFT						2
 #define	W218X_CLI_PORT_CNTL_UNK4									BIT(4)					 // Set only for the RGB format pair (5, 3) by property RGB_FORMAT
 #define	W218X_CLI_PORT_CNTL_UNK5									BIT(5)					 // Cleared by property RGB_FORMAT
-#define	W218X_CLI_PORT_CNTL_UNK6									BIT(6)					 // OEM tftCliSwapWeWithCsb by field order (guess)
+#define	W218X_CLI_PORT_CNTL_SWAP_WE_WITH_CSB						BIT(6)					 // OEM tftCliSwapWeWithCsb
 #define	W218X_CLI_PORT_CNTL_UNK7									BIT(7)					 // Writable, reset 0
 #define	W218X_CLI_PORT_CNTL_UNK8									BIT(8)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CLI_PORT_CNTL_REDBLUE_SWAP							BIT(9)					 // ASIC_PROP_CLI_REDBLUE_SWAP
@@ -2269,7 +2416,7 @@
 #define	W218X_CLI_PORT_CNTL_RGB_FORMAT								GENMASK(13, 11)			 // ASIC_PROP_CLI_RGB_FORMAT: format 0 as 7, 2 as 3, 3 as 0, 5 as 1
 #define	W218X_CLI_PORT_CNTL_RGB_FORMAT_SHIFT						11
 #define	W218X_CLI_PORT_CNTL_COMMAND_IMAGE_PHASE_INVERT				BIT(14)					 // ASIC_PROP_CLI_COMMAND_IMAGE_PHASE_INVERT
-#define	W218X_CLI_PORT_CNTL_UNK15									BIT(15)					 // OEM tftCliChipSelectInvert by field order (guess)
+#define	W218X_CLI_PORT_CNTL_CHIP_SELECT_INVERT						BIT(15)					 // OEM tftCliChipSelectInvert: 0 active low
 #define	W218X_CLI_PORT_CNTL_WRITE_ENABLE_INVERT						BIT(16)					 // ASIC_PROP_CLI_WRITE_ENABLE_INVERT
 #define	W218X_CLI_PORT_CNTL_UNK17									BIT(17)					 // Writable, reset 0
 #define	W218X_CLI_PORT_CNTL_SOFTWARE_PACK_DATA						BIT(18)					 // ASIC_PROP_CLI_SOFTWARE_PACK_DATA
@@ -2283,18 +2430,18 @@
 #define	W218X_CLI_PORT_CNTL_COMMAND_SWAP_MODE1						BIT(30)					 // ASIC_PROP_CLI_COMMAND_SWAP argument 1
 #define	W218X_CLI_PORT_CNTL_DATA_SWAP_MODE1							BIT(31)					 // ASIC_PROP_CLI_DATA_SWAP argument 1
 
-/* CLI port configuration; firmware property 0x4000B (AHI ASIC_PROP_CLI_SUBDISPLAYSIGNALADJUST) writes it */
-#define	W218X_MMREG_77C												0x077C
-#define	W218X_MMREG_77C_UNK0										GENMASK(7, 0)			 // Writable, reset 0x55
-#define	W218X_MMREG_77C_UNK0_SHIFT									0
-#define	W218X_MMREG_77C_UNK8										GENMASK(10, 8)			 // Copied from TFT_CLI_SIGNAL_ADJUST in CLI bypass
-#define	W218X_MMREG_77C_UNK8_SHIFT									8
-#define	W218X_MMREG_77C_UNK11										GENMASK(13, 11)			 // Copied from TFT_CLI_SIGNAL_ADJUST in CLI bypass
-#define	W218X_MMREG_77C_UNK11_SHIFT									11
-#define	W218X_MMREG_77C_UNK14										GENMASK(16, 14)			 // Writable, reset 0x0
-#define	W218X_MMREG_77C_UNK14_SHIFT									14
-#define	W218X_MMREG_77C_UNK17										GENMASK(31, 17)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_MMREG_77C_UNK17_SHIFT									17
+/* CLI signal timing, TFT_CLI_SIGNAL_ADJUST layout; firmware property 0x4000B (AHI ASIC_PROP_CLI_SUBDISPLAYSIGNALADJUST) writes it */
+#define	W218X_CLI_SIGNAL_ADJUST										0x077C
+#define	W218X_CLI_SIGNAL_ADJUST_UNK0								GENMASK(7, 0)			 // Writable, reset 0x55
+#define	W218X_CLI_SIGNAL_ADJUST_UNK0_SHIFT							0
+#define	W218X_CLI_SIGNAL_ADJUST_UNK8								GENMASK(10, 8)			 // Copied from TFT_CLI_SIGNAL_ADJUST in CLI bypass
+#define	W218X_CLI_SIGNAL_ADJUST_UNK8_SHIFT							8
+#define	W218X_CLI_SIGNAL_ADJUST_UNK11								GENMASK(13, 11)			 // Copied from TFT_CLI_SIGNAL_ADJUST in CLI bypass
+#define	W218X_CLI_SIGNAL_ADJUST_UNK11_SHIFT							11
+#define	W218X_CLI_SIGNAL_ADJUST_UNK14								GENMASK(16, 14)			 // Writable, reset 0x0
+#define	W218X_CLI_SIGNAL_ADJUST_UNK14_SHIFT							14
+#define	W218X_CLI_SIGNAL_ADJUST_UNK17								GENMASK(31, 17)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_CLI_SIGNAL_ADJUST_UNK17_SHIFT							17
 
 /* CLI data source address */
 #define	W218X_CLI_DATA_OFFSET										0x0780
@@ -2394,7 +2541,7 @@
 #define	W218X_TFT_CLI_PORT_CNTL_LCD_BUS_WIDTH_SHIFT					2
 #define	W218X_TFT_CLI_PORT_CNTL_UNK4								GENMASK(5, 4)			 // Writable, reset 0x0
 #define	W218X_TFT_CLI_PORT_CNTL_UNK4_SHIFT							4
-#define	W218X_TFT_CLI_PORT_CNTL_UNK6								BIT(6)					 // OEM tftCliSwapWeWithCsb by field order (guess)
+#define	W218X_TFT_CLI_PORT_CNTL_SWAP_WE_WITH_CSB					BIT(6)					 // OEM tftCliSwapWeWithCsb
 #define	W218X_TFT_CLI_PORT_CNTL_UNK7								BIT(7)					 // Writable, reset 0
 #define	W218X_TFT_CLI_PORT_CNTL_UNK8								BIT(8)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_TFT_CLI_PORT_CNTL_REDBLUE_SWAP						BIT(9)
@@ -2402,7 +2549,7 @@
 #define	W218X_TFT_CLI_PORT_CNTL_RGB_FORMAT							GENMASK(13, 11)			 // From LCD_FORMAT: 0 -> 3, 1 -> 0, 3 -> 1, 4 with NATIVE_666
 #define	W218X_TFT_CLI_PORT_CNTL_RGB_FORMAT_SHIFT					11
 #define	W218X_TFT_CLI_PORT_CNTL_COMMAND_IMAGE_PHASE_INVERT			BIT(14)
-#define	W218X_TFT_CLI_PORT_CNTL_UNK15								BIT(15)					 // OEM tftCliChipSelectInvert by field order (guess)
+#define	W218X_TFT_CLI_PORT_CNTL_CHIP_SELECT_INVERT					BIT(15)					 // OEM tftCliChipSelectInvert: 0 active low
 #define	W218X_TFT_CLI_PORT_CNTL_WRITE_ENABLE_INVERT					BIT(16)
 #define	W218X_TFT_CLI_PORT_CNTL_UNK17								BIT(17)					 // Writable, reset 0
 #define	W218X_TFT_CLI_PORT_CNTL_SOFTWARE_PACK_DATA					BIT(18)
@@ -2589,6 +2736,12 @@
 #define	W218X_VIP_FIFO_CNTL_UNK5									GENMASK(31, 5)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_VIP_FIFO_CNTL_UNK5_SHIFT								5
 
+/* VIP status; not probed */
+#define	W218X_VIP_STA												0x0828
+#define	W218X_VIP_STA_OVERFLOW										BIT(0)					 // Marvin map
+#define	W218X_VIP_STA_FLUSH_ERROR									BIT(1)					 // Marvin map
+#define	W218X_VIP_STA_UNK8											BIT(8)					 // Cleared by the flash controller init
+
 /* Not referenced by host firmware; reset 0x200 */
 #define	W218X_MMREG_82C												0x082C
 #define	W218X_MMREG_82C_UNK0										GENMASK(8, 0)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
@@ -2641,6 +2794,10 @@
 #define	W218X_CAMERA_CNTL_UNK18										GENMASK(31, 18)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CAMERA_CNTL_UNK18_SHIFT								18
 
+/* Camera flash start (flashlight_v3.cpp); not probed */
+#define	W218X_FLASH_START											0x0858
+#define	W218X_FLASH_START_START										BIT(0)					 // Set after the flash setup, cleared to stop
+
 /* Camera flash controller (W2294 TRM section 3 flash control: VSYNC or FLASH_IN trigger, preflash and mainflash delays, pulse counts, frames to capture; FLASH_OUT on GPIO17, GPIO18 or GPIO3); OEM flashGpioPin, flashPinPolarity */
 #define	W218X_FLASH_CNTL											0x085C
 #define	W218X_FLASH_CNTL_UNK0										BIT(0)					 // Set from an extra OEM camera field
@@ -2651,16 +2808,49 @@
 #define	W218X_FLASH_CNTL_FLASH_OUT_GPIO17_POL						BIT(5)
 #define	W218X_FLASH_CNTL_FLASH_OUT_GPIO18_EN						BIT(6)					 // Flash on GPIO18
 #define	W218X_FLASH_CNTL_FLASH_OUT_GPIO18_POL						BIT(7)
-#define	W218X_FLASH_CNTL_UNK8										GENMASK(15, 8)			 // Count - 1 (guess)
-#define	W218X_FLASH_CNTL_UNK8_SHIFT									8
+#define	W218X_FLASH_CNTL_FRAMES_PREFLASH_TO_MAINFLASH				GENMASK(15, 8)			 // AHI redEyeSkipFrame; read back plus 1
+#define	W218X_FLASH_CNTL_FRAMES_PREFLASH_TO_MAINFLASH_SHIFT			8
 #define	W218X_FLASH_CNTL_UNK16										GENMASK(23, 16)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_FLASH_CNTL_UNK16_SHIFT								16
-#define	W218X_FLASH_CNTL_UNK24										GENMASK(27, 24)			 // Value - 1 (guess)
-#define	W218X_FLASH_CNTL_UNK24_SHIFT								24
+#define	W218X_FLASH_CNTL_FRAMES_FLASH_TO_CAPTURE					GENMASK(27, 24)			 // AHI flashSkipFrame; read back plus 1
+#define	W218X_FLASH_CNTL_FRAMES_FLASH_TO_CAPTURE_SHIFT				24
 #define	W218X_FLASH_CNTL_UNK28										BIT(28)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_FLASH_CNTL_FLASH_OUT_GPIO3_EN							BIT(29)					 // Flash on GPIO3
 #define	W218X_FLASH_CNTL_FLASH_OUT_GPIO3_POL						BIT(30)
 #define	W218X_FLASH_CNTL_FLASH_RESET								BIT(31)					 // Holds the flash controller in reset (W2294 TRM); set at init and after flash off, cleared before capture
+
+/* Camera flash time base; not probed */
+#define	W218X_FLASH_TICK											0x0860
+#define	W218X_FLASH_TICK_TICK_DIV									GENMASK(15, 0)			 // VIPCLK periods per tick; the firmware writes VIPCLK in kHz for a 1 ms tick
+#define	W218X_FLASH_TICK_TICK_DIV_SHIFT								0
+
+/* Preflash (red-eye) pulse timing in ticks; not probed */
+#define	W218X_PREFLASH_PULSE										0x0864
+#define	W218X_PREFLASH_PULSE_PULSE_DELAY							GENMASK(15, 0)			 // AHI redEyePulseDelay, the pause between pulses
+#define	W218X_PREFLASH_PULSE_PULSE_DELAY_SHIFT						0
+#define	W218X_PREFLASH_PULSE_PULSE_WIDTH							GENMASK(31, 16)			 // AHI redEyePulseWidth
+#define	W218X_PREFLASH_PULSE_PULSE_WIDTH_SHIFT						16
+
+/* Main flash pulse timing in ticks; not probed */
+#define	W218X_FLASH_PULSE											0x0868
+#define	W218X_FLASH_PULSE_UNK0										GENMASK(15, 0)			 // Written 0; the firmware reads flashPulseDelay back from here although it writes it to 0x86C
+#define	W218X_FLASH_PULSE_UNK0_SHIFT								0
+#define	W218X_FLASH_PULSE_PULSE_WIDTH								GENMASK(31, 16)			 // AHI flashPulseWidth
+#define	W218X_FLASH_PULSE_PULSE_WIDTH_SHIFT							16
+
+/* Main flash delay in ticks; not probed */
+#define	W218X_FLASH_DELAY											0x086C
+#define	W218X_FLASH_DELAY_UNK0										GENMASK(15, 0)			 // Written 0
+#define	W218X_FLASH_DELAY_UNK0_SHIFT								0
+#define	W218X_FLASH_DELAY_FLASH_DELAY								GENMASK(31, 16)			 // AHI flashPulseDelay, from the VSYNC
+#define	W218X_FLASH_DELAY_FLASH_DELAY_SHIFT							16
+
+/* Camera flash pulse counts; not probed */
+#define	W218X_FLASH_PULSE_COUNT										0x0870
+#define	W218X_FLASH_PULSE_COUNT_PREFLASH_PULSES						GENMASK(7, 0)			 // AHI redEyePulseCount, at most 15; read back plus 1
+#define	W218X_FLASH_PULSE_COUNT_PREFLASH_PULSES_SHIFT				0
+#define	W218X_FLASH_PULSE_COUNT_UNK8								GENMASK(15, 8)			 // Written 1
+#define	W218X_FLASH_PULSE_COUNT_UNK8_SHIFT							8
 
 /* SD pad drive strength (srmiodrv SetIODrvSDCClck/Cmd/Dq); same layout as Marvin */
 #define	W218X_SD_IO_CNTL											0x0908
@@ -2722,6 +2912,13 @@
 #define	W218X_MMREG_914_UNK0_SHIFT									0
 #define	W218X_MMREG_914_UNK21										GENMASK(31, 21)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_MMREG_914_UNK21_SHIFT									21
+
+/* Media DSP power (ASIC_ACTION_PWRMGT_VCOD_PWR_SET): two enables, each sets a pair of bits; not probed */
+#define	W218X_VCOD_PWR_CNTL											0x0A54
+#define	W218X_VCOD_PWR_CNTL_ENABLE0									BIT(0)					 // First enable; set around audio DSP use
+#define	W218X_VCOD_PWR_CNTL_ENABLE0_B								BIT(8)					 // Written with ENABLE0
+#define	W218X_VCOD_PWR_CNTL_ENABLE1_B								BIT(16)					 // Written with ENABLE1
+#define	W218X_VCOD_PWR_CNTL_ENABLE1									BIT(24)					 // Second enable
 
 /* No register of its own: reads return JM_CONTROL (ati-host reset table) */
 #define	W218X_MMREG_C00												0x0C00
@@ -2802,11 +2999,11 @@
 #define	W218X_JM_JPEG_CNT_UNK20_SHIFT								20
 
 /* JPEG output options */
-#define	W218X_MMREG_C24												0x0C24
-#define	W218X_MMREG_C24_UNK0										BIT(0)					 // Writable, reset 0
-#define	W218X_MMREG_C24_NV12										BIT(1)					 // Semi-planar NV12 output (ati_jpeg_set_output_format)
-#define	W218X_MMREG_C24_UNK2										GENMASK(31, 2)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_MMREG_C24_UNK2_SHIFT									2
+#define	W218X_JM_OUTPUT_CNTL										0x0C24
+#define	W218X_JM_OUTPUT_CNTL_UNK0									BIT(0)					 // Writable, reset 0
+#define	W218X_JM_OUTPUT_CNTL_NV12									BIT(1)					 // Semi-planar NV12 output (ati_jpeg_set_output_format)
+#define	W218X_JM_OUTPUT_CNTL_UNK2									GENMASK(31, 2)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_JM_OUTPUT_CNTL_UNK2_SHIFT								2
 
 /* Digital zoom (ati_dz_set_zoom) */
 #define	W218X_DZ_CNTL												0x0C28
@@ -2816,7 +3013,7 @@
 #define	W218X_DZ_CNTL_MODE_SHIFT									4
 #define	W218X_DZ_CNTL_V_FILTER										BIT(6)					 // Interpolate vertically, otherwise lines repeat
 #define	W218X_DZ_CNTL_UNK7											BIT(7)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_DZ_CNTL_ENABLE										BIT(8)					 // Pass the data of channel 2 through the zoom; needs the MMREG_13EC value of the firmware, otherwise the output never completes
+#define	W218X_DZ_CNTL_ENABLE										BIT(8)					 // Pass the data of channel 2 through the zoom; needs the DZ_CHANNEL_SELECT value of the firmware, otherwise the output never completes
 #define	W218X_DZ_CNTL_UNK9											GENMASK(31, 9)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_DZ_CNTL_UNK9_SHIFT									9
 
@@ -3977,17 +4174,17 @@
 #define	W218X_RTDMA_VP_RD_STA_ACK_UNK10_SHIFT						10
 
 /* Selects the digital zoom for channels 1 and 2: the firmware (dz_v2.cpp) writes 0x56 with DZ_CNTL.ENABLE and 0 without it; other pairs do not finish */
-#define	W218X_MMREG_13EC											0x13EC
-#define	W218X_MMREG_13EC_UNK0										GENMASK(1, 0)			 // 2 with the digital zoom
-#define	W218X_MMREG_13EC_UNK0_SHIFT									0
-#define	W218X_MMREG_13EC_UNK2										GENMASK(3, 2)			 // 1 with the digital zoom
-#define	W218X_MMREG_13EC_UNK2_SHIFT									2
-#define	W218X_MMREG_13EC_UNK4										GENMASK(5, 4)			 // 1 with the digital zoom
-#define	W218X_MMREG_13EC_UNK4_SHIFT									4
-#define	W218X_MMREG_13EC_UNK6										GENMASK(7, 6)			 // 1 with the digital zoom
-#define	W218X_MMREG_13EC_UNK6_SHIFT									6
-#define	W218X_MMREG_13EC_UNK8										GENMASK(31, 8)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_MMREG_13EC_UNK8_SHIFT									8
+#define	W218X_DZ_CHANNEL_SELECT										0x13EC
+#define	W218X_DZ_CHANNEL_SELECT_UNK0								GENMASK(1, 0)			 // 2 with the digital zoom
+#define	W218X_DZ_CHANNEL_SELECT_UNK0_SHIFT							0
+#define	W218X_DZ_CHANNEL_SELECT_UNK2								GENMASK(3, 2)			 // 1 with the digital zoom
+#define	W218X_DZ_CHANNEL_SELECT_UNK2_SHIFT							2
+#define	W218X_DZ_CHANNEL_SELECT_UNK4								GENMASK(5, 4)			 // 1 with the digital zoom
+#define	W218X_DZ_CHANNEL_SELECT_UNK4_SHIFT							4
+#define	W218X_DZ_CHANNEL_SELECT_UNK6								GENMASK(7, 6)			 // 1 with the digital zoom
+#define	W218X_DZ_CHANNEL_SELECT_UNK6_SHIFT							6
+#define	W218X_DZ_CHANNEL_SELECT_UNK8								GENMASK(31, 8)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_DZ_CHANNEL_SELECT_UNK8_SHIFT							8
 
 /* RTDMA channels 1 and 2 control */
 #define	W218X_RTDMA_CNTL											0x13F0

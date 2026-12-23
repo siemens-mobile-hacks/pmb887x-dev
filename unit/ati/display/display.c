@@ -97,12 +97,12 @@ static void test_crtc(void) {
 }
 
 static uint32_t pad_activity(uint32_t duration_us, uint32_t *last_change_us) {
-	uint32_t previous = ati_mm_read(W218X_MMREG_490);
+	uint32_t previous = ati_mm_read(W218X_LCD_PAD_IN);
 	uint32_t toggled = 0;
 	stopwatch_t started = stopwatch_get();
 	*last_change_us = 0;
 	while (stopwatch_elapsed_us(started) < duration_us) {
-		uint32_t pads = ati_mm_read(W218X_MMREG_490);
+		uint32_t pads = ati_mm_read(W218X_LCD_PAD_IN);
 		if (pads != previous) {
 			toggled |= pads ^ previous;
 			*last_change_us = stopwatch_elapsed_us(started);
@@ -135,7 +135,7 @@ static bool frame_sends_bytes(const struct frame_bytes_case *expected) {
 	ati_mm_write(W218X_TFT_CLI_FRAME_START, W218X_TFT_CLI_FRAME_START_START);
 	stopwatch_t started = stopwatch_get();
 	while (stopwatch_elapsed_us(started) < FRAME_WINDOW_US) {
-		uint8_t value = ati_mm_read(W218X_MMREG_490) >> ATI_LCD_PAD_LCDD8;
+		uint8_t value = ati_mm_read(W218X_LCD_PAD_IN) >> ATI_LCD_PAD_LCDD8;
 		if (value != 0 && !frame_bytes_contain(expected, value))
 			unexpected++;
 		for (uint32_t i = 0; i < ARRAY_SIZE(expected->bytes); i++)
@@ -185,15 +185,15 @@ static void test_tft_cli_frame(void) {
 		W218X_GRAPHIC_CNTL_EN_CRTC | W218X_GRAPHIC_CNTL_UNK1 | W218X_GRAPHIC_CNTL_EN_GRAPHIC);
 	ati_mm_write(W218X_GRAPHIC_DB_BUF_CNTL, GRAPHIC_LATCH_UPDATE);
 	stopwatch_usleep_wd(DISPLAY_SETTLE_US);
-	ati_mm_write(W218X_MMREG_470, W218X_MMREG_470_LCD_PAD_IE);
+	ati_mm_write(W218X_LCD_PAD_IE, W218X_LCD_PAD_IE_PADS);
 
 	uint32_t last_change_us = 0;
 	test_eq_u32("the LCD pads stay idle without a trigger", 0, pad_activity(20000, &last_change_us));
-	uint32_t idle = ati_mm_read(W218X_MMREG_490);
+	uint32_t idle = ati_mm_read(W218X_LCD_PAD_IN);
 	ati_mm_write(W218X_GEN_INT_STATUS, W218X_GEN_INT_STATUS_TFT_CLI_FRAME_STAT);
 	stopwatch_t started = stopwatch_get();
 	ati_mm_write(W218X_TFT_CLI_FRAME_START, W218X_TFT_CLI_FRAME_START_START);
-	uint32_t during = ati_mm_read(W218X_MMREG_490);
+	uint32_t during = ati_mm_read(W218X_LCD_PAD_IN);
 	test_eq_u32("TFT_CLI_FRAME_STAT is clear while a frame runs", 0,
 		ati_mm_read(W218X_GEN_INT_STATUS) & W218X_GEN_INT_STATUS_TFT_CLI_FRAME_STAT);
 	uint32_t sampling_us = stopwatch_elapsed_us(started);
@@ -206,7 +206,7 @@ static void test_tft_cli_frame(void) {
 	test_eq_u32("DCLK is low and LS is high during a frame", BIT(ATI_LCD_PAD_LS),
 		during & (BIT(ATI_LCD_PAD_DCLK) | BIT(ATI_LCD_PAD_LS)));
 	test_eq_u32("DCLK is high and LS is low after a frame", BIT(ATI_LCD_PAD_DCLK),
-		ati_mm_read(W218X_MMREG_490) & (BIT(ATI_LCD_PAD_DCLK) | BIT(ATI_LCD_PAD_LS)));
+		ati_mm_read(W218X_LCD_PAD_IN) & (BIT(ATI_LCD_PAD_DCLK) | BIT(ATI_LCD_PAD_LS)));
 	test_check("a frame lasts the active lines at the pixel clock (+- 5%)",
 		test_u32_in_interval(last_change_us, FRAME_ACTIVE_US * 95 / 100, FRAME_ACTIVE_US * 105 / 100));
 	test_eq_u32("TFT_CLI_FRAME_START reads back 0", 0, ati_mm_read(W218X_TFT_CLI_FRAME_START));

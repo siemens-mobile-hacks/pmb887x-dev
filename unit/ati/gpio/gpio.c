@@ -49,9 +49,9 @@ static const struct gpio_group GROUPS[GPIO_GROUP_COUNT] = {
 };
 
 static const struct pwm_route PWM_ROUTES[] = {
-	{ "PWM channel 2 on GPIO17", W218X_PWM_CNTL2, 1, W218X_MMREG_450_GPIO17_FUNC, W218X_MMREG_450_GPIO17_FUNC_PWM },
-	{ "PWM channel 3 on GPIO18", W218X_PWM_CNTL3, 2, W218X_MMREG_450_GPIO18_FUNC, W218X_MMREG_450_GPIO18_FUNC_PWM },
-	{ "PWM channel 4 on GPIO19", W218X_PWM_CNTL4, 3, W218X_MMREG_450_GPIO19_FUNC, W218X_MMREG_450_GPIO19_FUNC_PWM },
+	{ "PWM channel 2 on GPIO17", W218X_PWM_CNTL2, 1, W218X_GPIO_FUNC2_GPIO17_FUNC, W218X_GPIO_FUNC2_GPIO17_FUNC_PWM },
+	{ "PWM channel 3 on GPIO18", W218X_PWM_CNTL3, 2, W218X_GPIO_FUNC2_GPIO18_FUNC, W218X_GPIO_FUNC2_GPIO18_FUNC_PWM },
+	{ "PWM channel 4 on GPIO19", W218X_PWM_CNTL4, 3, W218X_GPIO_FUNC2_GPIO19_FUNC, W218X_GPIO_FUNC2_GPIO19_FUNC_PWM },
 };
 
 #if defined(BOARD_SIEMENS_C81)
@@ -135,12 +135,12 @@ static void pwm_route_select(const struct pwm_route *route) {
 	ati_mm_write(W218X_GPIO_CNTL3, pin << W218X_GPIO_CNTL3_GIO2_SCHMEN_SHIFT);
 	ati_mm_write(W218X_GPIO_DATA2, pin << W218X_GPIO_DATA2_GIO2_OE_SHIFT);
 	ati_mm_update(W218X_CLI_CNTL, 0, W218X_CLI_CNTL_EN_CLI);
-	ati_mm_update(W218X_MMREG_450, route->function_select, route->function_pwm);
+	ati_mm_update(W218X_GPIO_FUNC2, route->function_select, route->function_pwm);
 }
 
 static void pwm_route_release(const struct pwm_route *route) {
 	ati_mm_write(route->control, 0);
-	ati_mm_update(W218X_MMREG_450, route->function_select, 0);
+	ati_mm_update(W218X_GPIO_FUNC2, route->function_select, 0);
 	ati_mm_write(W218X_GPIO_DATA2, 0);
 }
 
@@ -172,7 +172,7 @@ static void test_pwm_waveform(const struct pwm_route *route) {
 	ati_mm_write(route->control, pwm_control(0x1000, 0x80));
 	stopwatch_usleep_wd(PWM_SETTLE_US);
 	test_check("duty 0x80: bits 23:20 are ignored, duty 0 keeps the pin low", !pwm_pin_is_high(route));
-	ati_mm_update(W218X_MMREG_450, route->function_select, 0);
+	ati_mm_update(W218X_GPIO_FUNC2, route->function_select, 0);
 	test_check("function select 0 returns the pin to its GPIO output", !pwm_pin_is_high(route));
 	pwm_route_release(route);
 }

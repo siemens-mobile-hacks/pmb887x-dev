@@ -25,13 +25,13 @@ static uint32_t pad_level;
 
 static void pad_set(enum ati_lcd_pad pad, bool high) {
 	pad_level = high ? (pad_level | BIT(pad)) : (pad_level & ~BIT(pad));
-	ati_mm_write(W218X_MMREG_48C, W218X_MMREG_48C_LCD_PAD_GPIO_ALL | pad_level);
+	ati_mm_write(W218X_LCD_PAD_OUT, W218X_LCD_PAD_OUT_GPIO_ALL | pad_level);
 }
 
 static void panel_data_drive(bool output) {
 	uint32_t enabled = ati_mm_read(W218X_LCDD_CNTL2);
 	ati_mm_write(W218X_LCDD_CNTL2, output ? (enabled | LCDD8_15) : (enabled & ~LCDD8_15));
-	ati_mm_write(W218X_MMREG_470, output ? 0 : LCDD8_15);
+	ati_mm_write(W218X_LCD_PAD_IE, output ? 0 : LCDD8_15);
 }
 
 static void panel_write_command(uint8_t command) {
@@ -49,7 +49,7 @@ static uint8_t panel_read_data(void) {
 	pad_set(ATI_LCD_PAD_LS, true);
 	pad_set(ATI_LCD_PAD_DCLK, false);
 	pad_set(ATI_LCD_PAD_GCLK, false);
-	uint32_t input = ati_mm_read(W218X_MMREG_490);
+	uint32_t input = ati_mm_read(W218X_LCD_PAD_IN);
 	pad_set(ATI_LCD_PAD_GCLK, true);
 	pad_set(ATI_LCD_PAD_DCLK, true);
 	return input >> ATI_LCD_PAD_LCDD8;
@@ -76,14 +76,14 @@ static void test_lcd_pads(void) {
 	}
 	pad_level = BIT(ATI_LCD_PAD_LCDD16) | BIT(ATI_LCD_PAD_DCLK) | BIT(ATI_LCD_PAD_LS) | BIT(ATI_LCD_PAD_GS) |
 		BIT(ATI_LCD_PAD_GCLK);
-	ati_mm_write(W218X_MMREG_48C, W218X_MMREG_48C_LCD_PAD_GPIO_ALL | pad_level);
+	ati_mm_write(W218X_LCD_PAD_OUT, W218X_LCD_PAD_OUT_GPIO_ALL | pad_level);
 	ati_mm_write(W218X_LCDD_CNTL2, BIT(ATI_LCD_PAD_LCDD16) | LCDD8_15);
 	ati_mm_write(W218X_GENLCD_CNTL1, W218X_GENLCD_CNTL1_DCLK_OE | W218X_GENLCD_CNTL1_LS_OE | W218X_GENLCD_CNTL1_GS_OE);
 	ati_mm_write(W218X_GENLCD_CNTL2, W218X_GENLCD_CNTL2_GCLK_OE);
-	ati_mm_write(W218X_MMREG_470, 0);
+	ati_mm_write(W218X_LCD_PAD_IE, 0);
 	stopwatch_usleep_wd(PAD_SETTLE_US);
 	test_eq_u32("an output pad reads 0 with its receiver disabled", 0,
-		ati_mm_read(W218X_MMREG_490) & BIT(ATI_LCD_PAD_LS));
+		ati_mm_read(W218X_LCD_PAD_IN) & BIT(ATI_LCD_PAD_LS));
 	panel_reset();
 	panel_write_command(PCF8882_RDID2);
 	test_eq_u32("bit-banged RDID2 through the LCD pads", PANEL_RDID2_VALUE, panel_read_data());
@@ -106,7 +106,7 @@ static void test_bypass_control(void) {
 	test_check("the bypass pin has no effect while CLIBYP is disabled", host_interface_responds());
 	gpio_set(BYPASS_PIN, false);
 
-	ati_mm_update(W218X_MMREG_058, 0, W218X_MMREG_058_DIF_BYPASS_DISCONNECT);
+	ati_mm_update(W218X_HOST_IF_CNTL, 0, W218X_HOST_IF_CNTL_DIF_BYPASS_DISCONNECT);
 	ati_mm_write(W218X_CLIBYP, W218X_CLIBYP_CLIBYP_ENABLE | W218X_CLIBYP_CLIBYP_PIN_POL | bypass_pin);
 	ati_mm_write(W218X_SCRATCH_REG0, 0);
 	test_check("active-high pin low: normal operation", host_interface_responds());

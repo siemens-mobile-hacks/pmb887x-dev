@@ -60,8 +60,8 @@
 #define ZOOM_BUFFERS_PER_FRAME 2U
 #define ZOOM_FRAMES 4U
 #define STOP_SETTLE_US 400000U
-#define ZOOM_ROUTE_FIRMWARE ((2U << W218X_MMREG_13EC_UNK0_SHIFT) | (1U << W218X_MMREG_13EC_UNK2_SHIFT) | \
-	(1U << W218X_MMREG_13EC_UNK4_SHIFT) | (1U << W218X_MMREG_13EC_UNK6_SHIFT))
+#define ZOOM_ROUTE_FIRMWARE ((2U << W218X_DZ_CHANNEL_SELECT_UNK0_SHIFT) | (1U << W218X_DZ_CHANNEL_SELECT_UNK2_SHIFT) | \
+	(1U << W218X_DZ_CHANNEL_SELECT_UNK4_SHIFT) | (1U << W218X_DZ_CHANNEL_SELECT_UNK6_SHIFT))
 #define SCALED_Y 0x112800U
 #define SCALED_U 0x112C80U
 #define SCALED_V 0x112E00U
@@ -420,7 +420,7 @@ static void zoom_configure(void) {
 	ati_mm_write(W218X_RTDMA_VP_RD_BLOCK_SIZE, block_size(ZOOM_INPUT, ZOOM_INPUT));
 	ati_mm_write(W218X_JM_IMAGE_CNTRL, jm_image_size(ZOOM_OUTPUT_WIDTH, ZOOM_OUTPUT_LINES));
 	ati_mm_write(W218X_DZ_CNTL, W218X_DZ_CNTL_ENABLE | (ZOOM_INPUT << W218X_DZ_CNTL_ZOOM_SHIFT));
-	ati_mm_write(W218X_MMREG_13EC, ZOOM_ROUTE_FIRMWARE);
+	ati_mm_write(W218X_DZ_CHANNEL_SELECT, ZOOM_ROUTE_FIRMWARE);
 	ati_mm_write(W218X_RTDMA_VP_WR_BUF, RTDMA_VP_WR_BUF_YUV420_PLANAR);
 	ati_mm_write(W218X_RTDMA_VP_WR_BUF0_Y_PNTR, SCALED_Y);
 	ati_mm_write(W218X_RTDMA_VP_WR_BUF0_U_PNTR, SCALED_U);
@@ -450,7 +450,7 @@ static void test_zoomed_preview(void) {
 	ati_mm_write(W218X_VIP_CAPTURE_CNTL, 0);
 	jpeg_reset();
 	ati_mm_write(W218X_DZ_CNTL, 0);
-	ati_mm_write(W218X_MMREG_13EC, 0);
+	ati_mm_write(W218X_DZ_CHANNEL_SELECT, 0);
 }
 
 static void test_stop_in_frame(uint32_t capture_conf, const char *name) {
@@ -468,7 +468,7 @@ static void test_stop_in_frame(uint32_t capture_conf, const char *name) {
 	test_check(name, is_complete);
 	jpeg_reset();
 	ati_mm_write(W218X_DZ_CNTL, 0);
-	ati_mm_write(W218X_MMREG_13EC, 0);
+	ati_mm_write(W218X_DZ_CHANNEL_SELECT, 0);
 }
 
 static void test_stops_in_frame(void) {

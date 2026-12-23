@@ -33,7 +33,7 @@ static uint32_t clock_test_count(uint32_t select) {
 	ati_mm_write(W218X_CLK_TEST_CNTL, control);
 	ati_mm_write(W218X_CLK_TEST_CNTL, control | W218X_CLK_TEST_CNTL_START_CHECK_FREQ);
 	stopwatch_usleep_wd(20);
-	bool invalid = (ati_mm_read(W218X_MMREG_0A0) & W218X_MMREG_0A0_TEST_COUNT_INVALID) != 0;
+	bool invalid = (ati_mm_read(W218X_CLK_TEST_STATUS) & W218X_CLK_TEST_STATUS_TEST_COUNT_INVALID) != 0;
 	uint32_t test_cntl = ati_mm_read(W218X_CLK_TEST_CNTL);
 	uint32_t count = (test_cntl & W218X_CLK_TEST_CNTL_TEST_COUNT) >> W218X_CLK_TEST_CNTL_TEST_COUNT_SHIFT;
 	uint32_t restored = (control & ~W218X_CLK_TEST_CNTL_TESTCLK_SEL) | (saved & W218X_CLK_TEST_CNTL_TESTCLK_SEL);
@@ -94,7 +94,7 @@ static void pll2_calibrate(void) {
 
 static void test_reference(void) {
 	test_category("Reference clock");
-	test_eq_u32("strap selects the 32 kHz PLL32 reference", 0, ati_mm_read(W218X_MMREG_458) & W218X_MMREG_458_XCLK_SRC);
+	test_eq_u32("strap selects the 32 kHz PLL32 reference", 0, ati_mm_read(W218X_STRAPS) & W218X_STRAPS_XCLK_SRC);
 	check_rate("timer counts the reset PLL32 output", ATI_BOARD_REFERENCE_KHZ, timer_rate_khz());
 	check_count("clock test: XTAL count at reset", 141, 3, clock_test_count(W218X_CLK_TEST_CNTL_TESTCLK_SEL_XTAL));
 	test_eq_u32("clock test: PLL2 is stopped at reset", 0, clock_test_count(W218X_CLK_TEST_CNTL_TESTCLK_SEL_PLL2));
