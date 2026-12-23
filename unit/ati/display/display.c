@@ -15,6 +15,10 @@
 #define FRAME_CONTROL_PADS (BIT(ATI_LCD_PAD_DCLK) | BIT(ATI_LCD_PAD_LS) | BIT(ATI_LCD_PAD_GS))
 #define DISPLAY_SETTLE_US 100000U
 #define CLI_CLOCK_SWITCH_US 100000U
+#define DISPLAY_CLOCKS_ENABLE (W218X_DISP_CLK_CNTL_CLK_EN | W218X_DISP_CLK_CNTL_UNK2 | W218X_DISP_CLK_CNTL_UNK16)
+#define DISPLAY_CLOCKS_RUNNING \
+	(W218X_DISP_CLK_CNTL_PCLK_RUNNING | W218X_DISP_CLK_CNTL_UNK5 | W218X_DISP_CLK_CNTL_SCLK_RUNNING | \
+	W218X_DISP_CLK_CNTL_UNK7 | W218X_DISP_CLK_CNTL_UNK20 | W218X_DISP_CLK_CNTL_UNK21)
 #define GRAPHIC_LATCH_UPDATE (W218X_GRAPHIC_DB_BUF_CNTL_EN_DB_BUF | W218X_GRAPHIC_DB_BUF_CNTL_DB_BUF_CNTL_UPDATE)
 #define OVERLAY_LATCH_UPDATE (W218X_OV1_DB_BUF_CNTL_EN_DB_BUF | W218X_OV1_DB_BUF_CNTL_UPDATE_DB_BUF_DONE | \
 	W218X_OV1_DB_BUF_CNTL_DB_BUF_CNTL_UPDATE)
@@ -261,6 +265,43 @@ static void test_wait_for_frame(void) {
 		!wait_until_released_by_frame(W218X_WAIT_UNTIL_WAIT_DB_BUF_UPDATE));
 }
 
+struct display_clock {
+	const char *name;
+	uint32_t enable;
+	uint32_t running;
+};
+
+static const struct display_clock DISPLAY_CLOCKS[] = {
+	{ "gated: CLK_EN bit 0 drives PCLK_RUNNING", 1U << W218X_DISP_CLK_CNTL_CLK_EN_SHIFT,
+		W218X_DISP_CLK_CNTL_PCLK_RUNNING },
+	{ "gated: CLK_EN bit 1 drives UNK5", 2U << W218X_DISP_CLK_CNTL_CLK_EN_SHIFT, W218X_DISP_CLK_CNTL_UNK5 },
+	{ "gated: UNK2 drives UNK21", W218X_DISP_CLK_CNTL_UNK2, W218X_DISP_CLK_CNTL_UNK21 },
+	{ "gated: UNK16 bit 0 drives SCLK_RUNNING", 1U << W218X_DISP_CLK_CNTL_UNK16_SHIFT,
+		W218X_DISP_CLK_CNTL_SCLK_RUNNING },
+	{ "gated: UNK16 bit 1 drives UNK7", 2U << W218X_DISP_CLK_CNTL_UNK16_SHIFT, W218X_DISP_CLK_CNTL_UNK7 },
+	{ "gated: UNK16 bit 2 drives UNK20", 4U << W218X_DISP_CLK_CNTL_UNK16_SHIFT, W218X_DISP_CLK_CNTL_UNK20 },
+};
+
+static uint32_t display_clock_status(uint32_t enable) {
+	ati_mm_update(W218X_DISP_CLK_CNTL, DISPLAY_CLOCKS_ENABLE, enable);
+	return ati_mm_read(W218X_DISP_CLK_CNTL) & DISPLAY_CLOCKS_RUNNING;
+}
+
+static void test_display_clock_status(void) {
+	test_category("Display clock status");
+	ati_mm_update(W218X_GRAPHIC_CNTL,
+		W218X_GRAPHIC_CNTL_EN_CRTC | W218X_GRAPHIC_CNTL_UNK1 | W218X_GRAPHIC_CNTL_EN_GRAPHIC, 0);
+	ati_mm_update(W218X_CLI_CNTL, W218X_CLI_CNTL_EN_CLI, 0);
+	ati_mm_update(W218X_SCLK_CNTL, W218X_SCLK_CNTL_SCLK_FORCE_MUX, 0);
+	test_eq_u32("free-running: disabled clocks report running", DISPLAY_CLOCKS_RUNNING, display_clock_status(0));
+	ati_mm_update(W218X_SCLK_CNTL, W218X_SCLK_CNTL_SCLK_FORCE_MUX, W218X_SCLK_CNTL_SCLK_FORCE_MUX_GATED);
+	test_eq_u32("gated: disabled clocks report stopped", 0, display_clock_status(0));
+	for (uint32_t i = 0; i < ARRAY_SIZE(DISPLAY_CLOCKS); i++)
+		test_eq_u32(DISPLAY_CLOCKS[i].name, DISPLAY_CLOCKS[i].running, display_clock_status(DISPLAY_CLOCKS[i].enable));
+	ati_mm_update(W218X_CLI_CNTL, 0, W218X_CLI_CNTL_EN_CLI);
+	test_eq_u32("gated: CLI_CNTL.EN_CLI keeps UNK20 running", W218X_DISP_CLK_CNTL_UNK20, display_clock_status(0));
+}
+
 int main(void) {
 	test_start("ATI W218x display engine");
 	if (!test_check("ATI answers after power-up", ati_power_on()))
@@ -269,6 +310,7 @@ int main(void) {
 	test_crtc();
 	test_tft_cli_frame();
 	test_wait_for_frame();
+	test_display_clock_status();
 	test_check("no read timed out", ati_read_timeouts == 0);
 	return test_finish();
 }
