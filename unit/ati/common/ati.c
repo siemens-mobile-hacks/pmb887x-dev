@@ -7,6 +7,8 @@
 #define ATI_READ_TIMEOUT_US 10000U
 #define ATI_START_TIMEOUT_US 1000000U
 #define ATI_SOFT_RESET_US 10000U
+#define SDRAM_CONTROL 0x00600010U
+#define SDRAM_MODE 0x01700031U
 #define PLL2_REF_DIV 1U
 #define PLL2_FB_DIV_INT 15U
 #define PLL2_LOCK_TIME 18U
@@ -125,6 +127,19 @@ void ati_pll2_start(void) {
 	ati_mm_write(W218X_PLL_CNTL, control);
 	ati_mm_write(W218X_PLL_CNTL, control & ~W218X_PLL_CNTL_PLL_PWDN);
 	ati_mm_write(W218X_PLL_CNTL, control & ~(W218X_PLL_CNTL_PLL_PWDN | W218X_PLL_CNTL_PLL_RESET));
+}
+
+void ati_sdram_control(uint32_t control) {
+	ati_mm_write(W218X_MEM_EXT_CNTL, SDRAM_CONTROL | control);
+	stopwatch_usleep_wd(1000);
+}
+
+void ati_sdram_start(void) {
+	ati_sdram_control(W218X_MEM_EXT_CNTL_MEM_EXT_ENABLE);
+	ati_mm_write(W218X_MEM_SDRAM_MODE_REG, SDRAM_MODE | W218X_MEM_SDRAM_MODE_REG_MEM_SDRAM_RESET);
+	stopwatch_usleep_wd(100);
+	ati_mm_write(W218X_MEM_SDRAM_MODE_REG, SDRAM_MODE);
+	stopwatch_usleep_wd(100);
 }
 
 bool ati_engine_wait_idle(stopwatch_t started, uint32_t timeout_us) {

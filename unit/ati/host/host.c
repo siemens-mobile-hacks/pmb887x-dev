@@ -8,10 +8,6 @@
 #define RECTANGLE_AREA_WORDS 48U
 #define WRAP_WINDOW_START 0x080000U
 #define WRAP_WINDOW_END 0x0C0000U
-#define SDRAM_BASE 0x800000U
-#define SDRAM_SIZE 0x200000U
-#define SDRAM_CONTROL 0x00600010U
-#define SDRAM_MODE 0x01700031U
 
 struct ati_reset_value {
 	const char *name;
@@ -752,24 +748,11 @@ static void test_memory_map(void) {
 	}
 }
 
-static void sdram_control(uint32_t control) {
-	ati_mm_write(W218X_MEM_EXT_CNTL, SDRAM_CONTROL | control);
-	stopwatch_usleep_wd(1000);
-}
-
-static void sdram_start(void) {
-	sdram_control(W218X_MEM_EXT_CNTL_MEM_EXT_ENABLE);
-	ati_mm_write(W218X_MEM_SDRAM_MODE_REG, SDRAM_MODE | W218X_MEM_SDRAM_MODE_REG_MEM_SDRAM_RESET);
-	stopwatch_usleep_wd(100);
-	ati_mm_write(W218X_MEM_SDRAM_MODE_REG, SDRAM_MODE);
-	stopwatch_usleep_wd(100);
-}
-
 static void test_sdram_state(const char *name, uint32_t value, uint32_t status) {
 	const uint32_t status_mask = W218X_MC_STATUS_MEM_POWER_UP_STAT | W218X_MC_STATUS_MEM_POWER_DOWN_STAT;
 
 	printf("# SDRAM %s\n", name);
-	test_eq_u32("SDRAM window", value, ati_read(SDRAM_BASE + 0x40));
+	test_eq_u32("SDRAM window", value, ati_read(ATI_SDRAM_BASE + 0x40));
 	test_eq_u32("MC_STATUS power bits", status, ati_mm_read(W218X_MC_STATUS) & status_mask);
 }
 
@@ -782,35 +765,35 @@ static void test_sdram(void) {
 	ati_soft_reset();
 	ati_write32(ATI_SRAM_BASE + 0x40, closed);
 	test_sdram_state("after reset", closed, 0);
-	sdram_control(W218X_MEM_EXT_CNTL_MEM_EXT_ENABLE);
+	ati_sdram_control(W218X_MEM_EXT_CNTL_MEM_EXT_ENABLE);
 	test_sdram_state("enabled without MEM_SDRAM_RESET", closed, 0);
 
-	sdram_start();
-	ati_write32(SDRAM_BASE, 0xC0000000);
-	for (uint32_t offset = 4; offset < SDRAM_SIZE; offset <<= 1)
-		ati_write32(SDRAM_BASE + offset, 0xC0000000 | offset);
-	uint32_t errors = ati_read(SDRAM_BASE) != 0xC0000000;
-	for (uint32_t offset = 4; offset < SDRAM_SIZE; offset <<= 1)
-		errors += ati_read(SDRAM_BASE + offset) != (0xC0000000 | offset);
+	ati_sdram_start();
+	ati_write32(ATI_SDRAM_BASE, 0xC0000000);
+	for (uint32_t offset = 4; offset < ATI_SDRAM_SIZE; offset <<= 1)
+		ati_write32(ATI_SDRAM_BASE + offset, 0xC0000000 | offset);
+	uint32_t errors = ati_read(ATI_SDRAM_BASE) != 0xC0000000;
+	for (uint32_t offset = 4; offset < ATI_SDRAM_SIZE; offset <<= 1)
+		errors += ati_read(ATI_SDRAM_BASE + offset) != (0xC0000000 | offset);
 	test_eq_u32("2 MiB SDRAM decodes every address line", 0, errors);
 	test_eq_u32("SDRAM writes do not reach the SRAM", closed, ati_read(ATI_SRAM_BASE + 0x40));
 	test_sdram_state("started", 0xC0000040, up);
 
-	sdram_control(W218X_MEM_EXT_CNTL_MEM_EXT_ENABLE | W218X_MEM_EXT_CNTL_MEM_POWER_DOWN);
+	ati_sdram_control(W218X_MEM_EXT_CNTL_MEM_EXT_ENABLE | W218X_MEM_EXT_CNTL_MEM_POWER_DOWN);
 	test_sdram_state("powered down", closed, up | down);
-	sdram_control(W218X_MEM_EXT_CNTL_MEM_EXT_ENABLE);
+	ati_sdram_control(W218X_MEM_EXT_CNTL_MEM_EXT_ENABLE);
 	test_sdram_state("powered up", 0xC0000040, up);
 
-	sdram_control(0);
+	ati_sdram_control(0);
 	test_sdram_state("disabled", closed, 0);
-	sdram_control(W218X_MEM_EXT_CNTL_MEM_EXT_ENABLE);
+	ati_sdram_control(W218X_MEM_EXT_CNTL_MEM_EXT_ENABLE);
 	test_sdram_state("enabled again without MEM_SDRAM_RESET", closed, 0);
-	sdram_start();
+	ati_sdram_start();
 	test_sdram_state("restarted", 0xC0000040, up);
 
 	ati_soft_reset();
 	test_sdram_state("after a soft reset", closed, 0);
-	sdram_start();
+	ati_sdram_start();
 	test_sdram_state("restarted after the soft reset", 0xC0000040, up);
 	ati_soft_reset();
 }

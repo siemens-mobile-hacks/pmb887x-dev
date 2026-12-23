@@ -66,6 +66,8 @@
 #define SCALED_U 0x112C80U
 #define SCALED_V 0x112E00U
 #define SCALED_BYTES 0x800U
+#define RTDMA_BUFFER_COUNT 4U
+#define RTDMA_BUFFER_REGISTERS_STEP (W218X_RTDMA_VP_WR_BUF1_Y_PNTR - W218X_RTDMA_VP_WR_BUF0_Y_PNTR)
 
 enum jpeg_table {
 	JPEG_TABLE_LUMA = 0,
@@ -387,6 +389,53 @@ static void test_continuous_frames(void) {
 	ati_mm_write(W218X_VIP_CAPTURE_CNTL, 0);
 }
 
+static uint32_t vip_filled_buffer_wait(void) {
+	stopwatch_t at;
+	ati_mm_write(W218X_RTDMA_VIP_STA_ACK, STA_ACK_ALL);
+	if (!test_check_invariant("a frame arrives", frame_count_wait_change(frame_count(), &at)))
+		return 0;
+	uint32_t filled = ati_mm_read(W218X_RTDMA_VIP_STA_ACK) & (W218X_RTDMA_VIP_STA_ACK_BUF0_STA |
+		W218X_RTDMA_VIP_STA_ACK_BUF1_STA | W218X_RTDMA_VIP_STA_ACK_BUF2_STA | W218X_RTDMA_VIP_STA_ACK_BUF3_STA);
+	return filled / W218X_RTDMA_VIP_STA_ACK_BUF0_STA;
+}
+
+static uint32_t vip_get_busy_buffers(void) {
+	return ati_mm_read(W218X_RTDMA_VIP_BUF_STATUS) & W218X_RTDMA_VIP_BUF_STATUS_BUSY;
+}
+
+static void capture_start_buffers(uint32_t options) {
+	capture_configure(0);
+	for (uint32_t i = 0; i < RTDMA_BUFFER_COUNT; i++)
+		ati_mm_write(W218X_RTDMA_VIP_BUF0_Y_PNTR + i * RTDMA_BUFFER_REGISTERS_STEP, BUFFER);
+	ati_mm_write(W218X_RTDMA_VIP_BUF, ((RTDMA_BUFFER_COUNT - 1) << W218X_RTDMA_VIP_BUF_NUM_OF_BUF_SHIFT) | options);
+	ati_mm_write(W218X_RTDMA_VIP_BUF_STATUS, W218X_RTDMA_VIP_BUF_STATUS_BUSY);
+	ati_mm_write(W218X_VIP_CAPTURE_CNTL, W218X_VIP_CAPTURE_CNTL_START);
+}
+
+static void test_buffer_ownership(void) {
+	test_category("Capture into four buffers");
+	capture_start_buffers(0);
+	for (uint32_t frame = 0; frame < RTDMA_BUFFER_COUNT + 2; frame++)
+		test_eq_u32("without SKIP_BUSY the buffers take turns", BIT(frame % RTDMA_BUFFER_COUNT), vip_filled_buffer_wait());
+	test_eq_u32("all buffers are busy", 0xF, vip_get_busy_buffers());
+
+	capture_start_buffers(W218X_RTDMA_VIP_BUF_SKIP_BUSY);
+	for (uint32_t frame = 0; frame < RTDMA_BUFFER_COUNT; frame++)
+		test_eq_u32("SKIP_BUSY fills the free buffers in turn", BIT(frame), vip_filled_buffer_wait());
+	test_eq_u32("a frame without a free buffer counts but fills none", 0, vip_filled_buffer_wait());
+	ati_mm_write(W218X_RTDMA_VIP_BUF_STATUS, BIT(2));
+	test_eq_u32("writing 1 releases one buffer", 0xB, vip_get_busy_buffers());
+	test_eq_u32("the next frame fills it", BIT(2), vip_filled_buffer_wait());
+
+	uint32_t firmware_buffers = (BIT(2) | BIT(3)) << W218X_RTDMA_VIP_BUF_BUSY_INIT_SHIFT;
+	capture_start_buffers(W218X_RTDMA_VIP_BUF_SKIP_BUSY | firmware_buffers);
+	test_eq_u32("BUSY_INIT 2 and 3: frame 0 fills buffer 0", BIT(0), vip_filled_buffer_wait());
+	test_eq_u32("and marks buffers 2 and 3 busy", 0xD, vip_get_busy_buffers());
+	test_eq_u32("frame 1 fills buffer 1", BIT(1), vip_filled_buffer_wait());
+	test_eq_u32("frame 2 finds no free buffer", 0, vip_filled_buffer_wait());
+	ati_mm_write(W218X_VIP_CAPTURE_CNTL, 0);
+}
+
 static uint32_t preview_image_count(void) {
 	return (ati_mm_read(W218X_RTDMA_VP_WR_STA_ACK) & W218X_RTDMA_VP_WR_STA_ACK_FRAME_COUNT) >>
 		W218X_RTDMA_VP_WR_STA_ACK_FRAME_COUNT_SHIFT;
@@ -521,6 +570,18 @@ static void test_jpeg_route(void) {
 	ati_mm_write(W218X_VIP_CAPTURE_CNTL, 0);
 }
 
+static bool jpeg_scale_run(void) {
+	ati_mm_write(W218X_RTDMA_VP_WR_STA_ACK, STA_ACK_ALL);
+	ati_mm_write(W218X_RTDMA_VP_RD_STA_ACK, STA_ACK_ALL);
+	stopwatch_t started = stopwatch_get();
+	ati_mm_update(W218X_RTDMA_CNTL, 0, W218X_RTDMA_CNTL_START);
+	while (!rtdma_vp_wr_is_idle()) {
+		if (stopwatch_elapsed_us(started) > JPEG_TIMEOUT_US)
+			return false;
+	}
+	return true;
+}
+
 static bool jpeg_scale(uint32_t scale_shift) {
 	uint32_t divider = 1U << scale_shift;
 	jpeg_reset();
@@ -543,19 +604,7 @@ static bool jpeg_scale(uint32_t scale_shift) {
 	ati_mm_write(W218X_JM_CONTROL, JM_CONTROL_FIRMWARE_FIELDS |
 		(scale_shift << W218X_JM_CONTROL_JM_DECODE_SCALE_SHIFT) |
 		W218X_JM_CONTROL_JM_CTL_MODE_JPEG_PREVIEW);
-
-	ati_mm_write(W218X_RTDMA_VP_WR_STA_ACK, STA_ACK_ALL);
-	ati_mm_write(W218X_RTDMA_VP_RD_STA_ACK, STA_ACK_ALL);
-	stopwatch_t started = stopwatch_get();
-	ati_mm_update(W218X_RTDMA_CNTL, 0, W218X_RTDMA_CNTL_START);
-	bool done = true;
-	while ((ati_mm_read(W218X_RTDMA_VP_WR_STA_ACK) & W218X_RTDMA_VP_WR_STA_ACK_IDLE) == 0) {
-		if (stopwatch_elapsed_us(started) > JPEG_TIMEOUT_US) {
-			done = false;
-			break;
-		}
-	}
-	return done;
+	return jpeg_scale_run();
 }
 
 static uint32_t plane_mismatches(
@@ -575,6 +624,63 @@ static uint32_t plane_mismatches(
 		}
 	}
 	return mismatches;
+}
+
+static void scale_configure_buffers(uint32_t start_buffer, uint32_t options) {
+	ati_mm_write(W218X_RTDMA_VP_WR_BUF, RTDMA_VP_WR_BUF_YUV420_PLANAR | options |
+		((RTDMA_BUFFER_COUNT - 1) << W218X_RTDMA_VP_WR_BUF_NUM_OF_BUF_SHIFT) |
+		(start_buffer << W218X_RTDMA_VP_WR_BUF_START_BUF_SHIFT));
+}
+
+static uint32_t done_fifo_pop(void) {
+	return ati_mm_read(W218X_RTDMA_VP_WR_DONE_FIFO) & W218X_RTDMA_VP_WR_DONE_FIFO_BUF;
+}
+
+static void done_fifo_drain(void) {
+	for (uint32_t i = 0; i < RTDMA_BUFFER_COUNT && ati_mm_read(W218X_RTDMA_VP_WR_DONE_COUNT) != 0; i++)
+		done_fifo_pop();
+}
+
+static void test_done_fifo(void) {
+	static const uint8_t BUFFERS[] = { 2, 3, 0, 1 };
+	test_category("RTDMA channel 1 finished buffers");
+	if (!test_check("the scaler works", jpeg_scale(0)))
+		return;
+	for (uint32_t i = 1; i < RTDMA_BUFFER_COUNT; i++) {
+		uint32_t registers = i * RTDMA_BUFFER_REGISTERS_STEP;
+		ati_mm_write(W218X_RTDMA_VP_WR_BUF0_Y_PNTR + registers, SCALED_Y);
+		ati_mm_write(W218X_RTDMA_VP_WR_BUF0_U_PNTR + registers, SCALED_U);
+		ati_mm_write(W218X_RTDMA_VP_WR_BUF0_V_PNTR + registers, SCALED_V);
+	}
+	done_fifo_drain();
+	for (uint32_t i = 0; i < ARRAY_SIZE(BUFFERS); i++) {
+		scale_configure_buffers(BUFFERS[i], W218X_RTDMA_VP_WR_BUF_SKIP_BUSY);
+		test_check("the image finishes", jpeg_scale_run());
+		test_eq_u32("only its buffer is busy", BIT(BUFFERS[i]), ati_mm_read(W218X_RTDMA_VP_WR_BUF_STATUS));
+		test_eq_u32("the FIFO grows by one", i + 1, ati_mm_read(W218X_RTDMA_VP_WR_DONE_COUNT));
+	}
+	scale_configure_buffers(3, W218X_RTDMA_VP_WR_BUF_SKIP_BUSY);
+	test_check("the fifth image finishes", jpeg_scale_run());
+	test_eq_u32("the full FIFO keeps four entries", 4, ati_mm_read(W218X_RTDMA_VP_WR_DONE_COUNT));
+	for (uint32_t i = 0; i < ARRAY_SIZE(BUFFERS); i++)
+		test_eq_u32("reads return the first four in order", BUFFERS[i], done_fifo_pop());
+	test_eq_u32("the FIFO is empty", 0, ati_mm_read(W218X_RTDMA_VP_WR_DONE_COUNT));
+	ati_mm_write(W218X_RTDMA_VP_WR_BUF_STATUS, BIT(3));
+	test_eq_u32("writing 1 releases the buffer", 0, ati_mm_read(W218X_RTDMA_VP_WR_BUF_STATUS));
+
+	uint32_t drop = W218X_RTDMA_VP_WR_BUF_SKIP_BUSY | W218X_RTDMA_VP_WR_BUF_DROP_BUSY;
+	scale_configure_buffers(0, drop | W218X_RTDMA_VP_WR_BUF_BUSY_INIT);
+	ati_mm_write(W218X_RTDMA_VP_WR_BUF_STATUS, W218X_RTDMA_VP_WR_BUF_STATUS_BUSY);
+	test_check("an image with BUSY_INIT finishes", jpeg_scale_run());
+	test_eq_u32("all buffers are busy", 0xF, ati_mm_read(W218X_RTDMA_VP_WR_BUF_STATUS));
+	uint32_t count = ati_mm_read(W218X_RTDMA_VP_WR_DONE_COUNT);
+	test_check("the next image finishes", jpeg_scale_run());
+	test_eq_u32("DROP_BUSY keeps it out of the FIFO", count, ati_mm_read(W218X_RTDMA_VP_WR_DONE_COUNT));
+	ati_mm_write(W218X_RTDMA_VP_WR_BUF_STATUS, BIT(2));
+	done_fifo_drain();
+	test_check("an image after the release of buffer 2 finishes", jpeg_scale_run());
+	test_eq_u32("it is not dropped", 1, ati_mm_read(W218X_RTDMA_VP_WR_DONE_COUNT));
+	test_eq_u32("and goes to the start buffer", 0, done_fifo_pop());
 }
 
 static void test_jpeg_scale(void) {
@@ -693,10 +799,12 @@ int main(void) {
 	test_jpeg_start();
 	test_jpeg_known_streams();
 	test_jpeg_scale();
+	test_done_fifo();
 	const struct camera_sensor *sensor = camera_open();
 	if (sensor != NULL) {
 		test_one_frame();
 		test_continuous_frames();
+		test_buffer_ownership();
 		test_zoomed_preview();
 		test_stops_in_frame();
 		test_frame_period(sensor);

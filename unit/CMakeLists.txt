@@ -226,6 +226,7 @@ add_peripheral_test(
 	camera/mt9m111.c
 )
 add_peripheral_test(ati-media ati/media/media.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-audio ati/audio/audio.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(
 	ati-tft-cli
 	ati/tft-cli/tft-cli.c
