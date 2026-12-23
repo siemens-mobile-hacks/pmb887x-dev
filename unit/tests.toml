@@ -549,6 +549,12 @@ devices = ["generic-pmb8875", "generic-pmb8876"]
 [cpu-address-wrap]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
+[cpu-alignment]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
+[cpu-psr-mode]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
 [cgu-ahb]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
