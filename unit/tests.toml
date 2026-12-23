@@ -427,7 +427,22 @@ devices = ["siemens-c81"]
 [ati-media]
 devices = ["siemens-c81"]
 
+[ati-vadsp]
+devices = ["siemens-c81"]
+
 [ati-audio]
+devices = ["siemens-c81"]
+
+[ati-dsp-boot]
+devices = ["siemens-c81"]
+
+[ati-dsp-memory]
+devices = ["siemens-c81"]
+
+[ati-dsp-control]
+devices = ["siemens-c81"]
+
+[ati-dsp-irq]
 devices = ["siemens-c81"]
 
 [scu]

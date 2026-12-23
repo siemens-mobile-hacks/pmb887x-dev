@@ -95,6 +95,18 @@ uint32_t ati_read(uint32_t address) {
 	return value;
 }
 
+void ati_write_words(uint32_t address, const uint32_t *words, size_t count) {
+	ati_address_write(W218X_HOST_INDEX_BAM_DWORD, address);
+	for (size_t i = 0; i < count; i++)
+		MMIO32(ati_board_data_window) = words[i];
+}
+
+void ati_read_words(uint32_t address, uint32_t *words, size_t count) {
+	ati_address_write(W218X_HOST_INDEX_BAM_DWORD, address);
+	for (size_t i = 0; i < count; i++)
+		words[i] = ati_wait_read_ready() ? MMIO32(ati_board_data_window) : 0;
+}
+
 uint32_t ati_mm_read(uint32_t offset) {
 	return ati_read(ATI_MM_BASE + offset);
 }

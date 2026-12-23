@@ -39,6 +39,8 @@ void ati_address_write(uint32_t bam, uint32_t address);
 bool ati_read32(uint32_t address, uint32_t *value);
 uint32_t ati_read(uint32_t address);
 void ati_write32(uint32_t address, uint32_t value);
+void ati_write_words(uint32_t address, const uint32_t *words, size_t count);
+void ati_read_words(uint32_t address, uint32_t *words, size_t count);
 uint32_t ati_mm_read(uint32_t offset);
 void ati_mm_write(uint32_t offset, uint32_t value);
 void ati_mm_update(uint32_t offset, uint32_t clear, uint32_t set);
