@@ -636,7 +636,7 @@
 
 /* i2s_dac_cntl of W2282 TRM Figure 3.64: the 7-bit dividers of I2S_TX_CLK, I2S_RX_CLK and I2S_DAC_CLK from PLL_32_I2S; written only by ati_configure_i2s_clocks */
 #define	W218X_I2S_DAC_CNTL											0x00D8
-#define	W218X_I2S_DAC_CNTL_CLK0_DIV									GENMASK(6, 0)			 // Divider - 1 of one of I2S_TX_CLK, I2S_RX_CLK, I2S_DAC_CLK
+#define	W218X_I2S_DAC_CNTL_CLK0_DIV									GENMASK(6, 0)			 // Divider - 1 from the TIMER_COUNT clock to the bit clock of both ports (ati-audio)
 #define	W218X_I2S_DAC_CNTL_CLK0_DIV_SHIFT							0
 #define	W218X_I2S_DAC_CNTL_UNK7										BIT(7)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_I2S_DAC_CNTL_CLK1_DIV									GENMASK(14, 8)			 // Divider - 1 of one of I2S_TX_CLK, I2S_RX_CLK, I2S_DAC_CLK
@@ -749,8 +749,9 @@
 #define	W218X_RBBM_SOFT_RESET_SOFT_RESET_SAB						BIT(13)					 // Marvin map; writable on the W2182
 #define	W218X_RBBM_SOFT_RESET_SOFT_RESET_I2C						BIT(14)					 // Marvin map; writable on the W2182
 #define	W218X_RBBM_SOFT_RESET_SOFT_RESET_QSPI						BIT(15)					 // Marvin map; writable on the W2182
-#define	W218X_RBBM_SOFT_RESET_UNK16									GENMASK(19, 16)			 // Writable, reset 0x0
-#define	W218X_RBBM_SOFT_RESET_UNK16_SHIFT							16
+#define	W218X_RBBM_SOFT_RESET_AUDIO									BIT(16)					 // Audio port reset; empties both queues and stops the buffers (ati-audio)
+#define	W218X_RBBM_SOFT_RESET_UNK17									GENMASK(19, 17)			 // Writable, reset 0x0
+#define	W218X_RBBM_SOFT_RESET_UNK17_SHIFT							17
 #define	W218X_RBBM_SOFT_RESET_DSP0									BIT(20)					 // Hold media DSP 0 in reset
 #define	W218X_RBBM_SOFT_RESET_DSP1									BIT(21)					 // Hold media DSP 1 in reset; releasing it boots the core (ati-media)
 #define	W218X_RBBM_SOFT_RESET_UNK22									BIT(22)					 // Writable, reset 0
@@ -773,10 +774,10 @@
 #define	W218X_DSP_INT_MASK											0x015C
 #define	W218X_DSP_INT_MASK_UNK0										GENMASK(13, 0)			 // Writable, reset 0x0
 #define	W218X_DSP_INT_MASK_UNK0_SHIFT								0
-#define	W218X_DSP_INT_MASK_DSP0_INT_MASK							BIT(14)					 // Mask the DSP 0 interrupt (GEN_INT_STATUS bit 14)
+#define	W218X_DSP_INT_MASK_DSP0_INT_MASK							BIT(14)					 // Keep the DSP 0 interrupt off MM_INT0; GEN_INT_STATUS bit 14 still latches (ati-dsp-control)
 #define	W218X_DSP_INT_MASK_UNK15									GENMASK(25, 15)			 // Writable, reset 0x0
 #define	W218X_DSP_INT_MASK_UNK15_SHIFT								15
-#define	W218X_DSP_INT_MASK_DSP1_INT_MASK							BIT(26)					 // Mask the DSP 1 interrupt (GEN_INT_STATUS bit 26)
+#define	W218X_DSP_INT_MASK_DSP1_INT_MASK							BIT(26)					 // Keep the DSP 1 interrupt off MM_INT0; GEN_INT_STATUS bit 26 still latches (ati-dsp-control)
 #define	W218X_DSP_INT_MASK_UNK27									GENMASK(31, 27)			 // Writable, reset 0x0
 #define	W218X_DSP_INT_MASK_UNK27_SHIFT								27
 
@@ -1030,8 +1031,10 @@
 #define	W218X_GEN_INT_CNTL_I2C_DATA_INT_EN							BIT(10)					 // Marvin map; writable on the W2182
 #define	W218X_GEN_INT_CNTL_CLI_ACTIVE_INT_EN						BIT(11)					 // Drive MM_INT0 while CLI_ACTIVE_STAT is set (ati-irq)
 #define	W218X_GEN_INT_CNTL_UNK12									BIT(12)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_GEN_INT_CNTL_UNK13									GENMASK(16, 13)			 // Writable, reset 0x0
-#define	W218X_GEN_INT_CNTL_UNK13_SHIFT								13
+#define	W218X_GEN_INT_CNTL_UNK13									BIT(13)					 // Writable, reset 0
+#define	W218X_GEN_INT_CNTL_DSP0_INT_EN								BIT(14)					 // Drive MM_INT0 while DSP0_INT_STAT is set
+#define	W218X_GEN_INT_CNTL_UNK15									GENMASK(16, 15)			 // Writable, reset 0x0
+#define	W218X_GEN_INT_CNTL_UNK15_SHIFT								15
 #define	W218X_GEN_INT_CNTL_VIP_INT_EN								BIT(17)					 // Marvin map; writable on the W2182
 #define	W218X_GEN_INT_CNTL_RTDMA_INT_EN								BIT(18)					 // Marvin map; writable on the W2182
 #define	W218X_GEN_INT_CNTL_GUI_IDLE_INT_EN							BIT(19)					 // Drive MM_INT0 while GUI_IDLE_STAT is set (ati-irq)
@@ -1062,8 +1065,11 @@
 #define	W218X_GEN_INT_STATUS_UNK9									BIT(9)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_GEN_INT_STATUS_I2C_DATA_STAT							BIT(10)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_GEN_INT_STATUS_CLI_ACTIVE_STAT						BIT(11)					 // CLI transfer done
-#define	W218X_GEN_INT_STATUS_UNK12									GENMASK(16, 12)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_GEN_INT_STATUS_UNK12									GENMASK(13, 12)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_GEN_INT_STATUS_UNK12_SHIFT							12
+#define	W218X_GEN_INT_STATUS_DSP0_INT_STAT							BIT(14)					 // Media DSP 0 interrupt: latched by an event enabled in DSP0_CTRL_INT_ENABLE (ati-dsp-control)
+#define	W218X_GEN_INT_STATUS_UNK15									GENMASK(16, 15)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_GEN_INT_STATUS_UNK15_SHIFT							15
 #define	W218X_GEN_INT_STATUS_VIP_STAT								BIT(17)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_GEN_INT_STATUS_JPEG_STAT								BIT(18)					 // An RTDMA channel with INT_CNTRL.INT_EN finished a buffer; all channels share the bit (ati-vip checks the end of a JPEG encode)
 #define	W218X_GEN_INT_STATUS_GUI_IDLE_STAT							BIT(19)					 // Engine idle; set after the CP has processed the ring (Marvin GEN_INT_STATUS layout)
@@ -1072,7 +1078,7 @@
 #define	W218X_GEN_INT_STATUS_UNK22									GENMASK(24, 22)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_GEN_INT_STATUS_UNK22_SHIFT							22
 #define	W218X_GEN_INT_STATUS_SD_INT									BIT(25)					 // Marvin map; reads 0 after writes on the W2182
-#define	W218X_GEN_INT_STATUS_DSP1_INT_STAT							BIT(26)					 // Media DSP 1 doorbell: set by a DSP write to DSP1_CTRL_DOORBELL (ati-media)
+#define	W218X_GEN_INT_STATUS_DSP1_INT_STAT							BIT(26)					 // Media DSP 1 interrupt: latched by an event enabled in DSP1_CTRL_INT_ENABLE (ati-dsp-control)
 #define	W218X_GEN_INT_STATUS_UNK27									BIT(27)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_GEN_INT_STATUS_PM4_IDLE_INT_STAT						BIT(28)					 // Command processor idle
 #define	W218X_GEN_INT_STATUS_QSPI_INT_STAT							BIT(29)					 // Marvin map; reads 0 after writes on the W2182
@@ -2916,7 +2922,7 @@
 #define	W218X_MMREG_914_UNK21										GENMASK(31, 21)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_MMREG_914_UNK21_SHIFT									21
 
-/* Media DSP power (ASIC_ACTION_PWRMGT_VCOD_PWR_SET): two enables, each sets a pair of bits; not probed */
+/* Media DSP power (ASIC_ACTION_PWRMGT_VCOD_PWR_SET): two enables, each sets a pair of bits; on the C81 it reads 0 after writing 0x01010101 and DSP loads from 0x9FFE0000 still never complete */
 #define	W218X_VCOD_PWR_CNTL											0x0A54
 #define	W218X_VCOD_PWR_CNTL_ENABLE0									BIT(0)					 // First enable; set around audio DSP use
 #define	W218X_VCOD_PWR_CNTL_ENABLE0_B								BIT(8)					 // Written with ENABLE0
@@ -3128,8 +3134,9 @@
 
 /* Host interrupt enables; an enabled event latches GEN_INT_STATUS bit 14 (DSP 0) or 26 (DSP 1) */
 #define	W218X_DSP0_CTRL_INT_ENABLE									0x1008
-#define	W218X_DSP0_CTRL_INT_ENABLE_UNK0								GENMASK(2, 0)			 // Writable; enabling them routes nothing to GEN_INT_STATUS or to a DSP interrupt
-#define	W218X_DSP0_CTRL_INT_ENABLE_UNK0_SHIFT						0
+#define	W218X_DSP0_CTRL_INT_ENABLE_UNMAPPED_ACCESS					BIT(0)					 // Latch the host interrupt on INT_STATUS.UNMAPPED_ACCESS
+#define	W218X_DSP0_CTRL_INT_ENABLE_MEMORY_READ						BIT(1)					 // Latch the host interrupt on INT_STATUS.MEMORY_READ
+#define	W218X_DSP0_CTRL_INT_ENABLE_MEMORY_WRITE						BIT(2)					 // Latch the host interrupt on INT_STATUS.MEMORY_WRITE
 #define	W218X_DSP0_CTRL_INT_ENABLE_UNK3								BIT(3)					 // Reads 0 after host writes of ones or zeros
 #define	W218X_DSP0_CTRL_INT_ENABLE_DOORBELL							BIT(4)					 // Latch the host interrupt on a non-zero DOORBELL write
 #define	W218X_DSP0_CTRL_INT_ENABLE_UNK1C_ZERO						BIT(5)					 // Latch the host interrupt on INT_STATUS.UNK1C_ZERO
@@ -3138,12 +3145,12 @@
 
 /* Host interrupt status; write 1 to clear, from the host or the DSP */
 #define	W218X_DSP0_CTRL_INT_STATUS									0x100C
-#define	W218X_DSP0_CTRL_INT_STATUS_SEM_WAIT							BIT(0)					 // DSP 0 block only: a read found a taken DSP 1 block semaphore; cleared by the next release there, not by writing 1
-#define	W218X_DSP0_CTRL_INT_STATUS_UNK1								GENMASK(2, 1)			 // Never set: no source among host or DSP writes to the core blocks, semaphores, timer, CRTC, JPEG, RTDMA, I2S, VIP
-#define	W218X_DSP0_CTRL_INT_STATUS_UNK1_SHIFT						1
+#define	W218X_DSP0_CTRL_INT_STATUS_UNMAPPED_ACCESS					BIT(0)					 // The core accessed an address without a register or memory, for example 0x9FFD0010
+#define	W218X_DSP0_CTRL_INT_STATUS_MEMORY_READ						BIT(1)					 // The core fetched or loaded from ATI memory; register accesses do not count
+#define	W218X_DSP0_CTRL_INT_STATUS_MEMORY_WRITE						BIT(2)					 // The core stored to ATI memory; register accesses do not count
 #define	W218X_DSP0_CTRL_INT_STATUS_UNK3								BIT(3)					 // Reads 0 after host writes of ones or zeros
 #define	W218X_DSP0_CTRL_INT_STATUS_DOORBELL							BIT(4)					 // A non-zero write to DOORBELL happened
-#define	W218X_DSP0_CTRL_INT_STATUS_UNK1C_ZERO						BIT(5)					 // Set while UNK1C.UNK8 is 0
+#define	W218X_DSP0_CTRL_INT_STATUS_UNK1C_ZERO						BIT(5)					 // Set by UNK1C.UNK8 = 0; stays set until 1 is written with a non-zero UNK8
 #define	W218X_DSP0_CTRL_INT_STATUS_UNK6								GENMASK(31, 6)			 // Reads 0 after host writes of ones or zeros
 #define	W218X_DSP0_CTRL_INT_STATUS_UNK6_SHIFT						6
 
@@ -3156,7 +3163,7 @@
 #define	W218X_DSP0_CTRL_RUN											0x1014
 #define	W218X_DSP0_CTRL_RUN_RUN										BIT(0)					 // 0 freezes the core, 1 runs it; out of reset with RUN 0 the core waits at the reset vector
 #define	W218X_DSP0_CTRL_RUN_UNK1									BIT(1)					 // Writable, no visible effect
-#define	W218X_DSP0_CTRL_RUN_HALT									BIT(2)					 // Stop the core even with RUN set; clearing it resumes in place
+#define	W218X_DSP0_CTRL_RUN_HALT									BIT(2)					 // Stop the core even with RUN set; resumes in place only when RUN was cleared with it, with RUN set a pending bus access never completes and the core hangs until a reset
 #define	W218X_DSP0_CTRL_RUN_UNK3									GENMASK(31, 3)			 // Reads 0 after host writes of ones or zeros
 #define	W218X_DSP0_CTRL_RUN_UNK3_SHIFT								3
 
@@ -3408,8 +3415,9 @@
 
 /* Host interrupt enables; an enabled event latches GEN_INT_STATUS bit 14 (DSP 0) or 26 (DSP 1) */
 #define	W218X_DSP1_CTRL_INT_ENABLE									0x1208
-#define	W218X_DSP1_CTRL_INT_ENABLE_UNK0								GENMASK(2, 0)			 // Writable; enabling them routes nothing to GEN_INT_STATUS or to a DSP interrupt
-#define	W218X_DSP1_CTRL_INT_ENABLE_UNK0_SHIFT						0
+#define	W218X_DSP1_CTRL_INT_ENABLE_UNMAPPED_ACCESS					BIT(0)					 // Latch the host interrupt on INT_STATUS.UNMAPPED_ACCESS
+#define	W218X_DSP1_CTRL_INT_ENABLE_MEMORY_READ						BIT(1)					 // Latch the host interrupt on INT_STATUS.MEMORY_READ
+#define	W218X_DSP1_CTRL_INT_ENABLE_MEMORY_WRITE						BIT(2)					 // Latch the host interrupt on INT_STATUS.MEMORY_WRITE
 #define	W218X_DSP1_CTRL_INT_ENABLE_UNK3								BIT(3)					 // Reads 0 after host writes of ones or zeros
 #define	W218X_DSP1_CTRL_INT_ENABLE_DOORBELL							BIT(4)					 // Latch the host interrupt on a non-zero DOORBELL write
 #define	W218X_DSP1_CTRL_INT_ENABLE_UNK1C_ZERO						BIT(5)					 // Latch the host interrupt on INT_STATUS.UNK1C_ZERO
@@ -3418,12 +3426,12 @@
 
 /* Host interrupt status; write 1 to clear, from the host or the DSP */
 #define	W218X_DSP1_CTRL_INT_STATUS									0x120C
-#define	W218X_DSP1_CTRL_INT_STATUS_SEM_WAIT							BIT(0)					 // DSP 0 block only: a read found a taken DSP 1 block semaphore; cleared by the next release there, not by writing 1
-#define	W218X_DSP1_CTRL_INT_STATUS_UNK1								GENMASK(2, 1)			 // Never set: no source among host or DSP writes to the core blocks, semaphores, timer, CRTC, JPEG, RTDMA, I2S, VIP
-#define	W218X_DSP1_CTRL_INT_STATUS_UNK1_SHIFT						1
+#define	W218X_DSP1_CTRL_INT_STATUS_UNMAPPED_ACCESS					BIT(0)					 // The core accessed an address without a register or memory, for example 0x9FFD0010
+#define	W218X_DSP1_CTRL_INT_STATUS_MEMORY_READ						BIT(1)					 // The core fetched or loaded from ATI memory; register accesses do not count
+#define	W218X_DSP1_CTRL_INT_STATUS_MEMORY_WRITE						BIT(2)					 // The core stored to ATI memory; register accesses do not count
 #define	W218X_DSP1_CTRL_INT_STATUS_UNK3								BIT(3)					 // Reads 0 after host writes of ones or zeros
 #define	W218X_DSP1_CTRL_INT_STATUS_DOORBELL							BIT(4)					 // A non-zero write to DOORBELL happened
-#define	W218X_DSP1_CTRL_INT_STATUS_UNK1C_ZERO						BIT(5)					 // Set while UNK1C.UNK8 is 0
+#define	W218X_DSP1_CTRL_INT_STATUS_UNK1C_ZERO						BIT(5)					 // Set by UNK1C.UNK8 = 0; stays set until 1 is written with a non-zero UNK8
 #define	W218X_DSP1_CTRL_INT_STATUS_UNK6								GENMASK(31, 6)			 // Reads 0 after host writes of ones or zeros
 #define	W218X_DSP1_CTRL_INT_STATUS_UNK6_SHIFT						6
 
@@ -3436,7 +3444,7 @@
 #define	W218X_DSP1_CTRL_RUN											0x1214
 #define	W218X_DSP1_CTRL_RUN_RUN										BIT(0)					 // 0 freezes the core, 1 runs it; out of reset with RUN 0 the core waits at the reset vector
 #define	W218X_DSP1_CTRL_RUN_UNK1									BIT(1)					 // Writable, no visible effect
-#define	W218X_DSP1_CTRL_RUN_HALT									BIT(2)					 // Stop the core even with RUN set; clearing it resumes in place
+#define	W218X_DSP1_CTRL_RUN_HALT									BIT(2)					 // Stop the core even with RUN set; resumes in place only when RUN was cleared with it, with RUN set a pending bus access never completes and the core hangs until a reset
 #define	W218X_DSP1_CTRL_RUN_UNK3									GENMASK(31, 3)			 // Reads 0 after host writes of ones or zeros
 #define	W218X_DSP1_CTRL_RUN_UNK3_SHIFT								3
 
@@ -3675,8 +3683,10 @@
 #define	W218X_RTDMA_VIP_BUF_UNK10									BIT(10)					 // Writable, reset 0
 #define	W218X_RTDMA_VIP_BUF_UNK11									GENMASK(12, 11)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VIP_BUF_UNK11_SHIFT								11
-#define	W218X_RTDMA_VIP_BUF_UNK13									GENMASK(18, 13)			 // Writable, reset 0x0
-#define	W218X_RTDMA_VIP_BUF_UNK13_SHIFT								13
+#define	W218X_RTDMA_VIP_BUF_SKIP_BUSY								BIT(13)					 // Fill only buffers that are free in BUF_STATUS.BUSY; with all four busy the frame is dropped (ati-vip)
+#define	W218X_RTDMA_VIP_BUF_UNK14									BIT(14)					 // Writable, reset 0
+#define	W218X_RTDMA_VIP_BUF_BUSY_INIT								GENMASK(18, 15)			 // Buffers that become busy with the first filled one; the firmware marks buffers 2 and 3
+#define	W218X_RTDMA_VIP_BUF_BUSY_INIT_SHIFT							15
 #define	W218X_RTDMA_VIP_BUF_UNK19									GENMASK(31, 19)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VIP_BUF_UNK19_SHIFT								19
 
@@ -3847,8 +3857,12 @@
 #define	W218X_RTDMA_VP_WR_BUF_BUF_FORMAT_RGB8						0xC0
 #define	W218X_RTDMA_VP_WR_BUF_Y_ONLY_LINE							BIT(8)					 // Marvin map; writable on the W2182
 #define	W218X_RTDMA_VP_WR_BUF_MIRROR								BIT(9)					 // Marvin map; writable on the W2182
-#define	W218X_RTDMA_VP_WR_BUF_UNK10									GENMASK(18, 10)			 // Writable, reset 0x0
+#define	W218X_RTDMA_VP_WR_BUF_UNK10									GENMASK(12, 10)			 // Writable, reset 0x0
 #define	W218X_RTDMA_VP_WR_BUF_UNK10_SHIFT							10
+#define	W218X_RTDMA_VP_WR_BUF_SKIP_BUSY								BIT(13)					 // Selects the DSP buffer handshake; changes an image started by RTDMA_CNTL.START only together with DROP_BUSY
+#define	W218X_RTDMA_VP_WR_BUF_DROP_BUSY								BIT(14)					 // With SKIP_BUSY: drop the image when all four buffers are busy, otherwise it goes to START_BUF even if that one is busy (ati-vip)
+#define	W218X_RTDMA_VP_WR_BUF_BUSY_INIT								GENMASK(18, 15)			 // Buffers that become busy with the first filled one; the firmware marks buffers 2 and 3
+#define	W218X_RTDMA_VP_WR_BUF_BUSY_INIT_SHIFT						15
 #define	W218X_RTDMA_VP_WR_BUF_UNK19									GENMASK(31, 19)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_RTDMA_VP_WR_BUF_UNK19_SHIFT							19
 
@@ -4204,6 +4218,52 @@
 #define	W218X_MMREG_13F4_UNK4										GENMASK(31, 4)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_MMREG_13F4_UNK4_SHIFT									4
 
+/* VIP channel buffer ownership */
+#define	W218X_RTDMA_VIP_BUF_STATUS									0x13F8
+#define	W218X_RTDMA_VIP_BUF_STATUS_BUSY								GENMASK(3, 0)			 // Buffer n is filled and not released; writing 1 releases it, writing RTDMA_VIP_BUF clears all (ati-vip)
+#define	W218X_RTDMA_VIP_BUF_STATUS_BUSY_SHIFT						0
+#define	W218X_RTDMA_VIP_BUF_STATUS_UNK4								GENMASK(7, 4)			 // Reads 0
+#define	W218X_RTDMA_VIP_BUF_STATUS_UNK4_SHIFT						4
+#define	W218X_RTDMA_VIP_BUF_STATUS_UNK8								GENMASK(11, 8)			 // Buffers filled at least once; releasing them does not clear the bits
+#define	W218X_RTDMA_VIP_BUF_STATUS_UNK8_SHIFT						8
+#define	W218X_RTDMA_VIP_BUF_STATUS_UNK12							GENMASK(31, 12)			 // Reads 0
+#define	W218X_RTDMA_VIP_BUF_STATUS_UNK12_SHIFT						12
+
+/* Entries in RTDMA_VIP_DONE_FIFO */
+#define	W218X_RTDMA_VIP_DONE_COUNT									0x13FC
+#define	W218X_RTDMA_VIP_DONE_COUNT_COUNT							GENMASK(31, 0)			 // 0 to 4
+#define	W218X_RTDMA_VIP_DONE_COUNT_COUNT_SHIFT						0
+
+/* Drained by the firmware like the VP write channel; stayed empty during VIP capture */
+#define	W218X_RTDMA_VIP_DONE_FIFO									0x1400
+#define	W218X_RTDMA_VIP_DONE_FIFO_BUF								GENMASK(1, 0)			 // Buffer number
+#define	W218X_RTDMA_VIP_DONE_FIFO_BUF_SHIFT							0
+#define	W218X_RTDMA_VIP_DONE_FIFO_UNK2								GENMASK(31, 2)			 // Read 0
+#define	W218X_RTDMA_VIP_DONE_FIFO_UNK2_SHIFT						2
+
+/* VP write channel buffer ownership */
+#define	W218X_RTDMA_VP_WR_BUF_STATUS								0x1408
+#define	W218X_RTDMA_VP_WR_BUF_STATUS_BUSY							GENMASK(3, 0)			 // Buffer n is filled and not released; writing 1 releases it, writing RTDMA_VP_WR_BUF clears all (ati-vip)
+#define	W218X_RTDMA_VP_WR_BUF_STATUS_BUSY_SHIFT						0
+#define	W218X_RTDMA_VP_WR_BUF_STATUS_UNK4							GENMASK(7, 4)			 // Reads 0
+#define	W218X_RTDMA_VP_WR_BUF_STATUS_UNK4_SHIFT						4
+#define	W218X_RTDMA_VP_WR_BUF_STATUS_UNK8							GENMASK(11, 8)			 // Reads 0
+#define	W218X_RTDMA_VP_WR_BUF_STATUS_UNK8_SHIFT						8
+#define	W218X_RTDMA_VP_WR_BUF_STATUS_UNK12							GENMASK(31, 12)			 // Reads 0
+#define	W218X_RTDMA_VP_WR_BUF_STATUS_UNK12_SHIFT					12
+
+/* Entries in RTDMA_VP_WR_DONE_FIFO */
+#define	W218X_RTDMA_VP_WR_DONE_COUNT								0x140C
+#define	W218X_RTDMA_VP_WR_DONE_COUNT_COUNT							GENMASK(31, 0)			 // 0 to 4
+#define	W218X_RTDMA_VP_WR_DONE_COUNT_COUNT_SHIFT					0
+
+/* Finished buffers, four entries, more are lost; a read removes the oldest one, an empty FIFO repeats it (ati-vip) */
+#define	W218X_RTDMA_VP_WR_DONE_FIFO									0x1410
+#define	W218X_RTDMA_VP_WR_DONE_FIFO_BUF								GENMASK(1, 0)			 // Buffer number
+#define	W218X_RTDMA_VP_WR_DONE_FIFO_BUF_SHIFT						0
+#define	W218X_RTDMA_VP_WR_DONE_FIFO_UNK2							GENMASK(31, 2)			 // 0xB for a 64 pixel wide plane, 0x9 for 32 pixels
+#define	W218X_RTDMA_VP_WR_DONE_FIFO_UNK2_SHIFT						2
+
 /* Not referenced by host firmware */
 #define	W218X_MMREG_1D0C											0x1D0C
 #define	W218X_MMREG_1D0C_UNK0										GENMASK(31, 0)			 // Read only, reads 0x44
@@ -4212,8 +4272,8 @@
 /* Audio port enables */
 #define	W218X_AUDIO_ENABLE											0x1D14
 #define	W218X_AUDIO_ENABLE_UNK0										BIT(0)					 // Set with SSI_EN, cleared when I2S or port 2 is enabled
-#define	W218X_AUDIO_ENABLE_I2S_EN									BIT(1)
-#define	W218X_AUDIO_ENABLE_PORT2_EN									BIT(2)
+#define	W218X_AUDIO_ENABLE_I2S_EN									BIT(1)					 // Transmit port
+#define	W218X_AUDIO_ENABLE_PORT2_EN									BIT(2)					 // Receive port
 #define	W218X_AUDIO_ENABLE_SSI_EN									BIT(3)
 #define	W218X_AUDIO_ENABLE_UNK4										GENMASK(31, 4)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_AUDIO_ENABLE_UNK4_SHIFT								4
@@ -4330,6 +4390,31 @@
 #define	W218X_AUDIO_RX_BUF_ADDR_UNK24								GENMASK(31, 24)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_AUDIO_RX_BUF_ADDR_UNK24_SHIFT							24
 
+/* Finished receive buffers; a read removes the oldest entry (ati-audio) */
+#define	W218X_AUDIO_RX_DONE_FIFO									0x1D48
+#define	W218X_AUDIO_RX_DONE_FIFO_BUF								GENMASK(2, 0)			 // Buffer number
+#define	W218X_AUDIO_RX_DONE_FIFO_BUF_SHIFT							0
+#define	W218X_AUDIO_RX_DONE_FIFO_OVERRUN							BIT(3)					 // First buffer after the ring was full
+#define	W218X_AUDIO_RX_DONE_FIFO_UNK4								GENMASK(15, 4)			 // Read 0
+#define	W218X_AUDIO_RX_DONE_FIFO_UNK4_SHIFT							4
+#define	W218X_AUDIO_RX_DONE_FIFO_SIZE								GENMASK(31, 16)			 // AUDIO_RX_BUF_SIZE.SIZE
+#define	W218X_AUDIO_RX_DONE_FIFO_SIZE_SHIFT							16
+
+/* TIMER_COUNT of the oldest AUDIO_RX_DONE_FIFO entry; reading it removes nothing */
+#define	W218X_AUDIO_RX_DONE_TIME									0x1D4C
+
+/* Receive buffer counters; both wrap below 0 */
+#define	W218X_AUDIO_RX_LEVEL										0x1D50
+#define	W218X_AUDIO_RX_LEVEL_DONE									GENMASK(3, 0)			 // Entries in AUDIO_RX_DONE_FIFO
+#define	W218X_AUDIO_RX_LEVEL_DONE_SHIFT								0
+#define	W218X_AUDIO_RX_LEVEL_BUSY									GENMASK(7, 4)			 // Filled buffers that were not released; reception stops when all are busy
+#define	W218X_AUDIO_RX_LEVEL_BUSY_SHIFT								4
+
+/* Receive buffer commands, reads 0; the firmware writes 0xF2 per consumed buffer */
+#define	W218X_AUDIO_RX_CNTL											0x1D54
+#define	W218X_AUDIO_RX_CNTL_RELEASE									BIT(1)					 // Release one buffer
+#define	W218X_AUDIO_RX_CNTL_RESET									BIT(2)					 // Clear both counters; the ring continues with the next buffer
+
 /* Audio transmit buffer (ati_audio_set_tx_buffer_size) */
 #define	W218X_AUDIO_TX_BUF_SIZE										0x1D5C
 #define	W218X_AUDIO_TX_BUF_SIZE_SIZE								GENMASK(15, 0)			 // Buffer size in words - 1
@@ -4339,6 +4424,30 @@
 #define	W218X_AUDIO_TX_BUF_SIZE_UNK17_SHIFT							17
 #define	W218X_AUDIO_TX_BUF_SIZE_UNK19								GENMASK(31, 19)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_AUDIO_TX_BUF_SIZE_UNK19_SHIFT							19
+
+/* Appends a transmit buffer to the queue, reads 0 (ati-audio) */
+#define	W218X_AUDIO_TX_BUF_ADDR										0x1D60
+#define	W218X_AUDIO_TX_BUF_ADDR_ADDR								GENMASK(23, 0)			 // Buffer address
+#define	W218X_AUDIO_TX_BUF_ADDR_ADDR_SHIFT							0
+#define	W218X_AUDIO_TX_BUF_ADDR_TIMED								BIT(31)					 // Start the buffer when TIMER_COUNT reaches AUDIO_TX_START_TIME; a past time starts it at once
+
+/* TIMER_COUNT value that starts a TIMED buffer; reads 0, reset 0 */
+#define	W218X_AUDIO_TX_START_TIME									0x1D64
+
+/* Transmit queue counters; both wrap to 0 with the 16th buffer */
+#define	W218X_AUDIO_TX_LEVEL										0x1D68
+#define	W218X_AUDIO_TX_LEVEL_WAITING								GENMASK(3, 0)			 // Queued buffers whose data fetch has not started
+#define	W218X_AUDIO_TX_LEVEL_WAITING_SHIFT							0
+#define	W218X_AUDIO_TX_LEVEL_BUSY									GENMASK(7, 4)			 // Queued buffers whose data fetch has not finished
+#define	W218X_AUDIO_TX_LEVEL_BUSY_SHIFT								4
+
+/* Transmit queue commands, reads 0; the firmware writes 0xC or 4 */
+#define	W218X_AUDIO_TX_CNTL											0x1D6C
+#define	W218X_AUDIO_TX_CNTL_RESET									BIT(2)					 // Empty the queue
+#define	W218X_AUDIO_TX_CNTL_UNK3									BIT(3)					 // No visible effect
+
+/* TIMER_COUNT - AUDIO_TX_START_TIME when the current buffer started */
+#define	W218X_AUDIO_TX_TIME											0x1D70
 
 /* Audio routing enable; the OEM default is 0x800000F3 */
 #define	W218X_AUDIO_ROUTE_CNTL										0x1D84
