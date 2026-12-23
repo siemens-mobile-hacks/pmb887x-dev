@@ -80,10 +80,10 @@ static void test_crtc(void) {
 	test_check("two vertical blanks follow", wait_vblank(VBLANK_TIMEOUT_US) && wait_vblank(VBLANK_TIMEOUT_US));
 	test_eq_u32("overlay pending clears by the next frame", 0,
 		ati_mm_read(W218X_OV1_DB_BUF_CNTL) & W218X_OV1_DB_BUF_CNTL_UPDATE_DB_BUF_DONE);
-	ati_mm_write(W218X_OV1_DB_BUF_CNTL, W218X_OV1_DB_BUF_CNTL_UPDATE_DB_BUF_DONE);
+	ati_mm_write(W218X_OV1_DB_BUF_CNTL, 0);
 	for (uint32_t frame = 0; frame < 3; frame++)
 		wait_vblank(VBLANK_TIMEOUT_US);
-	test_eq_u32("without EN_DB_BUF the overlay request stays pending across frames",
+	test_eq_u32("a write of 0 is a request too and stays pending without EN_DB_BUF",
 		W218X_OV1_DB_BUF_CNTL_UPDATE_DB_BUF_DONE,
 		ati_mm_read(W218X_OV1_DB_BUF_CNTL) & W218X_OV1_DB_BUF_CNTL_UPDATE_DB_BUF_DONE);
 

@@ -27,6 +27,17 @@
 #define CONTINUOUS_FRAMES 4U
 #define GRAPHIC_ENABLES (W218X_GRAPHIC_CNTL_EN_CRTC | W218X_GRAPHIC_CNTL_UNK1 | W218X_GRAPHIC_CNTL_EN_GRAPHIC)
 #define GRAPHIC_LATCH_UPDATE (W218X_GRAPHIC_DB_BUF_CNTL_EN_DB_BUF | W218X_GRAPHIC_DB_BUF_CNTL_DB_BUF_CNTL_UPDATE)
+#define OVERLAY_WIDTH 32U
+#define OVERLAY_LINES 8U
+#define OVERLAY_Y (ATI_SRAM_BASE + 0x10000U)
+#define OVERLAY_CHROMA (ATI_SRAM_BASE + 0x11000U)
+#define OVERLAY_PLANE_BYTES (OVERLAY_WIDTH * 2U * OVERLAY_LINES)
+#define OVERLAY_FORMAT_YUV420 0x21U
+#define OVERLAY_STEP_ONE_PIXEL 4096U
+#define OVERLAY_CONTROL (W218X_OV1_VIDEO_CNTL_ENABLE | W218X_OV1_VIDEO_CNTL_GRAPHIC_KEY_EN | \
+	(OVERLAY_FORMAT_YUV420 << W218X_OV1_VIDEO_CNTL_FORMAT_SHIFT) | \
+	((OVERLAY_WIDTH / 4U) << W218X_OV1_VIDEO_CNTL_LINE_WORDS_SHIFT))
+#define OVERLAY_LATCH_UPDATE (W218X_OV1_DB_BUF_CNTL_EN_DB_BUF | W218X_OV1_DB_BUF_CNTL_DB_BUF_CNTL_UPDATE)
 
 enum cli_phase {
 	CLI_PHASE_COMMAND,
@@ -453,13 +464,17 @@ static void panel_clear(const struct lcd_controller *lcd) {
 	lcd->set_window(0, ATI_BOARD_PANEL_WIDTH - 1, 0, ATI_BOARD_PANEL_HEIGHT - 1);
 }
 
-static bool stream_send_gradient_frame(void) {
-	bool sent = stream_enter(gradient_pixel);
-	stream_enable_display();
+static void stream_send_frame(void) {
 	stopwatch_usleep_wd(FRAME_PERIOD_US * 2);
 	ati_mm_write(W218X_TFT_CLI_FRAME_START, W218X_TFT_CLI_FRAME_START_START);
 	stopwatch_usleep_wd(FRAME_PERIOD_US);
 	stream_leave();
+}
+
+static bool stream_send_gradient_frame(void) {
+	bool sent = stream_enter(gradient_pixel);
+	stream_enable_display();
+	stream_send_frame();
 	return sent;
 }
 
@@ -493,6 +508,133 @@ static void test_frames(const struct lcd_controller *lcd) {
 	check_panel_frame("repeated frames fill the panel GRAM", lcd, equal_channels_pixel);
 }
 
+/* Every OVERLAY_WIDTH bytes of the Y plane have their own level, so the panel shows which pitch is in use. */
+static void overlay_write_source(void) {
+	for (uint32_t offset = 0; offset < OVERLAY_PLANE_BYTES; offset += 4) {
+		ati_write32(OVERLAY_Y + offset, (0x20U + offset / OVERLAY_WIDTH * 8U) * 0x01010101U);
+		ati_write32(OVERLAY_CHROMA + offset, 0x80808080U);
+	}
+}
+
+static void overlay_configure(void) {
+	ati_mm_write(W218X_OV1_DB_BUF_CNTL, W218X_OV1_DB_BUF_CNTL_EN_DB_BUF);
+	ati_mm_write(W218X_DISP_YUV_CNTL, W218X_DISP_YUV_CNTL_YUV2RGB_EN);
+	ati_mm_write(W218X_OV1_BUF_SELECT, 0);
+	ati_mm_write(W218X_OV1_BUF_SOURCE, 0);
+	ati_mm_write(W218X_OV1_ROTATE, 0);
+	ati_mm_write(W218X_OV1_GRAPHIC_KEY, W218X_OV1_GRAPHIC_KEY_MASK | equal_channels_pixel(0));
+	ati_mm_write(W218X_OV1_U_PITCH, OVERLAY_WIDTH / 2);
+	ati_mm_write(W218X_OV1_V_PITCH, OVERLAY_WIDTH / 2);
+	ati_mm_write(W218X_OV1_BUF0_Y_PNTR, OVERLAY_Y);
+	ati_mm_write(W218X_OV1_BUF0_U_PNTR, OVERLAY_CHROMA);
+	ati_mm_write(W218X_OV1_BUF0_V_PNTR, OVERLAY_CHROMA);
+	ati_mm_write(W218X_OV1_H_WINDOW, OVERLAY_WIDTH << W218X_OV1_H_WINDOW_END_SHIFT);
+	ati_mm_write(W218X_OV1_V_WINDOW, OVERLAY_LINES << W218X_OV1_V_WINDOW_END_SHIFT);
+	ati_mm_write(W218X_OV1_SCALE_CNTL, W218X_OV1_SCALE_CNTL_SCALE_EN);
+	ati_mm_write(W218X_OV1_H_STEP, OVERLAY_STEP_ONE_PIXEL);
+	ati_mm_write(W218X_OV1_V_STEP, OVERLAY_STEP_ONE_PIXEL);
+	ati_mm_write(W218X_OV1_SRC_WIDTH, OVERLAY_WIDTH);
+	ati_mm_write(W218X_OV1_SRC_HEIGHT, OVERLAY_LINES);
+	ati_mm_write(W218X_OV1_VIDEO_CNTL, OVERLAY_CONTROL);
+}
+
+static bool overlay_frame_begin(const struct lcd_controller *lcd) {
+	return lcd->set_window(0, ATI_BOARD_PANEL_WIDTH - 1, 0, ATI_BOARD_PANEL_HEIGHT - 1) &&
+		stream_enter(equal_channels_pixel);
+}
+
+static bool overlay_frame_show(const struct lcd_controller *lcd, uint8_t *levels) {
+	stream_send_frame();
+	for (uint32_t line = 0; line < OVERLAY_LINES; line++) {
+		struct lcd_color pixels[DATA_WINDOW_WIDTH];
+		if (!lcd->set_window(0, DATA_WINDOW_WIDTH - 1, line, line) || !lcd->read_pixels(pixels, DATA_WINDOW_WIDTH))
+			return false;
+		levels[line] = pixels[DATA_WINDOW_WIDTH / 2].green;
+	}
+	return true;
+}
+
+/* The source levels grow with the address, so every line after the first is brighter with the wide pitch. The last line
+ * depends on the scaler. */
+static bool overlay_has_wide_pitch(const uint8_t *levels, const uint8_t *narrow_levels) {
+	for (uint32_t line = 1; line < OVERLAY_LINES - 1; line++) {
+		if (levels[line] <= narrow_levels[line])
+			return false;
+	}
+	return true;
+}
+
+static bool overlay_levels_grow(const uint8_t *levels) {
+	for (uint32_t line = 1; line < OVERLAY_LINES - 1; line++) {
+		if (levels[line] <= levels[line - 1])
+			return false;
+	}
+	return true;
+}
+
+static void test_overlay_latch(const struct lcd_controller *lcd) {
+	test_category("Overlay register double buffering");
+	uint8_t narrow[OVERLAY_LINES] = { 0 };
+	uint8_t wide[OVERLAY_LINES] = { 0 };
+	uint8_t levels[OVERLAY_LINES] = { 0 };
+	bool sent = panel_set_pixel_format(PCF8882_COLMOD_P_PIXEL_18_BIT) && overlay_frame_begin(lcd);
+	overlay_write_source();
+	overlay_configure();
+	ati_mm_write(W218X_OV1_Y_PITCH, OVERLAY_WIDTH);
+	stream_enable_display();
+	sent &= overlay_frame_show(lcd, narrow);
+	test_check("without a register group the registers apply without a request", sent && overlay_levels_grow(narrow));
+
+	sent = overlay_frame_begin(lcd);
+	ati_mm_write(W218X_OV1_DB_BUF_CNTL, OVERLAY_LATCH_UPDATE);
+	ati_mm_write(W218X_OV1_Y_PITCH, OVERLAY_WIDTH * 2);
+	stream_enable_display();
+	ati_mm_write(W218X_OV1_DB_BUF_CNTL, OVERLAY_LATCH_UPDATE | W218X_OV1_DB_BUF_CNTL_UPDATE_DB_BUF_DONE);
+	sent &= overlay_frame_show(lcd, wide);
+	test_check("a request with EN_CRTC applies the new pitch", sent && overlay_has_wide_pitch(wide, narrow));
+
+	sent = overlay_frame_begin(lcd);
+	ati_mm_write(W218X_OV1_Y_PITCH, OVERLAY_WIDTH);
+	ati_mm_write(W218X_OV1_BUF0_Y_PNTR, OVERLAY_CHROMA);
+	ati_mm_write(W218X_OV1_DB_BUF_CNTL, OVERLAY_LATCH_UPDATE | W218X_OV1_DB_BUF_CNTL_UPDATE_DB_BUF_DONE);
+	stream_enable_display();
+	sent &= overlay_frame_show(lcd, levels);
+	test_check("a request without EN_CRTC is lost: pitch and pointer stay", sent &&
+		memcmp(levels, wide, sizeof(levels)) == 0);
+
+	sent = overlay_frame_begin(lcd);
+	ati_mm_write(W218X_OV1_BUF0_Y_PNTR, OVERLAY_Y);
+	ati_mm_write(W218X_OV1_DB_BUF_CNTL, W218X_OV1_DB_BUF_CNTL_EN_DB_BUF);
+	stream_enable_display();
+	sent &= overlay_frame_show(lcd, levels);
+	test_check("a frame without register groups shows the current registers", sent &&
+		memcmp(levels, narrow, sizeof(levels)) == 0);
+
+	sent = overlay_frame_begin(lcd);
+	ati_mm_write(W218X_OV1_BUF0_Y_PNTR, OVERLAY_CHROMA);
+	ati_mm_write(W218X_OV1_DB_BUF_CNTL, OVERLAY_LATCH_UPDATE | W218X_OV1_DB_BUF_CNTL_UPDATE_DB_BUF_DONE);
+	stream_enable_display();
+	sent &= overlay_frame_show(lcd, levels);
+	test_check("frames without register groups keep the registers of the last request", sent &&
+		memcmp(levels, wide, sizeof(levels)) == 0);
+
+	sent = overlay_frame_begin(lcd);
+	ati_mm_write(W218X_OV1_BUF0_Y_PNTR, OVERLAY_Y);
+	stream_enable_display();
+	ati_mm_write(W218X_OV1_DB_BUF_CNTL, W218X_OV1_DB_BUF_CNTL_EN_DB_BUF);
+	sent &= overlay_frame_show(lcd, levels) && overlay_frame_begin(lcd);
+	ati_mm_write(W218X_OV1_BUF0_Y_PNTR, OVERLAY_CHROMA);
+	ati_mm_write(W218X_OV1_DB_BUF_CNTL, OVERLAY_LATCH_UPDATE | W218X_OV1_DB_BUF_CNTL_UPDATE_DB_BUF_DONE);
+	stream_enable_display();
+	sent &= overlay_frame_show(lcd, levels);
+	test_check("clearing the register groups with EN_CRTC is a request", sent &&
+		memcmp(levels, narrow, sizeof(levels)) == 0);
+
+	ati_mm_write(W218X_OV1_VIDEO_CNTL, 0);
+	ati_mm_write(W218X_OV1_DB_BUF_CNTL, 0);
+	panel_set_pixel_format(PCF8882_COLMOD_P_PIXEL_16_BIT);
+}
+
 int main(void) {
 	test_start("ATI W218x TFT-CLI port on the board panel");
 	lcd_transport->init();
@@ -506,6 +648,7 @@ int main(void) {
 	 * bypass read back changed (0xFFE0 as 0xF7E9), so the GRAM checks run on the first initialization. */
 	test_data_words(lcd);
 	test_frames(lcd);
+	test_overlay_latch(lcd);
 	test_cpu_mode_bytes(lcd);
 	test_cli_reset_pad(lcd);
 	return test_finish();
