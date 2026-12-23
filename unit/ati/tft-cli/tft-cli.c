@@ -37,6 +37,12 @@
 #define OVERLAY_CONTROL (W218X_OV1_VIDEO_CNTL_ENABLE | W218X_OV1_VIDEO_CNTL_GRAPHIC_KEY_EN | \
 	(OVERLAY_FORMAT_YUV420 << W218X_OV1_VIDEO_CNTL_FORMAT_SHIFT) | \
 	((OVERLAY_WIDTH / 4U) << W218X_OV1_VIDEO_CNTL_LINE_WORDS_SHIFT))
+#define OVERLAY_COLORS 16U
+#define OVERLAY_COLOR_PIXELS 8U
+#define OVERLAY_COLORS_WIDTH (OVERLAY_COLORS * OVERLAY_COLOR_PIXELS)
+#define OVERLAY_COLORS_V (OVERLAY_CHROMA + 0x400U)
+/* Measured: with a step of one pixel and just the words of the line, every line starts 8 pixels further. */
+#define OVERLAY_COLORS_LINE_WORDS (OVERLAY_COLORS_WIDTH / 4U + 2U)
 #define OVERLAY_LATCH_UPDATE (W218X_OV1_DB_BUF_CNTL_EN_DB_BUF | W218X_OV1_DB_BUF_CNTL_DB_BUF_CNTL_UPDATE)
 
 enum cli_phase {
@@ -47,6 +53,32 @@ enum cli_phase {
 static const uint32_t PAD_REGISTERS[] = {
 	W218X_MMREG_48C, W218X_LCDD_CNTL1, W218X_LCDD_CNTL2, W218X_GENLCD_CNTL1, W218X_GENLCD_CNTL2, W218X_MMREG_470,
 	W218X_CLIBYP, W218X_CLI_PAD_OWNER, W218X_CLI_ACCESS_CNTL,
+};
+
+struct overlay_color_case {
+	uint8_t y;
+	uint8_t u;
+	uint8_t v;
+	struct lcd_color expected;
+};
+
+static const struct overlay_color_case OVERLAY_COLOR_CASES[OVERLAY_COLORS] = {
+	{ 5, 170, 160, { 0x10, 0x00, 0x15 } },
+	{ 250, 90, 100, { 0x31, 0x3F, 0x2C } },
+	{ 161, 128, 128, { 0x2A, 0x2A, 0x2A } },
+	{ 81, 90, 239, { 0x3F, 0x00, 0x00 } },
+	{ 145, 54, 34, { 0x00, 0x3F, 0x00 } },
+	{ 41, 239, 110, { 0x00, 0x00, 0x3E } },
+	{ 210, 17, 146, { 0x3F, 0x3F, 0x00 } },
+	{ 169, 165, 18, { 0x00, 0x3F, 0x3E } },
+	{ 106, 201, 221, { 0x3F, 0x00, 0x3E } },
+	{ 131, 3, 128, { 0x21, 0x2C, 0x00 } },
+	{ 131, 252, 128, { 0x21, 0x16, 0x3F } },
+	{ 131, 128, 3, { 0x00, 0x38, 0x21 } },
+	{ 131, 128, 252, { 0x3F, 0x0A, 0x21 } },
+	{ 98, 75, 151, { 0x23, 0x18, 0x00 } },
+	{ 183, 143, 101, { 0x22, 0x34, 0x37 } },
+	{ 63, 171, 139, { 0x13, 0x07, 0x23 } },
 };
 
 static uint32_t saved_pads[ARRAY_SIZE(PAD_REGISTERS)];
@@ -635,6 +667,62 @@ static void test_overlay_latch(const struct lcd_controller *lcd) {
 	panel_set_pixel_format(PCF8882_COLMOD_P_PIXEL_16_BIT);
 }
 
+static void overlay_write_colors(void) {
+	for (uint32_t line = 0; line < OVERLAY_LINES; line++) {
+		for (uint32_t i = 0; i < OVERLAY_COLORS; i++) {
+			const struct overlay_color_case *color = &OVERLAY_COLOR_CASES[i];
+			uint32_t luma = line * OVERLAY_COLORS_WIDTH + i * OVERLAY_COLOR_PIXELS;
+			ati_write32(OVERLAY_Y + luma, color->y * 0x01010101U);
+			ati_write32(OVERLAY_Y + luma + 4, color->y * 0x01010101U);
+			uint32_t chroma = line / 2 * OVERLAY_COLORS_WIDTH / 2 + i * OVERLAY_COLOR_PIXELS / 2;
+			ati_write32(OVERLAY_CHROMA + chroma, color->u * 0x01010101U);
+			ati_write32(OVERLAY_COLORS_V + chroma, color->v * 0x01010101U);
+		}
+	}
+}
+
+static uint32_t overlay_count_wrong_colors(const struct lcd_controller *lcd) {
+	uint32_t wrong = 0;
+	for (uint32_t i = 0; i < OVERLAY_COLORS; i++) {
+		const struct overlay_color_case *color = &OVERLAY_COLOR_CASES[i];
+		uint32_t start = i * OVERLAY_COLOR_PIXELS;
+		struct lcd_color pixels[OVERLAY_COLOR_PIXELS] = { 0 };
+		bool read = lcd->set_window(start, start + OVERLAY_COLOR_PIXELS - 1, OVERLAY_LINES / 2, OVERLAY_LINES / 2) &&
+			lcd->read_pixels(pixels, OVERLAY_COLOR_PIXELS);
+		const struct lcd_color *actual = &pixels[OVERLAY_COLOR_PIXELS / 2];
+		if (!read || memcmp(actual, &color->expected, sizeof(*actual)) != 0) {
+			printf("# YUV %d %d %d: RGB666 %02X %02X %02X, expected %02X %02X %02X\n", color->y, color->u, color->v,
+				actual->red, actual->green, actual->blue,
+				color->expected.red, color->expected.green, color->expected.blue);
+			wrong++;
+		}
+	}
+	return wrong;
+}
+
+static void test_overlay_colors(const struct lcd_controller *lcd) {
+	test_category("Overlay YUV to RGB conversion");
+	bool sent = panel_set_pixel_format(PCF8882_COLMOD_P_PIXEL_18_BIT) && overlay_frame_begin(lcd);
+	overlay_write_colors();
+	overlay_configure();
+	ati_mm_write(W218X_OV1_BUF0_V_PNTR, OVERLAY_COLORS_V);
+	ati_mm_write(W218X_OV1_Y_PITCH, OVERLAY_COLORS_WIDTH);
+	ati_mm_write(W218X_OV1_U_PITCH, OVERLAY_COLORS_WIDTH / 2);
+	ati_mm_write(W218X_OV1_V_PITCH, OVERLAY_COLORS_WIDTH / 2);
+	ati_mm_write(W218X_OV1_H_WINDOW, OVERLAY_COLORS_WIDTH << W218X_OV1_H_WINDOW_END_SHIFT);
+	ati_mm_write(W218X_OV1_SRC_WIDTH, OVERLAY_COLORS_WIDTH);
+	ati_mm_update(W218X_OV1_VIDEO_CNTL, W218X_OV1_VIDEO_CNTL_LINE_WORDS,
+		OVERLAY_COLORS_LINE_WORDS << W218X_OV1_VIDEO_CNTL_LINE_WORDS_SHIFT);
+	stream_enable_display();
+	stream_send_frame();
+	uint32_t wrong = overlay_count_wrong_colors(lcd);
+	test_check("16 colours, with inputs outside 16..235 and 16..240 clamped", sent && wrong == 0);
+
+	ati_mm_write(W218X_OV1_VIDEO_CNTL, 0);
+	ati_mm_write(W218X_OV1_DB_BUF_CNTL, 0);
+	panel_set_pixel_format(PCF8882_COLMOD_P_PIXEL_16_BIT);
+}
+
 int main(void) {
 	test_start("ATI W218x TFT-CLI port on the board panel");
 	lcd_transport->init();
@@ -649,6 +737,7 @@ int main(void) {
 	test_data_words(lcd);
 	test_frames(lcd);
 	test_overlay_latch(lcd);
+	test_overlay_colors(lcd);
 	test_cpu_mode_bytes(lcd);
 	test_cli_reset_pad(lcd);
 	return test_finish();
