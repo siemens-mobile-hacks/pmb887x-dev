@@ -16,6 +16,9 @@
 #ifndef TEST_PROTECTION
 #define TEST_PROTECTION 0
 #endif
+#ifndef TEST_FORCE_ERASE
+#define TEST_FORCE_ERASE 0
+#endif
 
 #define MCI_WRITE_GAP_US 10
 #define MCI_COMMAND_WAIT_MS 100
@@ -55,6 +58,8 @@
 #define SD_LOCK_BLOCK_SIZE 32
 #define SD_LOCK_BLOCK_SIZE_LOG2 5
 #define SD_LOCK_HEADER_SIZE 2
+#define SD_FORCE_ERASE_WAIT_MS 180000
+#define ERASE_PATTERN 0x5A3C9600
 #define SD_R1_CURRENT_STATE GENMASK(12, 9)
 #define SD_R1_CURRENT_STATE_SHIFT 9
 #define SD_RESPONSE_RESERVED_INDEX 0x3F
@@ -132,6 +137,7 @@ enum sd_lock_mode {
 	SD_LOCK_MODE_SET_PASSWORD = 1,
 	SD_LOCK_MODE_CLEAR_PASSWORD = 2,
 	SD_LOCK_MODE_LOCK = 4,
+	SD_LOCK_MODE_FORCE_ERASE = 8,
 };
 
 enum sd_card_state {
@@ -252,6 +258,12 @@ static void sd_power_on(void) {
 	MCI_POWER = MCI_POWER_CTRL_POWER_OFF;
 	gpio_init_output(GPIO_MMC_VCC_EN, GPIO_OS_NONE, GPIO_PS_MANUAL, false, GPIO_PPEN_PUSHPULL, GPIO_PDPU_NONE,
 		GPIO_ENAQ_OFF);
+	/* A high CMD or DAT0 line keeps some cards powered without VCC. */
+	static const uint32_t CARD_LINES[] = { GPIO_MMCI_CLK, GPIO_MMCI_CMD, GPIO_MMCI_DAT0 };
+	for (size_t i = 0; i < ARRAY_SIZE(CARD_LINES); i++) {
+		gpio_init_output(CARD_LINES[i], GPIO_OS_NONE, GPIO_PS_MANUAL, false, GPIO_PPEN_PUSHPULL, GPIO_PDPU_NONE,
+			GPIO_ENAQ_OFF);
+	}
 	stopwatch_msleep_wd(SD_POWER_RAMP_MS);
 
 	GPIO_PIN(GPIO_MMCI_CLK) = GPIO_IS_ALT0 | GPIO_OS_ALT0 | GPIO_PS_ALT;
@@ -646,19 +658,20 @@ static uint32_t sd_get_status(const sd_card_t *card) {
 	return MCI_RESPONSE0;
 }
 
-static uint32_t sd_wait_programming(const sd_card_t *card, uint32_t *r1) {
+static uint32_t sd_wait_programming(const sd_card_t *card, uint32_t timeout_ms, uint32_t *r1) {
 	uint32_t errors = 0;
 	stopwatch_t start = stopwatch_get();
 	do {
 		*r1 = sd_get_status(card);
 		errors |= *r1;
-	} while (sd_r1_get_state(*r1) != SD_STATE_TRAN && stopwatch_elapsed_ms(start) < MCI_DATA_WAIT_MS);
+		test_watchdog_serve();
+	} while (sd_r1_get_state(*r1) != SD_STATE_TRAN && stopwatch_elapsed_ms(start) < timeout_ms);
 	return errors;
 }
 
 static uint32_t sd_wait_transfer_state(const sd_card_t *card) {
 	uint32_t r1;
-	sd_wait_programming(card, &r1);
+	sd_wait_programming(card, MCI_DATA_WAIT_MS, &r1);
 	return sd_r1_get_state(r1);
 }
 
@@ -708,7 +721,7 @@ static size_t mci_send_block(const uint32_t *block, uint32_t size_log2, uint32_t
 	MCI_DATALENGTH = 1 << size_log2;
 	MCI_DATACTRL = MCI_DATACTRL_ENABLE | MCI_DATACTRL_DIRECTION_WRITE | MCI_DATACTRL_MODE_BLOCK |
 		(size_log2 << MCI_DATACTRL_BLOCKSIZE_SHIFT);
-	size_t block_words = (1 << size_log2) / 4;
+	size_t block_words = ((1 << size_log2) + 3) / 4;
 	size_t words = 0;
 	while (words < block_words) {
 		uint32_t data_status = MCI_STATUS;
@@ -788,24 +801,30 @@ static void test_block_write(const sd_card_t *card) {
 	test_write_busy_timeout(card, address);
 }
 
+static bool sd_send_register(enum sd_command command, const void *data, uint32_t size_log2) {
+	uint32_t block[SD_LOCK_BLOCK_SIZE / 4] = { 0 };
+	memcpy(block, data, 1 << size_log2);
+	uint32_t status = mci_execute_command(command, 0, SD_RESPONSE_SHORT);
+	if (!test_eq_u32("the card accepts the register write", MCI_STATUS_CMDRESPEND, status))
+		return false;
+
+	mci_send_block(block, size_log2, MCI_DATA_TIMEOUT_CYCLES);
+	uint32_t data_status = mci_wait_data_status(MCI_STATUS_DATAEND | MCI_DATA_ERRORS);
+	test_eq_u32("the register block is sent", MCI_STATUS_DATAEND, data_status & (MCI_STATUS_DATAEND | MCI_DATA_ERRORS));
+	return true;
+}
+
 static uint32_t sd_write_register(
 	const sd_card_t *card,
 	enum sd_command command,
 	const void *data,
 	uint32_t size_log2
 ) {
-	uint32_t block[SD_LOCK_BLOCK_SIZE / 4] = { 0 };
-	memcpy(block, data, 1 << size_log2);
-	uint32_t status = mci_execute_command(command, 0, SD_RESPONSE_SHORT);
-	if (!test_eq_u32("the card accepts the register write", MCI_STATUS_CMDRESPEND, status))
+	if (!sd_send_register(command, data, size_log2))
 		return SD_R1_ILLEGAL_COMMAND;
 
-	mci_send_block(block, size_log2, MCI_DATA_TIMEOUT_CYCLES);
-	uint32_t data_status = mci_wait_data_status(MCI_STATUS_DATAEND | MCI_DATA_ERRORS);
-	test_eq_u32("the register block is sent", MCI_STATUS_DATAEND, data_status & (MCI_STATUS_DATAEND | MCI_DATA_ERRORS));
-
 	uint32_t r1;
-	uint32_t errors = sd_wait_programming(card, &r1);
+	uint32_t errors = sd_wait_programming(card, MCI_DATA_WAIT_MS, &r1);
 	MCI_DATACTRL = 0;
 	test_eq_u32("the card programs the register", SD_STATE_TRAN, sd_r1_get_state(r1));
 	return (errors & ~SD_R1_CARD_IS_LOCKED) | (r1 & SD_R1_CARD_IS_LOCKED);
@@ -831,7 +850,7 @@ static void test_write_is_rejected(const sd_card_t *card, uint32_t address) {
 		return;
 
 	uint32_t r1;
-	uint32_t errors = sd_wait_programming(card, &r1);
+	uint32_t errors = sd_wait_programming(card, MCI_DATA_WAIT_MS, &r1);
 	MCI_DATACTRL = 0;
 	test_eq_u32("the card reports WP_VIOLATION after CMD24", SD_R1_WP_VIOLATION, errors & SD_R1_WP_VIOLATION);
 	test_eq_u32("the card discards the block and returns to transfer", SD_STATE_TRAN, sd_r1_get_state(r1));
@@ -983,8 +1002,7 @@ static void test_password(sd_card_t *card) {
 		sd_execute_lock(card, SD_LOCK_MODE_UNLOCK, OLD_PASSWORD));
 	test_eq_u32("clearing the password unlocks the card", 0,
 		sd_execute_lock(card, SD_LOCK_MODE_CLEAR_PASSWORD, NEW_PASSWORD));
-	test_eq_u32("a cleared password cannot be cleared again", FAILED,
-		sd_execute_lock(card, SD_LOCK_MODE_CLEAR_PASSWORD, NEW_PASSWORD));
+	test_eq_u32("a cleared password does not lock", FAILED, sd_execute_lock(card, SD_LOCK_MODE_LOCK, NEW_PASSWORD));
 }
 
 static bool sd_clear_test_password(const sd_card_t *card) {
@@ -1010,6 +1028,111 @@ static void test_protection(sd_card_t *card) {
 	if (sd_start_block_write(address, MCI_DATA_TIMEOUT_CYCLES))
 		test_written_block(card, address);
 }
+
+static bool test_pattern_write(const sd_card_t *card, uint32_t address) {
+	for (size_t i = 0; i < ARRAY_SIZE(fifo_block); i++)
+		fifo_block[i] = ERASE_PATTERN + i;
+	uint32_t status = mci_execute_command(SD_WRITE_BLOCK, address, SD_RESPONSE_SHORT);
+	if (!test_eq_u32("CMD24 response passes the CRC check", MCI_STATUS_CMDRESPEND, status))
+		return false;
+	mci_send_block(fifo_block, SD_BLOCK_SIZE_LOG2, MCI_DATA_TIMEOUT_CYCLES);
+	test_written_block(card, address);
+	return true;
+}
+
+static void test_erased_block(uint32_t address) {
+	mci_block_read_t read = mci_read_block_pio(SD_READ_SINGLE_BLOCK, address, second_block, &MCI_FIFO(0), 0);
+	MCI_DATACTRL = 0;
+	test_eq_u32("the erased block is readable", ARRAY_SIZE(second_block), read.words);
+	printf("# erased word: %08lX\n", second_block[0]);
+	test_check("erased bits read all zeros or all ones", second_block[0] == 0 || second_block[0] == 0xFFFFFFFF);
+	size_t same_words = 0;
+	while (same_words < ARRAY_SIZE(second_block) && second_block[same_words] == second_block[0])
+		same_words++;
+	test_eq_u32("the whole block is erased", ARRAY_SIZE(second_block), same_words);
+}
+
+static bool test_locked_card_erase(const sd_card_t *card) {
+	const uint8_t mode = SD_LOCK_MODE_FORCE_ERASE;
+
+	mci_execute_command(SD_SET_BLOCKLEN, sizeof(mode), SD_RESPONSE_SHORT);
+	stopwatch_t start = stopwatch_get();
+	if (!sd_send_register(SD_LOCK_UNLOCK, &mode, 0))
+		return false;
+	uint32_t first_r1 = sd_get_status(card);
+	uint32_t r1;
+	uint32_t errors = first_r1 | sd_wait_programming(card, SD_FORCE_ERASE_WAIT_MS, &r1);
+	MCI_DATACTRL = 0;
+	printf("# force erase: %lu ms, first R1=%08lX, last R1=%08lX\n", (uint32_t) stopwatch_elapsed_ms(start),
+		first_r1, r1);
+	mci_execute_command(SD_SET_BLOCKLEN, SD_BLOCK_SIZE, SD_RESPONSE_SHORT);
+
+	test_eq_u32("the card stays locked while it erases", SD_R1_CARD_IS_LOCKED, first_r1 & SD_R1_CARD_IS_LOCKED);
+	test_eq_u32("the card accepts the force erase", 0, errors & SD_R1_LOCK_UNLOCK_FAILED);
+	test_eq_u32("the erase finishes", SD_STATE_TRAN, sd_r1_get_state(r1));
+	return test_eq_u32("the erase unlocks the card", 0, sd_get_status(card) & SD_R1_CARD_IS_LOCKED);
+}
+
+static bool test_password_erase(const sd_card_t *card) {
+	static const char PASSWORD[] = "pmb887x";
+
+	test_eq_u32("the password is set", 0, sd_execute_lock(card, SD_LOCK_MODE_SET_PASSWORD, PASSWORD));
+	test_eq_u32("the password locks the card", SD_R1_CARD_IS_LOCKED,
+		sd_execute_lock(card, SD_LOCK_MODE_LOCK, PASSWORD));
+	if (!test_locked_card_erase(card))
+		return false;
+	return test_eq_u32("the password is cleared", SD_R1_LOCK_UNLOCK_FAILED,
+		sd_execute_lock(card, SD_LOCK_MODE_LOCK, PASSWORD));
+}
+
+static void test_protected_card_erase(const sd_card_t *card, uint32_t address) {
+	bool has_groups = sd_register_get_bits(card->csd, SD_CSD_WP_GRP_ENABLE_BIT, 1) != 0;
+	if (has_groups) {
+		mci_execute_command(SD_SET_WRITE_PROT, address, SD_RESPONSE_SHORT);
+		test_eq_u32("CMD28 completes", SD_STATE_TRAN, sd_wait_transfer_state(card));
+		test_eq_u32("the group is protected", 1, sd_read_group_protection(address) & 1);
+	}
+	uint8_t flags = card->csd[SD_CSD_FLAGS_OFFSET] & ~SD_CSD_TMP_WRITE_PROTECT;
+	test_eq_u32("CMD27 sets TMP_WRITE_PROTECT", 0, sd_program_csd_flags(card, flags | SD_CSD_TMP_WRITE_PROTECT));
+
+	if (!test_password_erase(card))
+		return;
+
+	uint8_t csd[16];
+	sd_read_csd(card, csd);
+	test_eq_u32("TMP_WRITE_PROTECT is cleared", flags, csd[SD_CSD_FLAGS_OFFSET]);
+	if (has_groups)
+		test_eq_u32("the group protection is cleared", 0, sd_read_group_protection(address) & 1);
+	test_pattern_write(card, address);
+}
+
+static void test_force_erase(sd_card_t *card) {
+	card->is_mmc = sd_is_mmc();
+	printf("# card type: %s\n", card->is_mmc ? "MMC" : "SD");
+	if (!sd_card_select(card))
+		return;
+	if ((sd_get_status(card) & SD_R1_CARD_IS_LOCKED) != 0) {
+		test_category("Force erase of a card locked before the test");
+		if (!test_locked_card_erase(card))
+			return;
+	}
+
+	uint32_t blocks = sd_csd_get_capacity(card->csd) / SD_BLOCK_SIZE;
+	uint32_t address = card->is_high_capacity ? blocks / 2 : blocks / 2 * SD_BLOCK_SIZE;
+	uint32_t last_address = card->is_high_capacity ? blocks - 1 : (blocks - 1) * SD_BLOCK_SIZE;
+	printf("# %lu blocks\n", blocks);
+
+	test_category("Force erase of a locked card");
+	if (!test_pattern_write(card, address) || !test_pattern_write(card, last_address))
+		return;
+	if (!test_password_erase(card))
+		return;
+	test_erased_block(address);
+	test_erased_block(last_address);
+
+	test_category("Force erase of a locked and write-protected card");
+	test_protected_card_erase(card, address);
+}
 #endif
 
 int main(void) {
@@ -1025,6 +1148,8 @@ int main(void) {
 			test_mmc_capacity();
 		} else if (TEST_PROTECTION) {
 			test_protection(&card);
+		} else if (TEST_FORCE_ERASE) {
+			test_force_erase(&card);
 		} else if (!test_card_identification(&card) || !test_card_selection(&card)) {
 			printf("# the card is not usable\n");
 		} else if (TEST_WRITE) {
