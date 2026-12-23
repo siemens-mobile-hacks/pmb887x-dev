@@ -901,10 +901,13 @@ static void unread_rx_last_request(bool clear_in_rx) {
 	}
 
 	I2C_PIRQSC = I2C_PIRQSC_TX_END;
+	stopwatch_usleep_wd(1000);
+	uint32_t protocol_before_end = I2C_PIRQSS;
 	I2C_ENDDCTRL = I2C_ENDDCTRL_SETEND;
 	I2C_PIRQSC = I2C_PIRQSC_RX;
 	wait_for_bus_free();
 	stopwatch_usleep_wd(1000);
+	uint32_t protocol_after_end = I2C_PIRQSS;
 	uint32_t request_after_end = I2C_RIS & I2C_REQUEST_STATUS;
 	uint32_t stages_after_end = rx_stages();
 
@@ -919,6 +922,8 @@ static void unread_rx_last_request(bool clear_in_rx) {
 	test_eq_u32("one-byte read raises RX and TX_END", I2C_READ_COMPLETION_STATUS,
 		protocol_status & I2C_READ_COMPLETION_STATUS);
 	test_eq_u32("one-byte read fills one stage", 1, stages);
+	test_eq_u32("cleared TX_END stays clear before STOP", I2C_PIRQSS_RX, protocol_before_end);
+	test_eq_u32("STOP after a one-byte read raises TX_END again", I2C_PIRQSS_TX_END, protocol_after_end);
 	if (!clear_in_rx) {
 		test_eq_u32("STOP keeps the unread last request", I2C_RIS_LSREQ_INT, request_after_end);
 		test_eq_u32("STOP keeps the unread stage", 1, stages_after_end);
