@@ -173,6 +173,11 @@ success.
 | `ati-dsp-memory` | ATI media DSP address decoder, window bases, access widths, own and foreign register blocks, unmapped addresses, code fetch from every window |
 | `ati-dsp-control` | ATI media DSP mailboxes, semaphores and their read-bus side effect, doorbell, host interrupt latch, `MM_INT0`, access events |
 | `ati-dsp-irq` | ATI media DSP software and timer interrupts, levels, masks, priority, and `waiti` |
+| `ati-dsp-isa` | Xtensa base instructions of the ATI media DSP on boundary values |
+| `ati-dsp-exceptions` | ATI media DSP exception causes, vectors, saved state, absent instructions, returns, and `break` |
+| `ati-dsp-flow` | ATI media DSP register windows with overflow and underflow for direct and register calls, `movsp`, and zero-overhead loops |
+| `ati-dsp-cache` | ATI media DSP region attributes and TLB probes, cache write-back and invalidation by address and by index, lock, unlock and prefetch, code written by the host, by the core, and by the other core |
+| `ati-dsp-timing` | ATI media DSP cycles of cached instructions, memory and register accesses, and `CCOUNT` against SCLK |
 
 `ebu-flash` uses CFI query and read-array commands without programming or erasing flash.
 On the CF75 and E71, either writable window accepts commands where CS0 and CS4 coincide.

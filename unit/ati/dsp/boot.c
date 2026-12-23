@@ -11,7 +11,6 @@
 #define SETTLE_US 1000U
 #define RESET_PS (DSP_PS_EXCM | DSP_PS_INTLEVEL)
 #define REGION_COUNT 8U
-#define REGION_ATTRIBUTE_BYPASS 2U
 #define REGION_ATTRIBUTE_MASK 0xFU
 
 static bool counter_is_running(void) {
@@ -64,7 +63,7 @@ static void test_reset_state(const struct dsp_core *core) {
 	for (uint32_t region = 0; region < REGION_COUNT; region++) {
 		uint32_t data = dsp_monitor_get_boot_state(core, DSP_BOOT_DTLB + region * 4) & REGION_ATTRIBUTE_MASK;
 		uint32_t code = dsp_monitor_get_boot_state(core, DSP_BOOT_ITLB + region * 4) & REGION_ATTRIBUTE_MASK;
-		if (data != REGION_ATTRIBUTE_BYPASS || code != REGION_ATTRIBUTE_BYPASS)
+		if (data != DSP_REGION_BYPASS || code != DSP_REGION_BYPASS)
 			cached_regions |= BIT(region);
 	}
 	test_eq_u32("all eight regions bypass the caches", 0, cached_regions);

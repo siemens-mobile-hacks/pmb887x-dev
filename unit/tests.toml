@@ -445,6 +445,21 @@ devices = ["siemens-c81"]
 [ati-dsp-irq]
 devices = ["siemens-c81"]
 
+[ati-dsp-isa]
+devices = ["siemens-c81"]
+
+[ati-dsp-exceptions]
+devices = ["siemens-c81"]
+
+[ati-dsp-flow]
+devices = ["siemens-c81"]
+
+[ati-dsp-cache]
+devices = ["siemens-c81"]
+
+[ati-dsp-timing]
+devices = ["siemens-c81"]
+
 [scu]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 

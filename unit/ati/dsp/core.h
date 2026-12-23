@@ -19,6 +19,12 @@ enum dsp_debug_cause {
 	DSP_DEBUG_BREAK_NARROW = 1 << 4,
 };
 
+enum dsp_region_attribute {
+	DSP_REGION_WRITE_THROUGH = 1,
+	DSP_REGION_BYPASS = 2,
+	DSP_REGION_WRITE_BACK = 4,
+};
+
 enum dsp_interrupt {
 	DSP_INTERRUPT_TIMER0 = 1 << 0,
 	DSP_INTERRUPT_TIMER1 = 1 << 1,
