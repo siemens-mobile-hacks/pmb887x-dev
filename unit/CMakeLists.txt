@@ -247,7 +247,7 @@ set(ATI_DSP_CASE_SOURCES
 	ati/common/ati.c
 	ati/common/ati-board.c
 )
-foreach(CORPUS instructions hifi-instructions)
+foreach(CORPUS instructions hifi-instructions windows loops special-registers debug sequences self-modifying)
 	add_peripheral_test(ati-dsp-${CORPUS} ati/dsp/cases/cases.c ${ATI_DSP_CASE_SOURCES})
 	target_compile_definitions(ati-dsp-${CORPUS} PRIVATE
 		DSP_CASES_INCLUDE="ati/dsp/cases/${CORPUS}-cases.inc"
@@ -255,6 +255,8 @@ foreach(CORPUS instructions hifi-instructions)
 		DSP_CASES_TITLE="ATI media DSP cases: ${CORPUS}"
 	)
 endforeach()
+add_peripheral_test(ati-dsp-interrupt-points ati/dsp/cases/interrupt-points.c ${ATI_DSP_CASE_SOURCES})
+add_peripheral_test(ati-dsp-reach ati/dsp/cases/reach.c ${ATI_DSP_CASE_SOURCES})
 add_peripheral_test(
 	ati-tft-cli
 	ati/tft-cli/tft-cli.c

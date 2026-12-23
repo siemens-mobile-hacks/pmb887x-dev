@@ -14,6 +14,8 @@
 #define DSP_CASE_DATA_WORDS 16U
 #define DSP_CASE_BLOCK_BYTES 0x200U
 #define DSP_CASES_PER_SHARD 32U
+/* Index of a word of the state record. */
+#define DSP_CASE_WORD(offset) ((offset) / 4U)
 
 struct dsp_case {
 	/* AR registers are in physical order. */

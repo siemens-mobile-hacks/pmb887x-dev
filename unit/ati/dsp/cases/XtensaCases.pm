@@ -9,7 +9,7 @@ use File::Temp qw(tempdir);
 use FindBin qw($RealBin);
 
 our @EXPORT = qw(add_case hifi_code corpus_main);
-our @EXPORT_OK = qw(BLOCK_BYTES);
+our @EXPORT_OK = qw($TOOLS read_file run_tool write_file);
 
 use constant {
 	BLOCK_BYTES => 0x200,
@@ -23,7 +23,7 @@ use constant {
 	DATA_WORD => 96,
 };
 
-my $tools = $ENV{XTENSA_TOOLS} // '/opt/zephyr-sdk/gnu/xtensa-dc233c_zephyr-elf/bin/xtensa-dc233c_zephyr-elf';
+our $TOOLS = $ENV{XTENSA_TOOLS} // '/opt/zephyr-sdk/gnu/xtensa-dc233c_zephyr-elf/bin/xtensa-dc233c_zephyr-elf';
 
 # Order of the words of a state record in state-layout.h.
 my @special_words = qw(
@@ -143,7 +143,7 @@ sub write_assembly {
 sub assemble {
 	my ($source, $object) = @_;
 	my $log = "$object.log";
-	system("$tools-gcc -c -Wa,--no-transform -Wa,-I$RealBin/.. -o $object $source 2>$log") == 0 or die read_file($log);
+	system("$TOOLS-gcc -c -Wa,--no-transform -Wa,-I$RealBin/.. -o $object $source 2>$log") == 0 or die read_file($log);
 	my @unaligned = grep { /unaligned loop/ } split /^/, read_file($log);
 	die @unaligned if @unaligned;
 }
@@ -151,7 +151,7 @@ sub assemble {
 sub read_section {
 	my ($directory, $elf, $section) = @_;
 	my $path = File::Spec->catfile($directory, "section$section.bin");
-	run_tool("$tools-objcopy", '-O', 'binary', '-j', $section, '--set-section-flags', "$section=alloc,load,contents",
+	run_tool("$TOOLS-objcopy", '-O', 'binary', '-j', $section, '--set-section-flags', "$section=alloc,load,contents",
 		$elf, $path);
 	return read_file($path);
 }
@@ -267,7 +267,7 @@ sub build {
 	write_assembly($source);
 	assemble($source, "$directory/$corpus.o");
 	my @sections = map { sprintf "--section-start=.code%u=0x%X", $_, CODE_BASE } 0 .. $#cases / CASES_PER_SHARD;
-	run_tool("$tools-ld", '--no-relax', '--no-check-sections', '-e', '0', '--section-start=.values=0x10000000', @sections,
+	run_tool("$TOOLS-ld", '--no-relax', '--no-check-sections', '-e', '0', '--section-start=.values=0x10000000', @sections,
 		'-o', "$directory/$corpus.elf", "$directory/$corpus.o");
 	my @streams = encode_cases($directory, "$directory/$corpus.elf");
 	write_cases($corpus, @streams);

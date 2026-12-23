@@ -132,6 +132,9 @@ struct xtensa_model {
 	uint32_t *data;
 	/* HiFi state for programs with HiFi instructions, else NULL. Its memory is the data memory. */
 	struct hifi_model *hifi;
+	/* EXCSAVE1 to EXCSAVE3; a bit is set when the program has written the register. */
+	uint32_t excsave[3];
+	uint32_t excsave_written;
 	/* The program left what the manual defines or the memory of the test. */
 	bool is_unpredictable;
 	bool is_stopped;

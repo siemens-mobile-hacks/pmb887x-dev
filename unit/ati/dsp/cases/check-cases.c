@@ -17,7 +17,7 @@ static bool case_predict(struct dsp_case *test, size_t slot) {
 		.code_address = DSP_STATE_CODE_BASE + slot * DSP_CASE_BLOCK_BYTES,
 		.code = (uint8_t *) test->code,
 		.data = hifi.memory,
-		.hifi = test->words[DSP_STATE_USE_HIFI / 4] != 0 ? &hifi : NULL,
+		.hifi = test->words[DSP_CASE_WORD(DSP_STATE_USE_HIFI)] != 0 ? &hifi : NULL,
 	};
 	uint32_t *hifi_words = test->words + DSP_CASE_HIFI_WORD;
 	for (size_t i = 0; i < DSP_HIFI_REGISTER_COUNT; i++)

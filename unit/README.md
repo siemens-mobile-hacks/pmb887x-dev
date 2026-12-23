@@ -183,6 +183,14 @@ success.
 | `ati-dsp-opcode-map` | Legal and illegal codes of the ATI media DSP: every 24-bit and 16-bit code that does not leave the scanner, HiFi included |
 | `ati-dsp-instructions` | Xtensa arithmetic, memory, branch, call, exception and synchronization instructions of the ATI media DSP on boundary operands: the complete core state after them |
 | `ati-dsp-hifi-instructions` | Every HiFi instruction of the ATI media DSP on boundary operands in every relevant mode: the complete core state after it |
+| `ati-dsp-windows` | ATI media DSP instructions with registers in every quarter of the window, calls, `entry`, `retw` and `movsp` at every `WINDOWBASE` with many `WINDOWSTART` values; `rotw`, `rfwo`, `rfwu`; HiFi instructions, `rur` and `wur` that overflow the window |
+| `ati-dsp-loops` | Zero-overhead loops of the ATI media DSP: counts, last instructions of different kinds, alignment, branches in and out, exceptions in the body, loop registers written directly |
+| `ati-dsp-special-registers` | `rsr`, `wsr` and `xsr` of the special registers of the ATI media DSP that a program can change safely, their side effects, and absent numbers; `rur` and `wur` of every user register number |
+| `ati-dsp-debug` | `ICOUNT`, `IBREAK`, `DBREAK` and `break` of the ATI media DSP, their levels, order, and combinations |
+| `ati-dsp-sequences` | Random programs of the ATI media DSP with loops, branches, memory, and HiFi instructions |
+| `ati-dsp-self-modifying` | ATI media DSP code that changes itself: distance to the change, loop bodies, call targets, branch distances |
+| `ati-dsp-interrupt-points` | A timer interrupt at the instruction boundaries of ATI media DSP programs: the state equals the state `ICOUNT` stops at, and the resumed program gives the same result |
+| `ati-dsp-reach` | Longest jumps, calls, branches, and literal loads of the ATI media DSP; a changed instruction that lies in two pages |
 
 `ebu-flash` uses CFI query and read-array commands without programming or erasing flash.
 On the CF75 and E71, either writable window accepts commands where CS0 and CS4 coincide.

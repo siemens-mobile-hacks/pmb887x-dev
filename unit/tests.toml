@@ -479,6 +479,33 @@ timeout = 300
 devices = ["siemens-c81"]
 timeout = 300
 
+[ati-dsp-windows]
+devices = ["siemens-c81"]
+timeout = 300
+
+[ati-dsp-loops]
+devices = ["siemens-c81"]
+
+[ati-dsp-special-registers]
+devices = ["siemens-c81"]
+
+[ati-dsp-debug]
+devices = ["siemens-c81"]
+
+[ati-dsp-sequences]
+devices = ["siemens-c81"]
+timeout = 300
+
+[ati-dsp-self-modifying]
+devices = ["siemens-c81"]
+
+[ati-dsp-interrupt-points]
+devices = ["siemens-c81"]
+timeout = 300
+
+[ati-dsp-reach]
+devices = ["siemens-c81"]
+
 [scu]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 

@@ -10,6 +10,8 @@ A case is a complete core state and a small program. The core runs it until the 
 | `cases.c` | The test `ati-dsp-CORPUS` of every corpus |
 | `check-cases.sh` | Runs a corpus on the C model of the core on the host and compares it with the golden; fails on any difference |
 
+`interrupt-points` and `reach` have their own tests and no golden.
+
 The generators need `xtensa-dc233c_zephyr-elf` binutils from the Zephyr SDK; `XTENSA_TOOLS` sets another prefix.
 
 ## Changing a corpus

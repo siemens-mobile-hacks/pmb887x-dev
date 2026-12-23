@@ -879,6 +879,7 @@ static bool special_register_is_unmodelled(uint32_t number) {
 		case XTENSA_SR_EPC4:
 		case XTENSA_SR_EPS4:
 		case XTENSA_SR_CONFIGID1:
+		case XTENSA_SR_EXCSAVE4:
 		case XTENSA_SR_INTERRUPT:
 		case XTENSA_SR_INTCLEAR:
 		case XTENSA_SR_DEBUGCAUSE:
@@ -887,7 +888,7 @@ static bool special_register_is_unmodelled(uint32_t number) {
 		case XTENSA_SR_CCOMPARE1:
 			return true;
 	}
-	return number >= XTENSA_SR_EXCSAVE1 && number <= XTENSA_SR_EXCSAVE4;
+	return false;
 }
 
 /* A read of the number gives INTERRUPT, a write sets software interrupts. */
@@ -896,6 +897,22 @@ static void interrupt_register_execute(struct xtensa_state *state, uint32_t oper
 		*t = state->interrupt;
 	} else {
 		state->interrupt |= *t & DSP_INTERRUPT_SOFTWARE;
+	}
+}
+
+/* The state monitor leaves its own values in these registers, so only a value of the program is predictable. */
+static void excsave_execute(struct xtensa_model *model, uint32_t operation, uint32_t index, uint32_t *t) {
+	uint32_t written = *t;
+	if (operation != OP_WSR) {
+		if ((model->excsave_written & (1U << index)) == 0) {
+			model->is_unpredictable = true;
+			return;
+		}
+		*t = model->excsave[index];
+	}
+	if (operation != OP_RSR) {
+		model->excsave[index] = written;
+		model->excsave_written |= 1U << index;
 	}
 }
 
@@ -915,6 +932,8 @@ static void special_register_execute(
 			interrupt_register_execute(&model->state, operation, t);
 		} else if (number == XTENSA_SR_INTCLEAR && operation == OP_WSR) {
 			model->state.interrupt &= ~*t;
+		} else if (number >= XTENSA_SR_EXCSAVE1 && number < XTENSA_SR_EXCSAVE4) {
+			excsave_execute(model, operation, number - XTENSA_SR_EXCSAVE1, t);
 		} else if (special_register_is_unmodelled(number)) {
 			model->is_unpredictable = true;
 		} else if (operation != OP_WSR) {

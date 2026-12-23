@@ -2,9 +2,9 @@
 
 #include <string.h>
 
-#define WORD_VECTOR (DSP_STATE_PC / 4U)
-#define WORD_INTERRUPT (DSP_STATE_INTERRUPT / 4U)
-#define WORD_DEBUGCAUSE (DSP_STATE_DEBUGCAUSE / 4U)
+#define WORD_VECTOR DSP_CASE_WORD(DSP_STATE_PC)
+#define WORD_INTERRUPT DSP_CASE_WORD(DSP_STATE_INTERRUPT)
+#define WORD_DEBUGCAUSE DSP_CASE_WORD(DSP_STATE_DEBUGCAUSE)
 
 static uint32_t read_u16(const uint8_t *stream) {
 	return stream[0] | (stream[1] << 8);
