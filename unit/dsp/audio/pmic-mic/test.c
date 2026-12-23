@@ -25,7 +25,7 @@
 #define ROUTE_GAIN_STEP_DB	3
 #define ROUTE_GAIN_MAX		8
 
-#if defined(BOARD_AUDIO_SCRIPT) && defined(BOARD_PMIC_TYPE_D1094XX) && !defined(BOARD_MICROPHONE_PORT_OUT_DSP)
+#if defined(BOARD_AUDIO_SCRIPT) && defined(BOARD_PMIC_TYPE_D1094XX) && !defined(BOARD_MICROPHONE_PINS_A_MICP1)
 #define PP_PATHS_EN		(D1094XX_PP_AMPLIFIER_1_PATH_1_EN | D1094XX_PP_AMPLIFIER_1_PATH_2_EN)
 
 struct route_change {
@@ -213,7 +213,7 @@ static void test_routing(float reference_dbfs) {
 
 int main(void) {
 	test_start("DSP PMIC microphone ADC");
-#if !defined(BOARD_AUDIO_SCRIPT) || !defined(BOARD_PMIC_TYPE_D1094XX) || defined(BOARD_MICROPHONE_PORT_OUT_DSP)
+#if !defined(BOARD_AUDIO_SCRIPT) || !defined(BOARD_PMIC_TYPE_D1094XX) || defined(BOARD_MICROPHONE_PINS_A_MICP1)
 	test_skip("PMIC microphone ADC", "the board microphone is not on the PMIC ADC");
 #else
 	DSP_CLC = 1 << MOD_CLC_RMC_SHIFT;

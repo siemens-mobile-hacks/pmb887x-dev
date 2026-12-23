@@ -410,7 +410,7 @@ bool audio_output_stop(enum audio_output output) {
 static bool input_route_open(enum audio_input input) {
 	if (input == AUDIO_INPUT_BT)
 		return route_open(AUDIO_ROUTE_BT_CALL, DSP_RECORDER_SAMPLE_RATE_HZ, false);
-#ifdef BOARD_MICROPHONE_PORT_OUT_DSP
+#ifdef BOARD_MICROPHONE_PINS_A_MICP1
 	afe_power_up();
 	afe_recording = true;
 #else
