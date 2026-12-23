@@ -1282,6 +1282,71 @@ static void test_nack_transitions(void) {
 	}
 }
 
+static uint32_t wait_protocol_status(uint32_t events) {
+	stopwatch_t start = stopwatch_get();
+
+	while ((I2C_PIRQSS & events) == 0 && stopwatch_elapsed_ms(start) < I2C_DMA_TIMEOUT_MS)
+		test_watchdog_serve();
+	return I2C_PIRQSS;
+}
+
+static void test_protocol_summary(void) {
+	unread_rx_start(UNREAD_RX_FIFOCFG, I2C_ADDRCFG_MnS, 1);
+	uint32_t protocol_receive = wait_protocol_status(I2C_PIRQSS_RX);
+	uint32_t summary_receive = I2C_RIS & I2C_RIS_I2C_P_INT;
+	I2C_ICR = I2C_ICR_I2C_P_INT;
+	uint32_t summary_after_icr = I2C_RIS & I2C_RIS_I2C_P_INT;
+
+	wait_protocol_status(I2C_PIRQSS_TX_END);
+	I2C_PIRQSC = I2C_PIRQSC_TX_END;
+	uint32_t summary_after_end_clear = I2C_RIS & I2C_RIS_I2C_P_INT;
+	I2C_PIRQSC = I2C_PIRQSC_RX;
+	uint32_t summary_after_all_clear = I2C_RIS & I2C_RIS_I2C_P_INT;
+
+	I2C_ENDDCTRL = I2C_ENDDCTRL_SETEND;
+	wait_for_bus_free();
+	unread_rx_finish();
+
+	test_eq_u32("receive mode raises RX before TX_END", I2C_PIRQSS_RX, protocol_receive);
+	test_eq_u32("RX raises the protocol summary", I2C_RIS_I2C_P_INT, summary_receive);
+	test_eq_u32("ICR keeps the protocol summary", I2C_RIS_I2C_P_INT, summary_after_icr);
+	test_eq_u32("summary stays while RX remains", I2C_RIS_I2C_P_INT, summary_after_end_clear);
+	test_eq_u32("last PIRQSC clears the summary", 0, summary_after_all_clear);
+}
+
+static void test_last_request_order(void) {
+	uint32_t rmc = 8;
+	uint32_t dec = 0x7F;
+	uint32_t saved_clc = I2C_CLC;
+	uint32_t saved_fdivcfg = I2C_FDIVCFG;
+
+	I2C_RUNCTRL = 0;
+	I2C_CLC = rmc << MOD_CLC_RMC_SHIFT;
+	I2C_FDIVCFG = (dec << I2C_FDIVCFG_DEC_SHIFT) | (1 << I2C_FDIVCFG_INC_SHIFT);
+	unread_rx_start(UNREAD_RX_FIFOCFG, I2C_ADDRCFG_MnS, 1);
+	wait_protocol_status(I2C_PIRQSS_RX);
+	uint32_t request = wait_request_status(I2C_REQUEST_STATUS);
+	stopwatch_t request_time = stopwatch_get();
+	uint32_t protocol_at_request = I2C_PIRQSS;
+	wait_protocol_status(I2C_PIRQSS_TX_END);
+	uint32_t end_delay_ns = stopwatch_elapsed_ns(request_time);
+
+	I2C_ENDDCTRL = I2C_ENDDCTRL_SETEND;
+	wait_for_bus_free();
+	unread_rx_finish();
+	I2C_RUNCTRL = 0;
+	I2C_CLC = saved_clc;
+	I2C_FDIVCFG = saved_fdivcfg;
+	I2C_RUNCTRL = I2C_RUNCTRL_RUN;
+
+	uint32_t scl_ns = (uint64_t) (2 * dec + 3) * rmc * NS_PER_S / cpu_get_ahb_per_freq();
+	printf("# SCL period %lu ns, TX_END %lu ns after the last request\n", scl_ns, end_delay_ns);
+	test_eq_u32("one-byte read raises the last request", I2C_RIS_LSREQ_INT, request);
+	test_eq_u32("last request comes before TX_END", I2C_PIRQSS_RX, protocol_at_request);
+	test_check("TX_END follows the last request by one SCL period",
+		end_delay_ns > scl_ns / 2 && end_delay_ns < scl_ns * 3 / 2);
+}
+
 int i2c_v2_test(void) {
 	test_start("I2Cv2 peripheral test");
 	test_reset_values();
@@ -1330,6 +1395,10 @@ int i2c_v2_test(void) {
 	test_polling_api();
 	test_category("Unread RX request");
 	test_unread_rx_request();
+	test_category("Protocol interrupt summary");
+	test_protocol_summary();
+	test_category("Last request before TX_END");
+	test_last_request_order();
 	test_category("TX FIFO overflow");
 	test_tx_fifo_overflow();
 
