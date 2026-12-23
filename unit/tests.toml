@@ -592,6 +592,10 @@ emulator_args = ["--sdcard", "bsp/unit/mmci/sdcard.img"]
 devices = ["siemens-c81"]
 emulator_args = ["--sdcard", "bsp/unit/mmci/sdcard.img", "--sdcard-type", "mmc"]
 
+[mmci-mmc-registers]
+devices = ["siemens-c81"]
+emulator_args = ["--sdcard", "bsp/unit/mmci/sdcard.img", "--sdcard-type", "mmc4"]
+
 [mmci-write]
 devices = ["siemens-e71", "siemens-el71"]
 emulator_args = ["--sdcard", "bsp/unit/mmci/sdcard.img"]
