@@ -621,6 +621,12 @@ uint32_t hifi_get_highest_register(uint32_t code) {
 	return uses_t && t > s ? t : s;
 }
 
+bool hifi_has_code(uint32_t code) {
+	uint32_t op0 = code & 15;
+	uint32_t op1 = (code >> 16) & 15;
+	return op0 == HIFI_LSCI_OP0 || (op0 == 0 && (op1 == HIFI_CUST0_OP1 || op1 == HIFI_CUST1_OP1));
+}
+
 bool hifi_is_legal(uint32_t code) {
 	uint32_t r = (code >> 12) & 15;
 	uint32_t s = (code >> 8) & 15;

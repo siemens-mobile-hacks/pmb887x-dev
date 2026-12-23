@@ -1,0 +1,72 @@
+#pragma once
+
+#include "monitor-layout.h"
+
+/* Shared by the Xtensa state monitor and the ARM side. */
+#define DSP_STATE_LITERALS 0x640
+#define DSP_STATE_START 0x680
+#define DSP_STATE_CODE_LINES 18
+#define DSP_STATE_CONTEXT 0xF00
+#define DSP_STATE_RECORDS 0x1000
+#define DSP_STATE_RECORD_BYTES 0x180
+#define DSP_STATE_RECORD_COUNT 64
+
+#define DSP_STATE_REQUEST 0x00
+#define DSP_STATE_DONE 0x04
+#define DSP_STATE_COUNT 0x08
+#define DSP_STATE_RECORD 0x0C
+#define DSP_STATE_BOOTS 0x10
+
+/* Offsets in a record. AR registers start at a0 of the current window. */
+#define DSP_STATE_AR 0x00
+#define DSP_STATE_SAR 0x80
+#define DSP_STATE_LBEG 0x84
+#define DSP_STATE_LEND 0x88
+#define DSP_STATE_LCOUNT 0x8C
+#define DSP_STATE_PS 0x90
+#define DSP_STATE_WINDOWBASE 0x94
+#define DSP_STATE_WINDOWSTART 0x98
+#define DSP_STATE_PC 0x9C
+#define DSP_STATE_EPC1 0xA0
+#define DSP_STATE_EPC2 0xA4
+#define DSP_STATE_EPC3 0xA8
+#define DSP_STATE_EPS2 0xAC
+#define DSP_STATE_EPS3 0xB0
+#define DSP_STATE_DEPC 0xB4
+#define DSP_STATE_EXCCAUSE 0xB8
+#define DSP_STATE_EXCVADDR 0xBC
+#define DSP_STATE_INTENABLE 0xC0
+#define DSP_STATE_INTERRUPT 0xC4
+#define DSP_STATE_IBREAKENABLE 0xC8
+#define DSP_STATE_IBREAKA0 0xCC
+#define DSP_STATE_IBREAKA1 0xD0
+#define DSP_STATE_DBREAKC0 0xD4
+#define DSP_STATE_DBREAKC1 0xD8
+#define DSP_STATE_DBREAKA0 0xDC
+#define DSP_STATE_DBREAKA1 0xE0
+#define DSP_STATE_ICOUNT 0xE4
+#define DSP_STATE_ICOUNTLEVEL 0xE8
+#define DSP_STATE_DEBUGCAUSE 0xEC
+#define DSP_STATE_CORE_WORDS 60
+/* Cycles from the load of the state to the timer interrupt; 0 leaves the timer alone. */
+#define DSP_STATE_TIMER 0xF0
+#define DSP_STATE_USE_HIFI 0xF4
+#define DSP_STATE_HIFI 0x100
+
+#define DSP_STATE_OVERFLOW4 0x000
+#define DSP_STATE_UNDERFLOW4 0x040
+#define DSP_STATE_OVERFLOW8 0x080
+#define DSP_STATE_UNDERFLOW8 0x0C0
+#define DSP_STATE_OVERFLOW12 0x100
+#define DSP_STATE_UNDERFLOW12 0x140
+#define DSP_STATE_LEVEL2 0x580
+#define DSP_STATE_DEBUG 0x590
+#define DSP_STATE_NMI 0x5A0
+#define DSP_STATE_USER 0x5B0
+#define DSP_STATE_KERNEL 0x5D0
+#define DSP_STATE_DOUBLE 0x610
+
+/* The scratch memory in the CW2 and NCW1 windows: code blocks, then data. */
+#define DSP_STATE_CODE_BASE 0x61000000
+#define DSP_STATE_CODE_END 0x61008000
+#define DSP_STATE_DATA_BASE 0x80008000

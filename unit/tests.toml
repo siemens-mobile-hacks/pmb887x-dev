@@ -467,6 +467,18 @@ timeout = 300
 [ati-dsp-benchmark]
 devices = ["siemens-c81"]
 
+[ati-dsp-opcode-map]
+devices = ["siemens-c81"]
+timeout = 600
+
+[ati-dsp-instructions]
+devices = ["siemens-c81"]
+timeout = 300
+
+[ati-dsp-hifi-instructions]
+devices = ["siemens-c81"]
+timeout = 300
+
 [scu]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 

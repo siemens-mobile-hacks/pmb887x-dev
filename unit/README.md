@@ -180,6 +180,9 @@ success.
 | `ati-dsp-timing` | ATI media DSP cycles of cached instructions, memory and register accesses, and `CCOUNT` against SCLK |
 | `ati-dsp-hifi` | Every HiFi instruction of the ATI media DSP on random vectors against the C model `ati/dsp/hifi-model.c`, with memory |
 | `ati-dsp-benchmark` | Fixed load of the ATI media DSP for speed comparison: CRC-32, windowed recursion, HiFi multiply-accumulate |
+| `ati-dsp-opcode-map` | Legal and illegal codes of the ATI media DSP: every 24-bit and 16-bit code that does not leave the scanner, HiFi included |
+| `ati-dsp-instructions` | Xtensa arithmetic, memory, branch, call, exception and synchronization instructions of the ATI media DSP on boundary operands: the complete core state after them |
+| `ati-dsp-hifi-instructions` | Every HiFi instruction of the ATI media DSP on boundary operands in every relevant mode: the complete core state after it |
 
 `ebu-flash` uses CFI query and read-array commands without programming or erasing flash.
 On the CF75 and E71, either writable window accepts commands where CS0 and CS4 coincide.

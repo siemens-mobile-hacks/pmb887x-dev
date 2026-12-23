@@ -239,6 +239,22 @@ add_peripheral_test(ati-dsp-cache ati/dsp/cache.c ati/dsp/monitor.c ati/common/a
 add_peripheral_test(ati-dsp-timing ati/dsp/timing.c ati/dsp/monitor.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-dsp-hifi ati/dsp/hifi.c ati/dsp/hifi-model.c ati/dsp/monitor.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-dsp-benchmark ati/dsp/benchmark.c ati/dsp/monitor.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-dsp-opcode-map ati/dsp/opcode-map.c ati/dsp/xtensa-model.c ati/dsp/hifi-model.c ati/dsp/monitor.c ati/common/ati.c ati/common/ati-board.c)
+set(ATI_DSP_CASE_SOURCES
+	ati/dsp/cases/case-runner.c
+	ati/dsp/cases/case-stream.c
+	ati/dsp/monitor.c
+	ati/common/ati.c
+	ati/common/ati-board.c
+)
+foreach(CORPUS instructions hifi-instructions)
+	add_peripheral_test(ati-dsp-${CORPUS} ati/dsp/cases/cases.c ${ATI_DSP_CASE_SOURCES})
+	target_compile_definitions(ati-dsp-${CORPUS} PRIVATE
+		DSP_CASES_INCLUDE="ati/dsp/cases/${CORPUS}-cases.inc"
+		DSP_CASES_GOLDEN_INCLUDE="ati/dsp/cases/${CORPUS}-golden.inc"
+		DSP_CASES_TITLE="ATI media DSP cases: ${CORPUS}"
+	)
+endforeach()
 add_peripheral_test(
 	ati-tft-cli
 	ati/tft-cli/tft-cli.c

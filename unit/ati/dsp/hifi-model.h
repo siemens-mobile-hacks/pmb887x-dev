@@ -113,6 +113,8 @@ extern const uint8_t HIFI_USER_REGISTERS[DSP_HIFI_REGISTER_COUNT];
 extern const uint8_t HIFI_USER_REGISTER_WIDTHS[DSP_HIFI_REGISTER_COUNT];
 
 bool hifi_is_legal(uint32_t code);
+/* True for the code groups of the HiFi extension, legal or not. */
+bool hifi_has_code(uint32_t code);
 /* The highest address register a legal code names; it decides about a window overflow. */
 uint32_t hifi_get_highest_register(uint32_t code);
 /* Executes one legal HiFi instruction; memory addresses wrap inside model->memory. */
