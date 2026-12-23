@@ -9,6 +9,25 @@
 #endif
 
 #define TIMING_SET 1U
+#define IRQ_SETTLE_US 5U
+
+struct interrupt_event {
+	const char *name;
+	uint32_t mask;
+	uint32_t vic_irq;
+	bool is_dma_request;
+};
+
+static const struct interrupt_event INTERRUPT_EVENTS[] = {
+	{ "LSREQ", MMICIF_RIS_LSREQ, VIC_MMICIF_SINGLE_REQ_IRQ, true },
+	{ "SREQ", MMICIF_RIS_SREQ, VIC_MMICIF_SINGLE_REQ_IRQ, true },
+	{ "LBREQ", MMICIF_RIS_LBREQ, VIC_MMICIF_SINGLE_REQ_IRQ, true },
+	{ "BREQ", MMICIF_RIS_BREQ, VIC_MMICIF_BURST_REQ_IRQ, true },
+	{ "TIMEOUT", MMICIF_RIS_TIMEOUT, VIC_MMICIF_ERROR_IRQ, false },
+	{ "TXF_OFL", MMICIF_RIS_TXF_OFL, VIC_MMICIF_ERROR_IRQ, false },
+	{ "RXF_UFL", MMICIF_RIS_RXF_UFL, VIC_MMICIF_ERROR_IRQ, false },
+	{ "UNK7", MMICIF_RIS_UNK7, VIC_MMICIF_ERROR_IRQ, false },
+};
 
 #if defined(BOARD_SIEMENS_C81)
 
@@ -178,6 +197,45 @@ static void test_dmae_write_mask(void) {
 	test_eq_u32("writable bits clear", 0, MMICIF_DMAE);
 }
 
+static uint32_t vic_get_pending_irq(void) {
+	stopwatch_usleep_wd(IRQ_SETTLE_US);
+	return VIC_IRQ_CON & VIC_IRQ_CON_NUM;
+}
+
+static void test_interrupt_lines(void) {
+	static const uint32_t DMA_REQUESTS = MMICIF_DMAE_LSREQ | MMICIF_DMAE_SREQ | MMICIF_DMAE_LBREQ | MMICIF_DMAE_BREQ;
+	static const uint32_t LINES[] = { VIC_MMICIF_SINGLE_REQ_IRQ, VIC_MMICIF_BURST_REQ_IRQ, VIC_MMICIF_ERROR_IRQ };
+	test_category("Interrupt lines");
+	bool irq_was_disabled = cpu_enable_irq(false);
+	for (uint32_t i = 0; i < ARRAY_SIZE(LINES); i++)
+		VIC_CON(LINES[i]) = 1;
+	MMICIF_DMAE = 0;
+	MMICIF_IMSC = 0;
+	MMICIF_ICR = UINT32_MAX;
+
+	for (uint32_t i = 0; i < ARRAY_SIZE(INTERRUPT_EVENTS); i++) {
+		const struct interrupt_event *event = &INTERRUPT_EVENTS[i];
+		uint32_t irq_with_dmae = event->is_dma_request ? 0 : event->vic_irq;
+		printf("# %s\n", event->name);
+		MMICIF_ISR = event->mask;
+		test_eq_u32("a masked event raises no line", 0, vic_get_pending_irq());
+		MMICIF_IMSC = event->mask;
+		test_eq_u32("the event raises its line", event->vic_irq, vic_get_pending_irq());
+		MMICIF_DMAE = DMA_REQUESTS;
+		test_eq_u32("DMAE takes only DMA requests off the line", irq_with_dmae, vic_get_pending_irq());
+		MMICIF_DMAE = DMA_REQUESTS & ~event->mask;
+		test_eq_u32("DMAE bits of other events leave the line", event->vic_irq, vic_get_pending_irq());
+		MMICIF_ICR = event->mask;
+		test_eq_u32("ICR drops the line", 0, vic_get_pending_irq());
+		MMICIF_IMSC = 0;
+		MMICIF_DMAE = 0;
+	}
+
+	for (uint32_t i = 0; i < ARRAY_SIZE(LINES); i++)
+		VIC_CON(LINES[i]) = 0;
+	cpu_enable_irq(!irq_was_disabled);
+}
+
 static bool window_read_faults(uint32_t size) {
 	bool fault = test_fault_guard();
 	if (!fault) {
@@ -255,6 +313,7 @@ int main(void) {
 	test_reset_values();
 	test_firmware_configuration();
 	test_dmae_write_mask();
+	test_interrupt_lines();
 	test_window_access("Window with the module clock", 1 << MOD_CLC_RMC_SHIFT, false);
 	test_window_access("Window with DISR", (1 << MOD_CLC_RMC_SHIFT) | MOD_CLC_DISR, true);
 	test_window_access("Window with RMC=0", 0, true);
