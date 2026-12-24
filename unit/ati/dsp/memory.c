@@ -202,6 +202,37 @@ static void test_fetch(const struct dsp_core *core) {
 	test_eq_u32("code runs through every window", 0, errors);
 }
 
+static void chip_code_write(uint32_t chip_address, const uint8_t *code, size_t size) {
+	for (size_t i = 0; i < size; i++) {
+		uint32_t word_address = (chip_address + i) & ~3U;
+		uint32_t shift = ((chip_address + i) & 3) * 8;
+		uint32_t word = ati_read(word_address) & ~(0xFFU << shift);
+		ati_write32(word_address, word | ((uint32_t) code[i] << shift));
+	}
+}
+
+static void test_fetch_across_pages(const struct dsp_core *core) {
+	static const uint32_t BASE_OFFSETS[] = { 0, 8, 0x800 };
+	const size_t size = sizeof(DSP_CODE_RETURN_5A_WIDE);
+	uint32_t errors = 0;
+	for (size_t i = 0; i < ARRAY_SIZE(BASE_OFFSETS); i++) {
+		uint32_t base = TAGS_CHIP_ADDRESS + BASE_OFFSETS[i];
+		dsp_window_set(core, DSP_WINDOW_NCW1, base);
+		for (uint32_t before = 1; before <= size; before++) {
+			struct dsp_output output = { 0 };
+			uint32_t offset = WINDOW_BYTES - before;
+			chip_code_write(base + offset, DSP_CODE_RETURN_5A_WIDE, size);
+			bool completed = execute(core, DSP_CODE(CALL), DSP_NCW1_BASE + offset, 0, &output);
+			if (completed && output.vector == DSP_VECTOR_NONE && output.ar[4] == 0x5A)
+				continue;
+			printf("# base +%03lX, %lu bytes before the boundary: completed %u, a4 %08lX, vector %lu\n",
+				BASE_OFFSETS[i], before, completed, output.ar[4], output.vector);
+			errors++;
+		}
+	}
+	test_eq_u32("code crosses a 4 KiB boundary with any window base", 0, errors);
+}
+
 static void test_stall(const struct dsp_core *core) {
 	struct dsp_output output = { 0 };
 	test_check("a load from 0x9FFE0010 never completes", !execute(core, DSP_CODE(LOAD32), 0x9FFE0010, 0, &output));
@@ -225,6 +256,7 @@ int main(void) {
 		test_registers(core);
 		test_unmapped(core);
 		test_fetch(core);
+		test_fetch_across_pages(core);
 		test_stall(core);
 		dsp_reset_assert(core);
 	}

@@ -41,3 +41,9 @@
 	movi.n a4, 0x5A
 	ret.n
 	snippet_end return_5a
+
+	/* Called at every position around a page boundary. */
+	snippet return_5a_wide
+	movi a4, 0x5A
+	ret
+	snippet_end return_5a_wide

@@ -439,6 +439,9 @@ devices = ["siemens-c81"]
 [ati-dsp-memory]
 devices = ["siemens-c81"]
 
+[ati-dsp-image-base]
+devices = ["siemens-c81"]
+
 [ati-dsp-control]
 devices = ["siemens-c81"]
 

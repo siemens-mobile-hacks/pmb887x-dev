@@ -25,3 +25,6 @@ static const uint8_t DSP_CODE_CALL[] = {
 static const uint8_t DSP_CODE_RETURN_5A[] = {
 	0x5C, 0xA4, 0x0D, 0xF0,
 };
+static const uint8_t DSP_CODE_RETURN_5A_WIDE[] = {
+	0x42, 0xA0, 0x5A, 0x80, 0x00, 0x00,
+};
