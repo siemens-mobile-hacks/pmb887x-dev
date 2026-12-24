@@ -1,4 +1,5 @@
 #include <pmb887x.h>
+#include <stdlib.h>
 
 #include "cgu/clock.h"
 #include "test.h"
@@ -11,11 +12,17 @@
 #define POWER_DOWN_US 100
 #define BAND_GAP_US 2000
 #define POLL_TICKS 150
+#define BUSY_STARTS 32
+#define SETTLE_US 200
+#define INPUT_DISTANCE 250
 #define TYPICAL_K 4
 #define TYPICAL_L 13
 
 #define SINGLE_SHOT (ADC_CTRL_ADCON | ADC_CTRL_ENSTOP | ADC_CTRL_MX_M1)
 #define REPETITIVE (ADC_CTRL_ADCON | ADC_CTRL_MX_M1 | ADC_CTRL_FREQ_DIV_80 | ADC_CTRL_BUFSIZE_4)
+
+#define DIRECT_INPUT (ADC_CTRL_ADCON | ADC_CTRL_ENSTOP | ADC_CTRL_MX_M9 | ADC_CTRL_TC_I_30)
+#define INVERTED_INPUT (DIRECT_INPUT | ADC_CTRL_INV)
 
 struct clock_case {
 	const char *name;
@@ -92,6 +99,68 @@ static uint32_t wait_ready(uint32_t start, uint32_t timeout) {
 			return 0;
 	}
 	return STM_TIM0 - start;
+}
+
+static uint32_t convert_until_idle(uint32_t ctrl) {
+	ADC_CTRL = ctrl | ADC_CTRL_START;
+	while ((ADC_STAT & ADC_STAT_BUSY) != 0)
+		continue;
+	return ADC_DATA(0);
+}
+
+static uint32_t convert_until_ready(uint32_t ctrl) {
+	ADC_CTRL = ctrl | ADC_CTRL_START;
+	while ((ADC_STAT & ADC_STAT_READY) == 0)
+		continue;
+	return ADC_DATA(0);
+}
+
+static uint32_t count_previous_results(uint32_t (*convert)(uint32_t ctrl), uint32_t conversion) {
+	uint32_t previous_results = 0;
+	for (uint32_t i = 0; i < BUSY_STARTS; i++) {
+		uint32_t ctrl = (i % 2) != 0 ? INVERTED_INPUT : DIRECT_INPUT;
+		ADC_CTRL = ctrl;
+		stopwatch_usleep(SETTLE_US);
+		wait_ticks(i);
+		uint32_t early = convert(ctrl);
+		wait_ticks(conversion * 2);
+		uint32_t settled = ADC_DATA(0);
+		previous_results += abs((int32_t) early - (int32_t) settled) > INPUT_DISTANCE;
+		test_watchdog_serve();
+	}
+	return previous_results;
+}
+
+static void test_result_polling(const struct clock_case *clock) {
+	uint32_t conversion = cycles_to_ticks(clock, CONVERSION_CYCLES);
+	select_clock(clock);
+	power_up(DIRECT_INPUT, cycles_to_ticks(clock, WAKEUP_CYCLES) * 2);
+	test_eq_u32("polling BUSY right after START gives the previous result", BUSY_STARTS,
+		count_previous_results(convert_until_idle, conversion));
+	test_eq_u32("polling READY gives the new result", 0, count_previous_results(convert_until_ready, conversion));
+}
+
+static void test_busy_delay(const struct clock_case *clock) {
+	uint32_t conversion = cycles_to_ticks(clock, CONVERSION_CYCLES);
+	uint32_t cycle = cycles_to_ticks(clock, 1);
+	uint32_t shortest = UINT32_MAX;
+	uint32_t longest = 0;
+
+	select_clock(clock);
+	power_up(SINGLE_SHOT, cycles_to_ticks(clock, WAKEUP_CYCLES) * 2);
+	for (uint32_t i = 0; i < BUSY_STARTS; i++) {
+		wait_ticks(conversion * 2 + i * cycle / BUSY_STARTS);
+		uint32_t start = start_conversion(SINGLE_SHOT);
+		while ((ADC_STAT & ADC_STAT_BUSY) == 0 && STM_TIM0 - start < conversion)
+			continue;
+		uint32_t elapsed = STM_TIM0 - start;
+		shortest = MIN(shortest, elapsed);
+		longest = MAX(longest, elapsed);
+		test_watchdog_serve();
+	}
+	printf("# BUSY after %lu to %lu STM ticks, one ADC cycle is %lu\n", shortest, longest, cycle);
+	test_check("BUSY comes one to two ADC cycles after START",
+		shortest >= cycle && longest <= cycle * 2 + POLL_TICKS);
 }
 
 static void test_clock_case(const struct clock_case *clock) {
@@ -193,6 +262,7 @@ static void test_repetitive_mode(const struct clock_case *clock) {
 
 int main(void) {
 	static const struct clock_case TYPICAL_CLOCK = { "typical clock", 0, 0, 1, TYPICAL_K, TYPICAL_L };
+	static const struct clock_case SLOW_CLOCK = { "slow clock", 0, 0, 8, 1, 50 };
 
 	test_start("ADC timing");
 	cpu_enable_irq(false);
@@ -202,6 +272,10 @@ int main(void) {
 	stopwatch_usleep(BAND_GAP_US);
 	for (uint32_t i = 0; i < ARRAY_SIZE(CLOCK_CASES); i++)
 		test_clock_case(&CLOCK_CASES[i]);
+
+	test_category("BUSY after START");
+	test_busy_delay(&SLOW_CLOCK);
+	test_result_polling(&SLOW_CLOCK);
 
 	test_category("CTRL writes during a conversion");
 	select_clock(&TYPICAL_CLOCK);
