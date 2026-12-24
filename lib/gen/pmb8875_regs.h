@@ -406,6 +406,7 @@
 #define	EBU_SDRMCON_BANKM_BITS_26_25			0x1800000
 #define	EBU_SDRMCON_BANKM_BIT_26				0x1C00000
 #define	EBU_SDRMCON_CRCE						BIT(25)									 // Row cycle time counter extension
+#define	EBU_SDRMCON_DIV2RD						BIT(29)									 // Read data capture for SDRAM clocked at half the EBU clock, needed with BUSCLK LMB_DIV2
 
 /* EBU SDRAM Mode Register */
 #define	EBU_SDRMOD(n)							MMIO32(EBU_BASE + 0x60 + ((n) * 0x8))
