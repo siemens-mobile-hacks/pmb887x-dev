@@ -4288,7 +4288,7 @@
 #define	W218X_I2S_FORMAT_UNK2										BIT(2)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_I2S_FORMAT_WORD_LEN									GENMASK(5, 3)			 // 16 0, 18 1, 20 2, 24 3, 32 4, 8 5, 13 6, 14 7 bits
 #define	W218X_I2S_FORMAT_WORD_LEN_SHIFT								3
-#define	W218X_I2S_FORMAT_SLOT_WIDTH									GENMASK(7, 6)			 // 16 0, 32 1, 24 2 bits
+#define	W218X_I2S_FORMAT_SLOT_WIDTH									GENMASK(7, 6)			 // 16 0, 32 1, 24 2, 32 3 bits
 #define	W218X_I2S_FORMAT_SLOT_WIDTH_SHIFT							6
 #define	W218X_I2S_FORMAT_UNK8										BIT(8)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_I2S_FORMAT_UNK9										BIT(9)					 // Writable, reset 0
@@ -4308,7 +4308,7 @@
 #define	W218X_I2S_CLOCK_UNK1										BIT(1)					 // Format flag (guess: clock master or polarity)
 #define	W218X_I2S_CLOCK_UNK2										BIT(2)					 // Format flag
 #define	W218X_I2S_CLOCK_UNK3										BIT(3)					 // Writable, reset 0
-#define	W218X_I2S_CLOCK_DIV											GENMASK(7, 4)			 // Clock divider / 2
+#define	W218X_I2S_CLOCK_DIV											GENMASK(7, 4)			 // Clock divider / 2; no effect on the ATI clock (ati-audio)
 #define	W218X_I2S_CLOCK_DIV_SHIFT									4
 #define	W218X_I2S_CLOCK_DIV_EN										BIT(8)					 // Divider enable
 #define	W218X_I2S_CLOCK_UNK9										BIT(9)					 // Always cleared
@@ -4320,9 +4320,9 @@
 #define	W218X_PORT2_FORMAT_UNK0										GENMASK(1, 0)			 // Writable, reset 0x0
 #define	W218X_PORT2_FORMAT_UNK0_SHIFT								0
 #define	W218X_PORT2_FORMAT_UNK2										BIT(2)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_PORT2_FORMAT_WORD_LEN									GENMASK(5, 3)			 // 16 0, 18 1, 20 2, 24 3, 32 4 bits; only 16 fits a frame of 32 bit clocks (ati-audio-input)
+#define	W218X_PORT2_FORMAT_WORD_LEN									GENMASK(5, 3)			 // 16 0, 18 1, 20 2, 24 3, 32 4 bits; 16 bits fit two samples in a buffer word, the other codes, 5 to 7 included, one (ati-audio)
 #define	W218X_PORT2_FORMAT_WORD_LEN_SHIFT							3
-#define	W218X_PORT2_FORMAT_SLOT_WIDTH								GENMASK(7, 6)
+#define	W218X_PORT2_FORMAT_SLOT_WIDTH								GENMASK(7, 6)			 // 16 0, 32 1, 24 2, 24 3 bits; a longer sample fills no buffer (ati-audio)
 #define	W218X_PORT2_FORMAT_SLOT_WIDTH_SHIFT							6
 #define	W218X_PORT2_FORMAT_UNK8										BIT(8)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_PORT2_FORMAT_UNK9										BIT(9)					 // Writable, reset 0
@@ -4344,7 +4344,7 @@
 #define	W218X_PORT2_CLOCK_SWAP_BYTES								BIT(1)					 // Swap the bytes of every sample
 #define	W218X_PORT2_CLOCK_SWAP_CHANNELS								BIT(2)					 // Left sample in bits 15:0; 0 puts it in bits 31:16
 #define	W218X_PORT2_CLOCK_UNK3										BIT(3)					 // Writable, reset 0
-#define	W218X_PORT2_CLOCK_DIV										GENMASK(7, 4)			 // Clock divider / 2
+#define	W218X_PORT2_CLOCK_DIV										GENMASK(7, 4)			 // Clock divider / 2; no effect on the ATI clock (ati-audio)
 #define	W218X_PORT2_CLOCK_DIV_SHIFT									4
 #define	W218X_PORT2_CLOCK_UNK8										GENMASK(31, 8)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_PORT2_CLOCK_UNK8_SHIFT								8
@@ -4398,9 +4398,10 @@
 #define	W218X_AUDIO_RX_DONE_FIFO_BUF								GENMASK(2, 0)			 // Buffer number
 #define	W218X_AUDIO_RX_DONE_FIFO_BUF_SHIFT							0
 #define	W218X_AUDIO_RX_DONE_FIFO_OVERRUN							BIT(3)					 // First buffer after the ring was full
-#define	W218X_AUDIO_RX_DONE_FIFO_UNK4								GENMASK(15, 4)			 // Read 0
-#define	W218X_AUDIO_RX_DONE_FIFO_UNK4_SHIFT							4
-#define	W218X_AUDIO_RX_DONE_FIFO_SIZE								GENMASK(31, 16)			 // AUDIO_RX_BUF_SIZE.SIZE
+#define	W218X_AUDIO_RX_DONE_FIFO_PARTIAL							BIT(4)					 // Buffer that ended because the port was disabled
+#define	W218X_AUDIO_RX_DONE_FIFO_UNK5								GENMASK(15, 5)			 // Read 0
+#define	W218X_AUDIO_RX_DONE_FIFO_UNK5_SHIFT							5
+#define	W218X_AUDIO_RX_DONE_FIFO_SIZE								GENMASK(31, 16)			 // Received words - 1; equal to AUDIO_RX_BUF_SIZE.SIZE unless PARTIAL is set
 #define	W218X_AUDIO_RX_DONE_FIFO_SIZE_SHIFT							16
 
 /* TIMER_COUNT of the oldest AUDIO_RX_DONE_FIFO entry; reading it removes nothing */
