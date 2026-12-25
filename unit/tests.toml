@@ -430,7 +430,13 @@ devices = ["siemens-c81"]
 [ati-vadsp]
 devices = ["siemens-c81"]
 
+[ati-audio-decoder]
+devices = ["siemens-c81"]
+
 [ati-audio]
+devices = ["siemens-c81"]
+
+[ati-audio-input]
 devices = ["siemens-c81"]
 
 [ati-dsp-boot]

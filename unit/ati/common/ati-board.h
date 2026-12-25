@@ -14,9 +14,14 @@ struct lcd_controller;
 #define ATI_BOARD_PANEL_V_TOTAL 202U
 /* Measured: the 8-bit panel bus takes about 1.44 us per pixel, a faster pixel clock loses pixels of a frame. */
 #define ATI_BOARD_PANEL_PCLK_DIVIDER 16U
-/* CP microcode, the media DSP 0 audio kernel and the media DSP 1 JPEG codec in the C81 sw51 firmware image. */
+/* Images in the C81 sw51 firmware: CP microcode, media DSP 0 kernel, modules and libraries, media DSP 1 JPEG codec. */
 #define ATI_BOARD_CP_MICROCODE ((const volatile uint32_t *) 0xA044FC44U)
 #define ATI_BOARD_AUDIO_KERNEL ((const volatile uint32_t *) 0xA045475CU)
+#define ATI_BOARD_AAC_MODULE ((const volatile uint32_t *) 0xA04A22D0U)
+#define ATI_BOARD_AAC_LIBRARY ((const volatile uint32_t *) 0xA0486C10U)
+#define ATI_BOARD_MP3_MODULE ((const volatile uint32_t *) 0xA04A1DD0U)
+#define ATI_BOARD_MP3_LIBRARY ((const volatile uint32_t *) 0xA047D510U)
+#define ATI_BOARD_HOST_RENDER_MODULE ((const volatile uint32_t *) 0xA04A3050U)
 #define ATI_BOARD_MEDIA_CODEC ((const volatile uint32_t *) 0xA04A38F0U)
 #endif
 

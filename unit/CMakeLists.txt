@@ -228,8 +228,12 @@ add_peripheral_test(
 	camera/mt9m111.c
 )
 add_peripheral_test(ati-media ati/media/media.c ati/common/ati.c ati/common/ati-board.c)
-add_peripheral_test(ati-vadsp ati/media/vadsp.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-vadsp ati/media/vadsp.c ati/media/audio-kernel.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-audio-decoder ati/media/audio-decoder.c ati/media/audio-kernel.c ati/common/ati.c
+	ati/common/ati-board.c)
 add_peripheral_test(ati-audio ati/audio/audio.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-audio-input ati/audio/input.c ati/common/ati.c ati/common/ati-board.c ${DSP_AUDIO_SOURCES})
+target_link_libraries(ati-audio-input PRIVATE pmb887x_siemens)
 add_peripheral_test(ati-dsp-boot ati/dsp/boot.c ati/dsp/monitor.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-dsp-memory ati/dsp/memory.c ati/dsp/monitor.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-dsp-image-base ati/dsp/image-base.c ati/dsp/monitor.c ati/common/ati.c ati/common/ati-board.c)
