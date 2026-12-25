@@ -656,7 +656,7 @@
 #define	W218X_AUDIO_CLK_CNTL_UNK3									BIT(3)					 // Always set
 #define	W218X_AUDIO_CLK_CNTL_UNK4									GENMASK(5, 4)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_AUDIO_CLK_CNTL_UNK4_SHIFT								4
-#define	W218X_AUDIO_CLK_CNTL_UNK6									BIT(6)					 // Set by audio clock modes 0, 2, 4
+#define	W218X_AUDIO_CLK_CNTL_UNK6									BIT(6)					 // Set by audio clock modes 0, 2, 4; together with CLK0_ON it samples the data to the host with the ATI clock and distorts it on a host clock
 #define	W218X_AUDIO_CLK_CNTL_UNK7									BIT(7)					 // Set by every audio clock mode on chips with an OEM flag
 #define	W218X_AUDIO_CLK_CNTL_CLK0_ON								GENMASK(9, 8)			 // First audio clock active, both bits
 #define	W218X_AUDIO_CLK_CNTL_CLK0_ON_SHIFT							8
@@ -4356,8 +4356,8 @@
 #define	W218X_SSI_CNTL_UNK2											BIT(2)
 #define	W218X_SSI_CNTL_UNK3											GENMASK(4, 3)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SSI_CNTL_UNK3_SHIFT									3
-#define	W218X_SSI_CNTL_UNK5											GENMASK(7, 5)			 // Format value - 1
-#define	W218X_SSI_CNTL_UNK5_SHIFT									5
+#define	W218X_SSI_CNTL_SLOTS										GENMASK(7, 5)			 // Slots per frame - 1, reset 3; the I2S transmitter on an external clock uses it too and sends in one slot of the frame (ati-audio-output)
+#define	W218X_SSI_CNTL_SLOTS_SHIFT									5
 #define	W218X_SSI_CNTL_UNK8											GENMASK(10, 8)			 // Format value
 #define	W218X_SSI_CNTL_UNK8_SHIFT									8
 #define	W218X_SSI_CNTL_UNK11										BIT(11)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
@@ -4454,19 +4454,19 @@
 
 /* Audio routing enable; write it after the port routes, which it applies (ati-audio-input); the OEM default is 0x800000F3 */
 #define	W218X_AUDIO_ROUTE_CNTL										0x1D84
-#define	W218X_AUDIO_ROUTE_CNTL_ROUTE0								GENMASK(1, 0)			 // The host I2S data reads 0 while bit 0 is 0
+#define	W218X_AUDIO_ROUTE_CNTL_ROUTE0								GENMASK(1, 0)			 // Bit 0 passes the data of the host, bit 1 the data to the host (ati-audio-input, ati-audio-output)
 #define	W218X_AUDIO_ROUTE_CNTL_ROUTE0_SHIFT							0
 #define	W218X_AUDIO_ROUTE_CNTL_UNK2									GENMASK(3, 2)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_AUDIO_ROUTE_CNTL_UNK2_SHIFT							2
-#define	W218X_AUDIO_ROUTE_CNTL_ROUTE4								GENMASK(5, 4)			 // The host I2S data reads 0 while bit 4 is 0
+#define	W218X_AUDIO_ROUTE_CNTL_ROUTE4								GENMASK(5, 4)			 // Bit 4 passes the data of the host, bit 5 the data to the host (ati-audio-input, ati-audio-output)
 #define	W218X_AUDIO_ROUTE_CNTL_ROUTE4_SHIFT							4
-#define	W218X_AUDIO_ROUTE_CNTL_ROUTE6								GENMASK(7, 6)			 // The audio chip on port 1 gets no sound while bit 7 is 0
+#define	W218X_AUDIO_ROUTE_CNTL_ROUTE6								GENMASK(7, 6)			 // Bit 6 passes the data of the audio chip, bit 7 the sound to it (ati-audio-microphone, ati-audio-route)
 #define	W218X_AUDIO_ROUTE_CNTL_ROUTE6_SHIFT							6
 #define	W218X_AUDIO_ROUTE_CNTL_UNK8									GENMASK(30, 8)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_AUDIO_ROUTE_CNTL_UNK8_SHIFT							8
 #define	W218X_AUDIO_ROUTE_CNTL_ROUTE_EN								BIT(31)					 // Always set
 
-/* Audio route of port 0 (ati_audio_path_configure_i2s/_ssi) */
+/* Audio route of port 0, the data to the host on GPIOC7 with its clock on GPIOC5 (ati_audio_path_configure_i2s/_ssi) */
 #define	W218X_AUDIO_PORT0_ROUTE										0x1D88
 #define	W218X_AUDIO_PORT0_ROUTE_EXT_CLOCK							BIT(0)					 // 1 takes the bit clock and word select from the source; 0 silences port 1 while it takes the same source; the firmware clears it for the active sub-port 1
 #define	W218X_AUDIO_PORT0_ROUTE_UNK1								GENMASK(3, 1)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
@@ -4496,7 +4496,7 @@
 #define	W218X_AUDIO_PORT1_ROUTE_UNK11								GENMASK(31, 11)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_AUDIO_PORT1_ROUTE_UNK11_SHIFT							11
 
-/* Audio route of port 2 (ati_audio_path_configure_i2s/_ssi) */
+/* Audio route of port 2 (ati_audio_path_configure_i2s/_ssi); the reset value 0x10 takes the audio chip on the ATI clock and stops the clock of the audio chip (ati-audio-output) */
 #define	W218X_AUDIO_PORT2_ROUTE										0x1D90
 #define	W218X_AUDIO_PORT2_ROUTE_EXT_CLOCK							BIT(0)					 // 1 takes the bit clock and word select from the source, 0 from the ATI clock (ati-audio-input); 0 silences port 1 while it takes the same source; the firmware clears it for the active sub-port 2
 #define	W218X_AUDIO_PORT2_ROUTE_UNK1								GENMASK(3, 1)			 // Reads 0 after writing ones or zeros (read only, write only or locked)

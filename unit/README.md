@@ -171,6 +171,8 @@ success.
 | `ati-audio-decoder` | Firmware AAC and MP3 decoders on media DSP 0 with streams longer than the input ring, compared with reference PCM |
 | `ati-audio` | ATI audio buffers: receive ring (fill, finished entries and time stamps, release, overrun, reset), transmit queue (level, buffer time against the bit clock, reset, timed start) |
 | `ati-audio-input` | Tones of the audio processor received by the ATI: sample rate, sample layouts, byte and channel swap, route gates |
+| `ati-audio-microphone` | Host tone from the microphone and the PMIC ADC through the ATI to the processor, closed route gates; on hardware the host speaker or headphones must be near the phone |
+| `ati-audio-output` | Words that the ATI sends to the audio processor: returned words, transmitter, slots per frame, route gates; reception on the clock that the PMIC drives through the ATI |
 | `ati-audio-route` | Loudspeaker sound through the ATI: tone of the audio processor, tone of the ATI transmitter, silent routes; on hardware check the sound with a microphone |
 | `ati-dsp-boot` | ATI media DSP reset, `RUN` and `HALT`, reset vector, and special registers after reset |
 | `ati-dsp-memory` | ATI media DSP address decoder, window bases, access widths, own and foreign register blocks, unmapped addresses, code fetch from every window |

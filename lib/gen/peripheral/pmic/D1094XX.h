@@ -374,8 +374,10 @@
 
 /* Stereo audio operating mode */
 #define	D1094XX_STEREO_MODE								0x5A
-#define	D1094XX_STEREO_MODE_VALUE						GENMASK(7, 0)	 // Stereo mode code
-#define	D1094XX_STEREO_MODE_VALUE_SHIFT					0
+#define	D1094XX_STEREO_MODE_UNK0						BIT(0)			 // Set by the firmware
+#define	D1094XX_STEREO_MODE_TX_EXT_CLOCK				BIT(1)			 // Take TXCLO and TXWAO from outside; 0 makes the PMIC drive them at the ADC rate (ati-audio-output)
+#define	D1094XX_STEREO_MODE_UNK2						GENMASK(7, 2)
+#define	D1094XX_STEREO_MODE_UNK2_SHIFT					2
 
 /* I2S receive-path control */
 #define	D1094XX_I2S_RX_CONTROL							0x5B
