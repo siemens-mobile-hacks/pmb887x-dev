@@ -13,6 +13,8 @@
 #define MEMORY_START (ATI_SDRAM_BASE + 0x50000U)
 #define MEMORY_ALIGN 0x1000U
 #define STREAM_RING_GAP 4U
+/* Measured on a C81: the kernel clears BLOCK_LAST when a frame takes only a part of the block. */
+#define LAST_BLOCK_BYTES 4U
 #define DECODED_RING_BYTES 0x2800U
 #define OUTPUT_RING_BYTES 0x4000U
 #define RENDER_SCRATCH_BYTES 0x40U
@@ -144,19 +146,17 @@ struct codec {
 	uint32_t stream_bytes;
 	const uint16_t *samples;
 	uint32_t samples_count;
-	/* Measured: the AAC decoder does not output the last frame of a stream. */
-	uint32_t held_samples;
 };
 
 static const struct image RENDER_IMAGE = { ATI_BOARD_HOST_RENDER_MODULE, 0x500 };
 static const struct codec CODECS[] = {
 	{
 		"MP3", MODULE_MP3, { ATI_BOARD_MP3_MODULE, 0x4C0 }, { ATI_BOARD_MP3_LIBRARY, 0x9700 }, 0x5880, 0x840, 1,
-		MP3_STREAM, sizeof(MP3_STREAM), MP3_SAMPLES, ARRAY_SIZE(MP3_SAMPLES), 0,
+		MP3_STREAM, sizeof(MP3_STREAM), MP3_SAMPLES, ARRAY_SIZE(MP3_SAMPLES),
 	},
 	{
 		"AAC", MODULE_AAC, { ATI_BOARD_AAC_MODULE, 0x500 }, { ATI_BOARD_AAC_LIBRARY, 0x1A200 }, 0x18E40, 0x640, 0,
-		AAC_STREAM, sizeof(AAC_STREAM), AAC_SAMPLES, ARRAY_SIZE(AAC_SAMPLES), 1024,
+		AAC_STREAM, sizeof(AAC_STREAM), AAC_SAMPLES, ARRAY_SIZE(AAC_SAMPLES),
 	},
 };
 
@@ -267,7 +267,10 @@ static uint32_t stream_feed(const struct codec *codec, uint32_t ring, uint32_t d
 	uint32_t write = ati_read(ring + offsetof(struct ring, write));
 	uint32_t ring_bytes = codec->stream_ring_bytes;
 	uint32_t used = (write + ring_bytes - ati_read(ring + offsetof(struct ring, read))) % ring_bytes;
-	uint32_t bytes = MIN(codec->stream_bytes - fed, (ring_bytes - used - STREAM_RING_GAP) & ~3U);
+	uint32_t free_bytes = (ring_bytes - used - STREAM_RING_GAP) & ~3U;
+	uint32_t left = codec->stream_bytes - fed;
+	uint32_t block_bytes = left > LAST_BLOCK_BYTES ? (left - LAST_BLOCK_BYTES + 3) & ~3U : left;
+	uint32_t bytes = MIN(block_bytes, free_bytes);
 	if (bytes == 0)
 		return 0;
 	for (uint32_t i = 0; i < bytes; i += 4) {
@@ -357,10 +360,9 @@ static void test_codec(const struct codec *codec) {
 		UINT32_MAX, STREAM_STATE_RUNNING));
 
 	uint32_t count = decode(codec, stream_ring, output_ring);
-	uint32_t expected = codec->samples_count - codec->held_samples;
-	test_eq_u32("samples of the whole stream", expected, count);
-	test_eq_u32("samples equal to the reference before the first wrong one", expected,
-		count_right_samples(codec, MIN(count, expected)));
+	test_eq_u32("samples of the whole stream", codec->samples_count, count);
+	test_eq_u32("samples equal to the reference before the first wrong one", codec->samples_count,
+		count_right_samples(codec, MIN(count, codec->samples_count)));
 }
 
 int main(void) {
