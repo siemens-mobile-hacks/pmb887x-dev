@@ -10,6 +10,9 @@
 #define COPY_SOURCE 0x100000U
 #define SURFACE_PITCH 256U
 #define ENGINE_TIMEOUT_US 200000U
+/* Measured on a C81: status reads advance a read; polls closer than 13 us can need one or two more. */
+#define READ_STATUS_POLLS 4U
+#define STATUS_POLL_GAP_US 20U
 #define RD_DATA_RDY_POLLS_MAX 1000U
 #define FILL_PS_PER_PIXEL 47000U
 #define COPY_PS_PER_PIXEL 95000U
@@ -359,27 +362,33 @@ static void test_me_insn_time(void) {
 		test_u32_in_interval(ns_per_insn, ME_NS_PER_INSN * 90 / 100, ME_NS_PER_INSN * 110 / 100));
 }
 
-static uint32_t read_ready_polls(uint32_t bam, uint32_t address) {
-	ati_address_write(bam, address);
+static uint32_t read_ready_polls(void) {
 	uint32_t polls = 0;
-	while ((ati_status_read() & W218X_HOST_INDEX_INDEX4_RD_DATA_RDY) == 0 && polls < RD_DATA_RDY_POLLS_MAX)
+	stopwatch_usleep_wd(STATUS_POLL_GAP_US);
+	while ((ati_status_read() & W218X_HOST_INDEX_INDEX4_RD_DATA_RDY) == 0 && polls < RD_DATA_RDY_POLLS_MAX) {
 		polls++;
+		stopwatch_usleep_wd(STATUS_POLL_GAP_US);
+	}
 	(void) MMIO32(ati_board_data_window);
 	return polls;
 }
 
 static void test_read_latency(void) {
 	test_category("RD_DATA_RDY latency");
-	uint32_t sram = read_ready_polls(W218X_HOST_INDEX_BAM_DWORD, ATI_SRAM_BASE);
-	uint32_t mm = read_ready_polls(W218X_HOST_INDEX_BAM_DWORD, ATI_MM_BASE + W218X_SCRATCH_REG0);
-	printf("# status reads before RD_DATA_RDY: SRAM %lu, MM register %lu\n", sram, mm);
-	printf("# SRAM by BAM: dword %lu, byte %lu, prefetch %lu, word %lu\n",
-		read_ready_polls(W218X_HOST_INDEX_BAM_DWORD, ATI_SRAM_BASE),
-		read_ready_polls(W218X_HOST_INDEX_BAM_BYTE, ATI_SRAM_BASE),
-		read_ready_polls(W218X_HOST_INDEX_BAM_PREFETCH, ATI_SRAM_BASE),
-		read_ready_polls(W218X_HOST_INDEX_BAM_WORD, ATI_SRAM_BASE));
-	test_check("RD_DATA_RDY rises for an SRAM read", sram < RD_DATA_RDY_POLLS_MAX);
-	test_check("RD_DATA_RDY rises for an MM register read", mm < RD_DATA_RDY_POLLS_MAX);
+	static const struct {
+		const char *name;
+		uint32_t bam;
+		uint32_t address;
+	} READS[] = {
+		{ "status reads before SRAM data", W218X_HOST_INDEX_BAM_DWORD, ATI_SRAM_BASE },
+		{ "status reads before pre-fetched SRAM data", W218X_HOST_INDEX_BAM_PREFETCH, ATI_SRAM_BASE },
+		{ "status reads before an MM register", W218X_HOST_INDEX_BAM_DWORD, ATI_MM_BASE + W218X_SCRATCH_REG0 },
+	};
+	for (size_t i = 0; i < ARRAY_SIZE(READS); i++) {
+		ati_address_write(READS[i].bam, READS[i].address);
+		test_eq_u32(READS[i].name, READ_STATUS_POLLS, read_ready_polls());
+		test_eq_u32("the next read of the burst", READ_STATUS_POLLS, read_ready_polls());
+	}
 }
 
 int main(void) {
