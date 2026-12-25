@@ -593,7 +593,7 @@
 #define	W218X_DYN_VOLT_CNTL_UNK29									GENMASK(31, 29)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_DYN_VOLT_CNTL_UNK29_SHIFT								29
 
-/* TFT-CLI clock, VCLK_CNTL layout; set from the pixel clock and the CLI clocks per pixel; not probed */
+/* TFT-CLI clock, VCLK_CNTL layout; set from the pixel clock and the CLI clocks per pixel; POST_DIV slows down the panel bus */
 #define	W218X_TFT_CLI_CLK_CNTL										0x00CC
 #define	W218X_TFT_CLI_CLK_CNTL_SRC_SEL								GENMASK(1, 0)			 // 0 reference clock, 1 PLL2
 #define	W218X_TFT_CLI_CLK_CNTL_SRC_SEL_SHIFT						0
@@ -1074,7 +1074,7 @@
 #define	W218X_GEN_INT_STATUS_JPEG_STAT								BIT(18)					 // An RTDMA channel with INT_CNTRL.INT_EN finished a buffer; all channels share the bit (ati-vip checks the end of a JPEG encode)
 #define	W218X_GEN_INT_STATUS_GUI_IDLE_STAT							BIT(19)					 // Engine idle; set after the CP has processed the ring (Marvin GEN_INT_STATUS layout)
 #define	W218X_GEN_INT_STATUS_RB_WATERMARK_STAT						BIT(20)					 // Marvin map; reads 0 after writes on the W2182
-#define	W218X_GEN_INT_STATUS_TFT_CLI_FRAME_STAT						BIT(21)					 // A triggered TFT-CLI frame is sent; stays 0 when the pixel clock overruns the panel bus (ati-display)
+#define	W218X_GEN_INT_STATUS_TFT_CLI_FRAME_STAT						BIT(21)					 // A triggered TFT-CLI frame is sent; stays 0 when the pixel clock overruns the panel bus (ati-display), but a small overrun loses pixels and still sets it
 #define	W218X_GEN_INT_STATUS_UNK22									GENMASK(24, 22)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_GEN_INT_STATUS_UNK22_SHIFT							22
 #define	W218X_GEN_INT_STATUS_SD_INT									BIT(25)					 // Marvin map; reads 0 after writes on the W2182
@@ -2564,8 +2564,10 @@
 #define	W218X_TFT_CLI_PORT_CNTL										0x07A8
 #define	W218X_TFT_CLI_PORT_CNTL_LCD_TYPE							GENMASK(1, 0)			 // OEM tftCliLCDType
 #define	W218X_TFT_CLI_PORT_CNTL_LCD_TYPE_SHIFT						0
-#define	W218X_TFT_CLI_PORT_CNTL_LCD_BUS_WIDTH						GENMASK(3, 2)			 // Bit 3 = 1; bit 2 = OEM tftCliDataBusWidth != 1
+#define	W218X_TFT_CLI_PORT_CNTL_LCD_BUS_WIDTH						GENMASK(3, 2)			 // Bit 3 = 1; bit 2 = OEM tftCliDataBusWidth != 1. 0 and 1 give an 8-bit panel no byte (ati-tft-cli)
 #define	W218X_TFT_CLI_PORT_CNTL_LCD_BUS_WIDTH_SHIFT					2
+#define	W218X_TFT_CLI_PORT_CNTL_LCD_BUS_WIDTH_8BIT					0x8
+#define	W218X_TFT_CLI_PORT_CNTL_LCD_BUS_WIDTH_16BIT					0xC
 #define	W218X_TFT_CLI_PORT_CNTL_UNK4								GENMASK(5, 4)			 // Writable, reset 0x0
 #define	W218X_TFT_CLI_PORT_CNTL_UNK4_SHIFT							4
 #define	W218X_TFT_CLI_PORT_CNTL_SWAP_WE_WITH_CSB					BIT(6)					 // OEM tftCliSwapWeWithCsb
@@ -2573,7 +2575,7 @@
 #define	W218X_TFT_CLI_PORT_CNTL_UNK8								BIT(8)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_TFT_CLI_PORT_CNTL_REDBLUE_SWAP						BIT(9)
 #define	W218X_TFT_CLI_PORT_CNTL_COLOR_MSB_LSB_FLIP					BIT(10)
-#define	W218X_TFT_CLI_PORT_CNTL_RGB_FORMAT							GENMASK(13, 11)			 // From LCD_FORMAT: 0 -> 3, 1 -> 0, 3 -> 1, 4 with NATIVE_666
+#define	W218X_TFT_CLI_PORT_CNTL_RGB_FORMAT							GENMASK(13, 11)			 // From LCD_FORMAT: 0 -> 3, 1 -> 0, 3 -> 1, 4 with NATIVE_666. 0: RGB444 packed (8 lines) or a word (16 lines), 1: RGB565, 2: 0RGB444 word, 3: RGB332, 4: RGB666, 5-7: as 2 on 8 lines, not measured on 16 (ati-tft-cli)
 #define	W218X_TFT_CLI_PORT_CNTL_RGB_FORMAT_SHIFT					11
 #define	W218X_TFT_CLI_PORT_CNTL_COMMAND_IMAGE_PHASE_INVERT			BIT(14)
 #define	W218X_TFT_CLI_PORT_CNTL_CHIP_SELECT_INVERT					BIT(15)					 // OEM tftCliChipSelectInvert: 0 active low

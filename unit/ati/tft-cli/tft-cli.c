@@ -16,6 +16,7 @@
 #define DATA_WORDS 32U
 #define DATA_WINDOW_WIDTH 16U
 #define DATA_WINDOW_ROWS 4U
+#define PANEL_WINDOW_BYTES (DATA_WINDOW_WIDTH * 2U)
 #define DATA_WINDOW_BYTES (DATA_WINDOW_WIDTH * DATA_WINDOW_ROWS * 2U)
 #define DISPLAY_CLOCKS ((1U << W218X_DISP_CLK_CNTL_CLK_EN_SHIFT) | W218X_DISP_CLK_CNTL_UNK2)
 #define FRAME_PIXELS (ATI_BOARD_PANEL_WIDTH * ATI_BOARD_PANEL_HEIGHT)
@@ -25,6 +26,8 @@
 #define PANEL_LINE_BYTES (ATI_BOARD_PANEL_WIDTH * 2U)
 #define PANEL_GRAM_BYTES (PANEL_LINE_BYTES * ATI_BOARD_PANEL_HEIGHT)
 #define CONTINUOUS_FRAMES 4U
+#define FRAME_PAIR_BYTES_MAX 4U
+#define FAST_PCLK_DIVIDER 8U
 #define GRAPHIC_ENABLES (W218X_GRAPHIC_CNTL_EN_CRTC | W218X_GRAPHIC_CNTL_UNK1 | W218X_GRAPHIC_CNTL_EN_GRAPHIC)
 #define GRAPHIC_LATCH_UPDATE (W218X_GRAPHIC_DB_BUF_CNTL_EN_DB_BUF | W218X_GRAPHIC_DB_BUF_CNTL_DB_BUF_CNTL_UPDATE)
 #define OVERLAY_WIDTH 32U
@@ -549,6 +552,249 @@ static void test_frames(const struct lcd_controller *lcd) {
 	check_panel_frame("repeated frames fill the panel GRAM", lcd, equal_channels_pixel);
 }
 
+enum frame_encoding {
+	FRAME_NOT_SENT,
+	FRAME_RGB332,
+	FRAME_RGB444_WORDS,
+	FRAME_RGB444_PACKED,
+	FRAME_RGB565,
+	FRAME_RGB666,
+};
+
+struct frame_format {
+	uint32_t bus_width;
+	uint32_t rgb_format;
+	uint32_t lcd_type;
+	enum frame_encoding encoding;
+	const char *name;
+};
+
+static const struct frame_format FRAME_FORMATS[] = {
+	{ W218X_TFT_CLI_PORT_CNTL_LCD_BUS_WIDTH_8BIT, 0, 1, FRAME_RGB444_PACKED,
+		"8 lines, RGB_FORMAT 0, 4-bit channels: two pixels in three bytes" },
+	{ W218X_TFT_CLI_PORT_CNTL_LCD_BUS_WIDTH_8BIT, 0, 3, FRAME_RGB444_PACKED,
+		"8 lines, RGB_FORMAT 0, 6-bit channels: the low 4 bits of each" },
+	{ W218X_TFT_CLI_PORT_CNTL_LCD_BUS_WIDTH_8BIT, 1, 3, FRAME_RGB565,
+		"8 lines, RGB_FORMAT 1: RGB565, high byte first" },
+	{ W218X_TFT_CLI_PORT_CNTL_LCD_BUS_WIDTH_8BIT, 1, 2, FRAME_RGB565,
+		"8 lines, RGB_FORMAT 1, 5-bit channels stay in the low bits" },
+	{ W218X_TFT_CLI_PORT_CNTL_LCD_BUS_WIDTH_8BIT, 2, 3, FRAME_RGB444_WORDS,
+		"8 lines, RGB_FORMAT 2: 0RGB444, high byte first" },
+	{ W218X_TFT_CLI_PORT_CNTL_LCD_BUS_WIDTH_8BIT, 3, 0, FRAME_RGB332,
+		"8 lines, RGB_FORMAT 3, 3-bit channels: RGB332" },
+	{ W218X_TFT_CLI_PORT_CNTL_LCD_BUS_WIDTH_8BIT, 3, 3, FRAME_RGB332,
+		"8 lines, RGB_FORMAT 3, 6-bit channels: the low 3 bits of each" },
+	{ W218X_TFT_CLI_PORT_CNTL_LCD_BUS_WIDTH_8BIT, 5, 3, FRAME_RGB444_WORDS,
+		"8 lines, RGB_FORMAT 5: as 2" },
+	{ W218X_TFT_CLI_PORT_CNTL_LCD_BUS_WIDTH_8BIT, 6, 3, FRAME_RGB444_WORDS,
+		"8 lines, RGB_FORMAT 6: as 2" },
+	{ W218X_TFT_CLI_PORT_CNTL_LCD_BUS_WIDTH_8BIT, 7, 3, FRAME_RGB444_WORDS,
+		"8 lines, RGB_FORMAT 7: as 2" },
+	{ W218X_TFT_CLI_PORT_CNTL_LCD_BUS_WIDTH_16BIT, 0, 3, FRAME_RGB444_WORDS,
+		"16 lines, RGB_FORMAT 0: one 0RGB444 word per pixel" },
+	{ W218X_TFT_CLI_PORT_CNTL_LCD_BUS_WIDTH_16BIT, 1, 3, FRAME_RGB565,
+		"16 lines, RGB_FORMAT 1: one RGB565 word per pixel" },
+	{ W218X_TFT_CLI_PORT_CNTL_LCD_BUS_WIDTH_16BIT, 2, 3, FRAME_RGB444_WORDS,
+		"16 lines, RGB_FORMAT 2: as 0" },
+	{ W218X_TFT_CLI_PORT_CNTL_LCD_BUS_WIDTH_16BIT, 3, 3, FRAME_RGB332,
+		"16 lines, RGB_FORMAT 3: two RGB332 pixels per word, the first in the low byte" },
+	{ W218X_TFT_CLI_PORT_CNTL_LCD_BUS_WIDTH_16BIT, 4, 3, FRAME_RGB666,
+		"16 lines, RGB_FORMAT 4: two channels per word, 6 bits each" },
+	{ 0, 1, 3, FRAME_NOT_SENT,
+		"LCD_BUS_WIDTH 0: no byte for an 8-bit panel, the frame does not end" },
+	{ 1U << W218X_TFT_CLI_PORT_CNTL_LCD_BUS_WIDTH_SHIFT, 1, 3, FRAME_NOT_SENT,
+		"LCD_BUS_WIDTH 1: no byte for an 8-bit panel, the frame does not end" },
+};
+
+static const struct lcd_color FRAME_MARKER = { .red = 0x3F, .green = 0x3F, .blue = 0x00 };
+
+static struct lcd_color frame_get_channels(uint32_t index, uint32_t lcd_type) {
+	uint16_t pixel = gradient_pixel(index);
+	uint32_t unused_bits = 3 - lcd_type;
+	return (struct lcd_color) {
+		.red = rgb555_channel_to_666(pixel, 11) >> unused_bits,
+		.green = ((pixel >> 5) & 0x3FU) >> unused_bits,
+		.blue = rgb555_channel_to_666(pixel, 0) >> unused_bits,
+	};
+}
+
+static uint8_t encode_rgb332(const struct lcd_color *color) {
+	return (uint8_t) ((color->red << 5) | ((color->green & 0x07U) << 2) | ((color->blue >> 1) & 0x03U));
+}
+
+static uint16_t encode_rgb444(const struct lcd_color *color) {
+	return (uint16_t) (((color->red & 0x0FU) << 8) | ((color->green & 0x0FU) << 4) | (color->blue & 0x0FU));
+}
+
+static uint16_t encode_rgb565(const struct lcd_color *color) {
+	return (uint16_t) (((color->red >> 1) << 11) | (color->green << 5) | (color->blue >> 1));
+}
+
+/* The panel is on the low 8 lines, so it takes the low byte of every word of the 16-bit bus. */
+static uint32_t encode_words(bool is_wide, uint16_t first, uint16_t second, uint8_t *bytes) {
+	uint32_t size = 0;
+	if (!is_wide)
+		bytes[size++] = first >> 8;
+	bytes[size++] = first & 0xFFU;
+	if (!is_wide)
+		bytes[size++] = second >> 8;
+	bytes[size++] = second & 0xFFU;
+	return size;
+}
+
+static uint32_t frame_encode_pair(const struct frame_format *format, uint32_t pair, uint8_t *bytes) {
+	struct lcd_color first = frame_get_channels(pair * 2, format->lcd_type);
+	struct lcd_color second = frame_get_channels(pair * 2 + 1, format->lcd_type);
+	bool is_wide = format->bus_width == W218X_TFT_CLI_PORT_CNTL_LCD_BUS_WIDTH_16BIT;
+	switch (format->encoding) {
+		case FRAME_NOT_SENT:
+			break;
+		case FRAME_RGB332:
+			bytes[0] = encode_rgb332(&first);
+			bytes[1] = encode_rgb332(&second);
+			return is_wide ? 1 : 2;
+		case FRAME_RGB444_WORDS:
+			return encode_words(is_wide, encode_rgb444(&first), encode_rgb444(&second), bytes);
+		case FRAME_RGB444_PACKED:
+			bytes[0] = encode_rgb444(&first) >> 4;
+			bytes[1] = (uint8_t) ((encode_rgb444(&first) << 4) | (encode_rgb444(&second) >> 8));
+			bytes[2] = encode_rgb444(&second) & 0xFFU;
+			return 3;
+		case FRAME_RGB565:
+			return encode_words(is_wide, encode_rgb565(&first), encode_rgb565(&second), bytes);
+		case FRAME_RGB666:
+			bytes[0] = (uint8_t) ((first.red << 6) | first.green);
+			bytes[1] = (uint8_t) ((first.blue << 6) | second.red);
+			bytes[2] = (uint8_t) ((second.green << 6) | second.blue);
+			return 3;
+	}
+	return 0;
+}
+
+static uint32_t frame_get_size(const struct frame_format *format) {
+	uint8_t bytes[FRAME_PAIR_BYTES_MAX];
+	return FRAME_PIXELS / 2 * frame_encode_pair(format, 0, bytes);
+}
+
+static uint8_t frame_get_byte(const struct frame_format *format, uint32_t offset) {
+	uint8_t bytes[FRAME_PAIR_BYTES_MAX];
+	uint32_t pair_bytes = frame_encode_pair(format, 0, bytes);
+	frame_encode_pair(format, offset / pair_bytes, bytes);
+	return bytes[offset % pair_bytes];
+}
+
+/* The panel window of DATA_WINDOW_WIDTH pixels at the byte @offset of the panel GRAM. */
+static bool panel_select_offset(const struct lcd_controller *lcd, uint32_t offset) {
+	uint32_t line = offset / PANEL_LINE_BYTES;
+	uint32_t column = offset % PANEL_LINE_BYTES / 2;
+	return lcd->set_window(column, column + DATA_WINDOW_WIDTH - 1, line, line);
+}
+
+static bool panel_mark_offset(const struct lcd_controller *lcd, uint32_t offset) {
+	struct lcd_color pixels[DATA_WINDOW_WIDTH];
+	for (uint32_t x = 0; x < DATA_WINDOW_WIDTH; x++)
+		pixels[x] = FRAME_MARKER;
+	return panel_select_offset(lcd, offset) && lcd->write_pixels(pixels, DATA_WINDOW_WIDTH);
+}
+
+static bool panel_has_bytes(const struct lcd_controller *lcd, uint32_t offset, const uint8_t *expected) {
+	struct lcd_color pixels[DATA_WINDOW_WIDTH];
+	if (!panel_select_offset(lcd, offset) || !lcd->read_pixels(pixels, DATA_WINDOW_WIDTH))
+		return false;
+	for (uint32_t x = 0; x < DATA_WINDOW_WIDTH; x++) {
+		uint16_t expected_pixel = (uint16_t) ((expected[x * 2] << 8) | expected[x * 2 + 1]);
+		uint16_t actual_pixel = panel_pixel_bus_bytes(&pixels[x]);
+		if (actual_pixel != expected_pixel) {
+			printf("# byte %lu: %04X, expected %04X\n", offset + x * 2, actual_pixel, expected_pixel);
+			return false;
+		}
+	}
+	return true;
+}
+
+static bool panel_has_mark(const struct lcd_controller *lcd, uint32_t offset) {
+	uint16_t marker = panel_pixel_bus_bytes(&FRAME_MARKER);
+	uint8_t expected[PANEL_WINDOW_BYTES];
+	for (uint32_t i = 0; i < PANEL_WINDOW_BYTES; i += 2) {
+		expected[i] = marker >> 8;
+		expected[i + 1] = marker & 0xFFU;
+	}
+	return panel_has_bytes(lcd, offset, expected);
+}
+
+static bool panel_has_frame_format(
+	const struct lcd_controller *lcd,
+	const struct frame_format *format,
+	uint32_t offset
+) {
+	uint8_t expected[PANEL_WINDOW_BYTES];
+	for (uint32_t i = 0; i < PANEL_WINDOW_BYTES; i++)
+		expected[i] = frame_get_byte(format, offset + i);
+	return panel_has_bytes(lcd, offset, expected);
+}
+
+static bool frame_send_format(
+	const struct lcd_controller *lcd,
+	const struct frame_format *format,
+	uint32_t pclk_divider,
+	bool *ended
+) {
+	bool sent = lcd->set_window(0, ATI_BOARD_PANEL_WIDTH - 1, 0, ATI_BOARD_PANEL_HEIGHT - 1) &&
+		stream_enter(gradient_pixel);
+	ati_mm_write(W218X_LCD_FORMAT, format->lcd_type << W218X_LCD_FORMAT_LCD_TYPE_SHIFT);
+	ati_mm_update(W218X_PCLK_SCLK_CNTL, W218X_PCLK_SCLK_CNTL_PCLK_POST_DIV,
+		(pclk_divider - 1) << W218X_PCLK_SCLK_CNTL_PCLK_POST_DIV_SHIFT);
+	ati_mm_write(W218X_TFT_CLI_PORT_CNTL,
+		format->bus_width | (format->rgb_format << W218X_TFT_CLI_PORT_CNTL_RGB_FORMAT_SHIFT));
+	cli_hold_pads(BIT(ATI_LCD_PAD_GCLK) | BIT(ATI_LCD_PAD_LCDD16));
+	stream_enable_display();
+	ati_mm_write(W218X_GEN_INT_STATUS, W218X_GEN_INT_STATUS_TFT_CLI_FRAME_STAT);
+	stream_send_frame();
+	*ended = (ati_mm_read(W218X_GEN_INT_STATUS) & W218X_GEN_INT_STATUS_TFT_CLI_FRAME_STAT) != 0;
+	return sent;
+}
+
+static bool check_frame_format(const struct lcd_controller *lcd, const struct frame_format *format) {
+	uint32_t size = frame_get_size(format);
+	uint32_t last = size - PANEL_WINDOW_BYTES;
+	bool has_mark_after = size < PANEL_GRAM_BYTES;
+	bool ready = panel_mark_offset(lcd, 0) && panel_mark_offset(lcd, last) &&
+		(!has_mark_after || panel_mark_offset(lcd, size));
+	bool ended = false;
+	return ready && frame_send_format(lcd, format, ATI_BOARD_PANEL_PCLK_DIVIDER, &ended) && ended &&
+		panel_has_frame_format(lcd, format, 0) && panel_has_frame_format(lcd, format, last) &&
+		(!has_mark_after || panel_has_mark(lcd, size));
+}
+
+static bool check_frame_not_sent(const struct lcd_controller *lcd, const struct frame_format *format) {
+	bool ended = false;
+	return panel_mark_offset(lcd, 0) && frame_send_format(lcd, format, ATI_BOARD_PANEL_PCLK_DIVIDER, &ended) &&
+		!ended && panel_has_mark(lcd, 0);
+}
+
+static void test_frame_formats(const struct lcd_controller *lcd) {
+	test_category("Display frames by RGB_FORMAT and LCD_BUS_WIDTH");
+	for (uint32_t i = 0; i < ARRAY_SIZE(FRAME_FORMATS); i++) {
+		const struct frame_format *format = &FRAME_FORMATS[i];
+		bool is_sent = format->encoding != FRAME_NOT_SENT;
+		test_check(format->name, is_sent ? check_frame_format(lcd, format) : check_frame_not_sent(lcd, format));
+	}
+}
+
+static void test_fast_pixel_clock(const struct lcd_controller *lcd) {
+	static const struct frame_format FORMAT = {
+		W218X_TFT_CLI_PORT_CNTL_LCD_BUS_WIDTH_8BIT, 1, 3, FRAME_RGB565, "RGB565",
+	};
+	const uint32_t LAST_LINE = PANEL_GRAM_BYTES - PANEL_LINE_BYTES;
+	test_category("Pixel clock faster than the panel bus");
+	bool ended = false;
+	bool sent = panel_mark_offset(lcd, 0) && panel_mark_offset(lcd, LAST_LINE) &&
+		frame_send_format(lcd, &FORMAT, FAST_PCLK_DIVIDER, &ended);
+	test_check("the frame starts with its first pixels", sent && panel_has_frame_format(lcd, &FORMAT, 0));
+	test_check("pixels are lost: the last line of the panel gets no byte", panel_has_mark(lcd, LAST_LINE));
+	test_check("TFT_CLI_FRAME_STAT stays clear", !ended);
+}
+
 static bool stream_wait_cli_clock(void) {
 	stopwatch_t started = stopwatch_get();
 	while ((ati_mm_read(W218X_GEN_STATUS) & W218X_GEN_STATUS_CLI_CLK_SEL) == 0) {
@@ -847,6 +1093,8 @@ int main(void) {
 	 * bypass read back changed (0xFFE0 as 0xF7E9), so the GRAM checks run on the first initialization. */
 	test_data_words(lcd);
 	test_frames(lcd);
+	test_frame_formats(lcd);
+	test_fast_pixel_clock(lcd);
 	test_continuous_stop(lcd);
 	test_overlay_latch(lcd);
 	test_overlay_colors(lcd);
