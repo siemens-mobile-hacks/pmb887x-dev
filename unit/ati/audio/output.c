@@ -26,6 +26,14 @@
 /* The receiver still moves while it stops, so the oldest ring words may be new ones. */
 #define SEAM_WORDS 4U
 #define SLOTS_RESET 4U
+/* With idle slots the first bit of a slot can repeat the idle line, depending on when the transmitter starts. */
+#define SLOT_STABLE_BITS 0x7FFFU
+#define PORT_ENABLE_SSI (W218X_AUDIO_ENABLE_UNK0 | W218X_AUDIO_ENABLE_SSI_EN)
+#define FRAME_PULSE (TEAK_I2S2_CTRL_TXPCM | TEAK_I2S2_CTRL_RXPCM)
+/* The first frame pulses come before the first SSI word. */
+#define SSI_LEAD_WORDS 8U
+#define SSI_RX_BUFFER (TX_BUFFER + TX_BUFFER_WORDS * 4)
+#define SSI_RX_BUFFER_WORDS 256U
 #define GATE_TO_HOST_1 (2U << W218X_AUDIO_ROUTE_CNTL_ROUTE0_SHIFT)
 #define GATE_TO_HOST_5 (2U << W218X_AUDIO_ROUTE_CNTL_ROUTE4_SHIFT)
 #define GATES_TO_HOST (GATE_TO_HOST_1 | GATE_TO_HOST_5)
@@ -47,7 +55,21 @@ enum port_source {
 	SOURCE_TRANSMITTER = 2,
 };
 
+enum ssi_route {
+	SSI_ROUTE_NONE = 0,
+	SSI_ROUTE_HOST = 1,
+	SSI_ROUTE_OTHER = 2,
+};
+
+enum ssi_word_length {
+	SSI_WORD_LENGTH_16 = 0,
+	SSI_WORD_LENGTH_8 = 1,
+	SSI_WORD_LENGTH_13 = 2,
+	SSI_WORD_LENGTH_14 = 3,
+};
+
 static uint16_t words[RING_WORDS];
+static uint32_t clk_cntl_reset;
 
 static void i2s_pins_configure(void) {
 	static const uint32_t OUTPUTS[] = {
@@ -94,16 +116,19 @@ static bool i2s_get_rx_position(uint16_t *position) {
 	return true;
 }
 
-static bool i2s_receive(void) {
+static bool i2s_receive(uint16_t frame_mode, uint32_t port_enable) {
 	uint16_t position;
 	uint16_t ring[RING_WORDS];
-	if (!dsp_hw_write_reg(TEAK_I2S2_CTRL,
-		TEAK_I2S2_CTRL_I2SON | TEAK_I2S2_CTRL_I2STXSTART | TEAK_I2S2_CTRL_I2SRXSTART)) {
+	uint16_t stopped = TEAK_I2S2_CTRL_I2SON | frame_mode;
+	uint16_t running = stopped | TEAK_I2S2_CTRL_I2STXSTART | TEAK_I2S2_CTRL_I2SRXSTART;
+	bool started = dsp_hw_write_reg(TEAK_I2S2_CTRL, 0) &&
+		dsp_hw_write_reg(TEAK_I2S2_CTRL, stopped) &&
+		dsp_hw_write_reg(TEAK_I2S2_CTRL, running);
+	if (!started)
 		return false;
-	}
-	ati_mm_write(W218X_AUDIO_ENABLE, W218X_AUDIO_ENABLE_I2S_EN);
+	ati_mm_write(W218X_AUDIO_ENABLE, port_enable);
 	stopwatch_usleep_wd(RECEIVE_MS * 1000);
-	bool received = dsp_hw_write_reg(TEAK_I2S2_CTRL, TEAK_I2S2_CTRL_I2SON) &&
+	bool received = dsp_hw_write_reg(TEAK_I2S2_CTRL, stopped) &&
 		i2s_get_rx_position(&position) &&
 		dsp_hw_read_data(RX_RING, ring, RING_WORDS);
 	if (!received)
@@ -134,10 +159,20 @@ static void port_configure(enum port_source source, bool ext_clock, uint32_t gat
 		ati_mm_write(W218X_AUDIO_TX_BUF_ADDR, TX_BUFFER);
 }
 
+static void ssi_configure(enum ssi_route route, uint32_t slot_count, enum ssi_word_length length, uint32_t flags) {
+	ati_mm_write(
+		W218X_SSI_CNTL,
+		W218X_SSI_CNTL_SSI_EN | flags | ((slot_count - 1) << W218X_SSI_CNTL_SLOTS_SHIFT) |
+			(route << W218X_SSI_CNTL_ROUTE_SHIFT) | (length << W218X_SSI_CNTL_WORD_LEN_SHIFT)
+	);
+	/* The SSI route takes effect only with the next write of AUDIO_ROUTE_CNTL. */
+	ati_mm_write(W218X_AUDIO_ROUTE_CNTL, ati_mm_read(W218X_AUDIO_ROUTE_CNTL));
+}
+
 static void test_host_words(void) {
 	test_category("The ATI returns the words of the processor");
 	port_configure(SOURCE_HOST, false, GATES_HOST_DATA | GATES_TO_HOST, 1);
-	if (!test_check("the DSP receives", i2s_receive()))
+	if (!test_check("the DSP receives", i2s_receive(0, W218X_AUDIO_ENABLE_I2S_EN)))
 		return;
 	uint32_t errors = 0;
 	for (size_t i = SEAM_WORDS + 1; i < RING_WORDS; i++) {
@@ -150,7 +185,7 @@ static void test_host_words(void) {
 static void test_transmitter_words(void) {
 	test_category("The ATI transmitter sends on the clock of the processor");
 	port_configure(SOURCE_TRANSMITTER, false, GATES_TO_HOST, 1);
-	if (!test_check("the DSP receives", i2s_receive()))
+	if (!test_check("the DSP receives", i2s_receive(0, W218X_AUDIO_ENABLE_I2S_EN)))
 		return;
 	uint32_t errors = 0;
 	uint16_t number = words[SEAM_WORDS] & TX_NUMBER;
@@ -161,22 +196,27 @@ static void test_transmitter_words(void) {
 	test_eq_u32("left and right words arrive in order", 0, errors);
 }
 
+static bool slot_is_idle(uint16_t word) {
+	uint16_t bits = word & SLOT_STABLE_BITS;
+	return bits == 0 || bits == SLOT_STABLE_BITS;
+}
+
 static void test_slots(void) {
 	test_category("The reset value of SSI_CNTL makes frames of four slots");
 	port_configure(SOURCE_TRANSMITTER, false, GATES_TO_HOST, SLOTS_RESET);
-	if (!test_check("the DSP receives", i2s_receive()))
+	if (!test_check("the DSP receives", i2s_receive(0, W218X_AUDIO_ENABLE_I2S_EN)))
 		return;
 	size_t first = SEAM_WORDS;
-	while (first < SEAM_WORDS + SLOTS_RESET && word_is_idle(words[first]))
+	while (first < SEAM_WORDS + SLOTS_RESET && slot_is_idle(words[first]))
 		first++;
 	uint32_t errors = 0;
-	uint16_t expected = words[first];
+	uint16_t expected = words[first] & SLOT_STABLE_BITS;
 	for (size_t i = first; i < RING_WORDS; i++) {
 		if ((i - first) % SLOTS_RESET != 0) {
-			errors += !word_is_idle(words[i]);
+			errors += !slot_is_idle(words[i]);
 			continue;
 		}
-		errors += words[i] != expected;
+		errors += (words[i] & SLOT_STABLE_BITS) != expected;
 		expected += SLOTS_RESET / 2;
 	}
 	test_eq_u32("one word of four arrives, the line is idle in the other slots", 0, errors);
@@ -193,12 +233,95 @@ static void test_gates(void) {
 	test_category("Closed gates");
 	for (size_t i = 0; i < ARRAY_SIZE(GATES); i++) {
 		port_configure(SOURCE_TRANSMITTER, false, GATES[i].gates, 1);
-		if (!test_check("the DSP receives", i2s_receive()))
+		if (!test_check("the DSP receives", i2s_receive(0, W218X_AUDIO_ENABLE_I2S_EN)))
 			return;
 		uint32_t active = 0;
 		for (size_t word = SEAM_WORDS; word < RING_WORDS; word++)
 			active += !word_is_idle(words[word]);
 		test_eq_u32(GATES[i].name, 0, active);
+	}
+}
+
+static void test_ssi_words(void) {
+	static const struct {
+		const char *name;
+		uint32_t slot_count;
+		enum ssi_word_length length;
+		uint16_t half;
+		uint32_t shift;
+	} FORMATS[] = {
+		{ "one slot sends the upper half of every word", 1, SSI_WORD_LENGTH_16, TX_LEFT, 1 },
+		{ "two slots move the lower half to the processor", 2, SSI_WORD_LENGTH_16, TX_RIGHT, 1 },
+		{ "14-bit words", 1, SSI_WORD_LENGTH_14, TX_LEFT, 3 },
+		{ "13-bit words", 1, SSI_WORD_LENGTH_13, TX_LEFT, 4 },
+		{ "8-bit words", 1, SSI_WORD_LENGTH_8, TX_LEFT, 9 },
+	};
+	test_category("The SSI transmitter sends one word per frame pulse");
+	for (size_t i = 0; i < ARRAY_SIZE(FORMATS); i++) {
+		port_configure(SOURCE_HOST, false, GATES_TO_HOST, FORMATS[i].slot_count);
+		ssi_configure(SSI_ROUTE_HOST, FORMATS[i].slot_count, FORMATS[i].length, 0);
+		if (!test_check("the DSP receives", i2s_receive(FRAME_PULSE, PORT_ENABLE_SSI)))
+			return;
+		uint32_t errors = 0;
+		uint16_t number = (words[SSI_LEAD_WORDS] >> FORMATS[i].shift) & TX_NUMBER;
+		for (size_t word = SSI_LEAD_WORDS; word < RING_WORDS; word++, number++)
+			errors += words[word] != (uint16_t) ((FORMATS[i].half | number) << FORMATS[i].shift);
+		test_eq_u32(FORMATS[i].name, 0, errors);
+	}
+}
+
+static void test_ssi_routes(void) {
+	static const enum ssi_route CLOSED[] = { SSI_ROUTE_NONE, SSI_ROUTE_OTHER };
+	test_category("Other SSI routes send nothing to the processor");
+	for (size_t i = 0; i < ARRAY_SIZE(CLOSED); i++) {
+		port_configure(SOURCE_HOST, false, GATES_TO_HOST, 1);
+		ssi_configure(CLOSED[i], 1, SSI_WORD_LENGTH_16, 0);
+		if (!test_check("the DSP receives", i2s_receive(FRAME_PULSE, PORT_ENABLE_SSI)))
+			return;
+		uint32_t active = 0;
+		for (size_t word = SEAM_WORDS; word < RING_WORDS; word++)
+			active += !word_is_idle(words[word]);
+		test_eq_u32("the line is idle", 0, active);
+	}
+}
+
+static void test_ssi_receiver(void) {
+	static const struct {
+		const char *name;
+		enum ssi_route route;
+		bool ati_clock;
+		bool has_buffers;
+		bool has_data;
+		bool is_silent;
+	} CASES[] = {
+		{ "words of the processor arrive", SSI_ROUTE_HOST, true, true, true, false },
+		{ "another route receives zeros", SSI_ROUTE_OTHER, true, true, false, false },
+		{ "nothing arrives without the ATI clock", SSI_ROUTE_HOST, false, false, false, false },
+		{ "zeros of the processor arrive as zeros", SSI_ROUTE_HOST, true, true, false, true },
+	};
+	static const uint16_t ZEROS[RING_WORDS];
+	static const uint16_t HOST_WORDS[RING_WORDS] = { [0 ... RING_WORDS - 1] = HOST_WORD };
+	test_category("The SSI receiver samples on the clock of the ATI");
+	for (size_t i = 0; i < ARRAY_SIZE(CASES); i++) {
+		port_configure(SOURCE_HOST, false, GATES_ALL, 1);
+		if (CASES[i].ati_clock)
+			ati_mm_write(W218X_AUDIO_CLK_CNTL, clk_cntl_reset);
+		ssi_configure(CASES[i].route, 1, SSI_WORD_LENGTH_16, W218X_SSI_CNTL_UNK2);
+		for (uint32_t word = 0; word < SSI_RX_BUFFER_WORDS; word++)
+			ati_write32(SSI_RX_BUFFER + word * 4, 0);
+		ati_mm_write(W218X_AUDIO_RX_BUF_SIZE, SSI_RX_BUFFER_WORDS - 1);
+		ati_mm_write(W218X_AUDIO_RX_BUF_ADDR, SSI_RX_BUFFER);
+		const uint16_t *host_words = CASES[i].is_silent ? ZEROS : HOST_WORDS;
+		if (!test_check("the DSP words load", dsp_hw_write_data(TEAK_I2S2_RAM_BASE, host_words, RING_WORDS)))
+			return;
+		if (!test_check("the DSP sends", i2s_receive(0, PORT_ENABLE_SSI)))
+			return;
+		uint32_t buffers = ati_mm_read(W218X_AUDIO_RX_LEVEL) & W218X_AUDIO_RX_LEVEL_DONE;
+		uint32_t active = 0;
+		for (uint32_t word = 0; word < SSI_RX_BUFFER_WORDS; word++)
+			active += ati_read(SSI_RX_BUFFER + word * 4) != 0;
+		printf("# %lu buffers, %lu words with data\n", buffers, active);
+		test_check(CASES[i].name, (buffers != 0) == CASES[i].has_buffers && (active != 0) == CASES[i].has_data);
 	}
 }
 
@@ -281,6 +404,7 @@ int main(void) {
 		return test_finish();
 	if (!test_check("ATI answers after power-up", ati_power_on()))
 		return test_finish();
+	clk_cntl_reset = ati_mm_read(W218X_AUDIO_CLK_CNTL);
 	i2s_pins_configure();
 	if (!test_check("I2S configures", i2s_configure()))
 		return test_finish();
@@ -291,6 +415,9 @@ int main(void) {
 	test_transmitter_words();
 	test_slots();
 	test_gates();
+	test_ssi_words();
+	test_ssi_routes();
+	test_ssi_receiver();
 	test_audio_chip_clock();
 
 	ati_soft_reset();

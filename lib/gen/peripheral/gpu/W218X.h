@@ -4353,7 +4353,7 @@
 #define	W218X_SSI_CNTL												0x1D30
 #define	W218X_SSI_CNTL_SSI_EN										BIT(0)
 #define	W218X_SSI_CNTL_UNK1											BIT(1)					 // Format bit 30
-#define	W218X_SSI_CNTL_UNK2											BIT(2)
+#define	W218X_SSI_CNTL_UNK2											BIT(2)					 // The SSI receiver fills buffers only with this bit, on the audio clock of the ATI (ati-audio-output)
 #define	W218X_SSI_CNTL_UNK3											GENMASK(4, 3)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SSI_CNTL_UNK3_SHIFT									3
 #define	W218X_SSI_CNTL_SLOTS										GENMASK(7, 5)			 // Slots per frame - 1, reset 3; the I2S transmitter on an external clock uses it too and sends in one slot of the frame (ati-audio-output)
@@ -4362,7 +4362,7 @@
 #define	W218X_SSI_CNTL_UNK8_SHIFT									8
 #define	W218X_SSI_CNTL_UNK11										BIT(11)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SSI_CNTL_UNK12										BIT(12)					 // Writable, reset 0
-#define	W218X_SSI_CNTL_ROUTE										GENMASK(14, 13)			 // Path type 3 -> 2, type 4 -> 1
+#define	W218X_SSI_CNTL_ROUTE										GENMASK(14, 13)			 // 1 connects the SSI port to the lines of the processor, 0 and 2 do not; takes effect with the next write of AUDIO_ROUTE_CNTL (ati-audio-output). Path type 3 -> 2, type 4 -> 1
 #define	W218X_SSI_CNTL_ROUTE_SHIFT									13
 #define	W218X_SSI_CNTL_UNK15										GENMASK(16, 15)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SSI_CNTL_UNK15_SHIFT									15
@@ -4370,7 +4370,7 @@
 #define	W218X_SSI_CNTL_UNK17_SHIFT									17
 #define	W218X_SSI_CNTL_UNK20										GENMASK(22, 20)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SSI_CNTL_UNK20_SHIFT									20
-#define	W218X_SSI_CNTL_WORD_LEN										GENMASK(25, 23)			 // 16 0, 8 1, 13 2, 14 3 bits
+#define	W218X_SSI_CNTL_WORD_LEN										GENMASK(25, 23)			 // 16 0, 8 1, 13 2, 14 3 bits, sent from the top bit of the slot (ati-audio-output)
 #define	W218X_SSI_CNTL_WORD_LEN_SHIFT								23
 #define	W218X_SSI_CNTL_UNK26										GENMASK(27, 26)			 // Cleared for 16-bit samples
 #define	W218X_SSI_CNTL_UNK26_SHIFT									26
