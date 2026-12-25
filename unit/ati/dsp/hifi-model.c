@@ -143,7 +143,10 @@ static uint32_t take_bit(struct hifi_model *model, uint32_t address_step) {
 }
 
 static void execute_get_code_bit(struct hifi_model *model, uint32_t table_address, uint32_t last_code) {
+	bool is_last_word = model->ur[HIFI_BIT_ADDRESS] == model->ur[HIFI_LAST_CODE_ADDRESS];
 	uint32_t bit = take_bit(model, 1);
+	if (model->ur[HIFI_WORD_NEEDED] && is_last_word)
+		model->ur[HIFI_BIT_ADDRESS] = 0;
 	model->ur[HIFI_BIT_ADDRESS] = zero_extend(model->ur[HIFI_BIT_ADDRESS], 16);
 	model->ur[HIFI_CODE] = (model->ur[HIFI_CODE] << 1) | bit;
 	model->ur[HIFI_CODE_FOUND] = model->ur[HIFI_CODE] <= last_code;

@@ -85,7 +85,7 @@ enum hifi_user_register {
 	HIFI_CODE = 20,
 	HIFI_CODE_FOUND = 21,
 	HIFI_WIDE_TABLE = 22,
-	HIFI_USER_23 = 23,
+	HIFI_LAST_CODE_ADDRESS = 23,
 };
 
 #define HIFI_STATE_24_BIT (1U << 0)

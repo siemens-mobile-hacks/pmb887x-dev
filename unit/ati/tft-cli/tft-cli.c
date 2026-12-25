@@ -33,6 +33,7 @@
 #define OVERLAY_CHROMA (ATI_SRAM_BASE + 0x11000U)
 #define OVERLAY_PLANE_BYTES (OVERLAY_WIDTH * 2U * OVERLAY_LINES)
 #define OVERLAY_FORMAT_YUV420 0x21U
+#define OVERLAY_FORMAT_NV12 0x31U
 #define OVERLAY_STEP_ONE_PIXEL 4096U
 #define OVERLAY_CONTROL (W218X_OV1_VIDEO_CNTL_ENABLE | W218X_OV1_VIDEO_CNTL_GRAPHIC_KEY_EN | \
 	(OVERLAY_FORMAT_YUV420 << W218X_OV1_VIDEO_CNTL_FORMAT_SHIFT) | \
@@ -762,16 +763,22 @@ static void test_overlay_latch(const struct lcd_controller *lcd) {
 	panel_set_pixel_format(PCF8882_COLMOD_P_PIXEL_16_BIT);
 }
 
-static void overlay_write_colors(void) {
+static void overlay_write_colors(uint32_t format) {
 	for (uint32_t line = 0; line < OVERLAY_LINES; line++) {
 		for (uint32_t i = 0; i < OVERLAY_COLORS; i++) {
 			const struct overlay_color_case *color = &OVERLAY_COLOR_CASES[i];
 			uint32_t luma = line * OVERLAY_COLORS_WIDTH + i * OVERLAY_COLOR_PIXELS;
 			ati_write32(OVERLAY_Y + luma, color->y * 0x01010101U);
 			ati_write32(OVERLAY_Y + luma + 4, color->y * 0x01010101U);
-			uint32_t chroma = line / 2 * OVERLAY_COLORS_WIDTH / 2 + i * OVERLAY_COLOR_PIXELS / 2;
-			ati_write32(OVERLAY_CHROMA + chroma, color->u * 0x01010101U);
-			ati_write32(OVERLAY_COLORS_V + chroma, color->v * 0x01010101U);
+			if (format == OVERLAY_FORMAT_NV12) {
+				uint32_t chroma = line / 2 * OVERLAY_COLORS_WIDTH + i * OVERLAY_COLOR_PIXELS;
+				ati_write32(OVERLAY_CHROMA + chroma, color->u * 0x00010001U + color->v * 0x01000100U);
+				ati_write32(OVERLAY_CHROMA + chroma + 4, color->u * 0x00010001U + color->v * 0x01000100U);
+			} else {
+				uint32_t chroma = line / 2 * OVERLAY_COLORS_WIDTH / 2 + i * OVERLAY_COLOR_PIXELS / 2;
+				ati_write32(OVERLAY_CHROMA + chroma, color->u * 0x01010101U);
+				ati_write32(OVERLAY_COLORS_V + chroma, color->v * 0x01010101U);
+			}
 		}
 	}
 }
@@ -795,27 +802,36 @@ static uint32_t overlay_count_wrong_colors(const struct lcd_controller *lcd) {
 	return wrong;
 }
 
-static void test_overlay_colors(const struct lcd_controller *lcd) {
-	test_category("Overlay YUV to RGB conversion");
+static void check_overlay_colors(const struct lcd_controller *lcd, const char *name, uint32_t format) {
+	bool is_planar = format == OVERLAY_FORMAT_YUV420;
+	uint32_t chroma_pitch = is_planar ? OVERLAY_COLORS_WIDTH / 2 : OVERLAY_COLORS_WIDTH;
 	bool sent = panel_set_pixel_format(PCF8882_COLMOD_P_PIXEL_18_BIT) && overlay_frame_begin(lcd);
-	overlay_write_colors();
+	overlay_write_colors(format);
 	overlay_configure();
-	ati_mm_write(W218X_OV1_BUF0_V_PNTR, OVERLAY_COLORS_V);
+	ati_mm_write(W218X_OV1_BUF0_V_PNTR, is_planar ? OVERLAY_COLORS_V : 0);
 	ati_mm_write(W218X_OV1_Y_PITCH, OVERLAY_COLORS_WIDTH);
-	ati_mm_write(W218X_OV1_U_PITCH, OVERLAY_COLORS_WIDTH / 2);
-	ati_mm_write(W218X_OV1_V_PITCH, OVERLAY_COLORS_WIDTH / 2);
+	ati_mm_write(W218X_OV1_U_PITCH, chroma_pitch);
+	ati_mm_write(W218X_OV1_V_PITCH, is_planar ? chroma_pitch : 0);
 	ati_mm_write(W218X_OV1_H_WINDOW, OVERLAY_COLORS_WIDTH << W218X_OV1_H_WINDOW_END_SHIFT);
 	ati_mm_write(W218X_OV1_SRC_WIDTH, OVERLAY_COLORS_WIDTH);
-	ati_mm_update(W218X_OV1_VIDEO_CNTL, W218X_OV1_VIDEO_CNTL_LINE_WORDS,
-		OVERLAY_COLORS_LINE_WORDS << W218X_OV1_VIDEO_CNTL_LINE_WORDS_SHIFT);
+	ati_mm_update(W218X_OV1_VIDEO_CNTL, W218X_OV1_VIDEO_CNTL_LINE_WORDS | W218X_OV1_VIDEO_CNTL_FORMAT,
+		(OVERLAY_COLORS_LINE_WORDS << W218X_OV1_VIDEO_CNTL_LINE_WORDS_SHIFT) |
+		(format << W218X_OV1_VIDEO_CNTL_FORMAT_SHIFT));
 	stream_enable_display();
 	stream_send_frame();
 	uint32_t wrong = overlay_count_wrong_colors(lcd);
-	test_check("16 colours, with inputs outside 16..235 and 16..240 clamped", sent && wrong == 0);
+	test_check(name, sent && wrong == 0);
 
 	ati_mm_write(W218X_OV1_VIDEO_CNTL, 0);
 	ati_mm_write(W218X_OV1_DB_BUF_CNTL, 0);
 	panel_set_pixel_format(PCF8882_COLMOD_P_PIXEL_16_BIT);
+}
+
+static void test_overlay_colors(const struct lcd_controller *lcd) {
+	test_category("Overlay YUV to RGB conversion");
+	check_overlay_colors(lcd, "16 colours in YUV420, with inputs outside 16..235 and 16..240 clamped",
+		OVERLAY_FORMAT_YUV420);
+	check_overlay_colors(lcd, "the same colours in NV12, U before V in one plane", OVERLAY_FORMAT_NV12);
 }
 
 int main(void) {

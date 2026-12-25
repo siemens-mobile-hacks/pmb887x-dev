@@ -13,6 +13,9 @@
 /* A sample taken while the data pads change mixes the bits of two bytes. */
 #define FRAME_MIXED_SAMPLES_MAX 5U
 #define FRAME_CONTROL_PADS (BIT(ATI_LCD_PAD_DCLK) | BIT(ATI_LCD_PAD_LS) | BIT(ATI_LCD_PAD_GS))
+#define SCAN_LINE_SAMPLES 200U
+#define SCAN_LINE_SAMPLE_US 150U
+#define SCAN_LINE_TOLERANCE 2U
 #define DISPLAY_SETTLE_US 100000U
 #define CLI_CLOCK_SWITCH_US 100000U
 #define DISPLAY_CLOCKS_ENABLE (W218X_DISP_CLK_CNTL_CLK_EN | W218X_DISP_CLK_CNTL_UNK2 | W218X_DISP_CLK_CNTL_UNK16)
@@ -66,10 +69,45 @@ static void test_latch_without_crtc(void) {
 			(W218X_GEN_INT_STATUS_CRTC_VBLANK_STAT | W218X_GEN_INT_STATUS_CRTC_VLINE_STAT));
 }
 
+/* Firmware that flips video buffers waits for a line of this counter. */
+static void test_scan_line(void) {
+	uint32_t active_lines = ati_mm_read(W218X_ACTIVE_V_DISP);
+	uint32_t active_start = (active_lines & W218X_ACTIVE_V_DISP_ACTIVE_V_START) >>
+		W218X_ACTIVE_V_DISP_ACTIVE_V_START_SHIFT;
+	uint32_t active_end = (active_lines & W218X_ACTIVE_V_DISP_ACTIVE_V_END) >> W218X_ACTIVE_V_DISP_ACTIVE_V_END_SHIFT;
+	uint32_t wrong_steps = 0;
+	uint32_t wrong_active = 0;
+	uint32_t previous_line = 0;
+	stopwatch_t previous_time = 0;
+	for (uint32_t i = 0; i < SCAN_LINE_SAMPLES; i++) {
+		stopwatch_t now = stopwatch_get();
+		uint32_t status = ati_mm_read(W218X_GEN_STATUS);
+		uint32_t line = status & W218X_GEN_STATUS_LINE;
+		uint32_t step_us = stopwatch_elapsed_us(previous_time) - stopwatch_elapsed_us(now);
+		uint32_t expected_step = step_us * ATI_BOARD_REFERENCE_KHZ / (ATI_CRTC_H_TOTAL * 1000);
+		uint32_t step = (line + ATI_CRTC_V_TOTAL - previous_line) % ATI_CRTC_V_TOTAL;
+		bool is_step_right = test_u32_in_interval(step + SCAN_LINE_TOLERANCE, expected_step,
+			expected_step + SCAN_LINE_TOLERANCE * 2);
+		if (i > 0 && (!is_step_right || line >= ATI_CRTC_V_TOTAL)) {
+			if (wrong_steps++ == 0)
+				printf("# line %lu after %lu, expected a step of %lu\n", line, previous_line, expected_step);
+		}
+		/* Measured: the bit is set one line later than the window and falls inside the line ACTIVE_V_END. */
+		bool is_active = (status & W218X_GEN_STATUS_ACTIVE_V) != 0;
+		wrong_active += line != active_end && is_active != (line > active_start && line < active_end);
+		previous_line = line;
+		previous_time = now;
+		stopwatch_usleep_wd(SCAN_LINE_SAMPLE_US);
+	}
+	test_eq_u32("GEN_STATUS.LINE follows the scan through the whole frame", 0, wrong_steps);
+	test_eq_u32("GEN_STATUS.ACTIVE_V follows ACTIVE_V_DISP one line later", 0, wrong_active);
+}
+
 static void test_crtc(void) {
 	test_category("CRTC frame timing");
 	ati_crtc_start(W218X_GRAPHIC_CNTL_EN_CRTC | W218X_GRAPHIC_CNTL_UNK1);
 	check_period("320 x 330 total at PCLK = reference", ATI_CRTC_H_TOTAL * ATI_CRTC_V_TOTAL, 1);
+	test_scan_line();
 
 	ati_mm_write(W218X_GRAPHIC_DB_BUF_CNTL, GRAPHIC_LATCH_UPDATE);
 	test_eq_u32("display latch update is pending while the CRTC runs", W218X_GRAPHIC_DB_BUF_CNTL_UPDATE_DB_BUF_DONE,

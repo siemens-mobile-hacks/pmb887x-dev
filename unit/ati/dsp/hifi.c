@@ -13,6 +13,9 @@
 #define NEXT_CODE_BYTE 0x10000000U
 #define CODE_MASK 0xFFFFFFU
 #define ANY_DATA 0xFFFFFFFFU
+/* Halfwords below 0x100: every node of the tree is a branch. */
+#define TREE_BRANCHES 0x003F003FU
+#define SWEPT_ADDRESSES 0x800U
 /* Tree nodes with links short enough to stay inside the model memory. */
 #define TREE_NODES 0xC13FC13FU
 
@@ -40,11 +43,15 @@ static uint32_t random_below(uint32_t limit) {
 	return (random_next() >> 8) % limit;
 }
 
-static uint32_t input_get_user_register(const struct dsp_input *input, enum hifi_user_register number) {
+static size_t user_register_get_index(enum hifi_user_register number) {
 	size_t index = 0;
 	while (HIFI_USER_REGISTERS[index] != number)
 		index++;
-	return input->hifi[index];
+	return index;
+}
+
+static uint32_t input_get_user_register(const struct dsp_input *input, enum hifi_user_register number) {
+	return input->hifi[user_register_get_index(number)];
 }
 
 static uint32_t input_set_pointer(struct dsp_input *input, uint32_t range) {
@@ -244,6 +251,57 @@ static void test_group(const struct hifi_group *group, const struct dsp_core *co
 	test_eq_u32("memory matches the model", 0, memory_errors);
 }
 
+/* The instruction takes the last bit of a word at every address of the bit stream. */
+static uint32_t prepare_last_bit(struct dsp_input *input, uint32_t address, enum hifi_cust0_operation operation) {
+	input->ar[FIRST_POINTER] = DSP_NCW1_BASE + POINTER_MIN;
+	input->hifi[user_register_get_index(HIFI_BITS_LEFT)] = 1;
+	input->hifi[user_register_get_index(HIFI_BIT_ADDRESS)] = address;
+	/* Close to the address before and after the step. */
+	input->hifi[user_register_get_index(HIFI_LAST_CODE_ADDRESS)] = (address + random_below(11) - 3) & 0xFFFF;
+	return HIFI_CUST0(operation, 0, FIRST_POINTER, FIRST_POINTER + 1);
+}
+
+static uint32_t prepare_code_bit(struct dsp_input *input, uint32_t address) {
+	return prepare_last_bit(input, address, HIFI_CUST0_GET_CODE_BIT);
+}
+
+static uint32_t prepare_bit(struct dsp_input *input, uint32_t address) {
+	return prepare_last_bit(input, address, HIFI_CUST0_GET_BIT);
+}
+
+static uint32_t prepare_tree_step(struct dsp_input *input, uint32_t address) {
+	return prepare_last_bit(input, address, HIFI_CUST0_WALK_TREE);
+}
+
+struct stream_sweep {
+	const char *name;
+	uint32_t (*prepare)(struct dsp_input *input, uint32_t address);
+};
+
+static const struct stream_sweep STREAM_SWEEPS[] = {
+	{ "a code bit at every stream address", prepare_code_bit },
+	{ "a bit at every stream address", prepare_bit },
+	{ "a tree step at every stream address", prepare_tree_step },
+};
+
+static void test_stream_sweep(const struct stream_sweep *sweep, const struct dsp_core *core) {
+	uint32_t errors = 0;
+	random_state = 0x13579BDF;
+	memory_randomize(TREE_BRANCHES);
+	for (uint32_t address = 0; address < SWEPT_ADDRESSES; address += DSP_RECORD_COUNT) {
+		for (size_t i = 0; i < DSP_RECORD_COUNT; i++) {
+			registers_randomize(&inputs[i]);
+			inputs[i].code = NEXT_CODE_BYTE | sweep->prepare(&inputs[i], address + i);
+		}
+		dsp_run_start(core, inputs, DSP_RECORD_COUNT, true);
+		if (!test_check_invariant(sweep->name, dsp_run_wait(core)))
+			return;
+		for (size_t i = 0; i < DSP_RECORD_COUNT; i++)
+			errors += !record_check(core, i, errors < MISMATCHES_SHOWN);
+	}
+	test_eq_u32(sweep->name, 0, errors);
+}
+
 int main(void) {
 	test_start("ATI media DSP HiFi instructions");
 	if (!test_check("ATI answers after power-up", ati_power_on()))
@@ -259,6 +317,8 @@ int main(void) {
 		dsp_code_write(core, SLOT_CODE, sizeof(SLOT_CODE));
 		for (size_t group = 0; group < ARRAY_SIZE(GROUPS); group++)
 			test_group(&GROUPS[group], core);
+		for (size_t sweep = 0; sweep < ARRAY_SIZE(STREAM_SWEEPS); sweep++)
+			test_stream_sweep(&STREAM_SWEEPS[sweep], core);
 		dsp_reset_assert(core);
 	}
 	test_check("no read timed out", ati_read_timeouts == 0);
