@@ -306,7 +306,7 @@ static void test_ssi_receiver(void) {
 		port_configure(SOURCE_HOST, false, GATES_ALL, 1);
 		if (CASES[i].ati_clock)
 			ati_mm_write(W218X_AUDIO_CLK_CNTL, clk_cntl_reset);
-		ssi_configure(CASES[i].route, 1, SSI_WORD_LENGTH_16, W218X_SSI_CNTL_UNK2);
+		ssi_configure(CASES[i].route, 1, SSI_WORD_LENGTH_16, W218X_SSI_CNTL_RX_EN);
 		for (uint32_t word = 0; word < SSI_RX_BUFFER_WORDS; word++)
 			ati_write32(SSI_RX_BUFFER + word * 4, 0);
 		ati_mm_write(W218X_AUDIO_RX_BUF_SIZE, SSI_RX_BUFFER_WORDS - 1);

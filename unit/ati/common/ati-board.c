@@ -4,7 +4,7 @@
 #include "ati/common/ati.h"
 #include "lcd/lcd-controller.h"
 
-#if defined(BOARD_SIEMENS_C81)
+#ifdef BOARD_GPU_TYPE_W218X
 #include <pmic/D1094XX.h>
 
 #define RTC_INTERFACE_ENABLE 0xAAU

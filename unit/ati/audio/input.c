@@ -13,6 +13,7 @@
 #define SAMPLE_RATE_HZ 44100U
 #define PLAY_FRAMES (SAMPLE_RATE_HZ * 3 / 10)
 #define SETTLE_FRAMES 8192U
+#define DSP_FADE_IN_FRAMES (SAMPLE_RATE_HZ * 4)
 #define CHECK_FRAMES 1024U
 #define LEFT_PERIOD 100U
 #define RIGHT_PERIOD 63U
@@ -67,7 +68,7 @@ static uint32_t route_make(uint32_t route0, uint32_t route4) {
 		(route4 << W218X_AUDIO_ROUTE_CNTL_ROUTE4_SHIFT);
 }
 
-static void tones_play(void) {
+static void tones_play(uint32_t frame_count) {
 	const struct dsp_audio_pcm PCM = {
 		.samples = left_pattern,
 		.right_samples = right_pattern,
@@ -77,7 +78,7 @@ static void tones_play(void) {
 	size_t frames_played = 0;
 	test_check(
 		"the audio processor plays the tones",
-		audio_output_play(AUDIO_OUTPUT_I2S, &PCM, PLAY_FRAMES, &frames_played)
+		audio_output_play(AUDIO_OUTPUT_I2S, &PCM, frame_count, &frames_played)
 	);
 }
 
@@ -125,7 +126,7 @@ static int32_t tone_check(const char *name, uint32_t period, bool is_left, const
 static void test_sample_rate(void) {
 	test_category("Clock of the audio processor");
 	rx_start(route_make(3, 3), FORMAT_ALIGNED, 0);
-	tones_play();
+	tones_play(PLAY_FRAMES);
 	uint32_t first = ati_mm_read(W218X_AUDIO_RX_DONE_TIME);
 	ati_mm_read(W218X_AUDIO_RX_DONE_FIFO);
 	uint32_t ticks = ati_mm_read(W218X_AUDIO_RX_DONE_TIME) - first;
@@ -142,7 +143,7 @@ static void test_sample_layouts(void) {
 		const struct sample_layout *layout = &LAYOUTS[i];
 		test_category(layout->name);
 		rx_start(route_make(3, 3), layout->format, layout->clock);
-		tones_play();
+		tones_play(PLAY_FRAMES);
 		if (!test_check("the tones arrive", tones_find(layout)))
 			continue;
 		int32_t peak = tone_check("left tone", LEFT_PERIOD, true, layout);
@@ -166,7 +167,7 @@ static void test_route_gates(void) {
 	test_category("Route gates");
 	for (size_t i = 0; i < ARRAY_SIZE(GATES); i++) {
 		rx_start(route_make(GATES[i].route0, GATES[i].route4), FORMAT_ALIGNED, 0);
-		tones_play();
+		tones_play(PLAY_FRAMES);
 		test_check(GATES[i].name, !tones_find(&LAYOUTS[0]));
 		test_check("the clock still arrives", rx_count_buffers() != 0);
 	}
@@ -188,6 +189,8 @@ int main(void) {
 	pcm_waveform_generate(
 		right_pattern, PATTERN_FRAMES, SAMPLE_RATE_HZ, SAMPLE_RATE_HZ / RIGHT_PERIOD, AMPLITUDE, PCM_WAVEFORM_TRIANGLE);
 
+	test_category("The audio processor fades in to its volume");
+	tones_play(DSP_FADE_IN_FRAMES);
 	test_sample_rate();
 	test_sample_layouts();
 	test_route_gates();

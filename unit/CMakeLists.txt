@@ -104,7 +104,8 @@ set(DSP_AUDIO_SOURCES
 string(REPLACE "-" "_" board_header "${BOARD}")
 file(STRINGS "${PMB887X_LIB_PATH}/gen/board_${board_header}.h" board_audio_script REGEX "^#define BOARD_AUDIO_SCRIPT ")
 if(board_audio_script)
-	add_peripheral_test(dsp-hle-i2s-playback dsp/audio/i2s-playback/test.c ${DSP_AUDIO_SOURCES})
+	add_peripheral_test(dsp-hle-i2s-playback dsp/audio/i2s-playback/test.c ati/common/ati.c
+		ati/common/ati-board.c ${DSP_AUDIO_SOURCES})
 	target_link_libraries(dsp-hle-i2s-playback PRIVATE pmb887x_siemens)
 endif()
 add_peripheral_test(dsp-hle-mic-record dsp/audio/mic-record/test.c dsp/audio/level.c dsp/audio/recorder.c

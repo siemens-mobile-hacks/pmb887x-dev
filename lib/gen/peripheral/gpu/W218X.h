@@ -595,8 +595,10 @@
 
 /* TFT-CLI clock, VCLK_CNTL layout; set from the pixel clock and the CLI clocks per pixel; POST_DIV slows down the panel bus */
 #define	W218X_TFT_CLI_CLK_CNTL										0x00CC
-#define	W218X_TFT_CLI_CLK_CNTL_SRC_SEL								GENMASK(1, 0)			 // 0 reference clock, 1 PLL2
+#define	W218X_TFT_CLI_CLK_CNTL_SRC_SEL								GENMASK(1, 0)			 // Clock source
 #define	W218X_TFT_CLI_CLK_CNTL_SRC_SEL_SHIFT						0
+#define	W218X_TFT_CLI_CLK_CNTL_SRC_SEL_XTAL							0x0
+#define	W218X_TFT_CLI_CLK_CNTL_SRC_SEL_PLL2							0x1
 #define	W218X_TFT_CLI_CLK_CNTL_POST_DIV								GENMASK(5, 2)			 // Divider minus 1
 #define	W218X_TFT_CLI_CLK_CNTL_POST_DIV_SHIFT						2
 
@@ -4370,7 +4372,7 @@
 #define	W218X_SSI_CNTL												0x1D30
 #define	W218X_SSI_CNTL_SSI_EN										BIT(0)
 #define	W218X_SSI_CNTL_UNK1											BIT(1)					 // Format bit 30
-#define	W218X_SSI_CNTL_UNK2											BIT(2)					 // The SSI receiver fills buffers only with this bit, on the audio clock of the ATI (ati-audio-output)
+#define	W218X_SSI_CNTL_RX_EN										BIT(2)					 // The SSI receiver fills buffers only with this bit, on the audio clock of the ATI (ati-audio-output)
 #define	W218X_SSI_CNTL_UNK3											GENMASK(4, 3)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SSI_CNTL_UNK3_SHIFT									3
 #define	W218X_SSI_CNTL_SLOTS										GENMASK(7, 5)			 // Slots per frame - 1, reset 3; the I2S transmitter on an external clock uses it too and sends in one slot of the frame (ati-audio-output)

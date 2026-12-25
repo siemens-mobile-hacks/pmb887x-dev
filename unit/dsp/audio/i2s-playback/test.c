@@ -5,12 +5,33 @@
 #include "dsp/runtime.h"
 #include "test.h"
 
+#ifdef BOARD_GPU_TYPE_W218X
+#include "ati/common/ati.h"
+#endif
+
 static const struct audio_tone TONES[] = {
 	{ PCM_WAVEFORM_TRIANGLE, 440, 3000 },
 	{ PCM_WAVEFORM_SAWTOOTH, 220, 3000 },
 	{ PCM_WAVEFORM_SQUARE, 1000, 3000 },
 	{ PCM_WAVEFORM_TRIANGLE, 3000, 3000 },
 };
+
+#ifdef BOARD_GPU_TYPE_W218X
+/* The graphics chip sits between the audio processor and the PMIC and passes nothing after power-up. */
+static bool audio_path_open(void) {
+	if (!ati_power_on())
+		return false;
+	ati_mm_write(W218X_AUDIO_PORT0_ROUTE, 1U << W218X_AUDIO_PORT0_ROUTE_SRC_SEL_SHIFT);
+	ati_mm_write(W218X_AUDIO_PORT1_ROUTE, W218X_AUDIO_PORT1_ROUTE_EXT_CLOCK);
+	ati_mm_write(W218X_AUDIO_PORT2_ROUTE, 2U << W218X_AUDIO_PORT2_ROUTE_SRC_SEL_SHIFT);
+	ati_mm_write(
+		W218X_AUDIO_ROUTE_CNTL,
+		W218X_AUDIO_ROUTE_CNTL_ROUTE_EN | (1U << W218X_AUDIO_ROUTE_CNTL_ROUTE0_SHIFT) |
+			(1U << W218X_AUDIO_ROUTE_CNTL_ROUTE4_SHIFT) | (2U << W218X_AUDIO_ROUTE_CNTL_ROUTE6_SHIFT)
+	);
+	return true;
+}
+#endif
 
 int main(void) {
 	test_start("DSP runtime I2S playback test");
@@ -30,6 +51,10 @@ int main(void) {
 	}
 
 	printf("# Board: %s\n", audio_board_get_name());
+#ifdef BOARD_GPU_TYPE_W218X
+	if (!test_check("the graphics chip passes the audio to the PMIC", audio_path_open()))
+		return test_finish();
+#endif
 	if (!test_check("board I2S output configures through the original firmware route",
 		audio_output_configure(AUDIO_OUTPUT_I2S))) {
 		return test_finish();

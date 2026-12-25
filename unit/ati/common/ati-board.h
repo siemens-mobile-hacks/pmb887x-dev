@@ -6,7 +6,7 @@
 
 struct lcd_controller;
 
-#if defined(BOARD_SIEMENS_C81)
+#ifdef BOARD_GPU_TYPE_W218X
 #define ATI_BOARD_REFERENCE_KHZ 10280U
 #define ATI_BOARD_PANEL_WIDTH 132U
 #define ATI_BOARD_PANEL_HEIGHT 176U
@@ -14,6 +14,9 @@ struct lcd_controller;
 #define ATI_BOARD_PANEL_V_TOTAL 202U
 /* Measured: the 8-bit panel bus takes about 1.44 us per pixel, a faster pixel clock loses pixels of a frame. */
 #define ATI_BOARD_PANEL_PCLK_DIVIDER 16U
+#endif
+
+#if defined(BOARD_SIEMENS_C81)
 /* Images in the C81 sw51 firmware: CP microcode, media DSP 0 kernel, modules and libraries, media DSP 1 JPEG codec. */
 #define ATI_BOARD_CP_MICROCODE ((const volatile uint32_t *) 0xA044FC44U)
 #define ATI_BOARD_AUDIO_KERNEL ((const volatile uint32_t *) 0xA045475CU)
