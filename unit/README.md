@@ -168,7 +168,10 @@ success.
 | `ati-vip` | ATI VIP capture from the board camera sensor (one-frame and continuous capture, plane and pitch layout, frame count, frame period against sensor blanking, routing to the JPEG path), RTDMA channel status and start, buffer ownership with four buffers, the FIFO of finished buffers, JPEG encode (byte-exact streams of known images, camera frame structure), JPEG block YUV scaling |
 | `ati-media` | ATI media DSP semaphores; boot of the firmware JPEG codec on media DSP 1, its powerup message, interrupt, and echo reply; decoding of a 64x32 4:2:0 JPEG by that codec, compared with a floating-point decoder |
 | `ati-vadsp` | Boot of the firmware audio kernel on media DSP 0 from the in-package SDRAM: address windows, queued memory and register writes, wake-up from sleep, pause and resume |
+| `ati-audio-decoder` | Firmware AAC and MP3 decoders on media DSP 0 with streams longer than the input ring, compared with reference PCM |
 | `ati-audio` | ATI audio buffers: receive ring (fill, finished entries and time stamps, release, overrun, reset), transmit queue (level, buffer time against the bit clock, reset, timed start) |
+| `ati-audio-input` | Tones of the audio processor received by the ATI: sample rate, sample layouts, byte and channel swap, route gates |
+| `ati-audio-route` | Loudspeaker sound through the ATI: tone of the audio processor, tone of the ATI transmitter, silent routes; on hardware check the sound with a microphone |
 | `ati-dsp-boot` | ATI media DSP reset, `RUN` and `HALT`, reset vector, and special registers after reset |
 | `ati-dsp-memory` | ATI media DSP address decoder, window bases, access widths, own and foreign register blocks, unmapped addresses, code fetch from every window |
 | `ati-dsp-control` | ATI media DSP mailboxes, semaphores and their read-bus side effect, doorbell, host interrupt latch, `MM_INT0`, access events |

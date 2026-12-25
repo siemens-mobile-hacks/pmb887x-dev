@@ -439,6 +439,10 @@ devices = ["siemens-c81"]
 [ati-audio-input]
 devices = ["siemens-c81"]
 
+[ati-audio-route]
+devices = ["siemens-c81"]
+audio_capture = true
+
 [ati-dsp-boot]
 devices = ["siemens-c81"]
 
