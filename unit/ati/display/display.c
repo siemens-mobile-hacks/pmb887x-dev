@@ -5,7 +5,6 @@
 #include "ati/common/cp.h"
 #include "test.h"
 
-#define VBLANK_TIMEOUT_US 100000U
 #define CP_FRAME_TIMEOUT_US 60000U
 #define FRAME_WINDOW_US 50000U
 #define FRAME_ACTIVE_US \
@@ -16,6 +15,14 @@
 #define SCAN_LINE_SAMPLES 200U
 #define SCAN_LINE_SAMPLE_US 150U
 #define SCAN_LINE_TOLERANCE 2U
+#define EVENT_TIMEOUT_US 100000U
+#define EVENT_FRAMES 8U
+#define EVENT_ACTIVE_START 80U
+#define EVENT_ACTIVE_END 256U
+/* The line is read up to this many lines after the event. */
+#define EVENT_READ_LINES 12U
+#define SCAN_GATE_US 25000U
+#define SCAN_GATE_LINE 150U
 #define DISPLAY_SETTLE_US 100000U
 #define CLI_CLOCK_SWITCH_US 100000U
 #define DISPLAY_CLOCKS_ENABLE (W218X_DISP_CLK_CNTL_CLK_EN | W218X_DISP_CLK_CNTL_UNK2 | W218X_DISP_CLK_CNTL_UNK16)
@@ -26,26 +33,32 @@
 #define OVERLAY_LATCH_UPDATE (W218X_OV1_DB_BUF_CNTL_EN_DB_BUF | W218X_OV1_DB_BUF_CNTL_UPDATE_DB_BUF_DONE | \
 	W218X_OV1_DB_BUF_CNTL_DB_BUF_CNTL_UPDATE)
 
-static bool wait_vblank(uint32_t timeout_us) {
-	ati_mm_write(W218X_GEN_INT_STATUS, W218X_GEN_INT_STATUS_CRTC_VBLANK_STAT);
+static bool crtc_event_wait(uint32_t status_bit) {
+	ati_mm_write(W218X_GEN_INT_STATUS, status_bit);
 	stopwatch_t started = stopwatch_get();
-	while ((ati_mm_read(W218X_GEN_INT_STATUS) & W218X_GEN_INT_STATUS_CRTC_VBLANK_STAT) == 0) {
-		if (stopwatch_elapsed_us(started) > timeout_us)
+	while ((ati_mm_read(W218X_GEN_INT_STATUS) & status_bit) == 0) {
+		if (stopwatch_elapsed_us(started) > EVENT_TIMEOUT_US)
 			return false;
 		test_watchdog_serve();
 	}
 	return true;
 }
 
+static bool vblank_wait_frames(uint32_t count) {
+	for (uint32_t i = 0; i < count; i++) {
+		if (!crtc_event_wait(W218X_GEN_INT_STATUS_CRTC_VBLANK_STAT))
+			return false;
+	}
+	return true;
+}
+
 static uint32_t frame_period_us(void) {
-	if (!wait_vblank(VBLANK_TIMEOUT_US))
+	if (!vblank_wait_frames(1))
 		return 0;
 	stopwatch_t started = stopwatch_get();
 	uint32_t frames = 4;
-	for (uint32_t i = 0; i < frames; i++) {
-		if (!wait_vblank(VBLANK_TIMEOUT_US))
-			return 0;
-	}
+	if (!vblank_wait_frames(frames))
+		return 0;
 	return stopwatch_elapsed_us(started) / frames;
 }
 
@@ -103,6 +116,96 @@ static void test_scan_line(void) {
 	test_eq_u32("GEN_STATUS.ACTIVE_V follows ACTIVE_V_DISP one line later", 0, wrong_active);
 }
 
+static uint32_t scan_get_line(void) {
+	return ati_mm_read(W218X_GEN_STATUS) & W218X_GEN_STATUS_LINE;
+}
+
+static bool scan_wait_line(uint32_t line) {
+	stopwatch_t started = stopwatch_get();
+	while (!test_u32_in_interval(scan_get_line(), line, line + EVENT_READ_LINES)) {
+		if (stopwatch_elapsed_us(started) > EVENT_TIMEOUT_US)
+			return false;
+	}
+	return true;
+}
+
+static void test_crtc_events(void) {
+	static const struct {
+		const char *name;
+		uint32_t status_bit;
+		uint32_t int_cntl;
+		uint32_t line;
+	} EVENTS[] = {
+		{ "VLINE follows VLINE_INT_POS 40", W218X_GEN_INT_STATUS_CRTC_VLINE_STAT, 40, 40 },
+		{ "VLINE follows VLINE_INT_POS 200", W218X_GEN_INT_STATUS_CRTC_VLINE_STAT, 200, 200 },
+		{ "VBLANK comes with ACTIVE_V_START", W218X_GEN_INT_STATUS_CRTC_VBLANK_STAT, 0, EVENT_ACTIVE_START },
+		{ "VBLANK_INT_POL moves it to ACTIVE_V_END", W218X_GEN_INT_STATUS_CRTC_VBLANK_STAT,
+			W218X_DISP_INT_CNTL_VBLANK_INT_POL, EVENT_ACTIVE_END },
+	};
+	test_category("Lines of the CRTC events");
+	ati_crtc_start(W218X_GRAPHIC_CNTL_EN_CRTC | W218X_GRAPHIC_CNTL_UNK1);
+	ati_mm_write(W218X_ACTIVE_V_DISP, (EVENT_ACTIVE_START << W218X_ACTIVE_V_DISP_ACTIVE_V_START_SHIFT) |
+		(EVENT_ACTIVE_END << W218X_ACTIVE_V_DISP_ACTIVE_V_END_SHIFT));
+	for (size_t i = 0; i < ARRAY_SIZE(EVENTS); i++) {
+		ati_mm_write(W218X_DISP_INT_CNTL, EVENTS[i].int_cntl);
+		uint32_t wrong_frames = 0;
+		for (uint32_t frame = 0; frame < EVENT_FRAMES; frame++) {
+			bool is_set = crtc_event_wait(EVENTS[i].status_bit);
+			uint32_t line = scan_get_line();
+			if (is_set && test_u32_in_interval(line, EVENTS[i].line, EVENTS[i].line + EVENT_READ_LINES))
+				continue;
+			printf("# event %d, line %lu, expected %lu\n", is_set, line, EVENTS[i].line);
+			wrong_frames++;
+		}
+		test_eq_u32(EVENTS[i].name, 0, wrong_frames);
+	}
+	ati_mm_write(W218X_DISP_INT_CNTL, ATI_CRTC_V_TOTAL);
+	test_check("no VLINE for a line after the frame", !crtc_event_wait(W218X_GEN_INT_STATUS_CRTC_VLINE_STAT));
+	ati_mm_write(W218X_DISP_INT_CNTL, 0);
+}
+
+static void test_scan_clocks(void) {
+	static const struct {
+		const char *name;
+		uint32_t enable;
+		bool scan_goes_on;
+	} CLOCKS[] = {
+		{ "CLK_EN bit 0 gated: the scan continues from the line where it stopped",
+			1U << W218X_DISP_CLK_CNTL_CLK_EN_SHIFT, false },
+		{ "UNK2 gated: the scan goes on behind the frozen status", W218X_DISP_CLK_CNTL_UNK2, true },
+	};
+	const uint32_t EVENTS = W218X_GEN_INT_STATUS_CRTC_VBLANK_STAT | W218X_GEN_INT_STATUS_CRTC_VLINE_STAT;
+	test_category("Scan with gated display clocks");
+	ati_crtc_start(W218X_GRAPHIC_CNTL_EN_CRTC | W218X_GRAPHIC_CNTL_UNK1);
+	uint32_t disp_clk_cntl = ati_mm_read(W218X_DISP_CLK_CNTL);
+	uint32_t sclk_cntl = ati_mm_read(W218X_SCLK_CNTL);
+	ati_mm_update(W218X_DISP_CLK_CNTL, 0, DISPLAY_CLOCKS_ENABLE);
+	ati_mm_update(W218X_SCLK_CNTL, W218X_SCLK_CNTL_SCLK_FORCE_MUX, W218X_SCLK_CNTL_SCLK_FORCE_MUX_GATED);
+	for (size_t i = 0; i < ARRAY_SIZE(CLOCKS); i++) {
+		test_check("the scan runs", scan_wait_line(SCAN_GATE_LINE));
+		ati_mm_write(W218X_GEN_INT_STATUS, EVENTS);
+		stopwatch_t started = stopwatch_get();
+		ati_mm_update(W218X_DISP_CLK_CNTL, CLOCKS[i].enable, 0);
+		uint32_t stopped_line = scan_get_line();
+		stopwatch_usleep_wd(SCAN_GATE_US);
+		uint32_t gated_line = scan_get_line();
+		uint32_t gated_events = ati_mm_read(W218X_GEN_INT_STATUS) & EVENTS;
+		ati_mm_update(W218X_DISP_CLK_CNTL, 0, CLOCKS[i].enable);
+		uint32_t gated_us = stopwatch_elapsed_us(started);
+		uint32_t line = scan_get_line();
+		test_eq_u32("GEN_STATUS.LINE stands still", stopped_line, gated_line);
+		test_eq_u32("no CRTC event is reported", 0, gated_events);
+
+		uint32_t scanned = CLOCKS[i].scan_goes_on ? gated_us * ATI_BOARD_REFERENCE_KHZ / (ATI_CRTC_H_TOTAL * 1000) : 0;
+		uint32_t expected = (stopped_line + scanned) % ATI_CRTC_V_TOTAL;
+		uint32_t distance = (line + ATI_CRTC_V_TOTAL - expected) % ATI_CRTC_V_TOTAL;
+		printf("# line %lu, %lu after %lu us, expected %lu\n", stopped_line, line, gated_us, expected);
+		test_check(CLOCKS[i].name, distance <= EVENT_READ_LINES);
+	}
+	ati_mm_write(W218X_SCLK_CNTL, sclk_cntl);
+	ati_mm_write(W218X_DISP_CLK_CNTL, disp_clk_cntl);
+}
+
 static void test_crtc(void) {
 	test_category("CRTC frame timing");
 	ati_crtc_start(W218X_GRAPHIC_CNTL_EN_CRTC | W218X_GRAPHIC_CNTL_UNK1);
@@ -112,19 +215,18 @@ static void test_crtc(void) {
 	ati_mm_write(W218X_GRAPHIC_DB_BUF_CNTL, GRAPHIC_LATCH_UPDATE);
 	test_eq_u32("display latch update is pending while the CRTC runs", W218X_GRAPHIC_DB_BUF_CNTL_UPDATE_DB_BUF_DONE,
 		ati_mm_read(W218X_GRAPHIC_DB_BUF_CNTL) & W218X_GRAPHIC_DB_BUF_CNTL_UPDATE_DB_BUF_DONE);
-	test_check("two vertical blanks follow", wait_vblank(VBLANK_TIMEOUT_US) && wait_vblank(VBLANK_TIMEOUT_US));
+	test_check("two vertical blanks follow", vblank_wait_frames(2));
 	test_eq_u32("pending clears by the next frame", 0,
 		ati_mm_read(W218X_GRAPHIC_DB_BUF_CNTL) & W218X_GRAPHIC_DB_BUF_CNTL_UPDATE_DB_BUF_DONE);
 
 	ati_mm_write(W218X_OV1_DB_BUF_CNTL, OVERLAY_LATCH_UPDATE);
 	test_eq_u32("overlay latch update is pending while the CRTC runs", W218X_OV1_DB_BUF_CNTL_UPDATE_DB_BUF_DONE,
 		ati_mm_read(W218X_OV1_DB_BUF_CNTL) & W218X_OV1_DB_BUF_CNTL_UPDATE_DB_BUF_DONE);
-	test_check("two vertical blanks follow", wait_vblank(VBLANK_TIMEOUT_US) && wait_vblank(VBLANK_TIMEOUT_US));
+	test_check("two vertical blanks follow", vblank_wait_frames(2));
 	test_eq_u32("overlay pending clears by the next frame", 0,
 		ati_mm_read(W218X_OV1_DB_BUF_CNTL) & W218X_OV1_DB_BUF_CNTL_UPDATE_DB_BUF_DONE);
 	ati_mm_write(W218X_OV1_DB_BUF_CNTL, 0);
-	for (uint32_t frame = 0; frame < 3; frame++)
-		wait_vblank(VBLANK_TIMEOUT_US);
+	vblank_wait_frames(3);
 	test_eq_u32("a write of 0 is a request too and stays pending without EN_DB_BUF",
 		W218X_OV1_DB_BUF_CNTL_UPDATE_DB_BUF_DONE,
 		ati_mm_read(W218X_OV1_DB_BUF_CNTL) & W218X_OV1_DB_BUF_CNTL_UPDATE_DB_BUF_DONE);
@@ -345,6 +447,8 @@ int main(void) {
 	if (!test_check("ATI answers after power-up", ati_power_on()))
 		return test_finish();
 	test_latch_without_crtc();
+	test_crtc_events();
+	test_scan_clocks();
 	test_crtc();
 	test_tft_cli_frame();
 	test_wait_for_frame();

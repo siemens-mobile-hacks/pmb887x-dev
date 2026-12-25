@@ -1053,8 +1053,8 @@
 
 /* Interrupt status; writing 1 acknowledges */
 #define	W218X_GEN_INT_STATUS										0x0204
-#define	W218X_GEN_INT_STATUS_CRTC_VBLANK_STAT						BIT(0)					 // Vertical blank
-#define	W218X_GEN_INT_STATUS_CRTC_VLINE_STAT						BIT(1)					 // Vertical line
+#define	W218X_GEN_INT_STATUS_CRTC_VBLANK_STAT						BIT(0)					 // End or start of the vertical blank, see DISP_INT_CNTL.VBLANK_INT_POL
+#define	W218X_GEN_INT_STATUS_CRTC_VLINE_STAT						BIT(1)					 // Line DISP_INT_CNTL.VLINE_INT_POS
 #define	W218X_GEN_INT_STATUS_CRTC_HWINT1_STAT						BIT(2)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_GEN_INT_STATUS_CRTC_HWINT2_STAT						BIT(3)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_GEN_INT_STATUS_USB_MAIN_STAT							BIT(4)					 // Marvin map; reads 0 after writes on the W2182
@@ -1705,6 +1705,21 @@
 #define	W218X_ACTIVE_V_DISP_UNK26									GENMASK(31, 26)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_ACTIVE_V_DISP_UNK26_SHIFT								26
 
+/* Lines of the CRTC events, Marvin layout (ati-display) */
+#define	W218X_DISP_INT_CNTL											0x04E8
+#define	W218X_DISP_INT_CNTL_VLINE_INT_POS							GENMASK(9, 0)			 // Line that sets CRTC_VLINE_STAT; no event past CRTC_V_TOTAL
+#define	W218X_DISP_INT_CNTL_VLINE_INT_POS_SHIFT						0
+#define	W218X_DISP_INT_CNTL_UNK10									GENMASK(15, 10)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_DISP_INT_CNTL_UNK10_SHIFT								10
+#define	W218X_DISP_INT_CNTL_HPOS_INT_POS							GENMASK(25, 16)			 // Marvin map; no effect on the VBLANK and VLINE events
+#define	W218X_DISP_INT_CNTL_HPOS_INT_POS_SHIFT						16
+#define	W218X_DISP_INT_CNTL_UNK26									GENMASK(27, 26)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_DISP_INT_CNTL_UNK26_SHIFT								26
+#define	W218X_DISP_INT_CNTL_UNK28									GENMASK(29, 28)			 // Writable, reset 0x0
+#define	W218X_DISP_INT_CNTL_UNK28_SHIFT								28
+#define	W218X_DISP_INT_CNTL_VBLANK_INT_POL							BIT(30)					 // CRTC_VBLANK_STAT is set by line ACTIVE_V_START (0) or ACTIVE_V_END (1)
+#define	W218X_DISP_INT_CNTL_FRAME_INT_POL							BIT(31)					 // Marvin map; no effect on the VBLANK and VLINE events
+
 /* Scan area size */
 #define	W218X_CRTC_TOTAL											0x04F0
 #define	W218X_CRTC_TOTAL_CRTC_H_TOTAL								GENMASK(10, 0)			 // Pixels per line minus 1
@@ -1997,9 +2012,9 @@
 #define	W218X_DISP_CLK_CNTL											0x05C0
 #define	W218X_DISP_CLK_CNTL_CLK_EN									GENMASK(1, 0)			 // Display clocks on, set and cleared together (ati_set_display_clock_gate)
 #define	W218X_DISP_CLK_CNTL_CLK_EN_SHIFT							0
-#define	W218X_DISP_CLK_CNTL_UNK2									BIT(2)					 // Set with the display engine; also toggled by the OEM hook 0xC006
+#define	W218X_DISP_CLK_CNTL_UNK2									BIT(2)					 // Set with the display engine; also toggled by the OEM hook 0xC006. While it is gated, GEN_STATUS and the CRTC events stand still but the scan goes on (ati-display)
 #define	W218X_DISP_CLK_CNTL_UNK3									BIT(3)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_DISP_CLK_CNTL_PCLK_RUNNING							BIT(4)					 // State of CLK_EN bit 0; every state bit reads 1 unless SCLK_FORCE_MUX is GATED (ati-display)
+#define	W218X_DISP_CLK_CNTL_PCLK_RUNNING							BIT(4)					 // State of CLK_EN bit 0, which stops the scan; every state bit reads 1 unless SCLK_FORCE_MUX is GATED (ati-display)
 #define	W218X_DISP_CLK_CNTL_UNK5									BIT(5)					 // State of CLK_EN bit 1
 #define	W218X_DISP_CLK_CNTL_SCLK_RUNNING							BIT(6)					 // State of UNK16 bit 0; S75 V30.x polls it after clearing UNK2
 #define	W218X_DISP_CLK_CNTL_UNK7									BIT(7)					 // State of UNK16 bit 1
