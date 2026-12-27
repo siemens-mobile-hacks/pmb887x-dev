@@ -14,6 +14,7 @@
 #define BUFFER_BYTES (PITCH * (PLANE_LINES + GUARD_LINES))
 #define FILL 0xA5A5A5A5U
 #define CAPTURE_CONF_STILL (2U << W218X_VIP_CAPTURE_CONF_BUF_MODE_SHIFT)
+#define FIELD_CNTL_KEEP_CHANNEL (1U << W218X_VIP_FIELD_CNTL_FIELD_CNTL_SHIFT)
 #define STA_ACK_ALL (W218X_RTDMA_VIP_STA_ACK_INT_STA | W218X_RTDMA_VIP_STA_ACK_BUF0_STA | \
 	W218X_RTDMA_VIP_STA_ACK_BUF1_STA | W218X_RTDMA_VIP_STA_ACK_BUF2_STA | W218X_RTDMA_VIP_STA_ACK_BUF3_STA)
 #define FRAME_TIMEOUT_US 1000000U
@@ -418,6 +419,22 @@ static void test_buffer_ownership(void) {
 	for (uint32_t frame = 0; frame < RTDMA_BUFFER_COUNT + 2; frame++)
 		test_eq_u32("without SKIP_BUSY the buffers take turns", BIT(frame % RTDMA_BUFFER_COUNT), vip_filled_buffer_wait());
 	test_eq_u32("all buffers are busy", 0xF, vip_get_busy_buffers());
+	test_eq_u32("RTDMA_VIP_DONE_FIFO stays empty", 0, ati_mm_read(W218X_RTDMA_VIP_DONE_COUNT));
+
+	for (uint32_t start = 0; start < RTDMA_BUFFER_COUNT; start++) {
+		capture_start_buffers(start << W218X_RTDMA_VIP_BUF_START_BUF_SHIFT);
+		uint32_t next = (start + 1) % RTDMA_BUFFER_COUNT;
+		test_eq_u32("the first frame fills START_BUF", BIT(start), vip_filled_buffer_wait());
+		uint32_t status = ati_mm_read(W218X_RTDMA_VIP_STA_ACK);
+		test_eq_u32("INT_BUF names it", start, (status & W218X_RTDMA_VIP_STA_ACK_INT_BUF) >>
+			W218X_RTDMA_VIP_STA_ACK_INT_BUF_SHIFT);
+		test_check("BUF_DONE is set", (status & W218X_RTDMA_VIP_STA_ACK_BUF_DONE) != 0);
+		test_eq_u32("the second one fills the next buffer", BIT(next), vip_filled_buffer_wait());
+		ati_mm_write(W218X_RTDMA_VIP_BUF_STATUS, BIT(start));
+		test_eq_u32("UNK8 remembers both, also the released one",
+			((BIT(start) | BIT(next)) << W218X_RTDMA_VIP_BUF_STATUS_UNK8_SHIFT) | BIT(next),
+			ati_mm_read(W218X_RTDMA_VIP_BUF_STATUS));
+	}
 
 	capture_start_buffers(W218X_RTDMA_VIP_BUF_SKIP_BUSY);
 	for (uint32_t frame = 0; frame < RTDMA_BUFFER_COUNT; frame++)
@@ -560,6 +577,13 @@ static void test_jpeg_route(void) {
 	stopwatch_usleep_wd(500000);
 	test_eq_u32("VIP_FIELD_CNTL.TO_JPEG set: no frame reaches channel 0", before, frame_count());
 	test_eq_u32("the channel 0 buffer stays untouched", FILL, ati_read(BUFFER));
+
+	capture_configure(CAPTURE_CONF_STILL);
+	ati_mm_write(W218X_VIP_FIELD_CNTL, W218X_VIP_FIELD_CNTL_TO_JPEG | FIELD_CNTL_KEEP_CHANNEL);
+	before = frame_count();
+	ati_mm_write(W218X_VIP_CAPTURE_CNTL, W218X_VIP_CAPTURE_CNTL_START);
+	stopwatch_t kept_at;
+	test_check("TO_JPEG with FIELD_CNTL 1: frames reach channel 0 too", frame_count_wait_change(before, &kept_at));
 
 	capture_configure(CAPTURE_CONF_STILL);
 	ati_mm_write(W218X_VIP_FIELD_CNTL, 0);

@@ -15,6 +15,7 @@
 	(W218X_VCLK_CNTL_VIPCLKO_EN | (1U << W218X_VCLK_CNTL_VCLK_POST_DIV_SHIFT) | W218X_VCLK_CNTL_VCLK_SRC_SEL_PLL2)
 #define CAMERA_POWER_SETTLE_US 100000U
 #define CAMERA_CLOCK_SETTLE_US 50000U
+#define SHUTTER_ROWS 64U
 
 static uint32_t i2c_control(void) {
 	return W218X_I2C_CNTL_0_I2C_DRIVE_EN | W218X_I2C_CNTL_0_I2C_DRIVE_SEL |
@@ -70,6 +71,15 @@ void ati_camera_start(void) {
 	ati_mm_write(W218X_VCLK_CNTL, CAMERA_VCLK);
 	ati_mm_update(W218X_CAMERA_CNTL, W218X_CAMERA_CNTL_UNK16, W218X_CAMERA_CNTL_VIPCLKO_OE);
 	stopwatch_usleep_wd(CAMERA_CLOCK_SETTLE_US);
+}
+
+const struct camera_sensor *ati_camera_start_sensor(void) {
+	uint32_t id = 0;
+	ati_camera_start();
+	const struct camera_sensor *sensor = camera_sensor_detect(&id);
+	if (sensor == NULL || sensor->set_fixed_exposure == NULL)
+		return NULL;
+	return sensor->initialize() && sensor->set_fixed_exposure(SHUTTER_ROWS) ? sensor : NULL;
 }
 
 void ati_camera_stop(void) {

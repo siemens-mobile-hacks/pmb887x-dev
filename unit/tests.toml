@@ -457,6 +457,42 @@ devices = ["siemens-c81"]
 [ati-tft-cli]
 devices = ["siemens-c81"]
 
+[ati-image-path-sizes]
+devices = ["siemens-c81"]
+
+[ati-image-path-coefficients]
+devices = ["siemens-c81"]
+
+[ati-image-path-control]
+devices = ["siemens-c81"]
+
+[ati-image-path-formats]
+devices = ["siemens-c81"]
+
+[ati-image-path-buffers]
+devices = ["siemens-c81"]
+
+[ati-image-path-scaler]
+devices = ["siemens-c81"]
+
+[ati-image-path-encoder]
+devices = ["siemens-c81"]
+
+[ati-flash]
+devices = ["siemens-c81"]
+
+[ati-image-path-camera]
+devices = ["siemens-c81"]
+
+[ati-video-pipe]
+devices = ["siemens-c81"]
+
+[ati-vip-window]
+devices = ["siemens-c81"]
+
+[ati-vip-port]
+devices = ["siemens-c81"]
+
 [ati-vip]
 devices = ["siemens-c81"]
 

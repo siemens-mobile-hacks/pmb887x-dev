@@ -249,6 +249,66 @@ add_peripheral_test(
 	camera/ov9650.c
 	camera/mt9m111.c
 )
+add_peripheral_test(
+	ati-vip-window
+	ati/vip/window.c
+	ati/common/ati.c
+	ati/common/ati-board.c
+	ati/common/camera.c
+	camera/camera-sensor.c
+	camera/ov9650.c
+	camera/mt9m111.c
+)
+add_peripheral_test(
+	ati-vip-port
+	ati/vip/port.c
+	ati/common/ati.c
+	ati/common/ati-board.c
+	ati/common/camera.c
+	camera/camera-sensor.c
+	camera/ov9650.c
+	camera/mt9m111.c
+)
+add_peripheral_test(
+	ati-flash
+	ati/vip/flash.c
+	ati/common/ati.c
+	ati/common/ati-board.c
+	ati/common/camera.c
+	camera/camera-sensor.c
+	camera/ov9650.c
+	camera/mt9m111.c
+)
+add_peripheral_test(ati-image-path-sizes ati/image-path/sizes.c ati/image-path/image-path.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-image-path-coefficients ati/image-path/coefficients.c ati/image-path/image-path.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-image-path-control ati/image-path/control.c ati/image-path/image-path.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-image-path-formats ati/image-path/formats.c ati/image-path/reference.c ati/image-path/image-path.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-image-path-buffers ati/image-path/buffers.c ati/image-path/image-path.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-image-path-scaler ati/image-path/scaler.c ati/image-path/image-path.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(
+	ati-image-path-camera
+	ati/image-path/camera-buffers.c
+	ati/image-path/image-path.c
+	ati/common/ati.c
+	ati/common/ati-board.c
+	ati/common/camera.c
+	camera/camera-sensor.c
+	camera/ov9650.c
+	camera/mt9m111.c
+)
+add_peripheral_test(
+	ati-video-pipe
+	ati/image-path/video-pipe.c
+	ati/image-path/image-path.c
+	ati/dsp/monitor.c
+	ati/common/ati.c
+	ati/common/ati-board.c
+	ati/common/camera.c
+	camera/camera-sensor.c
+	camera/ov9650.c
+	camera/mt9m111.c
+)
+add_peripheral_test(ati-image-path-encoder ati/image-path/encoder.c ati/image-path/image-path.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-media ati/media/media.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-vadsp ati/media/vadsp.c ati/media/audio-kernel.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-audio-decoder ati/media/audio-decoder.c ati/media/audio-kernel.c ati/common/ati.c
