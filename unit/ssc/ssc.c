@@ -9,6 +9,8 @@
 #define SSC_WRITE_ONLY_WORDS 8
 #define SSC_BLOCK_WORDS 256
 #define SSC_RX_FIFO_WORDS 32
+#define SSC_DMA_SETTLE_US 200
+#define SSC_SLOW_RELOAD 999
 #define SSC_IRQ_MASK (SSC_IMSC_TX | SSC_IMSC_RX | SSC_IMSC_ERR)
 #define SSC_DMA_TX_CHANNEL 4
 #define SSC_DMA_RX_CHANNEL 5
@@ -722,6 +724,154 @@ static void test_dma_irqs(void) {
 	check_dma_postconditions();
 }
 
+static void start_dma_channel(uint32_t channel, uint32_t words) {
+	uint32_t control = (
+		words | DMAC_CH_CONTROL_SB_SIZE_SZ_1 | DMAC_CH_CONTROL_DB_SIZE_SZ_1 |
+		DMAC_CH_CONTROL_S_WIDTH_DWORD | DMAC_CH_CONTROL_D_WIDTH_DWORD
+	);
+
+	DMAC_CONFIG = DMAC_CONFIG_ENABLE;
+	DMAC_SYNC = 0;
+	DMAC_CH_CONFIG(channel) = 0;
+	DMAC_CH_LLI(channel) = 0;
+	if (channel == SSC_DMA_TX_CHANNEL) {
+		dmac_request_select(SSC_DMA_TX_REQUEST, SSC_DMA_TX_SELECT);
+		DMAC_CH_SRC_ADDR(channel) = (uint32_t) dma_source;
+		DMAC_CH_DST_ADDR(channel) = (uint32_t) &SSC_TB;
+		DMAC_CH_CONTROL(channel) = control | SSC_DMA_TX_AHB | DMAC_CH_CONTROL_SI;
+		DMAC_CH_CONFIG(channel) = (
+			(SSC_DMA_TX_REQUEST << DMAC_CH_CONFIG_DST_PERIPH_SHIFT) | DMAC_CH_CONFIG_FLOW_CTRL_MEM2PER |
+			DMAC_CH_CONFIG_ENABLE
+		);
+	} else {
+		dmac_request_select(SSC_DMA_RX_REQUEST, SSC_DMA_RX_SELECT);
+		DMAC_CH_SRC_ADDR(channel) = (uint32_t) &SSC_RB;
+		DMAC_CH_DST_ADDR(channel) = (uint32_t) dma_destination;
+		DMAC_CH_CONTROL(channel) = control | SSC_DMA_RX_AHB | DMAC_CH_CONTROL_DI;
+		DMAC_CH_CONFIG(channel) = (
+			(SSC_DMA_RX_REQUEST << DMAC_CH_CONFIG_SRC_PERIPH_SHIFT) | DMAC_CH_CONFIG_FLOW_CTRL_PER2MEM |
+			DMAC_CH_CONFIG_ENABLE
+		);
+	}
+}
+
+static uint32_t get_dma_words_left(uint32_t channel) {
+	stopwatch_usleep_wd(SSC_DMA_SETTLE_US);
+	return DMAC_CH_CONTROL(channel) & DMAC_CH_CONTROL_TRANSFER_SIZE;
+}
+
+static void stop_dma_channel(uint32_t channel) {
+	SSC_DMAE = 0;
+	DMAC_CH_CONFIG(channel) = 0;
+}
+
+static void test_dma_software_requests(void) {
+	test_category("DMA requests from ISR");
+	configure_ssc(16, FIFO_ON, 0);
+	SSC_DMAE = SSC_DMAE_RX;
+	start_dma_channel(SSC_DMA_RX_CHANNEL, 4);
+	test_eq_u32("an empty RX FIFO requests nothing", 4, get_dma_words_left(SSC_DMA_RX_CHANNEL));
+	SSC_ISR = SSC_ISR_RX;
+	test_eq_u32("ISR.RX requests one transfer", 3, get_dma_words_left(SSC_DMA_RX_CHANNEL));
+	SSC_ISR = SSC_ISR_RX;
+	test_eq_u32("ISR.RX with RIS.RX set requests again", 2, get_dma_words_left(SSC_DMA_RX_CHANNEL));
+	SSC_ICR = SSC_ICR_RX;
+	test_eq_u32("ICR.RX requests nothing", 2, get_dma_words_left(SSC_DMA_RX_CHANNEL));
+	stop_dma_channel(SSC_DMA_RX_CHANNEL);
+
+	configure_ssc(16, FIFO_ON, 0);
+	SSC_ISR = SSC_ISR_RX;
+	SSC_DMAE = SSC_DMAE_RX;
+	start_dma_channel(SSC_DMA_RX_CHANNEL, 4);
+	test_eq_u32("ISR.RX before DMAE requests nothing", 4, get_dma_words_left(SSC_DMA_RX_CHANNEL));
+	SSC_ISR = SSC_ISR_RX;
+	test_eq_u32("ISR.RX after DMAE requests one transfer", 3, get_dma_words_left(SSC_DMA_RX_CHANNEL));
+	stop_dma_channel(SSC_DMA_RX_CHANNEL);
+}
+
+static void raise_rx_dma_request(void) {
+	configure_ssc(16, FIFO_ON, 0);
+	SSC_DMAE = SSC_DMAE_RX;
+	SSC_ISR = SSC_ISR_RX;
+}
+
+static void check_waiting_rx_request(const char *name, uint32_t words_left) {
+	start_dma_channel(SSC_DMA_RX_CHANNEL, 4);
+	test_eq_u32(name, words_left, get_dma_words_left(SSC_DMA_RX_CHANNEL));
+	stop_dma_channel(SSC_DMA_RX_CHANNEL);
+}
+
+static void test_dma_waiting_requests(void) {
+	test_category("ISR requests before the DMA channel starts");
+	raise_rx_dma_request();
+	check_waiting_rx_request("the request waits for the channel", 3);
+
+	raise_rx_dma_request();
+	SSC_ISR = SSC_ISR_RX;
+	check_waiting_rx_request("two ISR.RX writes make one request", 3);
+
+	raise_rx_dma_request();
+	SSC_ICR = SSC_ICR_RX;
+	check_waiting_rx_request("ICR.RX keeps the request", 3);
+
+	raise_rx_dma_request();
+	SSC_DMAE = 0;
+	SSC_DMAE = SSC_DMAE_RX;
+	check_waiting_rx_request("clearing DMAE.RX drops the request", 4);
+}
+
+static void test_dma_constant_requests(void) {
+	static const struct {
+		enum fifo_mode mode;
+		const char *tx_name;
+		const char *rx_name;
+	} CASES[] = {
+		{ FIFO_OFF, "TX is requested with TB full", "RX is requested with RB empty" },
+		{ FIFO_TRANSPARENT, "TX is requested with TX FIFO full", "RX is requested with RX FIFO empty" },
+	};
+
+	for (uint32_t i = 0; i < ARRAY_SIZE(CASES); i++) {
+		test_category(CASES[i].mode == FIFO_OFF ? "DMA requests without FIFO" : "DMA requests in transparent mode");
+		configure_ssc(16, CASES[i].mode, 0);
+		SSC_BR = SSC_SLOW_RELOAD;
+		SSC_DMAE = SSC_DMAE_TX;
+		start_dma_channel(SSC_DMA_TX_CHANNEL, 2 * SSC_RX_FIFO_WORDS);
+		test_eq_u32(CASES[i].tx_name, 0, get_dma_words_left(SSC_DMA_TX_CHANNEL));
+		stop_dma_channel(SSC_DMA_TX_CHANNEL);
+
+		configure_ssc(16, CASES[i].mode, 0);
+		SSC_DMAE = SSC_DMAE_RX;
+		start_dma_channel(SSC_DMA_RX_CHANNEL, 4);
+		test_eq_u32(CASES[i].rx_name, 0, get_dma_words_left(SSC_DMA_RX_CHANNEL));
+		stop_dma_channel(SSC_DMA_RX_CHANNEL);
+	}
+}
+
+static void test_dma_disabled_ssc(void) {
+	uint32_t words = 8;
+	uint32_t trigger = 2;
+	uint32_t filled = trigger + 1;
+
+	test_category("DMA requests while SSC is disabled");
+	configure_ssc(16, FIFO_OFF, 0);
+	SSC_CON &= ~SSC_CON_EN;
+	SSC_DMAE = SSC_DMAE_TX;
+	start_dma_channel(SSC_DMA_TX_CHANNEL, words);
+	test_eq_u32("without FIFO TX is requested for every word", 0, get_dma_words_left(SSC_DMA_TX_CHANNEL));
+	stop_dma_channel(SSC_DMA_TX_CHANNEL);
+
+	configure_ssc(16, FIFO_ON, 0);
+	SSC_CON &= ~SSC_CON_EN;
+	SSC_TXFCON = SSC_TXFCON_TXFEN | (trigger << SSC_TXFCON_TXFITL_SHIFT);
+	SSC_DMAE = SSC_DMAE_TX;
+	start_dma_channel(SSC_DMA_TX_CHANNEL, words);
+	test_eq_u32("TX is requested at the trigger level", words - filled, get_dma_words_left(SSC_DMA_TX_CHANNEL));
+	SSC_ISR = SSC_ISR_TX;
+	test_eq_u32("ISR.TX requests one more transfer", words - filled - 1, get_dma_words_left(SSC_DMA_TX_CHANNEL));
+	test_eq_u32("TX FIFO keeps the words", (filled + 1) << SSC_FSTAT_TXFFL_SHIFT, SSC_FSTAT & SSC_FSTAT_TXFFL);
+	stop_dma_channel(SSC_DMA_TX_CHANNEL);
+}
+
 int ssc_dma_test(void) {
 	test_start("SSC DMA");
 	SSC_CLC = 1 << MOD_CLC_RMC_SHIFT;
@@ -733,5 +883,9 @@ int ssc_dma_test(void) {
 	test_dma_widths();
 	test_dma_repeated_transfers();
 	test_dma_irqs();
+	test_dma_software_requests();
+	test_dma_waiting_requests();
+	test_dma_constant_requests();
+	test_dma_disabled_ssc();
 	return test_finish();
 }
