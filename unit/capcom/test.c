@@ -3,6 +3,7 @@
 #include "test.h"
 
 #define CAPCOM_EVENT_TIMEOUT_MS 100
+#define CAPCOM_INPUT_SETTLE_US 30
 
 typedef struct {
 	const char *name;
@@ -14,9 +15,28 @@ typedef struct {
 	uint32_t t1;
 } timer_counts_t;
 
+typedef struct {
+	const char *name;
+	uint32_t base;
+	uint32_t timer;
+	uint32_t gpio;
+	uint32_t gpio_is;
+} counter_t;
+
 static const capcom_t CAPCOMS[] = {
 	{ "CAPCOM0", CAPCOM0 },
 	{ "CAPCOM1", CAPCOM1 },
+};
+
+static const counter_t COUNTERS[] = {
+	{ "CAPCOM0 T0 counts KP_IN2", CAPCOM0, 0, GPIO_KP_IN2, GPIO_IS_ALT2 },
+#ifdef PMB8875
+	{ "CAPCOM0 T1 counts SSC2_SCLK", CAPCOM0, 1, GPIO_SSC2_SCLK, GPIO_IS_ALT2 },
+#else
+	{ "CAPCOM0 T1 counts SSC1_SCLK", CAPCOM0, 1, GPIO_SSC1_SCLK, GPIO_IS_ALT2 },
+#endif
+	{ "CAPCOM1 T0 counts USART0_RXD", CAPCOM1, 0, GPIO_USART0_RXD, GPIO_IS_ALT2 },
+	{ "CAPCOM1 T1 counts USART1_RXD", CAPCOM1, 1, GPIO_USART1_RXD, GPIO_IS_ALT1 },
 };
 
 static void capcom_clear_sources(const capcom_t *capcom) {
@@ -114,6 +134,9 @@ static void test_registers(const capcom_t *capcom) {
 		CAPCOM_SEE(capcom->base));
 	CAPCOM_SEE(capcom->base) = CAPCOM_SEE_SEE6;
 	test_eq_u32("SEE disarms selected channels", CAPCOM_SEE_SEE6, CAPCOM_SEE(capcom->base));
+
+	CAPCOM_T01OCR(capcom->base) = CAPCOM_T01OCR_CT0 | CAPCOM_T01OCR_CT1;
+	test_eq_u32("T01OCR reads as zero", 0, CAPCOM_T01OCR(capcom->base));
 }
 
 static void test_run_control(const capcom_t *capcom) {
@@ -252,6 +275,207 @@ static void test_timer_prescaler(const capcom_t *capcom) {
 		ratio_matches(slow_t0.t1, slow_t0.t0, 8));
 }
 
+static void set_counter_input(const counter_t *counter, bool high) {
+	GPIO_PIN(counter->gpio) = (high ? counter->gpio_is : GPIO_IS_NONE) |
+		GPIO_PS_MANUAL | GPIO_DIR_IN | GPIO_PDPU_PULLUP;
+	stopwatch_usleep_wd(CAPCOM_INPUT_SETTLE_US);
+}
+
+static uint32_t get_count(const counter_t *counter) {
+	return counter->timer == 0 ? CAPCOM_T0(counter->base) : CAPCOM_T1(counter->base);
+}
+
+static void set_count(const counter_t *counter, uint32_t value) {
+	if (counter->timer == 0) {
+		CAPCOM_T0(counter->base) = value;
+	} else {
+		CAPCOM_T1(counter->base) = value;
+	}
+}
+
+static void counter_configure(const counter_t *counter, uint32_t edges) {
+	const capcom_t capcom = { counter->name, counter->base };
+	uint32_t control = edges | CAPCOM_T01CON_T0M_COUNTER | CAPCOM_T01CON_T0R_ENABLED;
+	set_counter_input(counter, false);
+	capcom_configure(&capcom);
+	CAPCOM_T01CON(counter->base) = control << (counter->timer * CAPCOM_T01CON_T1I_SHIFT);
+	set_count(counter, 0);
+}
+
+static void test_counter_edges(const counter_t *counter) {
+	const struct {
+		const char *name;
+		uint32_t edges;
+		uint32_t after_rising;
+		uint32_t after_falling;
+	} CASES[] = {
+		{ "no edge", CAPCOM_T01CON_T0I_OVERFLOW_UNDERFLOW, 0, 0 },
+		{ "rising edge", CAPCOM_T01CON_T0I_RISING_EDGE, 1, 1 },
+		{ "falling edge", CAPCOM_T01CON_T0I_FALLING_EDGE, 0, 1 },
+		{ "both edges", CAPCOM_T01CON_T0I_BOTH_EDGES, 1, 2 },
+		{ "rising edge, TxI bit 2 set", BIT(2) | CAPCOM_T01CON_T0I_RISING_EDGE, 1, 1 },
+	};
+	for (uint32_t index = 0; index < ARRAY_SIZE(CASES); index++) {
+		counter_configure(counter, CASES[index].edges);
+		set_counter_input(counter, true);
+		uint32_t after_rising = get_count(counter);
+		set_counter_input(counter, false);
+		uint32_t after_falling = get_count(counter);
+		printf("# %s: %lu after a rising edge, %lu after a falling edge\n",
+			CASES[index].name, after_rising, after_falling);
+		test_check(CASES[index].name,
+			after_rising == CASES[index].after_rising && after_falling == CASES[index].after_falling);
+	}
+}
+
+static void test_counter_control(const counter_t *counter) {
+	uint32_t run = CAPCOM_T01CON_T0R << (counter->timer * CAPCOM_T01CON_T1I_SHIFT);
+	counter_configure(counter, CAPCOM_T01CON_T0I_BOTH_EDGES);
+	CAPCOM_T01CON(counter->base) &= ~run;
+	set_counter_input(counter, true);
+	CAPCOM_T01CON(counter->base) |= run;
+	stopwatch_usleep_wd(CAPCOM_INPUT_SETTLE_US);
+	test_eq_u32("an edge of a stopped counter is not counted", 0, get_count(counter));
+
+	counter_configure(counter, CAPCOM_T01CON_T0I_BOTH_EDGES);
+	CAPCOM_CLC(counter->base) = MOD_CLC_DISR | (1 << MOD_CLC_RMC_SHIFT);
+	set_counter_input(counter, true);
+	CAPCOM_CLC(counter->base) = 1 << MOD_CLC_RMC_SHIFT;
+	stopwatch_usleep_wd(CAPCOM_INPUT_SETTLE_US);
+	test_eq_u32("a level changed while the module is disabled is counted later", 1, get_count(counter));
+
+	uint32_t alternate_input = counter->timer == 0 ? CAPCOM_PISEL_T0INIS : CAPCOM_PISEL_T1INIS;
+	counter_configure(counter, CAPCOM_T01CON_T0I_BOTH_EDGES);
+	CAPCOM_PISEL(counter->base) = alternate_input;
+	stopwatch_usleep_wd(CAPCOM_INPUT_SETTLE_US);
+	set_count(counter, 0);
+	set_counter_input(counter, true);
+	test_eq_u32("PISEL.TxINIS disconnects the pin", 0, get_count(counter));
+}
+
+static void test_t0inis_level(const counter_t *counter) {
+	counter_configure(counter, CAPCOM_T01CON_T0I_BOTH_EDGES);
+	CAPCOM_PISEL(counter->base) = CAPCOM_PISEL_T0INIS;
+	set_counter_input(counter, true);
+	CAPCOM_PISEL(counter->base) = 0;
+	stopwatch_usleep_wd(CAPCOM_INPUT_SETTLE_US);
+	test_eq_u32("reconnecting a high pin counts a rising edge", 1, get_count(counter));
+	CAPCOM_PISEL(counter->base) = CAPCOM_PISEL_T0INIS;
+	stopwatch_usleep_wd(CAPCOM_INPUT_SETTLE_US);
+	test_eq_u32("disconnecting a high pin counts a falling edge", 2, get_count(counter));
+}
+
+static void test_counter_events(const counter_t *counter) {
+	const capcom_t capcom = { counter->name, counter->base };
+	volatile uint32_t *timer_src = counter->timer == 0 ? &CAPCOM_T0_SRC(counter->base) : &CAPCOM_T1_SRC(counter->base);
+	counter_configure(counter, CAPCOM_T01CON_T0I_BOTH_EDGES);
+	CAPCOM_T0REL(counter->base) = 0xFFF0;
+	CAPCOM_T1REL(counter->base) = 0xFFF0;
+	CAPCOM_CC(counter->base, 0) = 0xFFFF;
+	CAPCOM_OUT(counter->base) = 0;
+	CAPCOM_CCM0(counter->base) = CAPCOM_CCM0_MOD0_MODE1 | (counter->timer == 0 ? 0 : CAPCOM_CCM0_ACC0);
+	set_count(counter, 0xFFFE);
+	capcom_clear_sources(&capcom);
+
+	set_counter_input(counter, true);
+	test_eq_u32("the edge advances the counter to the compare value", 0xFFFF, get_count(counter));
+	test_eq_u32("the compare requests service", MOD_SRC_SRR, CAPCOM_CC0_SRC(counter->base) & MOD_SRC_SRR);
+	test_eq_u32("the compare toggles the output", CAPCOM_OUT_O0, CAPCOM_OUT(counter->base));
+	test_eq_u32("the counter has not overflowed", 0, *timer_src & MOD_SRC_SRR);
+	set_counter_input(counter, false);
+	test_eq_u32("the next edge reloads the counter", 0xFFF0, get_count(counter));
+	test_eq_u32("the overflow requests service", MOD_SRC_SRR, *timer_src & MOD_SRC_SRR);
+	capcom_configure(&capcom);
+	CAPCOM_OUT(counter->base) = 0;
+	CAPCOM_T0REL(counter->base) = 0;
+	CAPCOM_T1REL(counter->base) = 0;
+}
+
+static void test_counters(void) {
+	for (uint32_t index = 0; index < ARRAY_SIZE(COUNTERS); index++) {
+		const counter_t *counter = &COUNTERS[index];
+		uint32_t saved_gpio = GPIO_PIN(counter->gpio);
+		test_category(counter->name);
+		test_counter_edges(counter);
+		test_counter_control(counter);
+		if (counter->timer == 0)
+			test_t0inis_level(counter);
+		test_counter_events(counter);
+		GPIO_PIN(counter->gpio) = saved_gpio;
+	}
+}
+
+static bool get_cc0_pad_level(bool pull_up) {
+	GPIO_PIN(GPIO_KP_IN3) = GPIO_OS_ALT2 | GPIO_PS_ALT | GPIO_DIR_IN |
+		(pull_up ? GPIO_PDPU_PULLUP : GPIO_PDPU_PULLDOWN);
+	stopwatch_usleep_wd(CAPCOM_INPUT_SETTLE_US);
+	return (GPIO_PIN(GPIO_KP_IN3) & GPIO_DATA) != 0;
+}
+
+static void test_output_pad(void) {
+	test_category("CAPCOM0 CC0 output pad");
+	const struct {
+		const char *name;
+		uint32_t ccm0;
+		uint32_t ioc;
+		bool is_driven;
+	} CASES[] = {
+		{ "an unused channel drives OUT with PDS=0", CAPCOM_CCM0_MOD0_DISABLE, 0, true },
+		{ "an unused channel releases the pad with PDS=1", CAPCOM_CCM0_MOD0_DISABLE, CAPCOM_IOC_PDS_IN, false },
+		{ "a capture channel releases the pad", CAPCOM_CCM0_MOD0_RISING_EDGE, 0, false },
+		{ "a compare channel drives OUT with PDS=1", CAPCOM_CCM0_MOD0_MODE0, CAPCOM_IOC_PDS_IN, true },
+	};
+	uint32_t saved_gpio = GPIO_PIN(GPIO_KP_IN3);
+	for (uint32_t index = 0; index < ARRAY_SIZE(CASES); index++) {
+		capcom_configure(&CAPCOMS[0]);
+		CAPCOM_IOC(CAPCOM0) = CASES[index].ioc;
+		CAPCOM_CCM0(CAPCOM0) = CASES[index].ccm0;
+		CAPCOM_OUT(CAPCOM0) = 0;
+		bool low_level = get_cc0_pad_level(true);
+		CAPCOM_OUT(CAPCOM0) = CAPCOM_OUT_O0;
+		bool high_level = get_cc0_pad_level(false);
+		bool is_driven = !low_level && high_level;
+		bool is_released = low_level && !high_level;
+		test_check(CASES[index].name, CASES[index].is_driven ? is_driven : is_released);
+	}
+	capcom_configure(&CAPCOMS[0]);
+	CAPCOM_OUT(CAPCOM0) = 0;
+	GPIO_PIN(GPIO_KP_IN3) = saved_gpio;
+}
+
+static void set_cc6_pin(bool high) {
+	GPIO_PIN(GPIO_DSPOUT0) = GPIO_IS_ALT2 | GPIO_PS_MANUAL | GPIO_DIR_OUT |
+		(high ? GPIO_DATA_HIGH : GPIO_DATA_LOW);
+	stopwatch_usleep_wd(CAPCOM_INPUT_SETTLE_US);
+}
+
+static void test_port_direction(void) {
+	test_category("CAPCOM1 IOC.PDS");
+	uint32_t saved_gpio = GPIO_PIN(GPIO_DSPOUT0);
+	capcom_configure(&CAPCOMS[1]);
+	CAPCOM_OUT(CAPCOM1) = 0;
+	set_cc6_pin(true);
+	test_eq_u32("OUT keeps its value with PDS=0", 0, CAPCOM_OUT(CAPCOM1));
+	CAPCOM_IOC(CAPCOM1) = CAPCOM_IOC_PDS_IN;
+	stopwatch_usleep_wd(CAPCOM_INPUT_SETTLE_US);
+	test_eq_u32("OUT reads a high pin with PDS=1", CAPCOM_OUT_O6, CAPCOM_OUT(CAPCOM1) & CAPCOM_OUT_O6);
+	set_cc6_pin(false);
+	test_eq_u32("OUT reads a low pin with PDS=1", 0, CAPCOM_OUT(CAPCOM1) & CAPCOM_OUT_O6);
+	set_cc6_pin(true);
+	CAPCOM_IOC(CAPCOM1) = 0;
+	set_cc6_pin(false);
+	test_eq_u32("OUT keeps the last pin level after PDS=1", CAPCOM_OUT_O6,
+		CAPCOM_OUT(CAPCOM1) & CAPCOM_OUT_O6);
+
+	CAPCOM_CCM1(CAPCOM1) = CAPCOM_CCM1_MOD6_BOTH_EDGES;
+	CAPCOM_OUT(CAPCOM1) = 0;
+	CAPCOM_IOC(CAPCOM1) = CAPCOM_IOC_PDS_IN;
+	set_cc6_pin(true);
+	test_eq_u32("a capture channel does not copy the pin", 0, CAPCOM_OUT(CAPCOM1) & CAPCOM_OUT_O6);
+	capcom_configure(&CAPCOMS[1]);
+	GPIO_PIN(GPIO_DSPOUT0) = saved_gpio;
+}
+
 int main(void) {
 	test_start("CAPCOM peripheral test");
 	test_reset_values();
@@ -261,6 +485,9 @@ int main(void) {
 		test_reload(&CAPCOMS[index]);
 		test_timer_prescaler(&CAPCOMS[index]);
 	}
+	test_counters();
+	test_port_direction();
+	test_output_pad();
 
 	return test_finish();
 }

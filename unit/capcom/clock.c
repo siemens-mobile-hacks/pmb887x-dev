@@ -3,6 +3,22 @@
 #include "cgu/clock.h"
 #include "test.h"
 
+#define PRESCALER_RMC 64
+#define PRESCALER_CLOCKS 1024
+#define PRESCALER_ACTION_US 650
+#define PRESCALER_STOP_US 1000
+#define PRESCALER_TOLERANCE_US 40
+
+enum prescaler_action {
+	PRESCALER_ACTION_NONE,
+	PRESCALER_ACTION_WRITE_T0,
+	PRESCALER_ACTION_RESTART,
+	PRESCALER_ACTION_HALVE_DIVIDER,
+	PRESCALER_ACTION_DISABLE_STAGGER,
+	PRESCALER_ACTION_HALVE_RMC,
+	PRESCALER_ACTION_STOP_MODULE,
+};
+
 struct timer_counts {
 	uint32_t t0;
 	uint32_t t1;
@@ -67,6 +83,90 @@ static struct timer_counts measure_timers(uint32_t capcom) {
 	return counts;
 }
 
+static uint32_t stm_ticks_to_us(uint32_t ticks) {
+	return ticks / (cpu_get_stm_freq() / 1000000);
+}
+
+static uint32_t wait_t0_change(uint32_t capcom, uint32_t start) {
+	uint32_t initial = CAPCOM_T0(capcom);
+	uint32_t elapsed_us;
+	do {
+		elapsed_us = stm_ticks_to_us(STM_TIM0 - start);
+	} while (CAPCOM_T0(capcom) == initial && elapsed_us < 20000);
+	return elapsed_us;
+}
+
+static void execute_prescaler_action(uint32_t capcom, enum prescaler_action action) {
+	uint32_t t0i = 7 << CAPCOM_T01CON_T0I_SHIFT;
+	switch (action) {
+		case PRESCALER_ACTION_NONE:
+			break;
+		case PRESCALER_ACTION_WRITE_T0:
+			CAPCOM_T0(capcom) = 0x100;
+			break;
+		case PRESCALER_ACTION_RESTART:
+			CAPCOM_T01CON(capcom) = t0i;
+			CAPCOM_T01CON(capcom) = t0i | CAPCOM_T01CON_T0R_ENABLED;
+			break;
+		case PRESCALER_ACTION_HALVE_DIVIDER:
+			CAPCOM_T01CON(capcom) = (6 << CAPCOM_T01CON_T0I_SHIFT) | CAPCOM_T01CON_T0R_ENABLED;
+			break;
+		case PRESCALER_ACTION_DISABLE_STAGGER:
+			CAPCOM_IOC(capcom) = CAPCOM_IOC_STAG;
+			break;
+		case PRESCALER_ACTION_HALVE_RMC:
+			CAPCOM_CLC(capcom) = (PRESCALER_RMC / 2) << MOD_CLC_RMC_SHIFT;
+			break;
+		case PRESCALER_ACTION_STOP_MODULE:
+			CAPCOM_CLC(capcom) = MOD_CLC_DISR | (PRESCALER_RMC << MOD_CLC_RMC_SHIFT);
+			stopwatch_usleep_wd(PRESCALER_STOP_US);
+			CAPCOM_CLC(capcom) = PRESCALER_RMC << MOD_CLC_RMC_SHIFT;
+			break;
+	}
+}
+
+static void test_prescaler_phase(uint32_t capcom) {
+	test_category(capcom == CAPCOM0 ? "CAPCOM0 prescaler phase" : "CAPCOM1 prescaler phase");
+	uint32_t period_us = PRESCALER_RMC * PRESCALER_CLOCKS / (cpu_get_fpi2_freq() / 1000000);
+	const struct {
+		const char *name;
+		enum prescaler_action action;
+		uint32_t expected_us;
+	} CASES[] = {
+		{ "T0 counts at the end of the period", PRESCALER_ACTION_NONE, period_us },
+		{ "a T0 write keeps the prescaler", PRESCALER_ACTION_WRITE_T0, period_us },
+		{ "a timer restart keeps the prescaler", PRESCALER_ACTION_RESTART, period_us },
+		{ "a new T0I takes another prescaler tap", PRESCALER_ACTION_HALVE_DIVIDER, period_us / 2 },
+		{ "STAG takes another prescaler tap", PRESCALER_ACTION_DISABLE_STAGGER, period_us * 3 / 8 },
+		{ "a new RMC keeps the elapsed part", PRESCALER_ACTION_HALVE_RMC, (period_us + PRESCALER_ACTION_US) / 2 },
+		{ "a disabled module holds the prescaler", PRESCALER_ACTION_STOP_MODULE, period_us },
+	};
+	for (uint32_t index = 0; index < ARRAY_SIZE(CASES); index++) {
+		CAPCOM_CLC(capcom) = PRESCALER_RMC << MOD_CLC_RMC_SHIFT;
+		CAPCOM_IOC(capcom) = 0;
+		CAPCOM_T0(capcom) = 0;
+		CAPCOM_T01CON(capcom) = (7 << CAPCOM_T01CON_T0I_SHIFT) | CAPCOM_T01CON_T0R_ENABLED;
+		wait_t0_change(capcom, STM_TIM0);
+		uint32_t start = STM_TIM0;
+		while (stm_ticks_to_us(STM_TIM0 - start) < PRESCALER_ACTION_US);
+		uint32_t action_start = STM_TIM0;
+		execute_prescaler_action(capcom, CASES[index].action);
+		uint32_t action_us = stm_ticks_to_us(STM_TIM0 - action_start);
+		uint32_t elapsed_us = wait_t0_change(capcom, start);
+
+		uint32_t expected_us = CASES[index].expected_us;
+		if (CASES[index].action == PRESCALER_ACTION_STOP_MODULE)
+			expected_us += action_us;
+		printf("# next T0 count after %lu us, expected %lu us\n", elapsed_us, expected_us);
+		test_check(CASES[index].name, test_u32_in_interval(elapsed_us,
+			expected_us - PRESCALER_TOLERANCE_US, expected_us + PRESCALER_TOLERANCE_US));
+		test_watchdog_serve();
+	}
+	CAPCOM_T01CON(capcom) = 0;
+	CAPCOM_IOC(capcom) = 0;
+	CAPCOM_CLC(capcom) = 1 << MOD_CLC_RMC_SHIFT;
+}
+
 int main(void) {
 	test_start("CGU CAPCOM timer clock test");
 
@@ -125,5 +225,9 @@ int main(void) {
 		}
 		test_check(CLOCK_CASES[mode].name, matched);
 	}
+
+	CGU_CON1 = bypass_con1;
+	for (uint32_t index = 0; index < ARRAY_SIZE(capcoms); index++)
+		test_prescaler_phase(capcoms[index]);
 	return test_finish();
 }

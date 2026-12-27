@@ -4,6 +4,7 @@
 
 #define CAPCOM_CAPTURE_TIMEOUT_MS 100
 #define CAPCOM_NO_EVENT_US 1000
+#define CAPCOM_INPUT_SETTLE_US 30
 
 typedef struct {
 	const char *name;
@@ -164,6 +165,64 @@ static void test_timer_allocation(const capcom_t *capcom) {
 		captured_running_timer(before, captured, after));
 }
 
+static void test_edges_while_disabled(const capcom_t *capcom) {
+	test_category("Edges while the module is disabled");
+	for (uint32_t edges = 1; edges <= 2; edges++) {
+		capcom_configure(capcom, capcom->both_edges_mode, false);
+		CAPCOM_T01CON(capcom->base) = 0;
+		CAPCOM_T0(capcom->base) = 0x1234;
+		CAPCOM_CLC(capcom->base) = MOD_CLC_DISR | (1 << MOD_CLC_RMC_SHIFT);
+		gpio_set_capture_level(capcom, true);
+		if (edges == 2)
+			gpio_set_capture_level(capcom, false);
+		CAPCOM_CLC(capcom->base) = 1 << MOD_CLC_RMC_SHIFT;
+		bool requested = !request_stays_clear(capcom);
+		if (edges == 1) {
+			test_check("a changed level is captured when the module runs again", requested);
+			test_eq_u32("the capture takes the current timer value", 0x1234,
+				CAPCOM_CC(capcom->base, capcom->channel));
+		} else {
+			test_check("a level that returned is not captured", !requested);
+		}
+	}
+}
+
+static void set_pulled_input(uint32_t gpio, uint32_t gpio_is, bool high) {
+	GPIO_PIN(gpio) = gpio_is | GPIO_PS_MANUAL | GPIO_DIR_IN | (high ? GPIO_PDPU_PULLUP : GPIO_PDPU_PULLDOWN);
+	stopwatch_usleep_wd(CAPCOM_INPUT_SETTLE_US);
+}
+
+static uint32_t change_shared_input(uint32_t gpio, uint32_t gpio_is, bool high) {
+	CAPCOM_CC4_SRC(CAPCOM1) = MOD_SRC_CLRR;
+	set_pulled_input(gpio, gpio_is, high);
+	return CAPCOM_CC4_SRC(CAPCOM1) & MOD_SRC_SRR;
+}
+
+static void test_shared_input(uint32_t pisel) {
+	test_category(pisel ? "CAPCOM1 CC4 on two pins, PISEL.C5C4IS=1" : "CAPCOM1 CC4 on two pins, PISEL.C5C4IS=0");
+	uint32_t saved_first = GPIO_PIN(GPIO_KP_IN6);
+	uint32_t saved_second = GPIO_PIN(GPIO_I2S2_TX);
+	set_pulled_input(GPIO_KP_IN6, GPIO_IS_ALT2, false);
+	set_pulled_input(GPIO_I2S2_TX, GPIO_IS_ALT2, false);
+	CAPCOM_CLC(CAPCOM1) = 1 << MOD_CLC_RMC_SHIFT;
+	CAPCOM_PISEL(CAPCOM1) = pisel;
+	CAPCOM_CCM1(CAPCOM1) = CAPCOM_CCM1_MOD4_BOTH_EDGES;
+
+	test_eq_u32("the first pin raises the input", MOD_SRC_SRR,
+		change_shared_input(GPIO_KP_IN6, GPIO_IS_ALT2, true));
+	test_eq_u32("the second pin does not change a high input", 0,
+		change_shared_input(GPIO_I2S2_TX, GPIO_IS_ALT2, true));
+	test_eq_u32("one high pin keeps the input high", 0,
+		change_shared_input(GPIO_KP_IN6, GPIO_IS_ALT2, false));
+	test_eq_u32("an unselected high pin stops driving the input", MOD_SRC_SRR,
+		change_shared_input(GPIO_I2S2_TX, GPIO_IS_NONE, true));
+
+	CAPCOM_CCM1(CAPCOM1) = 0;
+	CAPCOM_PISEL(CAPCOM1) = 0;
+	GPIO_PIN(GPIO_KP_IN6) = saved_first;
+	GPIO_PIN(GPIO_I2S2_TX) = saved_second;
+}
+
 static void test_instance(const capcom_t *capcom) {
 	test_category(capcom->name);
 	uint32_t saved_gpio = GPIO_PIN(capcom->gpio);
@@ -172,6 +231,7 @@ static void test_instance(const capcom_t *capcom) {
 	test_both_edges(capcom);
 	test_pending_request(capcom);
 	test_timer_allocation(capcom);
+	test_edges_while_disabled(capcom);
 	GPIO_PIN(capcom->gpio) = saved_gpio;
 }
 
@@ -206,6 +266,8 @@ int main(void) {
 	test_start("CAPCOM capture test");
 	for (uint32_t index = 0; index < ARRAY_SIZE(capcoms); index++)
 		test_instance(&capcoms[index]);
+	test_shared_input(0);
+	test_shared_input(CAPCOM_PISEL_C5C4IS);
 
 #ifdef PMB8875
 	const capcom_t USART1_CTS_ROUTE = {
