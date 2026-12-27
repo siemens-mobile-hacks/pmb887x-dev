@@ -12,6 +12,7 @@
 #define CLI_SHORT_BYTES 4096U
 #define CLI_LONG_BYTES 16384U
 #define CLI_NS_PER_BYTE 245U
+#define CLI_LONGEST_TIMEOUT_US 100000U
 
 static uint32_t reset_port_cntl;
 static uint32_t reset_tft_cli_cntl;
@@ -158,6 +159,40 @@ static void test_single_byte_transfers(void) {
 		!ati_cli_execute(0, W218X_CLI_DATA_LENGTH_UNK22 | (CLI_SHORT_BYTES + 1), &plain_us));
 }
 
+static uint32_t measure_transfer(uint32_t bytes) {
+	ati_mm_write(W218X_GEN_INT_STATUS, W218X_GEN_INT_STATUS_CLI_ACTIVE_STAT);
+	stopwatch_t started = stopwatch_get();
+	ati_cli_start(0, bytes);
+	while ((ati_mm_read(W218X_GEN_INT_STATUS) & W218X_GEN_INT_STATUS_CLI_ACTIVE_STAT) == 0) {
+		if (stopwatch_elapsed_us(started) > CLI_LONGEST_TIMEOUT_US)
+			return 0;
+		test_watchdog_serve();
+	}
+	return stopwatch_elapsed_us(started);
+}
+
+static void test_longest_transfer(void) {
+	test_category("Longest CLI transfer");
+	uint32_t longest = W218X_CLI_DATA_LENGTH_DATA_LENGTH - 1;
+	uint32_t expected_us = longest / 1000 * CLI_NS_PER_BYTE;
+	uint32_t longest_us = measure_transfer(longest);
+	uint32_t wrapped_us = measure_transfer(longest + 4);
+	printf("# %lu bytes: %lu us, %lu bytes: %lu us\n", longest, longest_us, longest + 4, wrapped_us);
+	test_check("0x3FFFE bytes take their whole time (+- 5%)",
+		test_u32_in_interval(longest_us, expected_us * 95 / 100, expected_us * 105 / 100));
+	test_check("0x40002 bytes are sent as 2", wrapped_us != 0 && wrapped_us < CLI_SHORT_BYTES * CLI_NS_PER_BYTE / 1000);
+}
+
+static void test_camera_trigger(void) {
+	test_category("VIP_TRIGGER");
+	uint32_t port = ati_mm_read(W218X_CLI_PORT_CNTL);
+	uint32_t us = 0;
+	ati_mm_write(W218X_CLI_PORT_CNTL, port | W218X_CLI_PORT_CNTL_VIP_TRIGGER);
+	test_check("a transfer started with TRIGGER_CLI does not complete", !ati_cli_execute(0, 16, &us));
+	ati_mm_write(W218X_CLI_PORT_CNTL, port);
+	test_check("without the bit the next one does", ati_cli_execute(0, 16, &us));
+}
+
 int main(void) {
 	test_start("ATI W218x CLI port");
 	if (!test_check("ATI answers after power-up", ati_power_on()))
@@ -168,6 +203,8 @@ int main(void) {
 	test_transfer_completion();
 	test_reset();
 	test_transfer_time();
+	test_longest_transfer();
+	test_camera_trigger();
 	test_incomplete_transfers();
 	test_port_byte_time();
 	test_single_byte_transfers();

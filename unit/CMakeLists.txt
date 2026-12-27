@@ -218,6 +218,8 @@ add_peripheral_test(ati-suspend ati/power/suspend.c ati/common/ati.c ati/common/
 add_peripheral_test(ati-gpio ati/gpio/gpio.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-gpio-functions ati/gpio/functions.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-gpio-interrupts ati/gpio/interrupts.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-panel-signals ati/gpio/panel-signals.c ati/dsp/waveform.c ati/dsp/monitor.c ati/common/ati.c
+	ati/common/ati-board.c)
 add_peripheral_test(ati-lcd-pads ati/gpio/lcd-pads.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-i2c ati/i2c/i2c.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(
@@ -406,6 +408,7 @@ add_peripheral_test(
 	dif-v2/lcd-transport-ati.c
 	ati/common/ati.c
 	ati/common/ati-board.c
+	ati/common/panel-stream.c
 	lcd/pcf8882.c
 )
 add_peripheral_test(
@@ -489,9 +492,61 @@ add_peripheral_test(
 	lcd/pcf8882.c
 )
 add_peripheral_test(
+	ati-cli-byte-order
+	ati/cli/byte-order.c
+	ati/layers/layers.c
+	dif-v2/lcd-transport-ati.c
+	ati/common/ati.c
+	ati/common/ati-board.c
+	ati/common/panel-stream.c
+	lcd/pcf8882.c
+)
+add_peripheral_test(
 	ati-cli-image-trigger
 	ati/cli/image-trigger.c
 	ati/image-path/image-path.c
+	dif-v2/lcd-transport-ati.c
+	ati/common/ati.c
+	ati/common/ati-board.c
+	ati/common/panel-stream.c
+	lcd/pcf8882.c
+)
+add_peripheral_test(
+	ati-cli-waveform
+	ati/cli/waveform.c
+	ati/dsp/monitor.c
+	ati/dsp/waveform.c
+	dif-v2/lcd-transport-ati.c
+	ati/common/ati.c
+	ati/common/ati-board.c
+	ati/common/panel-stream.c
+	lcd/pcf8882.c
+)
+add_peripheral_test(
+	ati-tft-cli-waveform
+	ati/tft-cli/waveform.c
+	ati/dsp/monitor.c
+	ati/dsp/waveform.c
+	dif-v2/lcd-transport-ati.c
+	ati/common/ati.c
+	ati/common/ati-board.c
+	ati/common/panel-stream.c
+	lcd/pcf8882.c
+)
+add_peripheral_test(
+	ati-lcd-format
+	ati/tft-cli/lcd-format.c
+	ati/layers/layers.c
+	dif-v2/lcd-transport-ati.c
+	ati/common/ati.c
+	ati/common/ati-board.c
+	ati/common/panel-stream.c
+	lcd/pcf8882.c
+)
+add_peripheral_test(
+	ati-frame-prefix
+	ati/tft-cli/prefix.c
+	ati/layers/layers.c
 	dif-v2/lcd-transport-ati.c
 	ati/common/ati.c
 	ati/common/ati-board.c
@@ -508,6 +563,15 @@ add_peripheral_test(
 	ati/common/ati-board.c
 	ati/common/panel-stream.c
 	lcd/pcf8882.c
+)
+add_peripheral_test(ati-crtc ati/crtc/crtc.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(
+	ati-crtc-waveform
+	ati/crtc/waveform.c
+	ati/dsp/monitor.c
+	ati/dsp/waveform.c
+	ati/common/ati.c
+	ati/common/ati-board.c
 )
 add_peripheral_test(
 	ati-latch

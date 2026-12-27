@@ -418,6 +418,9 @@ devices = ["siemens-c81"]
 [ati-gpio-interrupts]
 devices = ["siemens-c81"]
 
+[ati-panel-signals]
+devices = ["siemens-c81"]
+
 [ati-lcd-pads]
 devices = ["siemens-c81"]
 
@@ -514,7 +517,22 @@ devices = ["siemens-c81"]
 [ati-overlay-key]
 devices = ["siemens-c81"]
 
+[ati-cli-byte-order]
+devices = ["siemens-c81"]
+
 [ati-cli-image-trigger]
+devices = ["siemens-c81"]
+
+[ati-cli-waveform]
+devices = ["siemens-c81"]
+
+[ati-tft-cli-waveform]
+devices = ["siemens-c81"]
+
+[ati-lcd-format]
+devices = ["siemens-c81"]
+
+[ati-frame-prefix]
 devices = ["siemens-c81"]
 
 [ati-display-debug]
@@ -524,6 +542,12 @@ devices = ["siemens-c81"]
 devices = ["siemens-c81"]
 
 [ati-overlay-buffers]
+devices = ["siemens-c81"]
+
+[ati-crtc]
+devices = ["siemens-c81"]
+
+[ati-crtc-waveform]
 devices = ["siemens-c81"]
 
 [ati-latch]
