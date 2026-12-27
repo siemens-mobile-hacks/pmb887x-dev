@@ -15,6 +15,8 @@
 #define SCALE_CONTROL (W218X_OV1_SCALE_CNTL_SCALE_EN | W218X_OV1_SCALE_CNTL_FILTER_HORZ | \
 	W218X_OV1_SCALE_CNTL_FILTER_VERT)
 #define KEY ((3U << W218X_OV1_GRAPHIC_KEY_MASK_SHIFT) | 1U)
+#define CURSORS 2U
+#define CURSOR_PIXELS 8U
 #define GAMMA_CHANNELS 3U
 #define GAMMA_REGISTERS (W218X_GAMMA_VALUE1_GREEN - W218X_GAMMA_VALUE1)
 #define SPAN(start, end) (((end) << W218X_GRAPHIC_H_DISP_GRAPHIC_H_END_SHIFT) | (start))
@@ -89,6 +91,26 @@ static const struct change OVERLAY_IMMEDIATE[] = {
 	{ "DISP_YUV_CNTL", 0, W218X_DISP_YUV_CNTL, W218X_DISP_YUV_CNTL_YUV2RGB_EN },
 };
 
+static const struct change GRAPHIC_BUFFER_WAITING[] = {
+	{ "GRAPHIC_BUF1_OFFSET", GRAPHIC_GROUP(OFFSET), W218X_GRAPHIC_BUF1_OFFSET, ATI_SRAM_BASE + 0x1100 },
+};
+
+static const struct change CURSOR_WAITING[] = {
+	{ "CURSOR1_CNTL", GRAPHIC_GROUP(CURSOR1), W218X_CURSOR1_CNTL, 0 },
+	{ "CURSOR1_H_POS", GRAPHIC_GROUP(CURSOR1), W218X_CURSOR1_H_POS, SPAN(1, 8) },
+	{ "CURSOR1_V_POS", GRAPHIC_GROUP(CURSOR1), W218X_CURSOR1_V_POS, SPAN(5, 30) },
+	{ "CURSOR1_XY_OFFSET", GRAPHIC_GROUP(CURSOR1), W218X_CURSOR1_XY_OFFSET, 3 },
+	{ "CURSOR2_CNTL", GRAPHIC_GROUP(CURSOR2), W218X_CURSOR2_CNTL, 0 },
+	{ "CURSOR2_H_POS", GRAPHIC_GROUP(CURSOR2), W218X_CURSOR2_H_POS, SPAN(9, 16) },
+	{ "CURSOR2_V_POS", GRAPHIC_GROUP(CURSOR2), W218X_CURSOR2_V_POS, SPAN(5, 30) },
+	{ "CURSOR2_XY_OFFSET", GRAPHIC_GROUP(CURSOR2), W218X_CURSOR2_XY_OFFSET, 3 },
+};
+
+static const struct change OVERLAY_BUFFER_WAITING[] = {
+	{ "OV1_BUF1_Y_PNTR", OVERLAY_GROUP(PNTR), W218X_OV1_BUF1_Y_PNTR, ATI_LAYER_MEMORY + 0x100 },
+	{ "OV1_BUF_SOURCE", OVERLAY_GROUP(SOURCE), W218X_OV1_BUF_SOURCE, W218X_OV1_BUF_SOURCE_HARDWARE_SELECT },
+};
+
 static void write_graphic(void) {
 	ati_mm_write(W218X_LCD_BACKGROUND_COLOR, 0x3366CC);
 	ati_mm_write(W218X_GRAPHIC_BUF1_OFFSET, ATI_SRAM_BASE + 0x1000);
@@ -108,6 +130,36 @@ static void write_overlay(void) {
 	overlay.blend = W218X_OV1_BLEND_CNTL_BLEND_EN;
 	ati_overlay_write(&overlay);
 	ati_mm_write(W218X_OV1_BUF1_Y_PNTR, ATI_LAYER_MEMORY + 0x400);
+}
+
+static void write_graphic_buffer(void) {
+	write_graphic();
+	ati_mm_write(W218X_GRAPHIC_BUF_SELECT, 1);
+}
+
+static void write_overlay_buffer(void) {
+	write_overlay();
+	ati_mm_write(W218X_OV1_BUF_SELECT, 1);
+}
+
+static void write_cursors(void) {
+	write_graphic();
+	for (uint32_t i = 0; i < CURSORS; i++) {
+		uint32_t registers = i * (W218X_CURSOR2_CNTL - W218X_CURSOR1_CNTL);
+		uint32_t xy_registers = i * (W218X_CURSOR2_XY_OFFSET - W218X_CURSOR1_XY_OFFSET);
+		ati_mm_write(registers + W218X_CURSOR1_OFFSET, ATI_LAYER_MEMORY + i * 0x100);
+		ati_mm_write(registers + W218X_CURSOR1_H_POS, SPAN(i * CURSOR_PIXELS, (i + 1) * CURSOR_PIXELS));
+		ati_mm_write(registers + W218X_CURSOR1_V_POS, SPAN(4, 30));
+		ati_mm_write(registers + W218X_CURSOR1_COLOR0, 0x1357FB);
+		ati_mm_write(registers + W218X_CURSOR1_COLOR1, 0xE68A05);
+		ati_mm_write(xy_registers + W218X_CURSOR1_XY_OFFSET, 0);
+		ati_mm_write(registers + W218X_CURSOR1_CNTL, W218X_CURSOR1_CNTL_ENABLE);
+	}
+}
+
+static void disable_cursors(void) {
+	ati_mm_write(W218X_CURSOR1_CNTL, 0);
+	ati_mm_write(W218X_CURSOR2_CNTL, 0);
 }
 
 /* Zero points make every corrected channel 0. */
@@ -194,8 +246,33 @@ int main(void) {
 		.immediate = OVERLAY_IMMEDIATE,
 		.immediate_count = ARRAY_SIZE(OVERLAY_IMMEDIATE),
 	};
+	static const struct layer GRAPHIC_BUFFER = {
+		.write = write_graphic_buffer,
+		.request_register = W218X_GRAPHIC_DB_BUF_CNTL,
+		.all_groups = W218X_GRAPHIC_DB_BUF_CNTL_DB_BUF_CNTL,
+		.waiting = GRAPHIC_BUFFER_WAITING,
+		.waiting_count = ARRAY_SIZE(GRAPHIC_BUFFER_WAITING),
+	};
+	static const struct layer OVERLAY_BUFFER = {
+		.write = write_overlay_buffer,
+		.request_register = W218X_OV1_DB_BUF_CNTL,
+		.all_groups = W218X_OV1_DB_BUF_CNTL_DB_BUF_CNTL,
+		.waiting = OVERLAY_BUFFER_WAITING,
+		.waiting_count = ARRAY_SIZE(OVERLAY_BUFFER_WAITING),
+	};
+	static const struct layer CURSORS_1_AND_2 = {
+		.write = write_cursors,
+		.request_register = W218X_GRAPHIC_DB_BUF_CNTL,
+		.all_groups = W218X_GRAPHIC_DB_BUF_CNTL_DB_BUF_CNTL,
+		.waiting = CURSOR_WAITING,
+		.waiting_count = ARRAY_SIZE(CURSOR_WAITING),
+	};
 	test_layer(lcd, "Graphics", &GRAPHIC);
+	test_layer(lcd, "Graphics from buffer 1", &GRAPHIC_BUFFER);
+	test_layer(lcd, "Cursors", &CURSORS_1_AND_2);
+	disable_cursors();
 	test_layer(lcd, "Overlay 1", &OVERLAY);
+	test_layer(lcd, "Overlay 1 from buffer 1", &OVERLAY_BUFFER);
 	test_check("no read timed out", ati_read_timeouts == 0);
 	return test_finish();
 }

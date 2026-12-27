@@ -9,15 +9,9 @@
 #define CHROMA_FILTER_PIXELS 8U
 #define BUFFERS 3U
 #define BUFFER_STEP 0x100U
+#define ROTATED_SIZE 32U
+#define ROTATED_ADDRESS (ATI_LAYER_MEMORY + 0x1040U)
 #define ROTATE_ADDRESS (ATI_LAYER_MEMORY + ATI_LAYER_MEMORY_BYTES / 2 + 0x40U)
-#define YUV_LIMIT_MIN 16
-#define YUV_ZERO_CHROMA 128
-
-struct yuv {
-	uint8_t y;
-	uint8_t u;
-	uint8_t v;
-};
 
 static const uint8_t *memory;
 
@@ -25,86 +19,66 @@ static bool is_format_yuv(uint32_t format) {
 	return format >= W218X_OV1_VIDEO_CNTL_FORMAT_YUV422;
 }
 
-static struct yuv read_packed_yuv(const uint8_t *line, uint32_t x, uint32_t luma, uint32_t u, uint32_t v) {
-	const uint8_t *pair = &line[x / 2 * 4];
-	return (struct yuv) { .y = pair[luma + x % 2 * 2], .u = pair[u], .v = pair[v] };
-}
-
-static uint32_t get_chroma_line(uint32_t format, uint32_t line) {
-	switch (format) {
-		case W218X_OV1_VIDEO_CNTL_FORMAT_YUV420:
-		case W218X_OV1_VIDEO_CNTL_FORMAT_NV12:
-		case W218X_OV1_VIDEO_CNTL_FORMAT_NV21:
-			return line / 2;
-	}
-	return line;
-}
-
-static struct yuv read_yuv(const struct ati_overlay *overlay, uint32_t x, uint32_t y) {
-	const uint8_t *line = &memory[overlay->address - ATI_LAYER_MEMORY + y * overlay->pitch];
-	uint32_t chroma_offset = get_chroma_line(overlay->format, y) * overlay->pitch;
-	const uint8_t *u = &memory[overlay->u_address - ATI_LAYER_MEMORY + chroma_offset];
-	const uint8_t *v = &memory[overlay->v_address - ATI_LAYER_MEMORY + chroma_offset];
-	switch (overlay->format) {
-		case W218X_OV1_VIDEO_CNTL_FORMAT_VYUY:
-			return read_packed_yuv(line, x, 1, 2, 0);
-		case W218X_OV1_VIDEO_CNTL_FORMAT_UYVY:
-			return read_packed_yuv(line, x, 1, 0, 2);
-		case W218X_OV1_VIDEO_CNTL_FORMAT_YVYU:
-			return read_packed_yuv(line, x, 0, 3, 1);
-		case W218X_OV1_VIDEO_CNTL_FORMAT_YUYV:
-			return read_packed_yuv(line, x, 0, 1, 3);
-		case W218X_OV1_VIDEO_CNTL_FORMAT_NV16:
-		case W218X_OV1_VIDEO_CNTL_FORMAT_NV12:
-			return (struct yuv) { .y = line[x], .u = u[x / 2 * 2], .v = u[x / 2 * 2 + 1] };
-		case W218X_OV1_VIDEO_CNTL_FORMAT_NV61:
-		case W218X_OV1_VIDEO_CNTL_FORMAT_NV21:
-			return (struct yuv) { .y = line[x], .u = u[x / 2 * 2 + 1], .v = u[x / 2 * 2] };
-	}
-	return (struct yuv) { .y = line[x], .u = u[x / 2], .v = v[x / 2] };
-}
-
 static uint8_t mix_chroma(uint8_t near, uint8_t far) {
 	return (uint8_t) ((near * 3 + far) / 4);
 }
 
 /* The filter mixes the chroma of a pixel with the nearest neighbour pair, except the last of every 8 pixels. */
-static struct yuv read_filtered_yuv(const struct ati_overlay *overlay, uint32_t x, uint32_t y) {
-	struct yuv pixel = read_yuv(overlay, x, y);
+static struct lcd_color read_filtered_yuv(const struct ati_overlay *overlay, uint32_t x, uint32_t y) {
+	struct lcd_color pixel = ati_yuv_read(memory, overlay, x, y);
 	if (x == 0 || x % CHROMA_FILTER_PIXELS == CHROMA_FILTER_PIXELS - 1)
 		return pixel;
-	struct yuv neighbour = read_yuv(overlay, (x & 1U) ? x + 1 : x - 1, y);
-	pixel.u = mix_chroma(pixel.u, neighbour.u);
-	pixel.v = mix_chroma(pixel.v, neighbour.v);
+	struct lcd_color neighbour = ati_yuv_read(memory, overlay, (x & 1U) ? x + 1 : x - 1, y);
+	pixel.green = mix_chroma(pixel.green, neighbour.green);
+	pixel.blue = mix_chroma(pixel.blue, neighbour.blue);
 	return pixel;
 }
 
-static int limit(int value, int min, int max) {
-	return MAX(min, MIN(max, value));
+static const uint8_t *get_rotated_unit(
+	const struct ati_overlay *overlay,
+	uint32_t address,
+	struct ati_rotated position,
+	uint32_t unit_bytes
+) {
+	int column = position.column * (int) unit_bytes + (position.is_leftward ? 4 - (int) unit_bytes : 0);
+	return &memory[(int) (address - ATI_LAYER_MEMORY) + position.line * (int) overlay->pitch + column];
 }
 
-static struct lcd_color convert_yuv(struct yuv yuv, uint32_t control) {
-	if (!(control & W218X_DISP_YUV_CNTL_YUV2RGB_EN))
-		return (struct lcd_color) { .red = yuv.y, .green = yuv.u, .blue = yuv.v };
-	bool has_upper_limit = !(control & W218X_DISP_YUV_CNTL_DIS_LIMIT);
-	int luma_max = has_upper_limit ? 235 : 255;
-	int chroma_max = has_upper_limit ? 240 : 255;
-	int luma = (37 * (limit(yuv.y, YUV_LIMIT_MIN, luma_max) - YUV_LIMIT_MIN) + 16) >> 5;
-	int u = limit(yuv.u, YUV_LIMIT_MIN, chroma_max) - YUV_ZERO_CHROMA;
-	int v = limit(yuv.v, YUV_LIMIT_MIN, chroma_max) - YUV_ZERO_CHROMA;
-	int red = (control & W218X_DISP_YUV_CNTL_YUV2RGB_OPTION) ? (25 * v) >> 4 : 2 * v;
+/* Two pixels of an overlay line share the chroma of the first one, also when the line runs along a memory column. */
+static struct lcd_color get_rotated_color(const struct ati_overlay *overlay, uint32_t x, uint32_t y) {
+	struct ati_rotated pixel = ati_rotate(overlay->rotate, x, y);
+	struct ati_rotated pair = ati_rotate(overlay->rotate, x / 2 * 2, y);
+	if (overlay->format == W218X_OV1_VIDEO_CNTL_FORMAT_UYVY) {
+		uint32_t chroma = (get_rotated_unit(overlay, overlay->address, pair, 2) - memory) / 4 * 4;
+		uint8_t luma = get_rotated_unit(overlay, overlay->address, pixel, 2)[1];
+		return (struct lcd_color) { .red = luma, .green = memory[chroma], .blue = memory[chroma + 2] };
+	}
+
+	uint8_t luma = *get_rotated_unit(overlay, overlay->address, pixel, 1);
+	if (overlay->format == W218X_OV1_VIDEO_CNTL_FORMAT_8BPP)
+		return (struct lcd_color) { .red = luma, .green = luma, .blue = luma };
+	pair.column /= 2;
+	if (overlay->format != W218X_OV1_VIDEO_CNTL_FORMAT_YUV422)
+		pair.line /= 2;
+	if (overlay->format == W218X_OV1_VIDEO_CNTL_FORMAT_NV12) {
+		const uint8_t *chroma = get_rotated_unit(overlay, overlay->u_address, pair, 2);
+		return (struct lcd_color) { .red = luma, .green = chroma[0], .blue = chroma[1] };
+	}
 	return (struct lcd_color) {
-		.red = (uint8_t) limit(luma + red, 0, 255),
-		.green = (uint8_t) limit(luma - ((25 * u) >> 6) - ((52 * v) >> 6), 0, 255),
-		.blue = (uint8_t) limit(luma + 2 * u, 0, 255),
+		.red = luma,
+		.green = *get_rotated_unit(overlay, overlay->u_address, pair, 1),
+		.blue = *get_rotated_unit(overlay, overlay->v_address, pair, 1),
 	};
 }
 
 static struct lcd_color get_source_color(const struct ati_overlay *overlay, uint32_t x, uint32_t y) {
+	if (overlay->rotate && overlay->format != W218X_OV1_VIDEO_CNTL_FORMAT_RGB565)
+		return get_rotated_color(overlay, x, y);
 	if (is_format_yuv(overlay->format)) {
 		bool is_filtered = (overlay->control & W218X_OV1_VIDEO_CNTL_CHROMA_FILTER) != 0;
-		struct yuv pixel = is_filtered ? read_filtered_yuv(overlay, x, y) : read_yuv(overlay, x, y);
-		return convert_yuv(pixel, overlay->yuv_control);
+		struct lcd_color pixel =
+			is_filtered ? read_filtered_yuv(overlay, x, y) : ati_yuv_read(memory, overlay, x, y);
+		return ati_yuv_convert(pixel, overlay->yuv_control);
 	}
 	uint32_t address = overlay->address - ATI_LAYER_MEMORY;
 	if (overlay->rotate) {
@@ -262,6 +236,42 @@ static void test_rotation(const struct lcd_controller *lcd) {
 	}
 }
 
+static void test_rotated_formats(const struct lcd_controller *lcd) {
+	test_category("Rotation of the other formats");
+	static const struct {
+		const char *name;
+		uint32_t format;
+		uint32_t rotate;
+	} CASES[] = {
+		{ "8 bits of grey, rotation 1", W218X_OV1_VIDEO_CNTL_FORMAT_8BPP, 1 },
+		{ "8 bits of grey, rotation 2", W218X_OV1_VIDEO_CNTL_FORMAT_8BPP, 2 },
+		{ "planar YUV 4:2:2, rotation 1", W218X_OV1_VIDEO_CNTL_FORMAT_YUV422, 1 },
+		{ "planar YUV 4:2:2, flip 1", W218X_OV1_VIDEO_CNTL_FORMAT_YUV422, 4 },
+		{ "planar YUV 4:2:0, rotation 1", W218X_OV1_VIDEO_CNTL_FORMAT_YUV420, 1 },
+		{ "planar YUV 4:2:0, rotation 2", W218X_OV1_VIDEO_CNTL_FORMAT_YUV420, 2 },
+		{ "planar YUV 4:2:0, rotation 3", W218X_OV1_VIDEO_CNTL_FORMAT_YUV420, 3 },
+		{ "NV12, rotation 1", W218X_OV1_VIDEO_CNTL_FORMAT_NV12, 1 },
+		{ "NV12, rotation 3", W218X_OV1_VIDEO_CNTL_FORMAT_NV12, 3 },
+		{ "UYVY, rotation 1", W218X_OV1_VIDEO_CNTL_FORMAT_UYVY, 1 },
+		{ "UYVY, rotation 3", W218X_OV1_VIDEO_CNTL_FORMAT_UYVY, 3 },
+	};
+	static const struct ati_panel_span SPANS[] = {
+		{ .y = 4, .count = ROTATED_SIZE }, { .y = 5, .count = ROTATED_SIZE },
+	};
+	for (uint32_t i = 0; i < ARRAY_SIZE(CASES); i++) {
+		struct ati_overlay overlay = ati_overlay_get_default();
+		overlay.address = ROTATED_ADDRESS;
+		overlay.u_address = ROTATED_ADDRESS + 0x1800;
+		overlay.v_address = ROTATED_ADDRESS + 0x2800;
+		overlay.format = CASES[i].format;
+		overlay.rotate = CASES[i].rotate;
+		overlay.width = ROTATED_SIZE;
+		overlay.height = ROTATED_SIZE;
+		overlay.line_words = ROTATED_SIZE / (CASES[i].format == W218X_OV1_VIDEO_CNTL_FORMAT_UYVY ? 2 : 4);
+		check_overlay(lcd, CASES[i].name, &overlay, SPANS, ARRAY_SIZE(SPANS));
+	}
+}
+
 static void test_buffers(const struct lcd_controller *lcd) {
 	test_category("Buffers");
 	static const char *const NAMES[] = { "buffer 1", "buffer 2", "selection 3 shows buffer 0" };
@@ -301,6 +311,7 @@ int main(void) {
 	test_yuv_conversion(lcd);
 	test_windows(lcd);
 	test_rotation(lcd);
+	test_rotated_formats(lcd);
 	test_buffers(lcd);
 	test_check("no read timed out", ati_read_timeouts == 0);
 	return test_finish();

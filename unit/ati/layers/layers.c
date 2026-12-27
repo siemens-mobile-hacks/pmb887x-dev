@@ -11,6 +11,8 @@
 #define OVERLAY_SIZE 48U
 #define OVERLAY_PITCH 128U
 #define SCALE_ONE_PIXEL 4096U
+#define YUV_LIMIT_MIN 16
+#define YUV_ZERO_CHROMA 128
 
 const struct lcd_transport *lcd_transport = &lcd_transport_ati;
 
@@ -171,23 +173,88 @@ struct lcd_color ati_get_noise_color(uint32_t index) {
 	return ati_pixel_decode(W218X_GRAPHIC_CNTL_FORMAT_RGB565, (const uint8_t *) &pixel, 0);
 }
 
-/* Offset in pixels from the word that the layer address names. A step to the left starts at the last pixel of it. */
-int ati_rotate_get_offset(uint32_t rotate, uint32_t x, uint32_t y, uint32_t pitch_pixels) {
+struct ati_rotated ati_rotate(uint32_t rotate, uint32_t x, uint32_t y) {
 	bool is_column_reversed = (rotate & W218X_GRAPHIC_ROTATE_MIRROR_HORZ) != 0;
 	bool is_line_reversed = (rotate & W218X_GRAPHIC_ROTATE_MIRROR_VERT) != 0;
 	int column = is_column_reversed ? -(int) x : (int) x;
 	int line = is_line_reversed ? -(int) y : (int) y;
-	int pitch = (int) pitch_pixels;
 	switch (rotate & W218X_GRAPHIC_ROTATE_ROTATE) {
 		case 0:
-			return line * pitch + column + is_column_reversed;
+			return (struct ati_rotated) { .line = line, .column = column, .is_leftward = is_column_reversed };
 		case 1:
-			return -column * pitch + line + is_line_reversed;
+			return (struct ati_rotated) { .line = -column, .column = line, .is_leftward = is_line_reversed };
 		case 2:
-			return column * pitch - line + !is_line_reversed;
+			return (struct ati_rotated) { .line = column, .column = -line, .is_leftward = !is_line_reversed };
 		default:
-			return -line * pitch - column + !is_column_reversed;
+			return (struct ati_rotated) { .line = -line, .column = -column, .is_leftward = !is_column_reversed };
 	}
+}
+
+/* Offset in 16-bit pixels from the word that the layer address names. A step to the left starts at the last of them. */
+int ati_rotate_get_offset(uint32_t rotate, uint32_t x, uint32_t y, uint32_t pitch_pixels) {
+	struct ati_rotated position = ati_rotate(rotate, x, y);
+	return position.line * (int) pitch_pixels + position.column + position.is_leftward;
+}
+
+static struct lcd_color read_packed_yuv(const uint8_t *line, uint32_t x, uint32_t luma, uint32_t u, uint32_t v) {
+	const uint8_t *pair = &line[x / 2 * 4];
+	return (struct lcd_color) { .red = pair[luma + x % 2 * 2], .green = pair[u], .blue = pair[v] };
+}
+
+static uint32_t get_chroma_line(uint32_t format, uint32_t line) {
+	switch (format) {
+		case W218X_OV1_VIDEO_CNTL_FORMAT_YUV420:
+		case W218X_OV1_VIDEO_CNTL_FORMAT_NV12:
+		case W218X_OV1_VIDEO_CNTL_FORMAT_NV21:
+			return line / 2;
+	}
+	return line;
+}
+
+/* Without YUV2RGB_EN red shows Y, green U and blue V. */
+struct lcd_color ati_yuv_read(const uint8_t *memory, const struct ati_overlay *overlay, uint32_t x, uint32_t y) {
+	const uint8_t *line = &memory[overlay->address - ATI_LAYER_MEMORY + y * overlay->pitch];
+	uint32_t chroma_offset = get_chroma_line(overlay->format, y) * overlay->pitch;
+	const uint8_t *u = &memory[overlay->u_address - ATI_LAYER_MEMORY + chroma_offset];
+	const uint8_t *v = &memory[overlay->v_address - ATI_LAYER_MEMORY + chroma_offset];
+	switch (overlay->format) {
+		case W218X_OV1_VIDEO_CNTL_FORMAT_VYUY:
+			return read_packed_yuv(line, x, 1, 2, 0);
+		case W218X_OV1_VIDEO_CNTL_FORMAT_UYVY:
+			return read_packed_yuv(line, x, 1, 0, 2);
+		case W218X_OV1_VIDEO_CNTL_FORMAT_YVYU:
+			return read_packed_yuv(line, x, 0, 3, 1);
+		case W218X_OV1_VIDEO_CNTL_FORMAT_YUYV:
+			return read_packed_yuv(line, x, 0, 1, 3);
+		case W218X_OV1_VIDEO_CNTL_FORMAT_NV16:
+		case W218X_OV1_VIDEO_CNTL_FORMAT_NV12:
+			return (struct lcd_color) { .red = line[x], .green = u[x / 2 * 2], .blue = u[x / 2 * 2 + 1] };
+		case W218X_OV1_VIDEO_CNTL_FORMAT_NV61:
+		case W218X_OV1_VIDEO_CNTL_FORMAT_NV21:
+			return (struct lcd_color) { .red = line[x], .green = u[x / 2 * 2 + 1], .blue = u[x / 2 * 2] };
+	}
+	return (struct lcd_color) { .red = line[x], .green = u[x / 2], .blue = v[x / 2] };
+}
+
+static int limit(int value, int min, int max) {
+	return MAX(min, MIN(max, value));
+}
+
+struct lcd_color ati_yuv_convert(struct lcd_color yuv, uint32_t control) {
+	if (!(control & W218X_DISP_YUV_CNTL_YUV2RGB_EN))
+		return yuv;
+	bool has_upper_limit = !(control & W218X_DISP_YUV_CNTL_DIS_LIMIT);
+	int luma_max = has_upper_limit ? 235 : 255;
+	int chroma_max = has_upper_limit ? 240 : 255;
+	int luma = (37 * (limit(yuv.red, YUV_LIMIT_MIN, luma_max) - YUV_LIMIT_MIN) + 16) >> 5;
+	int u = limit(yuv.green, YUV_LIMIT_MIN, chroma_max) - YUV_ZERO_CHROMA;
+	int v = limit(yuv.blue, YUV_LIMIT_MIN, chroma_max) - YUV_ZERO_CHROMA;
+	int red = (control & W218X_DISP_YUV_CNTL_YUV2RGB_OPTION) ? (25 * v) >> 4 : 2 * v;
+	return (struct lcd_color) {
+		.red = (uint8_t) limit(luma + red, 0, 255),
+		.green = (uint8_t) limit(luma - ((25 * u) >> 6) - ((52 * v) >> 6), 0, 255),
+		.blue = (uint8_t) limit(luma + 2 * u, 0, 255),
+	};
 }
 
 struct ati_overlay ati_overlay_get_default(void) {

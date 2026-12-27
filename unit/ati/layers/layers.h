@@ -39,6 +39,13 @@ struct ati_overlay {
 	uint32_t video_key;
 };
 
+/* A place relative to the address of a rotated layer. */
+struct ati_rotated {
+	int line;
+	int column;
+	bool is_leftward;
+};
+
 typedef struct lcd_color (*ati_panel_get_color_t)(const void *context, uint32_t x, uint32_t y);
 
 const struct lcd_controller *ati_panel_open(void);
@@ -57,6 +64,9 @@ uint16_t ati_get_noise_pixel(uint32_t index);
 struct lcd_color ati_get_noise_color(uint32_t index);
 const uint8_t *ati_layer_write_noise(void);
 struct lcd_color ati_pixel_decode(uint32_t format, const uint8_t *line, uint32_t index);
+struct ati_rotated ati_rotate(uint32_t rotate, uint32_t x, uint32_t y);
 int ati_rotate_get_offset(uint32_t rotate, uint32_t x, uint32_t y, uint32_t pitch_pixels);
+struct lcd_color ati_yuv_read(const uint8_t *memory, const struct ati_overlay *overlay, uint32_t x, uint32_t y);
+struct lcd_color ati_yuv_convert(struct lcd_color yuv, uint32_t control);
 struct ati_overlay ati_overlay_get_default(void);
 void ati_overlay_write(const struct ati_overlay *overlay);

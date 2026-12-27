@@ -68,6 +68,10 @@ static struct lcd_color mix_colors(struct lcd_color first, struct lcd_color seco
 static struct lcd_color get_line_color(const struct ati_overlay *overlay, uint32_t line, uint32_t x) {
 	bool is_interpolated = !(overlay->scale_control & W218X_OV1_SCALE_CNTL_FILTER_HORZ);
 	struct position column = get_position(x * overlay->pixel_step, overlay->source_size, is_interpolated);
+	if (overlay->format >= W218X_OV1_VIDEO_CNTL_FORMAT_YUV422) {
+		return mix_colors(ati_yuv_read(memory, overlay, column.first, line),
+			ati_yuv_read(memory, overlay, column.second, line), column.weight);
+	}
 	const uint8_t *pixels = &memory[line * overlay->pitch];
 	return mix_colors(ati_pixel_decode(overlay->format, pixels, column.first),
 		ati_pixel_decode(overlay->format, pixels, column.second), column.weight);
@@ -76,7 +80,9 @@ static struct lcd_color get_line_color(const struct ati_overlay *overlay, uint32
 static struct lcd_color get_scaled_color(const void *context, uint32_t x, uint32_t y) {
 	const struct ati_overlay *overlay = context;
 	struct position line = get_line_position(overlay, y);
-	return mix_colors(get_line_color(overlay, line.first, x), get_line_color(overlay, line.second, x), line.weight);
+	struct lcd_color color =
+		mix_colors(get_line_color(overlay, line.first, x), get_line_color(overlay, line.second, x), line.weight);
+	return ati_yuv_convert(color, overlay->yuv_control);
 }
 
 static void check_scale(const struct lcd_controller *lcd, uint32_t source, uint32_t size, uint32_t filters) {
@@ -114,6 +120,50 @@ static void test_scales(const struct lcd_controller *lcd, const char *category, 
 	};
 	for (uint32_t i = 0; i < ARRAY_SIZE(CASES); i++)
 		check_scale(lcd, CASES[i].source, CASES[i].size, filters);
+}
+
+/* The scaler mixes Y, U and V before the conversion and ignores CHROMA_FILTER. */
+static void test_yuv(const struct lcd_controller *lcd) {
+	test_category("YUV");
+	static const struct {
+		const char *name;
+		uint32_t format;
+		uint32_t control;
+		uint32_t source;
+		uint32_t size;
+		uint32_t yuv_control;
+	} CASES[] = {
+		{ "planar 4:2:0, 48 to 32", W218X_OV1_VIDEO_CNTL_FORMAT_YUV420, 0, 48, 32, 0 },
+		{ "planar 4:2:0, 32 to 48", W218X_OV1_VIDEO_CNTL_FORMAT_YUV420, 0, 32, 48, 0 },
+		{ "planar 4:2:0 with CHROMA_FILTER, 48 to 32", W218X_OV1_VIDEO_CNTL_FORMAT_YUV420,
+			W218X_OV1_VIDEO_CNTL_CHROMA_FILTER, 48, 32, 0 },
+		{ "planar 4:2:0 converted to RGB, 48 to 32", W218X_OV1_VIDEO_CNTL_FORMAT_YUV420, 0, 48, 32,
+			W218X_DISP_YUV_CNTL_YUV2RGB_EN },
+		{ "planar 4:2:2, 32 to 48", W218X_OV1_VIDEO_CNTL_FORMAT_YUV422, 0, 32, 48, 0 },
+		{ "NV12, 48 to 32", W218X_OV1_VIDEO_CNTL_FORMAT_NV12, 0, 48, 32, 0 },
+		{ "NV12, 32 to 48", W218X_OV1_VIDEO_CNTL_FORMAT_NV12, 0, 32, 48, 0 },
+	};
+	static const struct ati_panel_span SPANS[] = { { .y = 4, .count = 32 }, { .y = INNER_LINE, .count = 32 } };
+	for (uint32_t i = 0; i < ARRAY_SIZE(CASES); i++) {
+		struct ati_overlay overlay = ati_overlay_get_default();
+		overlay.format = CASES[i].format;
+		overlay.control = CASES[i].control;
+		overlay.yuv_control = CASES[i].yuv_control;
+		overlay.scale_control = W218X_OV1_SCALE_CNTL_SCALE_EN;
+		overlay.source_size = CASES[i].source;
+		overlay.width = CASES[i].size;
+		overlay.height = CASES[i].size;
+		overlay.pixel_step = get_step(CASES[i].source, CASES[i].size);
+		overlay.line_step = overlay.pixel_step;
+		uint32_t last_pixel = (CASES[i].size - 1) * overlay.pixel_step / ONE_PIXEL;
+		overlay.line_words = (last_pixel + 2 + 7) / 8 * 2;
+
+		bool is_sent = ati_panel_enter_stream(lcd, ati_get_noise_pixel);
+		ati_overlay_write(&overlay);
+		ati_panel_show();
+		test_check(CASES[i].name, is_sent &&
+			ati_panel_count_mismatches(lcd, SPANS, ARRAY_SIZE(SPANS), get_scaled_color, &overlay) == 0);
+	}
 }
 
 /* With a rotation by 90 or 270 degrees the panel lines step through the columns of the source. */
@@ -178,6 +228,7 @@ int main(void) {
 	test_scales(lcd, "FILTER_HORZ alone", W218X_OV1_SCALE_CNTL_FILTER_HORZ);
 	test_scales(lcd, "FILTER_VERT alone", W218X_OV1_SCALE_CNTL_FILTER_VERT);
 	test_scales(lcd, "Both filter bits set", W218X_OV1_SCALE_CNTL_FILTER_HORZ | W218X_OV1_SCALE_CNTL_FILTER_VERT);
+	test_yuv(lcd);
 	test_rotated(lcd);
 	test_check("no read timed out", ati_read_timeouts == 0);
 	return test_finish();
