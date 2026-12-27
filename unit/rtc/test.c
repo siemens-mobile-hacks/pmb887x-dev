@@ -12,6 +12,7 @@
 	(RTC_ISNRC_T14_SET | RTC_ISNRC_RTC0_SET | RTC_ISNRC_RTC1_SET | RTC_ISNRC_RTC2_SET | RTC_ISNRC_RTC3_SET | \
 	RTC_ISNRC_ALARM_SET)
 #define RTC_REQUEST_SETTLE_US 200
+#define RTC_OSCILLATOR_START_MS 800
 /* 512 ticks with PRE give enough time to enter WFI before the 125 ms deadline. */
 #define RTC_WFI_T14_RELOAD 0xFE00
 /* SL98 encodes day/hour/minute/second reloads in the 10/6/6/10-bit counter sections. */
@@ -157,11 +158,7 @@ static uint32_t rtc_t14_adjustment_execute(uint32_t command, uint32_t *elapsed_u
 static void test_t14_adjustment(void) {
 	uint32_t increment_elapsed_us;
 	uint32_t incremented = rtc_t14_adjustment_execute(RTC_CON_T14INC, &increment_elapsed_us);
-#ifdef PMB8875
-	test_eq_u32("T14INC advances T14 at the next count event", 0x4002, incremented);
-#else
 	test_eq_u32("T14INC adds an extra count at the next count event", 0x4003, incremented);
-#endif
 
 	uint32_t decrement_elapsed_us;
 	uint32_t decremented = rtc_t14_adjustment_execute(RTC_CON_T14DEC, &decrement_elapsed_us);
@@ -436,6 +433,39 @@ static void test_request_flag_writes(void) {
 	stop_and_clear();
 }
 
+static uint32_t take_settled_request(void) {
+	stopwatch_usleep_wd(RTC_REQUEST_SETTLE_US);
+	uint32_t request = RTC_SRC & MOD_SRC_SRR;
+	RTC_SRC = MOD_SRC_CLRR;
+	return request;
+}
+
+static void test_software_requests(void) {
+	stop_and_clear();
+	RTC_ISNRC = RTC_ISNRC_T14_SET;
+	test_eq_u32("setting a masked flag raises no request", 0, take_settled_request());
+	RTC_ISNC = RTC_ISNC_T14IE | RTC_ISNC_RTC0IE;
+	test_eq_u32("enabling a pending flag raises no request", 0, take_settled_request());
+	RTC_ISNRC = RTC_ISNRC_RTC0_SET;
+	test_eq_u32("a flag enabled while pending blocks other requests", 0, take_settled_request());
+
+	RTC_ISNRC = RTC_CLEAR_REQUESTS;
+	stopwatch_usleep_wd(RTC_REQUEST_SETTLE_US);
+	RTC_ISNRC = RTC_ISNRC_RTC0_SET;
+	test_eq_u32("the first enabled flag raises a request", MOD_SRC_SRR, take_settled_request());
+	RTC_ISNRC = RTC_ISNRC_T14_SET;
+	test_eq_u32("a second enabled flag raises no request", 0, take_settled_request());
+	RTC_ISNRC = RTC_ISNRC_RTC0;
+	test_eq_u32("clearing one of two flags raises no request", 0, take_settled_request());
+	RTC_ISNRC = RTC_ISNRC_RTC0_SET;
+	test_eq_u32("the remaining flag still blocks requests", 0, take_settled_request());
+	RTC_ISNRC = RTC_CLEAR_REQUESTS;
+	stopwatch_usleep_wd(RTC_REQUEST_SETTLE_US);
+	RTC_ISNRC = RTC_ISNRC_T14_SET;
+	test_eq_u32("requests resume after all flags are cleared", MOD_SRC_SRR, take_settled_request());
+	stop_and_clear();
+}
+
 static uint32_t count_requests_until_section_overflow(uint32_t enables, uint32_t *flags) {
 	stop_and_clear();
 	RTC_T14 = (0xFFC0 << RTC_T14_CNT_SHIFT) | (0xFFC0 << RTC_T14_REL_SHIFT);
@@ -482,18 +512,27 @@ static void test_alarm_wrap(void) {
 	RTC_SRC = MOD_SRC_CLRR | MOD_SRC_SRE;
 	VIC_CON(VIC_RTC_IRQ) = 1;
 	irq_count = 0;
-	irq_cnt = 0xFFFFFFFF;
+	irq_cnt = 0x12345678;
 	cpu_enable_irq(true);
 	RTC_CON = RTC_CON_RUN;
 	RTC_CTRL = RTC_CLOCK_CONTROL;
 	test_check("alarm raises an IRQ across counter wrap", wait_for_irq());
 	cpu_enable_irq(false);
-	test_check("wrapped alarm fires after counter equality", irq_cnt < 0x100);
-	test_eq_u32(
-		"wrapped alarm and counter sections become pending together",
-		RTC_INTERRUPT_FLAGS,
-		irq_isnc & RTC_INTERRUPT_FLAGS
-	);
+	if ((RTC_ID & MOD_ID_REV) == 0) {
+		test_eq_u32("the alarm fires when CNT reaches ALARM", 0xFFFFFFFF, irq_cnt);
+		test_eq_u32(
+			"the counter sections are not pending yet",
+			RTC_ISNC_T14IR | RTC_ISNC_ALARMIR,
+			irq_isnc & RTC_INTERRUPT_FLAGS
+		);
+	} else {
+		test_check("the alarm fires when CNT leaves ALARM", irq_cnt < 0x100);
+		test_eq_u32(
+			"the alarm and the counter sections become pending together",
+			RTC_INTERRUPT_FLAGS,
+			irq_isnc & RTC_INTERRUPT_FLAGS
+		);
+	}
 
 	RTC_ISNRC = RTC_ISNRC_ALARM;
 	RTC_ISNC = RTC_ISNC_ALARMIE;
@@ -608,6 +647,7 @@ int main(void) {
 	SCU_RTCIF = 0xAA;
 	RTC_CLC = 1 << MOD_CLC_RMC_SHIFT;
 	RTC_CTRL = RTC_SYNC_CONTROL | RTC_CTRL_CLR_RTCINT | RTC_CTRL_CLR_RTCBAD;
+	stopwatch_msleep_wd(RTC_OSCILLATOR_START_MS);
 
 	test_category("Registers");
 	test_registers();
@@ -623,6 +663,7 @@ int main(void) {
 	test_alarm_irq();
 	test_repeated_irq();
 	test_request_flag_writes();
+	test_software_requests();
 	test_pending_flag_blocks_requests();
 	test_alarm_wrap();
 	test_masked_alarm();
