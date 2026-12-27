@@ -25,6 +25,7 @@ void surface_read(uint32_t base, uint16_t (*pixels)[PITCH]);
 void gradient_source_write(uint16_t (*source)[PITCH]);
 void surface_fill(uint32_t base, uint16_t value);
 void expect_rect(uint32_t x0, uint32_t y0, uint32_t width, uint32_t height, uint16_t value);
+bool surface_is_expected(void);
 bool surface_check(const char *name);
 void pm4_reg_write(uint32_t offset, uint32_t value);
 void configure_solid(uint32_t gmc, uint32_t color);

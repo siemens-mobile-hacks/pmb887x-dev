@@ -2,20 +2,24 @@
 
 #include "ati/common/ati-board.h"
 #include "ati/common/ati.h"
+#include "ati/common/camera.h"
 #include "ati/common/cp.h"
+#include "camera/camera-bus.h"
+#include "camera/camera-sensor.h"
 #include "test.h"
 
 #define CRTC_FRAME_US (ATI_CRTC_H_TOTAL * ATI_CRTC_V_TOTAL * 1000UL / ATI_BOARD_REFERENCE_KHZ)
 #define CRTC_COUNT_US 100000UL
 #define CRTC_FRAME_TIMEOUT_US 20000U
 #define CP_RING_TIMEOUT_US 20000U
+#define ABSENT_ADDRESS 0x21U
+#define I2C_SLOW_PRESCALE 0x4040U
+#define I2C_MIN_SAMPLES 20U
+#define I2C_TIME_LIMIT 0x10U
+#define I2C_TIMEOUT_US 20000U
+#define I2C_STATUS_MASK (W218X_I2C_CNTL_0_I2C_DONE | W218X_I2C_CNTL_0_I2C_NACK | W218X_I2C_CNTL_0_I2C_HALT)
 #define INT0_DISCHARGE_MIN_US 1000U
 #define INT0_DISCHARGE_TIMEOUT_US 200000U
-
-static bool int0_is_low(void) {
-	stopwatch_usleep_wd(20);
-	return !gpio_get(GPIO_MM_INT0);
-}
 
 static bool cli_complete_once(void) {
 	uint32_t elapsed_us = 0;
@@ -26,29 +30,30 @@ static void test_int0_output(void) {
 	test_category("MM_INT0 output");
 	gpio_init_input(GPIO_MM_INT0, GPIO_IS_NONE, GPIO_PS_MANUAL, GPIO_PDPU_PULLUP, GPIO_ENAQ_OFF);
 	ati_mm_write(W218X_CLI_CNTL, ati_mm_read(W218X_CLI_CNTL) | W218X_CLI_CNTL_EN_CLI);
-	test_check("released at reset", !int0_is_low());
+	test_check("released at reset", !ati_int0_is_low());
 
 	ati_mm_write(W218X_GEN_INT_CNTL, W218X_GEN_INT_CNTL_CLI_ACTIVE_INT_EN);
 	test_check("CLI transfer completes", cli_complete_once());
-	test_check("reset CIF_CNTL/CIF_IO: a pending source leaves the pin released", !int0_is_low());
+	test_check("reset CIF_CNTL/CIF_IO: a pending source leaves the pin released", !ati_int0_is_low());
 	ati_mm_write(W218X_CIF_IO, ati_mm_read(W218X_CIF_IO) | W218X_CIF_IO_INTB_SRP);
-	test_check("CIF_IO.INTB_SRP alone leaves the pin released", !int0_is_low());
+	test_check("CIF_IO.INTB_SRP alone leaves the pin released", !ati_int0_is_low());
 	uint32_t cif_cntl = ati_mm_read(W218X_CIF_CNTL) & ~W218X_CIF_CNTL_INTERRUPT_ACTIVE_HIGH;
 	ati_mm_write(W218X_CIF_CNTL, cif_cntl | W218X_CIF_CNTL_INTB_OE);
-	test_check("CIF_CNTL.INTB_OE drives the pending source low", int0_is_low());
+	test_check("CIF_CNTL.INTB_OE drives the pending source low", ati_int0_is_low());
 	ati_mm_write(W218X_GEN_INT_STATUS, W218X_GEN_INT_STATUS_CLI_ACTIVE_STAT);
-	test_check("released while no source is pending", !int0_is_low());
+	test_check("released while no source is pending", !ati_int0_is_low());
 	test_check("CLI transfer completes", cli_complete_once());
-	test_check("pending and enabled source pulls the pin low", int0_is_low());
+	test_check("pending and enabled source pulls the pin low", ati_int0_is_low());
+	test_check("CRTC_INT_MASK hides the CLI source too", ati_int0_is_masked_by(W218X_DSP_INT_MASK_CRTC_INT_MASK));
 	ati_mm_write(W218X_GEN_INT_CNTL, 0);
-	test_check("GEN_INT_CNTL masking releases the pin", !int0_is_low());
+	test_check("GEN_INT_CNTL masking releases the pin", !ati_int0_is_low());
 	ati_mm_write(W218X_GEN_INT_CNTL, W218X_GEN_INT_CNTL_CLI_ACTIVE_INT_EN);
-	test_check("unmasking a still pending source pulls it low again", int0_is_low());
+	test_check("unmasking a still pending source pulls it low again", ati_int0_is_low());
 	ati_mm_write(W218X_CIF_CNTL, ati_mm_read(W218X_CIF_CNTL) & ~W218X_CIF_CNTL_INTB_OE);
-	test_check("clearing INTB_OE releases the pin", !int0_is_low());
+	test_check("clearing INTB_OE releases the pin", !ati_int0_is_low());
 	ati_mm_write(W218X_CIF_CNTL, ati_mm_read(W218X_CIF_CNTL) | W218X_CIF_CNTL_INTB_OE);
 	ati_mm_write(W218X_GEN_INT_STATUS, W218X_GEN_INT_STATUS_CLI_ACTIVE_STAT);
-	test_check("acknowledging the status releases the pin", !int0_is_low());
+	test_check("acknowledging the status releases the pin", !ati_int0_is_low());
 }
 
 static void int0_input_init(uint32_t pull) {
@@ -65,17 +70,17 @@ static uint32_t int0_fall_us(void) {
 static void test_int0_active_high(void) {
 	test_category("MM_INT0 output, INTERRUPT_ACTIVE_HIGH");
 	ati_mm_write(W218X_CIF_CNTL, ati_mm_read(W218X_CIF_CNTL) | W218X_CIF_CNTL_INTERRUPT_ACTIVE_HIGH);
-	test_check("nothing pending: the pin follows a pull-up", !int0_is_low());
+	test_check("nothing pending: the pin follows a pull-up", !ati_int0_is_low());
 	int0_input_init(GPIO_PDPU_PULLDOWN);
-	test_check("nothing pending: the pin follows a pull-down", int0_is_low());
+	test_check("nothing pending: the pin follows a pull-down", ati_int0_is_low());
 	test_check("CLI transfer completes", cli_complete_once());
-	test_check("a pending source drives the pin high", !int0_is_low());
+	test_check("a pending source drives the pin high", !ati_int0_is_low());
 	ati_mm_write(W218X_GEN_INT_STATUS, W218X_GEN_INT_STATUS_CLI_ACTIVE_STAT);
-	test_check("acknowledging the status releases the pin", int0_is_low());
+	test_check("acknowledging the status releases the pin", ati_int0_is_low());
 
 	int0_input_init(GPIO_PDPU_NONE);
 	test_check("CLI transfer completes", cli_complete_once());
-	test_check("a pending source drives the pin high without a pull", !int0_is_low());
+	test_check("a pending source drives the pin high without a pull", !ati_int0_is_low());
 	ati_mm_write(W218X_GEN_INT_STATUS, W218X_GEN_INT_STATUS_CLI_ACTIVE_STAT);
 	uint32_t fall_us = int0_fall_us();
 	printf("# the released pin falls after %lu us\n", fall_us);
@@ -83,9 +88,9 @@ static void test_int0_active_high(void) {
 		test_u32_in_interval(fall_us, INT0_DISCHARGE_MIN_US, INT0_DISCHARGE_TIMEOUT_US - 1));
 	ati_mm_write(W218X_CIF_IO, ati_mm_read(W218X_CIF_IO) | W218X_CIF_IO_EN_INTB_PD);
 	test_check("CLI transfer completes", cli_complete_once());
-	test_check("a pending source drives the pin high against EN_INTB_PD", !int0_is_low());
+	test_check("a pending source drives the pin high against EN_INTB_PD", !ati_int0_is_low());
 	ati_mm_write(W218X_GEN_INT_STATUS, W218X_GEN_INT_STATUS_CLI_ACTIVE_STAT);
-	test_check("EN_INTB_PD pulls the released pin low", int0_is_low());
+	test_check("EN_INTB_PD pulls the released pin low", ati_int0_is_low());
 	ati_mm_write(W218X_CIF_IO, ati_mm_read(W218X_CIF_IO) & ~W218X_CIF_IO_EN_INTB_PD);
 
 	int0_input_init(GPIO_PDPU_PULLUP);
@@ -100,7 +105,7 @@ static void test_int1_output(void) {
 	test_check("CLI transfer completes", cli_complete_once());
 	stopwatch_usleep_wd(20);
 	test_check("a GEN_INT_STATUS source does not reach MM_INT1", gpio_get(GPIO_MM_INT1));
-	test_check("the same source drives MM_INT0", int0_is_low());
+	test_check("the same source drives MM_INT0", ati_int0_is_low());
 	ati_mm_write(W218X_GEN_INT_STATUS, W218X_GEN_INT_STATUS_CLI_ACTIVE_STAT);
 }
 
@@ -117,13 +122,11 @@ static uint32_t status_events(uint32_t status_bit, uint32_t duration_us) {
 	return events;
 }
 
-static bool pending_source_drives_int0(uint32_t status_bit, uint32_t enable_bit) {
+static bool pending_source_drives_int0(uint32_t status_bit, uint32_t enable_bit, uint32_t mask) {
 	ati_mm_write(W218X_GEN_INT_CNTL, enable_bit);
-	stopwatch_usleep(20);
-	bool low = int0_is_low();
+	bool low = ati_int0_is_low() && ati_int0_is_masked_by(mask);
 	ati_mm_write(W218X_GEN_INT_STATUS, status_bit);
-	stopwatch_usleep(20);
-	bool released = !int0_is_low();
+	bool released = !ati_int0_is_low();
 	ati_mm_write(W218X_GEN_INT_CNTL, 0);
 	return low && released;
 }
@@ -161,7 +164,7 @@ static void test_crtc_sources(void) {
 		ati_mm_write(W218X_GEN_INT_STATUS, SOURCES[i].bit);
 		test_check("the next frame sets it again", wait_status(SOURCES[i].bit));
 		test_check("enabled in GEN_INT_CNTL, it drives MM_INT0 until acknowledged",
-			pending_source_drives_int0(SOURCES[i].bit, SOURCES[i].enable));
+			pending_source_drives_int0(SOURCES[i].bit, SOURCES[i].enable, W218X_DSP_INT_MASK_CRTC_INT_MASK));
 	}
 }
 
@@ -183,11 +186,72 @@ static void test_cp_sources(void) {
 	test_eq_u32("the processed ring sets GUI_IDLE", W218X_GEN_INT_STATUS_GUI_IDLE_STAT,
 		ati_mm_read(W218X_GEN_INT_STATUS) & W218X_GEN_INT_STATUS_GUI_IDLE_STAT);
 	test_check("GUI_IDLE enabled in GEN_INT_CNTL drives MM_INT0 until acknowledged",
-		pending_source_drives_int0(W218X_GEN_INT_STATUS_GUI_IDLE_STAT, W218X_GEN_INT_CNTL_GUI_IDLE_INT_EN));
+		pending_source_drives_int0(W218X_GEN_INT_STATUS_GUI_IDLE_STAT, W218X_GEN_INT_CNTL_GUI_IDLE_INT_EN,
+			W218X_DSP_INT_MASK_GUI_IDLE_INT_MASK));
 	ati_mm_write(W218X_GEN_INT_CNTL, W218X_GEN_INT_CNTL_PM4_IDLE_INT_EN);
-	test_check("PM4_IDLE enabled in GEN_INT_CNTL drives MM_INT0 while the CP is idle", int0_is_low());
+	test_check("PM4_IDLE enabled in GEN_INT_CNTL drives MM_INT0 while the CP is idle", ati_int0_is_low());
+	test_check("PM4_IDLE_INT_MASK hides it", ati_int0_is_masked_by(W218X_DSP_INT_MASK_PM4_IDLE_INT_MASK));
 	ati_mm_write(W218X_GEN_INT_CNTL, 0);
-	test_check("masking PM4_IDLE releases MM_INT0", !int0_is_low());
+	test_check("masking PM4_IDLE releases MM_INT0", !ati_int0_is_low());
+}
+
+static bool transfer_sets_i2c_status(uint8_t address, bool is_acknowledged) {
+	static const uint8_t REGISTER = 0;
+	ati_mm_write(W218X_GEN_INT_STATUS, W218X_GEN_INT_STATUS_I2C_DATA_STAT);
+	test_check_invariant("the transfer ends with the expected acknowledge",
+		camera_bus_write(address, &REGISTER, sizeof(REGISTER)) == is_acknowledged);
+	return (ati_mm_read(W218X_GEN_INT_STATUS) & W218X_GEN_INT_STATUS_I2C_DATA_STAT) != 0;
+}
+
+static void test_i2c_busy(void) {
+	uint32_t control = W218X_I2C_CNTL_0_I2C_DRIVE_EN | W218X_I2C_CNTL_0_I2C_DRIVE_SEL |
+		(I2C_SLOW_PRESCALE << W218X_I2C_CNTL_0_I2C_PRESCALE_SHIFT);
+	ati_mm_write(W218X_I2C_CNTL_0, control | W218X_I2C_CNTL_0_I2C_SOFT_RST | I2C_STATUS_MASK);
+	ati_mm_write(W218X_I2C_CNTL_0, control | I2C_STATUS_MASK);
+	ati_mm_write(W218X_I2C_DATA, ABSENT_ADDRESS << 1);
+	ati_mm_write(W218X_I2C_DATA, 0);
+	ati_mm_write(W218X_I2C_CNTL_1, (1U << W218X_I2C_CNTL_1_I2C_DATA_COUNT_SHIFT) |
+		(1U << W218X_I2C_CNTL_1_I2C_ADDR_COUNT_SHIFT) | (I2C_TIME_LIMIT << W218X_I2C_CNTL_1_I2C_TIME_LIMIT_SHIFT));
+	ati_mm_write(W218X_I2C_CNTL_0, control | W218X_I2C_CNTL_0_I2C_START | W218X_I2C_CNTL_0_I2C_STOP |
+		W218X_I2C_CNTL_0_I2C_GO);
+	uint32_t samples = 0;
+	uint32_t busy_samples = 0;
+	stopwatch_t started = stopwatch_get();
+	while (stopwatch_elapsed_us(started) < I2C_TIMEOUT_US) {
+		bool is_busy = (ati_mm_read(W218X_GEN_INT_STATUS) & W218X_GEN_INT_STATUS_I2C_BUSY) != 0;
+		if ((ati_mm_read(W218X_I2C_CNTL_0) & W218X_I2C_CNTL_0_I2C_GO) == 0)
+			break;
+		samples++;
+		busy_samples += is_busy;
+	}
+	printf("# I2C_BUSY in %lu of %lu samples with I2C_GO, I2C_CNTL_0 0x%08lX\n", busy_samples, samples,
+		ati_mm_read(W218X_I2C_CNTL_0));
+	test_check("I2C_BUSY is set while I2C_GO is set", samples >= I2C_MIN_SAMPLES && busy_samples == samples);
+	test_eq_u32("I2C_BUSY is clear after the transfer", 0,
+		ati_mm_read(W218X_GEN_INT_STATUS) & W218X_GEN_INT_STATUS_I2C_BUSY);
+}
+
+static void test_i2c_source(void) {
+	test_category("I2C source on MM_INT0");
+	uint32_t enable = W218X_GEN_INT_CNTL_I2C_DATA_INT_EN;
+	uint32_t id = 0;
+	ati_camera_start();
+	const struct camera_sensor *sensor = camera_sensor_detect(&id);
+	if (!test_check("a camera sensor answers", sensor != NULL))
+		return;
+	ati_mm_write(W218X_GEN_INT_CNTL, 0);
+	test_check("a transfer sets no status bit while the source is disabled",
+		!transfer_sets_i2c_status(sensor->address, true));
+	test_i2c_busy();
+	ati_mm_write(W218X_GEN_INT_CNTL, enable);
+	test_check("an acknowledged transfer sets the bit", transfer_sets_i2c_status(sensor->address, true));
+	test_check("it drives MM_INT0 until acknowledged",
+		pending_source_drives_int0(W218X_GEN_INT_STATUS_I2C_DATA_STAT, enable, W218X_DSP_INT_MASK_I2C_INT_MASK));
+	ati_mm_write(W218X_GEN_INT_CNTL, enable);
+	test_check("a transfer without an answer sets the bit", transfer_sets_i2c_status(ABSENT_ADDRESS, false));
+	ati_mm_write(W218X_GEN_INT_CNTL, 0);
+	ati_mm_write(W218X_GEN_INT_STATUS, W218X_GEN_INT_STATUS_I2C_DATA_STAT);
+	ati_camera_stop();
 }
 
 int main(void) {
@@ -199,6 +263,7 @@ int main(void) {
 	test_int1_output();
 	test_crtc_sources();
 	test_cp_sources();
+	test_i2c_source();
 	test_check("no read timed out", ati_read_timeouts == 0);
 	return test_finish();
 }

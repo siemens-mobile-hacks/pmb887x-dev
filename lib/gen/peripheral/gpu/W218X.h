@@ -3591,7 +3591,7 @@
 #define	W218X_SD_STATUS_UNK1										BIT(1)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SD_STATUS_CARD_DETECTED_TO_SDC0CD_PIN					BIT(2)					 // 1 while the CD pin is low (ati-sd)
 #define	W218X_SD_STATUS_UNK3										BIT(3)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_SD_STATUS_CARD_DETECTED_TO_SDC0DAT3_PIN				BIT(4)					 // 1 after DAT3 was high for 129 to 179 ms, a delay that drifts from run to run and does not follow SCLK; WP then reads low; a low CD clears it (ati-sd)
+#define	W218X_SD_STATUS_CARD_DETECTED_TO_SDC0DAT3_PIN				BIT(4)					 // 1 after DAT3 was high for 129 to 295 ms, a delay that drifts smoothly and does not follow SCLK; WP then reads low; a low CD clears it (ati-sd)
 #define	W218X_SD_STATUS_UNK5										BIT(5)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_SD_STATUS_ERR_BE_INVALID								BIT(6)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_SD_STATUS_SD_STATUS_SPARE								GENMASK(9, 7)			 // Bit 0 reads 1 from the power-up until CLR_W (ati-sd)

@@ -1,7 +1,9 @@
 #include <pmb887x.h>
 
 #include "ati/common/ati.h"
+#include "ati/common/camera.h"
 #include "ati/common/cp.h"
+#include "ati/image-path/image-path.h"
 #include "test.h"
 
 #define SCRATCH_COUNT 6U
@@ -14,6 +16,18 @@
 #define COMMAND_FIFO_ENTRIES 16U
 #define HALTED_PACKETS 16U
 #define WAIT_UNTIL_STALLING_BITS 0x000039BEU
+#define MAX_PACKET_DWORDS 0x4000U
+#define FEED_DWORDS 256U
+#define PREFETCH_DWORDS 16U
+#define PREFETCH_PACKETS 32U
+#define PENDING_PACKETS 1024U
+#define RESTART_VALUE 0x600DCAFEU
+#define IMAGE_SOURCE 0x100000U
+#define IMAGE_OUTPUT 0x110000U
+#define IMAGE_WIDTH 96U
+#define IMAGE_LINES 64U
+#define CAMERA_FRAME_TIMEOUT_US 1000000U
+#define NO_IMAGE_TIMEOUT_US 5000U
 
 static void scratch_clear(void) {
 	for (uint32_t i = 0; i < SCRATCH_COUNT; i++)
@@ -207,6 +221,44 @@ static void test_ring_wrap(void) {
 	test_eq_u32("last dword came from the ring start", 0xA0000004, ati_mm_read(W218X_SCRATCH_REG4));
 }
 
+static bool feed_ring(uint32_t first_value, uint32_t count) {
+	uint32_t sent = 0;
+	while (sent < count) {
+		uint32_t chunk = MIN(count - sent, FEED_DWORDS);
+		for (uint32_t i = 0; i < chunk; i++)
+			cp_ring_put(first_value + sent + i);
+		sent += chunk;
+		cp_ring_commit(0);
+		uint32_t wptr = ati_mm_read(W218X_CP_RB_WPTR);
+		stopwatch_t started = stopwatch_get();
+		while (ati_mm_read(W218X_CP_RB_RPTR) != wptr) {
+			if (stopwatch_elapsed_us(started) > TIMEOUT_US)
+				return false;
+		}
+		test_watchdog_serve();
+	}
+	return true;
+}
+
+static void test_longest_packets(void) {
+	test_category("Packets of 16384 dwords, four times the ring");
+	cp_ring_init();
+	scratch_clear();
+	cp_ring_put(cp_type0(W218X_SCRATCH_REG0, MAX_PACKET_DWORDS) | PM4_TYPE0_ONE_REG_WR);
+	test_check("the CP takes a type-0 body but its last dword", feed_ring(0, MAX_PACKET_DWORDS - 1));
+	test_check("it stays inside the packet", !cp_ring_commit(STALL_TIMEOUT_US));
+	test_check("the last dword completes it", feed_ring(MAX_PACKET_DWORDS - 1, 1) && cp_ring_commit(TIMEOUT_US));
+	test_eq_u32("which is written to the register", MAX_PACKET_DWORDS - 1, ati_mm_read(W218X_SCRATCH_REG0));
+
+	cp_ring_put(cp_type3(PM4_NOP, MAX_PACKET_DWORDS));
+	test_check("a NOP takes its body", feed_ring(cp_type0(W218X_SCRATCH_REG1, 1), MAX_PACKET_DWORDS));
+	cp_ring_put(cp_type0(W218X_SCRATCH_REG2, 1));
+	cp_ring_put(MAX_PACKET_DWORDS);
+	test_check("the next packet completes", cp_ring_commit(TIMEOUT_US));
+	test_eq_u32("the body is not executed", 0, ati_mm_read(W218X_SCRATCH_REG1));
+	test_eq_u32("the next packet is executed", MAX_PACKET_DWORDS, ati_mm_read(W218X_SCRATCH_REG2));
+}
+
 static void test_small_ring(void) {
 	test_category("Ring size");
 	cp_ring_init();
@@ -345,6 +397,138 @@ static void test_indirect_buffer(void) {
 		ati_mm_read(W218X_SCRATCH_REG1));
 }
 
+static void test_prefetch(void) {
+	test_category("Ring prefetch");
+	cp_restart();
+	scratch_clear();
+	ati_mm_write(W218X_CP_ME_CNTL, 0);
+	for (uint32_t i = 0; i < PREFETCH_PACKETS; i++) {
+		cp_ring_put(cp_type0(W218X_SCRATCH_REG0, 1));
+		cp_ring_put(i + 1);
+	}
+	test_check("the halted CP does not finish", !cp_ring_commit(STALL_TIMEOUT_US));
+	for (uint32_t i = 0; i < PREFETCH_PACKETS; i++)
+		ati_write32(CP_RING_BASE + 2 * i * sizeof(uint32_t), cp_type0(W218X_SCRATCH_REG1, 1));
+	ati_mm_write(W218X_CP_ME_CNTL, W218X_CP_ME_CNTL_ME_MODE);
+	test_check("the CP continues", cp_ring_commit(TIMEOUT_US));
+	test_eq_u32("the CP has read 16 dwords ahead: they run as they were", PREFETCH_DWORDS / 2,
+		ati_mm_read(W218X_SCRATCH_REG0));
+	test_eq_u32("the dwords behind them run as rewritten", PREFETCH_PACKETS, ati_mm_read(W218X_SCRATCH_REG1));
+}
+
+static bool restart_block(void) {
+	ati_mm_update(W218X_RBBM_SOFT_RESET, 0, W218X_RBBM_SOFT_RESET_SOFT_RESET_CP);
+	ati_mm_update(W218X_RBBM_SOFT_RESET, W218X_RBBM_SOFT_RESET_SOFT_RESET_CP, 0);
+	cp_ring_init();
+	ati_mm_write(W218X_CP_ME_CNTL, W218X_CP_ME_CNTL_ME_MODE);
+	cp_ring_put(cp_type0(W218X_SCRATCH_REG1, 1));
+	cp_ring_put(RESTART_VALUE);
+	return cp_ring_commit(TIMEOUT_US) && ati_mm_read(W218X_SCRATCH_REG1) == RESTART_VALUE;
+}
+
+static void put_pending_packets(void) {
+	for (uint32_t i = 0; i < PENDING_PACKETS; i++) {
+		cp_ring_put(cp_type0(W218X_SCRATCH_REG0, 1));
+		cp_ring_put(i + 1);
+	}
+}
+
+static void test_block_reset(void) {
+	test_category("SOFT_RESET_CP with packets in the ring");
+	cp_restart();
+	scratch_clear();
+	ati_mm_write(W218X_CP_ME_CNTL, 0);
+	put_pending_packets();
+	test_check("the halted CP does not finish", !cp_ring_commit(STALL_TIMEOUT_US));
+	test_check("a new ring runs after the reset, the microcode stays", restart_block());
+	test_eq_u32("the old packets are gone", 0, ati_mm_read(W218X_SCRATCH_REG0));
+
+	cp_restart();
+	scratch_clear();
+	cp_ring_put(cp_type0(W218X_WAIT_UNTIL, 1));
+	cp_ring_put(WAIT_UNTIL_NEVER);
+	put_pending_packets();
+	test_check("WAIT_UNTIL stalls the CP", !cp_ring_commit(STALL_TIMEOUT_US));
+	test_check("the reset does not end a wait of the command FIFO", !restart_block());
+
+	cp_restart();
+	scratch_clear();
+	ati_mm_write(W218X_CP_ME_CNTL, 0);
+	put_pending_packets();
+	cp_ring_commit(STALL_TIMEOUT_US);
+	cp_ring_init();
+	ati_mm_write(W218X_CP_ME_CNTL, W218X_CP_ME_CNTL_ME_MODE);
+	cp_ring_put(cp_type0(W218X_SCRATCH_REG1, 1));
+	cp_ring_put(RESTART_VALUE);
+	test_check("without the reset a busy CP does not take a new ring", !cp_ring_commit(TIMEOUT_US));
+	test_eq_u32("its packet does not run", 0, ati_mm_read(W218X_SCRATCH_REG1));
+	cp_restart();
+}
+
+static void configure_image(void) {
+	struct ati_image_path path = ati_image_get_copy(IMAGE_SOURCE, IMAGE_OUTPUT, IMAGE_WIDTH, IMAGE_LINES);
+	ati_image_path_reset();
+	ati_image_path_configure(&path);
+}
+
+static bool is_wait_stalled(uint32_t condition) {
+	cp_ring_put(cp_type0(W218X_WAIT_UNTIL, 1));
+	cp_ring_put(condition);
+	return !cp_ring_commit(NO_IMAGE_TIMEOUT_US);
+}
+
+static void test_image_waits(void) {
+	test_category("WAIT_UNTIL for an image of channel 1");
+	static const struct {
+		const char *name;
+		uint32_t condition;
+		bool is_released;
+	} CASES[] = {
+		{ "WAIT_RTDMA_VP_WRITE_IDLE", W218X_WAIT_UNTIL_WAIT_RTDMA_VP_WRITE_IDLE, true },
+		{ "UNK5", W218X_WAIT_UNTIL_UNK5, true },
+		{ "WAIT_RTDMA_VIP_WRITE_IDLE", W218X_WAIT_UNTIL_WAIT_RTDMA_VIP_WRITE_IDLE, false },
+	};
+	for (uint32_t i = 0; i < ARRAY_SIZE(CASES); i++) {
+		cp_restart();
+		configure_image();
+		printf("# %s\n", CASES[i].name);
+		test_check("stalls while no image runs", is_wait_stalled(CASES[i].condition));
+		ati_mm_write(W218X_RTDMA_VP_WR_STA_ACK, ATI_IMAGE_STATUS_ALL);
+		ati_mm_update(W218X_RTDMA_CNTL, 0, W218X_RTDMA_CNTL_START);
+		bool is_released = cp_ring_commit(TIMEOUT_US);
+		bool is_image_done = (ati_mm_read(W218X_RTDMA_VP_WR_STA_ACK) & W218X_RTDMA_VP_WR_STA_ACK_BUF0_STA) != 0;
+		test_check(CASES[i].is_released ? "the end of an image releases it" : "an image does not release it",
+			is_image_done && is_released == CASES[i].is_released);
+	}
+	cp_restart();
+}
+
+static void test_camera_wait(void) {
+	test_category("WAIT_UNTIL for a camera frame");
+	cp_restart();
+	if (!test_check("the camera starts", ati_camera_start_sensor() != NULL))
+		return;
+	ati_mm_write(W218X_VIP_V_WINDOW, (IMAGE_LINES - 1) << W218X_VIP_V_WINDOW_END_SHIFT);
+	ati_mm_write(W218X_VIP_H_WINDOW, (2 * IMAGE_WIDTH) << W218X_VIP_H_WINDOW_WIDTH_SHIFT);
+	ati_mm_write(W218X_VIP_CAPTURE_CONF, 2U << W218X_VIP_CAPTURE_CONF_BUF_MODE_SHIFT);
+	ati_mm_write(W218X_VIP_PORT_CONF, W218X_VIP_PORT_CONF_INPUT_EN);
+	ati_mm_write(W218X_RTDMA_VIP_BUF, 0);
+	ati_mm_write(W218X_RTDMA_VIP_BUF0_Y_PNTR, IMAGE_OUTPUT);
+	ati_mm_write(W218X_RTDMA_VIP_BUF_PITCH, 2 * IMAGE_WIDTH);
+	ati_mm_write(W218X_RTDMA_VIP_PLANE_SIZE,
+		((IMAGE_WIDTH - 1) << W218X_RTDMA_VIP_PLANE_SIZE_PLANE_HSIZE_SHIFT) |
+		((IMAGE_LINES - 1) << W218X_RTDMA_VIP_PLANE_SIZE_PLANE_VSIZE_SHIFT));
+	ati_mm_write(W218X_RTDMA_VIP_BLOCK_SIZE,
+		(ATI_IMAGE_BLOCK - 1) << W218X_RTDMA_VIP_BLOCK_SIZE_BLOCK_HSIZE_SHIFT);
+	test_check("WAIT_RTDMA_VIP_WRITE_IDLE stalls without a capture",
+		is_wait_stalled(W218X_WAIT_UNTIL_WAIT_RTDMA_VIP_WRITE_IDLE));
+	ati_mm_write(W218X_VIP_CAPTURE_CNTL, W218X_VIP_CAPTURE_CNTL_START);
+	test_check("a captured frame releases it", cp_ring_commit(CAMERA_FRAME_TIMEOUT_US));
+	test_check("the frame has ended", (ati_mm_read(W218X_RTDMA_VIP_STA_ACK) & W218X_RTDMA_VIP_STA_ACK_BUF0_STA) != 0);
+	ati_mm_write(W218X_VIP_CAPTURE_CNTL, 0);
+	ati_camera_stop();
+}
+
 int main(void) {
 	test_start("ATI CP ring and PM4");
 	if (!test_check("ATI answers after power-up", ati_power_on()))
@@ -365,10 +549,15 @@ int main(void) {
 	test_read_pointer_reset();
 	test_command_fifo();
 	test_ring_wrap();
+	test_longest_packets();
 	test_small_ring();
 	test_wait_for_interrupt();
 	test_wait_until_conditions();
 	test_indirect_buffer();
+	test_prefetch();
+	test_block_reset();
+	test_image_waits();
+	test_camera_wait();
 	test_check("no read timed out", ati_read_timeouts == 0);
 	return test_finish();
 }

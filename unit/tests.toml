@@ -427,13 +427,28 @@ devices = ["siemens-c81"]
 [ati-i2c-limits]
 devices = ["siemens-c81"]
 
+[ati-hang]
+devices = ["siemens-c81"]
+
+[ati-sd]
+devices = ["siemens-c81"]
+
 [ati-cp-me]
+devices = ["siemens-c81"]
+
+[ati-dma]
+devices = ["siemens-c81"]
+
+[ati-cp-registers]
 devices = ["siemens-c81"]
 
 [ati-cp-ring]
 devices = ["siemens-c81"]
 
 [ati-irq]
+devices = ["siemens-c81"]
+
+[ati-irq-media]
 devices = ["siemens-c81"]
 
 [ati-timing]
@@ -443,6 +458,27 @@ devices = ["siemens-c81"]
 devices = ["siemens-c81"]
 
 [ati-2d]
+devices = ["siemens-c81"]
+
+[ati-memory]
+devices = ["siemens-c81"]
+
+[ati-2d-geometry]
+devices = ["siemens-c81"]
+
+[ati-2d-rop]
+devices = ["siemens-c81"]
+
+[ati-2d-brush]
+devices = ["siemens-c81"]
+
+[ati-2d-registers]
+devices = ["siemens-c81"]
+
+[ati-e2-control]
+devices = ["siemens-c81"]
+
+[ati-2d-time]
 devices = ["siemens-c81"]
 
 [ati-display]

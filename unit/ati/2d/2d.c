@@ -1,65 +1,7 @@
 #include <pmb887x.h>
-#include <string.h>
 
 #include "ati/2d/2d.h"
 #include "test.h"
-
-uint16_t image[ROWS][PITCH];
-uint16_t expected[ROWS][PITCH];
-
-void surface_write(uint32_t base, uint16_t (*pixels)[PITCH]) {
-	for (uint32_t y = 0; y < ROWS; y++) {
-		for (uint32_t x = 0; x < PITCH; x += 2)
-			ati_write32(base + (y * PITCH + x) * 2, pixels[y][x] | ((uint32_t) pixels[y][x + 1] << 16));
-	}
-}
-
-void surface_read(uint32_t base, uint16_t (*pixels)[PITCH]) {
-	for (uint32_t y = 0; y < ROWS; y++) {
-		for (uint32_t x = 0; x < PITCH; x += 2) {
-			uint32_t value = ati_read(base + (y * PITCH + x) * 2);
-			pixels[y][x] = value;
-			pixels[y][x + 1] = value >> 16;
-		}
-	}
-}
-
-void gradient_source_write(uint16_t (*source)[PITCH]) {
-	for (uint32_t y = 0; y < ROWS; y++) {
-		for (uint32_t x = 0; x < PITCH; x++)
-			source[y][x] = (y << 8) | x;
-	}
-	surface_write(SOURCE, source);
-}
-
-void surface_fill(uint32_t base, uint16_t value) {
-	for (uint32_t y = 0; y < ROWS; y++) {
-		for (uint32_t x = 0; x < PITCH; x++)
-			expected[y][x] = value;
-	}
-	surface_write(base, expected);
-}
-
-void expect_rect(uint32_t x0, uint32_t y0, uint32_t width, uint32_t height, uint16_t value) {
-	for (uint32_t y = y0; y < y0 + height; y++) {
-		for (uint32_t x = x0; x < x0 + width; x++)
-			expected[y][x] = value;
-	}
-}
-
-bool surface_check(const char *name) {
-	surface_read(SURFACE, image);
-	bool equal = memcmp(image, expected, sizeof(image)) == 0;
-	if (!equal) {
-		for (uint32_t y = 0; y < ROWS; y++) {
-			printf("# row %lu:", y);
-			for (uint32_t x = 0; x < PITCH; x++)
-				printf(" %04X", image[y][x]);
-			printf("\n");
-		}
-	}
-	return test_check(name, equal);
-}
 
 void pm4_reg_write(uint32_t offset, uint32_t value) {
 	cp_ring_put(cp_type0(offset, 1));
@@ -84,15 +26,6 @@ void pm4_packet_put(enum pm4_opcode opcode, const uint32_t *body, uint32_t count
 bool paint_multi(const uint32_t *rects, uint32_t count) {
 	pm4_packet_put(PM4_PAINT_MULTI, rects, count * 2);
 	return cp_ring_commit(TIMEOUT_US);
-}
-
-bool engine_wait_idle(void) {
-	return ati_engine_wait_idle(stopwatch_get(), TIMEOUT_US);
-}
-
-void pixels_write(uint32_t base, const uint16_t *pixels, uint32_t count) {
-	for (uint32_t i = 0; i < count; i += 2)
-		ati_write32(base + i * 2, pixels[i] | ((uint32_t) pixels[i + 1] << 16));
 }
 
 int main(void) {

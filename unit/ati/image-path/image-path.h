@@ -48,6 +48,8 @@ void ati_image_jm_reset(void);
 void ati_image_path_configure(const struct ati_image_path *path);
 bool ati_image_path_run(uint32_t *elapsed_us);
 uint32_t ati_image_get_count(void);
+/* A copy of a planar 4:2:0 image, U and V follow Y in both places. */
+struct ati_image_path ati_image_get_copy(uint32_t source, uint32_t output, uint32_t width, uint32_t lines);
 /* Copies a small image from the start of the SRAM to one buffer number of the output channel. */
 bool ati_image_finish_buffer(uint32_t buffer, uint32_t output);
 void ati_image_load_flat_table(enum ati_jpeg_table table, uint32_t reciprocal);

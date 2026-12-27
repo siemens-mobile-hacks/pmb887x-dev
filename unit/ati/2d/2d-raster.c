@@ -822,11 +822,12 @@ static void brush_fill(uint32_t type, uint32_t origin_x, uint32_t origin_y) {
 	test_check("engine becomes idle", engine_wait_idle());
 }
 
-static void expect_brush(bool transparent, uint32_t origin_x, uint32_t origin_y) {
+static void expect_brush(bool transparent, bool is_lsb_first, uint32_t origin_x, uint32_t origin_y) {
 	for (uint32_t y = 0; y < 8; y++) {
 		for (uint32_t x = 0; x < 16; x++) {
 			uint8_t row = BRUSH_ROWS[(y + origin_y) % 8];
-			bool set = (row << ((x + origin_x) % 8)) & 0x80;
+			uint32_t column = (x + origin_x) % 8;
+			bool set = (row >> (is_lsb_first ? column : 7 - column)) & 1;
 			if (set) {
 				expected[y][x] = BRUSH_FRGD;
 			} else {
@@ -839,14 +840,18 @@ static void expect_brush(bool transparent, uint32_t origin_x, uint32_t origin_y)
 void test_brush(void) {
 	test_category("8x8 mono brush");
 	brush_fill(W218X_DP_GUI_MASTER_CNTL_GMC_BRUSH_DATATYPE_8x8MONOOPA, 0, 0);
-	expect_brush(false, 0, 0);
+	expect_brush(false, false, 0, 0);
 	surface_check("opaque brush: one dword per row, low byte MSB first, frgd/bkgd colours, repeats every 8 pixels");
 	brush_fill(W218X_DP_GUI_MASTER_CNTL_GMC_BRUSH_DATATYPE_8x8MONOTRA, 0, 0);
-	expect_brush(true, 0, 0);
+	expect_brush(true, false, 0, 0);
 	surface_check("transparent brush leaves background pixels untouched");
 	brush_fill(W218X_DP_GUI_MASTER_CNTL_GMC_BRUSH_DATATYPE_8x8MONOOPA, 3, 2);
-	expect_brush(false, 3, 2);
+	expect_brush(false, false, 3, 2);
 	surface_check("BRUSH_Y_X shifts the pattern origin");
+	brush_fill(W218X_DP_GUI_MASTER_CNTL_GMC_BRUSH_DATATYPE_8x8MONOOPA |
+		W218X_DP_GUI_MASTER_CNTL_GMC_BYTE_PIX_ORDER, 0, 0);
+	expect_brush(false, true, 0, 0);
+	surface_check("GMC_BYTE_PIX_ORDER = 1: LSB first");
 }
 
 void test_pm4_trans_bitblt(void) {

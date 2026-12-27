@@ -8,7 +8,6 @@
 #define WATERMARK 8U
 #define SMALL_WIDTH 32U
 #define SMALL_LINES 16U
-#define SMALL_PLANE_BYTES 0x400U
 #define TABLE_WORDS 16U
 #define HASH_START 2166136261U
 #define HASH_MULTIPLIER 16777619U
@@ -97,29 +96,35 @@ uint32_t ati_image_get_count(void) {
 		W218X_RTDMA_VP_WR_STA_ACK_FRAME_COUNT_SHIFT;
 }
 
-bool ati_image_finish_buffer(uint32_t buffer, uint32_t output) {
-	struct ati_image_channel source = {
+struct ati_image_path ati_image_get_copy(uint32_t source, uint32_t output, uint32_t width, uint32_t lines) {
+	uint32_t pixels = width * lines;
+	struct ati_image_channel channel = {
 		.config = W218X_RTDMA_VP_WR_BUF_NUM_OF_PLANES_PLANAR | W218X_RTDMA_VP_WR_BUF_BUF_FORMAT_YUV420,
-		.y = ATI_SRAM_BASE,
-		.u = ATI_SRAM_BASE + SMALL_PLANE_BYTES,
-		.v = ATI_SRAM_BASE + 2 * SMALL_PLANE_BYTES,
-		.pitch = SMALL_WIDTH,
-		.width = SMALL_WIDTH,
-		.lines = SMALL_LINES,
+		.y = source,
+		.u = source + pixels,
+		.v = source + pixels * 5 / 4,
+		.pitch = width,
+		.width = width,
+		.lines = lines,
 		.block_width = ATI_IMAGE_BLOCK,
 		.block_lines = ATI_IMAGE_BLOCK,
 	};
 	struct ati_image_path path = {
 		.control = W218X_JM_CONTROL_JM_CTL_MODE_JPEG_PREVIEW,
-		.width = SMALL_WIDTH,
-		.lines = SMALL_LINES,
-		.source = source,
-		.output = source,
+		.width = width,
+		.lines = lines,
+		.source = channel,
+		.output = channel,
 	};
-	path.output.config |= buffer << W218X_RTDMA_VP_WR_BUF_START_BUF_SHIFT;
 	path.output.y = output;
-	path.output.u = output + SMALL_PLANE_BYTES;
-	path.output.v = output + 2 * SMALL_PLANE_BYTES;
+	path.output.u = output + pixels;
+	path.output.v = output + pixels * 5 / 4;
+	return path;
+}
+
+bool ati_image_finish_buffer(uint32_t buffer, uint32_t output) {
+	struct ati_image_path path = ati_image_get_copy(ATI_SRAM_BASE, output, SMALL_WIDTH, SMALL_LINES);
+	path.output.config |= buffer << W218X_RTDMA_VP_WR_BUF_START_BUF_SHIFT;
 	ati_image_path_configure(&path);
 	uint32_t elapsed_us;
 	return ati_image_path_run(&elapsed_us);

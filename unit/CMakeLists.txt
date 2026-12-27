@@ -230,12 +230,45 @@ add_peripheral_test(
 	camera/ov9650.c
 	camera/mt9m111.c
 )
+add_peripheral_test(ati-hang ati/2d/hang.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-sd ati/sd/sd.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-cp-me ati/cp-me/cp-me.c ati/common/cp.c ati/common/ati.c ati/common/ati-board.c)
-add_peripheral_test(ati-cp-ring ati/cp-ring/cp-ring.c ati/common/cp.c ati/common/ati.c ati/common/ati-board.c)
-add_peripheral_test(ati-irq ati/irq/irq.c ati/common/cp.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-dma ati/dma/dma.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-cp-registers ati/cp-ring/registers.c ati/common/cp.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(
+	ati-cp-ring
+	ati/cp-ring/cp-ring.c
+	ati/image-path/image-path.c
+	ati/common/cp.c
+	ati/common/ati.c
+	ati/common/ati-board.c
+	ati/common/camera.c
+	camera/camera-sensor.c
+	camera/ov9650.c
+	camera/mt9m111.c
+)
+add_peripheral_test(
+	ati-irq
+	ati/irq/irq.c
+	ati/common/cp.c
+	ati/common/camera.c
+	ati/common/ati.c
+	ati/common/ati-board.c
+	camera/camera-sensor.c
+	camera/ov9650.c
+	camera/mt9m111.c
+)
+add_peripheral_test(ati-irq-media ati/irq/media-sources.c ati/image-path/image-path.c ati/common/panel-stream.c ati/common/camera.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-timing ati/timing/timing.c ati/common/cp.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-timer ati/timing/timer.c ati/common/ati.c ati/common/ati-board.c)
-add_peripheral_test(ati-2d ati/2d/2d.c ati/2d/2d-raster.c ati/2d/2d-blit.c ati/2d/2d-e2.c ati/2d/2d-queue.c ati/2d/2d-pm4.c ati/common/cp.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-2d ati/2d/2d.c ati/2d/2d-surface.c ati/2d/2d-raster.c ati/2d/2d-blit.c ati/2d/2d-e2.c ati/2d/2d-queue.c ati/2d/2d-pm4.c ati/common/cp.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-memory ati/memory/memory.c ati/image-path/image-path.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-2d-geometry ati/2d/2d-geometry.c ati/2d/2d-surface.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-2d-rop ati/2d/rop.c ati/2d/2d-surface.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-2d-brush ati/2d/brush.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-2d-registers ati/2d/2d-registers.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-e2-control ati/2d/e2-control.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-2d-time ati/timing/2d-time.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-display ati/display/display.c ati/common/cp.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-cli ati/cli/cli.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-bypass ati/bypass/bypass.c ati/common/ati.c ati/common/ati-board.c)

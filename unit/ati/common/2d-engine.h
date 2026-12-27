@@ -70,6 +70,11 @@ static inline uint32_t ati_2d_dst_size(uint32_t width, uint32_t height) {
 	return (width << W218X_DST_WIDTH_HEIGHT_DST_WIDTH_B0_SHIFT) | (height << W218X_DST_WIDTH_HEIGHT_DST_HEIGHT_SHIFT);
 }
 
+static inline void ati_2d_reset(void) {
+	ati_mm_write(W218X_RBBM_SOFT_RESET, W218X_RBBM_SOFT_RESET_SOFT_RESET_E2);
+	ati_mm_write(W218X_RBBM_SOFT_RESET, 0);
+}
+
 static inline void ati_2d_patcopy_start(
 	uint32_t gmc,
 	uint32_t surface,
