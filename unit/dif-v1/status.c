@@ -18,6 +18,7 @@
 #define ALL_REQUESTS (DIF_RIS_TX | DIF_RIS_RX | DIF_RIS_ERR)
 #define ERROR_FLAGS (DIF_CON_TE | DIF_CON_RE | DIF_CON_PE | DIF_CON_BE)
 #define RX_FIFO_CONTROL (DIF_RXFCON_RXFEN | (TRIGGER_LEVEL << DIF_RXFCON_RXFITL_SHIFT))
+#define TX_TRANSPARENT (DIF_TXFCON_TXFEN | DIF_TXFCON_TXTMEN)
 #define TX_FIFO_CONTROL (DIF_TXFCON_TXFEN | (TRIGGER_LEVEL << DIF_TXFCON_TXFITL_SHIFT))
 
 struct request_event {
@@ -133,6 +134,12 @@ static void test_flag_commands(void) {
 		test_eq_u32("set command sets only its flag", CASES[i].flag, DIF_CON & ERROR_FLAGS);
 		DIF_WHBCON = CASES[i].clear;
 		test_eq_u32("clear command clears its flag", 0, DIF_CON & ERROR_FLAGS);
+		DIF_WHBCON = CASES[i].set | CASES[i].clear;
+		test_eq_u32("set and clear together keep a clear flag", 0, DIF_CON & ERROR_FLAGS);
+		DIF_WHBCON = CASES[i].set;
+		DIF_WHBCON = CASES[i].set | CASES[i].clear;
+		test_eq_u32("set and clear together keep a set flag", CASES[i].flag, DIF_CON & ERROR_FLAGS);
+		DIF_WHBCON = CASES[i].clear;
 	}
 	test_eq_u32("flag commands raise no request", 0, DIF_RIS & ALL_REQUESTS);
 }
@@ -191,6 +198,73 @@ static void test_tx_fifo_overflow(bool is_enabled) {
 		check_fifo_order(words + 1, 0x200, TX_FIFO_SIZE);
 }
 
+static void test_buffer_overwrite(void) {
+	test_category("TB overwrite without FIFO, TEN set");
+	start_dif(DIF_CON_TEN, SLOW_RELOAD, RX_FIFO_CONTROL, 0);
+	DIF_TB = 0x1111;
+	stopwatch_usleep_wd(2 * SLOW_BIT_US);
+	DIF_TB = 0x2222;
+	DIF_TB = 0x3333;
+	test_eq_u32("overwrite sets no flag", 0, DIF_CON & ERROR_FLAGS);
+	test_eq_u32("overwrite raises no ERR", 0, DIF_RIS & DIF_RIS_ERR);
+	stopwatch_usleep_wd(3 * WORD_BITS * SLOW_BIT_US);
+	test_eq_u32("two words are sent", 2, get_rx_level());
+	test_eq_u32("the first word", 0x1111, DIF_RB);
+	test_eq_u32("the last written word", 0x3333, DIF_RB);
+}
+
+static void test_disabled_write(void) {
+	test_category("TB writes while DIF is disabled");
+	start_dif(0, FAST_RELOAD, RX_FIFO_CONTROL, 0);
+	DIF_CON &= ~DIF_CON_EN;
+	DIF_TB = 0x1111;
+	DIF_CON |= DIF_CON_EN;
+	stopwatch_usleep_wd(SETTLE_US);
+	test_eq_u32("without FIFO enabling DIF sends nothing", 0, get_rx_level());
+	transfer_word(0x2222);
+	test_eq_u32("without FIFO the next write sends one word", 1, get_rx_level());
+	test_eq_u32("the word written while enabled", 0x2222, DIF_RB);
+
+	start_dif(0, FAST_RELOAD, RX_FIFO_CONTROL, TX_FIFO_CONTROL);
+	DIF_CON &= ~DIF_CON_EN;
+	for (uint32_t i = 0; i < 3; i++)
+		DIF_TB = 0x100 + i;
+	DIF_CON |= DIF_CON_EN;
+	stopwatch_usleep_wd(SETTLE_US);
+	test_eq_u32("enabling DIF keeps the words in TX FIFO", 3, get_tx_level());
+	transfer_word(0x103);
+	test_eq_u32("a write to a waiting TX FIFO starts no transfer", 4, get_tx_level());
+	DIF_TXFCON |= DIF_TXFCON_TXFLU;
+	transfer_word(0x200);
+	test_eq_u32("a write after the flush is sent", 1, get_rx_level());
+	test_eq_u32("the word written after the flush", 0x200, DIF_RB);
+}
+
+static void test_disable_during_word(void) {
+	test_category("DIF disabled during a word without FIFO");
+	start_dif(0, SLOW_RELOAD, RX_FIFO_CONTROL, 0);
+	DIF_TB = 0x1111;
+	stopwatch_usleep_wd(2 * SLOW_BIT_US);
+	DIF_TB = 0x2222;
+	DIF_CON &= ~DIF_CON_EN;
+	stopwatch_usleep_wd(2 * WORD_BITS * SLOW_BIT_US);
+	DIF_CON |= DIF_CON_EN;
+	stopwatch_usleep_wd(2 * WORD_BITS * SLOW_BIT_US);
+	test_eq_u32("neither word is received", 0, get_rx_level());
+	DIF_TB = 0x3333;
+	stopwatch_usleep_wd(3 * WORD_BITS * SLOW_BIT_US);
+	test_eq_u32("the next write sends one word", 1, get_rx_level());
+	test_eq_u32("the word written after enabling", 0x3333, DIF_RB);
+}
+
+static void test_repeated_read(void) {
+	test_category("Second read of a word without FIFO");
+	start_dif(0, FAST_RELOAD, 0, 0);
+	transfer_word(0x1111);
+	test_eq_u32("RB returns the word", 0x1111, DIF_RB);
+	test_eq_u32("RB returns the same word again", 0x1111, DIF_RB);
+}
+
 static void test_empty_read(void) {
 	static const struct {
 		const char *name;
@@ -211,7 +285,7 @@ static void test_empty_read(void) {
 		stopwatch_usleep_wd(SETTLE_US);
 		printf("# %s\n", CASES[i].name);
 		test_eq_u32("RE flag", CASES[i].flags, DIF_CON & ERROR_FLAGS);
-		test_eq_u32("ERR request", CASES[i].requests, DIF_RIS & DIF_RIS_ERR);
+		test_eq_u32("requests", CASES[i].requests, DIF_RIS & ALL_REQUESTS);
 	}
 }
 
@@ -265,7 +339,7 @@ static void test_transparent_requests(void) {
 	static const uint32_t READ_REQUESTS[] = { DIF_RIS_RX, DIF_RIS_RX, 0 };
 
 	test_category("Requests in transparent mode");
-	start_dif(0, SLOW_RELOAD, DIF_RXFCON_RXFEN | DIF_RXFCON_RXTMEN, DIF_TXFCON_TXFEN | DIF_TXFCON_TXTMEN);
+	start_dif(0, SLOW_RELOAD, DIF_RXFCON_RXFEN | DIF_RXFCON_RXTMEN, TX_TRANSPARENT);
 	uint32_t enable_requests = take_requests(ALL_REQUESTS);
 	for (uint32_t i = 0; i < ARRAY_SIZE(READ_REQUESTS); i++) {
 		DIF_TB = i;
@@ -288,7 +362,7 @@ static void test_tx_transparent_fill(void) {
 	uint32_t requests[TX_FIFO_SIZE];
 
 	test_category("TX requests while a transparent FIFO fills");
-	start_dif(0, SLOW_RELOAD, 0, DIF_TXFCON_TXFEN | DIF_TXFCON_TXTMEN);
+	start_dif(0, SLOW_RELOAD, 0, TX_TRANSPARENT);
 	DIF_TB = 0;
 	stopwatch_usleep_wd(2 * SLOW_BIT_US);
 	take_requests(DIF_RIS_TX);
@@ -313,6 +387,34 @@ static void test_tx_transparent_fill(void) {
 	test_eq_u32("flushing TX FIFO raises TX", DIF_RIS_TX, flush_requests);
 }
 
+static void test_tx_control_requests(void) {
+	static const struct tx_control_case {
+		const char *name;
+		uint32_t before;
+		uint32_t control;
+		uint32_t requests;
+	} CASES[] = {
+		{ "FIFO enabled", 0, DIF_TXFCON_TXFEN, 0 },
+		{ "FIFO flushed", DIF_TXFCON_TXFEN, DIF_TXFCON_TXFEN | DIF_TXFCON_TXFLU, 0 },
+		{ "FIFO enabled and flushed", 0, DIF_TXFCON_TXFEN | DIF_TXFCON_TXFLU, 0 },
+		{ "disabled FIFO flushed", 0, DIF_TXFCON_TXFLU, 0 },
+		{ "transparent FIFO enabled", 0, TX_TRANSPARENT, DIF_RIS_TX },
+		{ "transparent FIFO enabled and flushed", 0, TX_TRANSPARENT | DIF_TXFCON_TXFLU, DIF_RIS_TX },
+		{ "transparent FIFO unchanged", TX_TRANSPARENT, TX_TRANSPARENT, 0 },
+		{ "FIFO made transparent", DIF_TXFCON_TXFEN, TX_TRANSPARENT, 0 },
+		{ "FIFO made normal and flushed", TX_TRANSPARENT, DIF_TXFCON_TXFEN | DIF_TXFCON_TXFLU, DIF_RIS_TX },
+	};
+
+	test_category("TX request after a TXFCON write");
+	for (uint32_t i = 0; i < ARRAY_SIZE(CASES); i++) {
+		start_dif(0, FAST_RELOAD, 0, 0);
+		DIF_TXFCON = CASES[i].before;
+		take_requests(ALL_REQUESTS);
+		DIF_TXFCON = CASES[i].control;
+		test_eq_u32(CASES[i].name, CASES[i].requests, DIF_RIS & ALL_REQUESTS);
+	}
+}
+
 int main(void) {
 	test_start("DIFv1 error flag and request test");
 	test_receive_error_flag();
@@ -321,11 +423,16 @@ int main(void) {
 	test_rx_fifo_overflow(true);
 	test_tx_fifo_overflow(false);
 	test_tx_fifo_overflow(true);
+	test_buffer_overwrite();
+	test_disabled_write();
+	test_disable_during_word();
+	test_repeated_read();
 	test_empty_read();
 	test_word_requests();
 	test_fifo_requests();
 	test_transparent_requests();
 	test_tx_transparent_fill();
+	test_tx_control_requests();
 	return test_finish();
 }
 

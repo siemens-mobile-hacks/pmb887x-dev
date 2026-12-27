@@ -9,9 +9,13 @@
 
 #define DIF_DMA_WAIT_ITERATIONS 300000
 #define DIF_DMA_ITEMS 256
+#define DIF_DMA_SETTLE_US 200
 #define DIF_DMA_TX_CHANNEL 4
 #define DIF_DMA_RX_CHANNEL 5
 #define DIF_DMA_CHANNELS (BIT(DIF_DMA_TX_CHANNEL) | BIT(DIF_DMA_RX_CHANNEL))
+#define DIF_SLOW_RELOAD 999
+#define DIF_TX_FIFO_WORDS 32
+#define RX_FIFO_CONTROL (DIF_RXFCON_RXFEN | (1 << DIF_RXFCON_RXFITL_SHIFT))
 
 struct dma_lli {
 	uint32_t source;
@@ -359,6 +363,162 @@ static void test_irqs(void) {
 	check_dma_postconditions();
 }
 
+static void start_dma_channel(uint32_t channel, uint32_t words) {
+	uint32_t control = (
+		words | DMAC_CH_CONTROL_SB_SIZE_SZ_1 | DMAC_CH_CONTROL_DB_SIZE_SZ_1 |
+		DMAC_CH_CONTROL_S_WIDTH_WORD | DMAC_CH_CONTROL_D_WIDTH_WORD
+	);
+
+	DMAC_CONFIG = DMAC_CONFIG_ENABLE;
+	DMAC_SYNC = 0;
+	DMAC_CH_CONFIG(channel) = 0;
+	DMAC_CH_LLI(channel) = 0;
+	if (channel == DIF_DMA_TX_CHANNEL) {
+		dmac_request_select(DIF_DMA_TX_REQUEST, DIF_DMA_TX_SELECT);
+		DMAC_CH_SRC_ADDR(channel) = (uint32_t) source16;
+		DMAC_CH_DST_ADDR(channel) = (uint32_t) &DIF_TB;
+		DMAC_CH_CONTROL(channel) = control | DIF_DMA_TX_AHB | DMAC_CH_CONTROL_SI;
+		DMAC_CH_CONFIG(channel) = (
+			(DIF_DMA_TX_REQUEST << DMAC_CH_CONFIG_DST_PERIPH_SHIFT) | DMAC_CH_CONFIG_FLOW_CTRL_MEM2PER |
+			DMAC_CH_CONFIG_ENABLE
+		);
+	} else {
+		dmac_request_select(DIF_DMA_RX_REQUEST, DIF_DMA_RX_SELECT);
+		DMAC_CH_SRC_ADDR(channel) = (uint32_t) &DIF_RB;
+		DMAC_CH_DST_ADDR(channel) = (uint32_t) destination16;
+		DMAC_CH_CONTROL(channel) = control | DIF_DMA_RX_AHB | DMAC_CH_CONTROL_DI;
+		DMAC_CH_CONFIG(channel) = (
+			(DIF_DMA_RX_REQUEST << DMAC_CH_CONFIG_SRC_PERIPH_SHIFT) | DMAC_CH_CONFIG_FLOW_CTRL_PER2MEM |
+			DMAC_CH_CONFIG_ENABLE
+		);
+	}
+}
+
+static uint32_t get_dma_words_left(uint32_t channel) {
+	stopwatch_usleep_wd(DIF_DMA_SETTLE_US);
+	return DMAC_CH_CONTROL(channel) & DMAC_CH_CONTROL_TRANSFER_SIZE;
+}
+
+static void stop_dma_channel(uint32_t channel) {
+	DIF_DMAE = 0;
+	DMAC_CH_CONFIG(channel) = 0;
+}
+
+static void test_software_requests(void) {
+	test_category("DMA requests from ISR");
+	dif_v1_configure(16, RX_FIFO_CONTROL, 0, 0);
+	DIF_DMAE = DIF_DMAE_RX;
+	start_dma_channel(DIF_DMA_RX_CHANNEL, 4);
+	test_eq_u32("an empty RX FIFO requests nothing", 4, get_dma_words_left(DIF_DMA_RX_CHANNEL));
+	DIF_ISR = DIF_ISR_RX;
+	test_eq_u32("ISR.RX requests one transfer", 3, get_dma_words_left(DIF_DMA_RX_CHANNEL));
+	DIF_ISR = DIF_ISR_RX;
+	test_eq_u32("ISR.RX with RIS.RX set requests again", 2, get_dma_words_left(DIF_DMA_RX_CHANNEL));
+	DIF_ICR = DIF_ICR_RX;
+	test_eq_u32("ICR.RX requests nothing", 2, get_dma_words_left(DIF_DMA_RX_CHANNEL));
+	stop_dma_channel(DIF_DMA_RX_CHANNEL);
+
+	dif_v1_configure(16, RX_FIFO_CONTROL, 0, 0);
+	DIF_ISR = DIF_ISR_RX;
+	DIF_DMAE = DIF_DMAE_RX;
+	start_dma_channel(DIF_DMA_RX_CHANNEL, 4);
+	test_eq_u32("ISR.RX before DMAE requests nothing", 4, get_dma_words_left(DIF_DMA_RX_CHANNEL));
+	DIF_ISR = DIF_ISR_RX;
+	test_eq_u32("ISR.RX after DMAE requests one transfer", 3, get_dma_words_left(DIF_DMA_RX_CHANNEL));
+	stop_dma_channel(DIF_DMA_RX_CHANNEL);
+}
+
+static void raise_rx_dma_request(void) {
+	dif_v1_configure(16, RX_FIFO_CONTROL, 0, 0);
+	DIF_DMAE = DIF_DMAE_RX;
+	DIF_ISR = DIF_ISR_RX;
+}
+
+static void check_waiting_rx_request(const char *name, uint32_t words_left) {
+	start_dma_channel(DIF_DMA_RX_CHANNEL, 4);
+	test_eq_u32(name, words_left, get_dma_words_left(DIF_DMA_RX_CHANNEL));
+	stop_dma_channel(DIF_DMA_RX_CHANNEL);
+}
+
+static void test_waiting_requests(void) {
+	test_category("ISR requests before the DMA channel starts");
+	raise_rx_dma_request();
+	check_waiting_rx_request("the request waits for the channel", 3);
+
+	raise_rx_dma_request();
+	DIF_ISR = DIF_ISR_RX;
+	check_waiting_rx_request("two ISR.RX writes make one request", 3);
+
+	raise_rx_dma_request();
+	DIF_ICR = DIF_ICR_RX;
+	check_waiting_rx_request("ICR.RX keeps the request", 3);
+
+	raise_rx_dma_request();
+	DIF_DMAE = 0;
+	DIF_DMAE = DIF_DMAE_RX;
+	check_waiting_rx_request("clearing DMAE.RX drops the request", 4);
+}
+
+static void test_constant_requests(void) {
+	static const struct constant_request_case {
+		const char *name;
+		uint32_t rx_control;
+		uint32_t tx_control;
+		const char *tx_name;
+		const char *rx_name;
+	} CASES[] = {
+		{
+			"DMA requests without FIFO", 0, 0,
+			"TX is requested with TB full", "RX is requested with RB empty"
+		},
+		{
+			"DMA requests in transparent mode",
+			DIF_RXFCON_RXFEN | DIF_RXFCON_RXTMEN, DIF_TXFCON_TXFEN | DIF_TXFCON_TXTMEN,
+			"TX is requested with TX FIFO full", "RX is requested with RX FIFO empty"
+		},
+	};
+
+	for (uint32_t i = 0; i < ARRAY_SIZE(CASES); i++) {
+		test_category(CASES[i].name);
+		dif_v1_configure(16, CASES[i].rx_control, CASES[i].tx_control, 0);
+		DIF_BR = DIF_SLOW_RELOAD;
+		DIF_DMAE = DIF_DMAE_TX;
+		start_dma_channel(DIF_DMA_TX_CHANNEL, 2 * DIF_TX_FIFO_WORDS);
+		test_eq_u32(CASES[i].tx_name, 0, get_dma_words_left(DIF_DMA_TX_CHANNEL));
+		stop_dma_channel(DIF_DMA_TX_CHANNEL);
+
+		dif_v1_configure(16, CASES[i].rx_control, CASES[i].tx_control, 0);
+		DIF_DMAE = DIF_DMAE_RX;
+		start_dma_channel(DIF_DMA_RX_CHANNEL, 4);
+		test_eq_u32(CASES[i].rx_name, 0, get_dma_words_left(DIF_DMA_RX_CHANNEL));
+		stop_dma_channel(DIF_DMA_RX_CHANNEL);
+	}
+}
+
+static void test_disabled_dif(void) {
+	uint32_t words = 8;
+	uint32_t trigger = 2;
+	uint32_t filled = trigger + 1;
+
+	test_category("DMA requests while DIF is disabled");
+	dif_v1_configure(16, 0, 0, 0);
+	DIF_CON &= ~DIF_CON_EN;
+	DIF_DMAE = DIF_DMAE_TX;
+	start_dma_channel(DIF_DMA_TX_CHANNEL, words);
+	test_eq_u32("without FIFO TX is requested for every word", 0, get_dma_words_left(DIF_DMA_TX_CHANNEL));
+	stop_dma_channel(DIF_DMA_TX_CHANNEL);
+
+	dif_v1_configure(16, 0, DIF_TXFCON_TXFEN | (trigger << DIF_TXFCON_TXFITL_SHIFT), 0);
+	DIF_CON &= ~DIF_CON_EN;
+	DIF_DMAE = DIF_DMAE_TX;
+	start_dma_channel(DIF_DMA_TX_CHANNEL, words);
+	test_eq_u32("TX is requested at the trigger level", words - filled, get_dma_words_left(DIF_DMA_TX_CHANNEL));
+	DIF_ISR = DIF_ISR_TX;
+	test_eq_u32("ISR.TX requests one more transfer", words - filled - 1, get_dma_words_left(DIF_DMA_TX_CHANNEL));
+	test_eq_u32("TX FIFO keeps the words", (filled + 1) << DIF_FSTAT_TXFFL_SHIFT, DIF_FSTAT & DIF_FSTAT_TXFFL);
+	stop_dma_channel(DIF_DMA_TX_CHANNEL);
+}
+
 int dif_v1_dma_test(void) {
 	test_start("DIFv1 DMA");
 	DIF_CLC = 1 << MOD_CLC_RMC_SHIFT;
@@ -371,6 +531,10 @@ int dif_v1_dma_test(void) {
 	test_conversion();
 	test_repeated_transfers();
 	test_irqs();
+	test_software_requests();
+	test_waiting_requests();
+	test_constant_requests();
+	test_disabled_dif();
 	return test_finish();
 }
 
