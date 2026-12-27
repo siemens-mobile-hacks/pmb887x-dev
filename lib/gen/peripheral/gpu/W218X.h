@@ -3338,10 +3338,10 @@
 #define	W218X_VIP_CAPTURE_CONF										0x0814
 #define	W218X_VIP_CAPTURE_CONF_ONE_FRAME							BIT(0)					 // Capture one frame, then the channel goes idle (ati-vip)
 #define	W218X_VIP_CAPTURE_CONF_FIELD_MODE							BIT(1)					 // With ONE_FRAME the channel becomes idle only when the next frame starts (ati-vip-window)
-#define	W218X_VIP_CAPTURE_CONF_START_FIELD							BIT(2)					 // Marvin map; writable on the W2182
-#define	W218X_VIP_CAPTURE_CONF_BUF_MODE								GENMASK(4, 3)			 // Marvin map; writable on the W2182
+#define	W218X_VIP_CAPTURE_CONF_START_FIELD							BIT(2)					 // Alone it lets no frame of a progressive sensor arrive (ati-vip-window)
+#define	W218X_VIP_CAPTURE_CONF_BUF_MODE								GENMASK(4, 3)			 // Order of the stream (ati-vip-port): 0 camera bytes, 1 blocks of Y and Cb/Cr pairs, 2 and 3 blocks of Y, Cb and Cr; a line may end with a shorter block
 #define	W218X_VIP_CAPTURE_CONF_BUF_MODE_SHIFT						3
-#define	W218X_VIP_CAPTURE_CONF_DECIMATION							GENMASK(7, 5)			 // Part of the pixels and of the lines that stays, the same for both axes, applies at once (ati-vip-window); 6 and 7 keep all
+#define	W218X_VIP_CAPTURE_CONF_DECIMATION							GENMASK(7, 5)			 // Part of the pixels and of the lines that stays, the same for both axes, applies at once (ati-vip-window); 6 and 7 keep all; KEEP_1_OF_2 averages two pixels, the others drop the last one; two pixels share their average chroma (ati-vip-port)
 #define	W218X_VIP_CAPTURE_CONF_DECIMATION_SHIFT						5
 #define	W218X_VIP_CAPTURE_CONF_DECIMATION_OFF						0x0
 #define	W218X_VIP_CAPTURE_CONF_DECIMATION_KEEP_2_OF_3				0x20
@@ -3349,8 +3349,8 @@
 #define	W218X_VIP_CAPTURE_CONF_DECIMATION_KEEP_1_OF_2				0x60
 #define	W218X_VIP_CAPTURE_CONF_DECIMATION_KEEP_6_OF_7				0x80
 #define	W218X_VIP_CAPTURE_CONF_DECIMATION_KEEP_8_OF_9				0xA0
-#define	W218X_VIP_CAPTURE_CONF_SHORTEN_ODD_LINES					BIT(8)					 // Every second line keeps half of its pixels with BUF_MODE 1 and 2, none but at most 16 pixels at the frame end with 3, all with 0 (ati-vip-window)
-#define	W218X_VIP_CAPTURE_CONF_FRAME_DECIMATION						GENMASK(10, 9)			 // Part of the frames that stays (C81v51 a03f2ce4)
+#define	W218X_VIP_CAPTURE_CONF_SHORTEN_ODD_LINES					BIT(8)					 // Every second line has only luma with BUF_MODE 1 and 2 (the first one with V_DECIMATION KEEP_2_OF_3), repeats the last 4 luma bytes of the line before with 3, is whole with 0 (ati-vip-port, ati-vip-window)
+#define	W218X_VIP_CAPTURE_CONF_FRAME_DECIMATION						GENMASK(10, 9)			 // One frame of 1, 2, 3 or 6 arrives (ati-vip-window)
 #define	W218X_VIP_CAPTURE_CONF_FRAME_DECIMATION_SHIFT				9
 #define	W218X_VIP_CAPTURE_CONF_SEPARATE_DECIMATION					BIT(11)					 // V_DECIMATION, H_HALVE and H_DECIMATION replace DECIMATION (ati-vip-window)
 #define	W218X_VIP_CAPTURE_CONF_V_DECIMATION							GENMASK(14, 12)			 // Part of the lines that stays with SEPARATE_DECIMATION (ati-vip-window)
@@ -3361,9 +3361,9 @@
 #define	W218X_VIP_CAPTURE_CONF_V_DECIMATION_KEEP_1_OF_2				0x3000
 #define	W218X_VIP_CAPTURE_CONF_V_DECIMATION_KEEP_6_OF_7				0x4000
 #define	W218X_VIP_CAPTURE_CONF_V_DECIMATION_KEEP_8_OF_9				0x5000
-#define	W218X_VIP_CAPTURE_CONF_H_HALVE								GENMASK(16, 15)			 // 3 keeps every second pixel before H_DECIMATION (ati-vip-window)
+#define	W218X_VIP_CAPTURE_CONF_H_HALVE								GENMASK(16, 15)			 // 3 averages two pixels before H_DECIMATION (ati-vip-window); with 1 and 2 no frame arrives
 #define	W218X_VIP_CAPTURE_CONF_H_HALVE_SHIFT						15
-#define	W218X_VIP_CAPTURE_CONF_H_DECIMATION							GENMASK(19, 17)			 // Part of the pixels that stays with SEPARATE_DECIMATION (ati-vip-window)
+#define	W218X_VIP_CAPTURE_CONF_H_DECIMATION							GENMASK(19, 17)			 // Part of the pixels that stays with SEPARATE_DECIMATION (ati-vip-window); 3 keeps all
 #define	W218X_VIP_CAPTURE_CONF_H_DECIMATION_SHIFT					17
 #define	W218X_VIP_CAPTURE_CONF_H_DECIMATION_OFF						0x0
 #define	W218X_VIP_CAPTURE_CONF_H_DECIMATION_KEEP_2_OF_3				0x20000
@@ -3397,9 +3397,9 @@
 
 /* VIP FIFO setup */
 #define	W218X_VIP_FIFO_CNTL											0x0824
-#define	W218X_VIP_FIFO_CNTL_WATERMARK								GENMASK(3, 0)			 // Reset 8; matters only with BUF_MODE 0: a decimated frame is exact only with 8, a whole frame with 0 to 11, larger values lose data (ati-vip-port)
+#define	W218X_VIP_FIFO_CNTL_WATERMARK								GENMASK(3, 0)			 // Reset 8; matters only with BUF_MODE 0: a decimated frame is exact only with 8, a whole frame with 0 to 11, from 12 on every 32 dwords of a line lose the first 16 (ati-vip-port)
 #define	W218X_VIP_FIFO_CNTL_WATERMARK_SHIFT							0
-#define	W218X_VIP_FIFO_CNTL_BLOCK_SIZE								BIT(4)					 // Pixels per block of the RTDMA stream: 0 for 8 pixels (8 Y, 4 Cb, 4 Cr bytes), 1 for 16 pixels (16 Y, 8 Cb, 8 Cr); measured with a probe
+#define	W218X_VIP_FIFO_CNTL_BLOCK_SIZE								BIT(4)					 // Pixels per block of the stream: 0 for 8 pixels (8 Y, 4 Cb, 4 Cr bytes), 1 for 16 pixels (16 Y, 8 Cb, 8 Cr); with 1 and WATERMARK 8 a probe found the first Cb/Cr or Cr dword of a block replaced by the one two blocks later
 #define	W218X_VIP_FIFO_CNTL_UNK5									GENMASK(31, 5)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_VIP_FIFO_CNTL_UNK5_SHIFT								5
 
@@ -3411,12 +3411,13 @@
 
 /* Camera input FIFO status; raises no interrupt; reset 0x200, reads 0 once the VIP clock runs */
 #define	W218X_VIP_FIFO_STATUS										0x082C
-#define	W218X_VIP_FIFO_STATUS_OVERFLOW								BIT(0)					 // Set when a frame loses data (VIP_FIFO_CNTL.WATERMARK above 11), write 1 or RBBM_SOFT_RESET.VIP clears (ati-vip-port)
+#define	W218X_VIP_FIFO_STATUS_OVERFLOW								BIT(0)					 // Set by lines of 16 dwords and more with VIP_FIFO_CNTL.WATERMARK 11 and more, write 1 or RBBM_SOFT_RESET.VIP clears (ati-vip-port)
 #define	W218X_VIP_FIFO_STATUS_UNK1									GENMASK(8, 1)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_VIP_FIFO_STATUS_UNK1_SHIFT							1
 #define	W218X_VIP_FIFO_STATUS_UNK9									BIT(9)					 // Set after power-up until the VIP clock runs
-#define	W218X_VIP_FIFO_STATUS_UNK10									GENMASK(31, 10)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
-#define	W218X_VIP_FIFO_STATUS_UNK10_SHIFT							10
+#define	W218X_VIP_FIFO_STATUS_UNK10									BIT(10)					 // Read 1 after a capture with H_HALVE 1 or 2, which brings no frame
+#define	W218X_VIP_FIFO_STATUS_UNK11									GENMASK(31, 11)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
+#define	W218X_VIP_FIFO_STATUS_UNK11_SHIFT							11
 
 /* GPIOC data, GPIO_DATA layout */
 #define	W218X_GPIOC_DATA											0x0830

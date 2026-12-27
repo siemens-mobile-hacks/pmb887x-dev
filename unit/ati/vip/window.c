@@ -410,6 +410,16 @@ static bool is_idle(void) {
 	return (ati_mm_read(W218X_RTDMA_VIP_STA_ACK) & W218X_RTDMA_VIP_STA_ACK_IDLE) != 0;
 }
 
+static bool wait_idle(void) {
+	stopwatch_t started = stopwatch_get();
+	while (!is_idle()) {
+		if (stopwatch_elapsed_us(started) > FRAME_TIMEOUT_US)
+			return false;
+		test_watchdog_serve();
+	}
+	return true;
+}
+
 /* The window lies at the top of the frame, so the next frame starts almost a frame period later. */
 static void test_field_mode(void) {
 	test_category("FIELD_MODE");
@@ -426,17 +436,92 @@ static void test_field_mode(void) {
 		stopwatch_usleep_wd(FLUSH_US);
 		test_eq_u32("the channel stays busy after it only with FIELD_MODE", mode == 0, is_idle());
 		stopwatch_t started = stopwatch_get();
-		while (!is_idle() && stopwatch_elapsed_us(started) < FRAME_TIMEOUT_US)
-			test_watchdog_serve();
+		bool is_ended = wait_idle();
 		uint32_t idle_us = stopwatch_elapsed_us(started);
 		test_check("only FIELD_MODE keeps it busy up to the next frame",
-			is_idle() && (idle_us > MIN_FIELD_WAIT_US) == (mode != 0));
+			is_ended && (idle_us > MIN_FIELD_WAIT_US) == (mode != 0));
 		printf("# idle %lu us later\n", idle_us);
 		test_eq_u32("without another frame", after, get_frame_count());
 		test_check("the plane is whole", is_plane_filled(LUMA, PITCH, PLANE_WIDTH * PIXEL_BYTES,
 			PLANE_WIDTH * PLANE_LINES * PIXEL_BYTES));
 		ati_mm_write(W218X_VIP_CAPTURE_CNTL, 0);
 		test_watchdog_reset();
+	}
+}
+
+static void test_stop_without_input(void) {
+	test_category("A stop and a lost input in a frame");
+	static const struct {
+		const char *name;
+		uint32_t offset;
+		uint32_t input;
+		bool is_stopped_first;
+	} CASES[] = {
+		{ "a stop, then no INPUT_EN", W218X_VIP_PORT_CONF, W218X_VIP_PORT_CONF_INPUT_EN, true },
+		{ "no INPUT_EN, then a stop", W218X_VIP_PORT_CONF, W218X_VIP_PORT_CONF_INPUT_EN, false },
+		{ "a stop, then no sensor clock", W218X_VCLK_CNTL, W218X_VCLK_CNTL_VIPCLKO_EN, true },
+		{ "no sensor clock, then a stop", W218X_VCLK_CNTL, W218X_VCLK_CNTL_VIPCLKO_EN, false },
+	};
+	struct capture capture = DEFAULT_CAPTURE;
+	capture.width = FLY_LINE_BYTES / PIXEL_BYTES;
+	capture.last_line = FLY_LINES - 1;
+	capture.plane_lines = FLY_FRAME_BYTES * 2 / PITCH;
+	capture.is_continuous = true;
+	for (uint32_t i = 0; i < ARRAY_SIZE(CASES); i++) {
+		printf("# %s\n", CASES[i].name);
+		test_check("a frame is in progress", capture_continuously(&capture) && wait_written(LUMA));
+		uint32_t before = get_frame_count();
+		if (CASES[i].is_stopped_first)
+			ati_mm_write(W218X_VIP_CAPTURE_CNTL, 0);
+		ati_mm_update(CASES[i].offset, CASES[i].input, 0);
+		ati_mm_write(W218X_VIP_CAPTURE_CNTL, 0);
+		test_check("the channel stays busy without the input", !wait_idle() && get_frame_count() == before);
+		test_watchdog_reset();
+		uint32_t cut_bytes = count_written_bytes(LUMA, FLY_FRAME_BYTES * 2);
+		ati_mm_update(CASES[i].offset, 0, CASES[i].input);
+		stopwatch_t started = stopwatch_get();
+		bool is_ended = wait_idle();
+		uint32_t idle_us = stopwatch_elapsed_us(started);
+		uint32_t frames = (get_frame_count() - before) >> W218X_RTDMA_VIP_STA_ACK_FRAME_COUNT_SHIFT;
+		test_check("the frame ends when the input returns", is_ended);
+		test_eq_u32("and is counted once", 1, frames);
+		test_eq_u32("and is whole", FLY_FRAME_BYTES, count_written_bytes(LUMA, FLY_FRAME_BYTES * 2));
+		printf("# %lu bytes before, idle %lu us after\n", cut_bytes, idle_us);
+		test_watchdog_reset();
+	}
+}
+
+static uint32_t measure_frame_distance_us(uint32_t code) {
+	struct capture capture = DEFAULT_CAPTURE;
+	capture.is_continuous = true;
+	capture.options = code << W218X_VIP_CAPTURE_CONF_FRAME_DECIMATION_SHIFT;
+	configure_port(&capture);
+	configure_channel(&capture);
+	uint32_t before = get_frame_count();
+	ati_mm_write(W218X_VIP_CAPTURE_CNTL, W218X_VIP_CAPTURE_CNTL_START);
+	bool is_done = wait_frame(before);
+	stopwatch_t first = stopwatch_get();
+	before = get_frame_count();
+	while (get_frame_count() == before && stopwatch_elapsed_us(first) < 2 * FRAME_TIMEOUT_US)
+		test_watchdog_serve();
+	uint32_t distance_us = stopwatch_elapsed_us(first);
+	ati_mm_write(W218X_VIP_CAPTURE_CNTL, 0);
+	test_watchdog_reset();
+	return is_done ? distance_us : 0;
+}
+
+static void test_frame_decimation(void) {
+	test_category("FRAME_DECIMATION");
+	static const uint8_t PERIODS[] = { 1, 2, 3, 6 };
+	/* The frame that the check before has cut may still be counted at the next start. */
+	capture_frame(&DEFAULT_CAPTURE);
+	uint32_t period_us = measure_frame_distance_us(0);
+	if (!test_check("every frame arrives", period_us != 0))
+		return;
+	for (uint32_t code = 1; code < ARRAY_SIZE(PERIODS); code++) {
+		uint32_t distance_us = measure_frame_distance_us(code);
+		printf("# code %lu: %lu us, one frame %lu us\n", code, distance_us, period_us);
+		test_eq_u32("one frame of 2, 3 or 6 arrives", PERIODS[code], (distance_us + period_us / 2) / period_us);
 	}
 }
 
@@ -454,6 +539,8 @@ int main(void) {
 	test_decimation();
 	test_short_odd_lines();
 	test_changes_while_capturing();
+	test_stop_without_input();
+	test_frame_decimation();
 	ati_camera_stop();
 	test_check("no read timed out", ati_read_timeouts == 0);
 	return test_finish();

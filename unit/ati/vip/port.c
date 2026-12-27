@@ -1,4 +1,5 @@
 #include <pmb887x.h>
+#include <string.h>
 
 #include "ati/common/ati.h"
 #include "ati/common/camera.h"
@@ -24,6 +25,8 @@
 #define NOISE 6U
 #define CLOCK_LOSS_US 400000U
 #define WATERMARK_RESET 8U
+#define STREAM_BLOCK_BYTES 16U
+#define PAIR_BYTES 4U
 
 struct capture {
 	uint32_t left;
@@ -162,6 +165,107 @@ static void test_byte_order(void) {
 		}
 		test_check(CASES[i].name, is_right);
 	}
+}
+
+static uint8_t average(uint8_t first, uint8_t second) {
+	return (first + second) / 2;
+}
+
+/* A line of the camera bytes Cb Y0 Cr Y1 as blocks of 8 luma bytes and 4 chroma pairs. */
+static uint32_t build_line(uint32_t mode, bool has_chroma, const uint8_t *in, uint8_t *out) {
+	uint32_t size = 0;
+	for (uint32_t block = 0; block < LINE_BYTES; block += STREAM_BLOCK_BYTES) {
+		for (uint32_t i = 1; i < STREAM_BLOCK_BYTES; i += 2)
+			out[size++] = in[block + i];
+		for (uint32_t i = 0; i < STREAM_BLOCK_BYTES / 2 && has_chroma; i++)
+			out[size++] = in[block + (mode == 1 ? i * 2 : (i * 4) % STREAM_BLOCK_BYTES + (i / 4) * 2)];
+	}
+	return size;
+}
+
+static uint32_t build_modes(uint32_t mode, bool is_shortened, const union frame *plain, uint8_t *out) {
+	uint32_t size = 0;
+	for (uint32_t line = 0; line < PLANE_LINES; line++) {
+		bool is_short = is_shortened && (line & 1) != 0;
+		if (is_short && mode == 3) {
+			for (uint32_t i = LINE_BYTES - 2 * PAIR_BYTES + 1; i < LINE_BYTES; i += 2)
+				out[size++] = plain->bytes[line - 1][i];
+		} else {
+			size += build_line(mode, !is_short, plain->bytes[line], &out[size]);
+		}
+	}
+	return size;
+}
+
+static void check_stream(const char *name, uint32_t options, const uint8_t *expected, uint32_t bytes) {
+	static union frame actual;
+	struct capture capture = {
+		.left = edge_left, .first_line = PATTERN_LINE, .options = options, .plane_lines = PLANE_LINES,
+	};
+	bool is_done = capture_frame(&capture);
+	ati_read_words(BUFFER, actual.words, FRAME_WORDS);
+	test_check(name, is_done && is_line_near(expected, actual.bytes[0], bytes) && count_written_bytes() == bytes);
+}
+
+static void test_stream_order(void) {
+	test_category("VIP_CAPTURE_CONF: BUF_MODE");
+	static const struct {
+		const char *name;
+		uint32_t mode;
+		bool is_shortened;
+	} CASES[] = {
+		{ "mode 1: 8 Y, then 4 pairs of Cb and Cr", 1, false },
+		{ "mode 2: 8 Y, 4 Cb, 4 Cr", 2, false },
+		{ "mode 3: the same as mode 2", 3, false },
+		{ "mode 1: a shortened line has only luma", 1, true },
+		{ "mode 2: a shortened line has only luma", 2, true },
+		{ "mode 3: a shortened line repeats the last 4 luma bytes", 3, true },
+	};
+	static union frame plain, expected;
+	for (uint32_t i = 0; i < ARRAY_SIZE(CASES); i++) {
+		test_check("the camera order arrives", read_frame(0, PATTERN_LINE, &plain));
+		uint32_t bytes = build_modes(CASES[i].mode, CASES[i].is_shortened, &plain, expected.bytes[0]);
+		check_stream(CASES[i].name, (CASES[i].mode << W218X_VIP_CAPTURE_CONF_BUF_MODE_SHIFT) |
+			(CASES[i].is_shortened ? W218X_VIP_CAPTURE_CONF_SHORTEN_ODD_LINES : 0), expected.bytes[0], bytes);
+	}
+}
+
+static uint32_t build_halved(const union frame *plain, uint8_t *out) {
+	uint32_t size = 0;
+	for (uint32_t line = 0; line < PLANE_LINES; line += 2) {
+		for (uint32_t i = 0; i < LINE_BYTES; i += 2 * PAIR_BYTES) {
+			const uint8_t *in = &plain->bytes[line][i];
+			out[size++] = average(in[0], in[4]);
+			out[size++] = average(in[1], in[3]);
+			out[size++] = average(in[2], in[6]);
+			out[size++] = average(in[5], in[7]);
+		}
+	}
+	return size;
+}
+
+/* 4 of 5 lines and all pixels of them. */
+static uint32_t build_thinned_lines(const union frame *plain, uint8_t *out) {
+	uint32_t size = 0;
+	for (uint32_t line = 0; line < PLANE_LINES; line++) {
+		if (line % 5 == 4)
+			continue;
+		memcpy(&out[size], plain->bytes[line], LINE_BYTES);
+		size += LINE_BYTES;
+	}
+	return size;
+}
+
+static void test_decimated_data(void) {
+	test_category("VIP_CAPTURE_CONF: decimated data");
+	static union frame plain, expected;
+	test_check("the camera order arrives", read_frame(0, PATTERN_LINE, &plain));
+	uint32_t bytes = build_halved(&plain, expected.bytes[0]);
+	check_stream("1 of 2 averages the pixels of a line", W218X_VIP_CAPTURE_CONF_DECIMATION_KEEP_1_OF_2,
+		expected.bytes[0], bytes);
+	bytes = build_thinned_lines(&plain, expected.bytes[0]);
+	check_stream("4 of 5 lines drops the last line of five", W218X_VIP_CAPTURE_CONF_SEPARATE_DECIMATION |
+		W218X_VIP_CAPTURE_CONF_V_DECIMATION_KEEP_4_OF_5, expected.bytes[0], bytes);
 }
 
 /* The first line of a sensor frame has other colours than the second one. */
@@ -326,6 +430,8 @@ int main(void) {
 	if (!test_check("the pattern has a colour edge", find_pattern_edge(sensor->width * PIXEL_BYTES)))
 		return test_finish();
 	test_byte_order();
+	test_stream_order();
+	test_decimated_data();
 	test_dropped_line();
 	test_invalid_code();
 	test_watermark();
