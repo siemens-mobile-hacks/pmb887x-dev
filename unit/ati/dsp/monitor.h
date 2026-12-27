@@ -75,6 +75,7 @@ uint32_t dsp_register(const struct dsp_core *core, uint32_t dsp0_offset);
 void dsp_reset_assert(const struct dsp_core *core);
 void dsp_reset_release(const struct dsp_core *core);
 void dsp_window_set(const struct dsp_core *core, enum dsp_window window, uint32_t base);
+void dsp_window_size_set(const struct dsp_core *core, enum dsp_window window, uint32_t bytes);
 void dsp_monitor_load(const struct dsp_core *core);
 bool dsp_monitor_start(const struct dsp_core *core);
 uint32_t dsp_monitor_get_boots(const struct dsp_core *core);

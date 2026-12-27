@@ -10,7 +10,8 @@
 #define MAILBOX_COUNT 8U
 #define UNMAPPED_ADDRESS 0x9FFD0010U
 #define SETTLE_US 10000U
-#define INT0_PULL_UP_US 100U
+#define DSP_PASSES 2000U
+#define HOST_PASSES 200U
 #define ALL_EVENTS \
 	(W218X_DSP0_CTRL_INT_STATUS_UNMAPPED_ACCESS | W218X_DSP0_CTRL_INT_STATUS_MEMORY_READ | \
 		W218X_DSP0_CTRL_INT_STATUS_MEMORY_WRITE | W218X_DSP0_CTRL_INT_STATUS_DOORBELL | \
@@ -74,6 +75,43 @@ static void test_semaphores(const struct dsp_core *core) {
 	dsp_store(core, first, 0);
 	test_eq_u32("a DSP release lets the host take it", 0, ati_mm_read(first));
 	semaphores_release();
+}
+
+static bool semaphore_wait(uint32_t semaphore, uint32_t *refusals) {
+	stopwatch_t started = stopwatch_get();
+	while (ati_mm_read(semaphore) != 0) {
+		(*refusals)++;
+		if (stopwatch_elapsed_us(started) > SETTLE_US)
+			return false;
+	}
+	return true;
+}
+
+static void test_semaphore_exclusion(const struct dsp_core *core) {
+	uint32_t semaphore = dsp_register(core, W218X_DSP0_SEMAPHORE(0));
+	semaphores_release();
+	dsp_window_set(core, DSP_WINDOW_NCW1, DSP_SCRATCH_CHIP_ADDRESS);
+	ati_write32(DSP_SCRATCH_CHIP_ADDRESS, 0);
+	struct dsp_input input = {
+		.ar[2] = DSP_OWN_REGISTER(semaphore), .ar[3] = DSP_NCW1_BASE, .ar[5] = DSP_PASSES,
+	};
+	dsp_code_write(core, DSP_CODE(COUNT_LOCKED));
+	dsp_run_start(core, &input, 1, false);
+
+	uint32_t refusals = 0;
+	uint32_t passes = 0;
+	while (passes < HOST_PASSES && semaphore_wait(semaphore, &refusals)) {
+		ati_write32(DSP_SCRATCH_CHIP_ADDRESS, ati_read(DSP_SCRATCH_CHIP_ADDRESS) + 1);
+		ati_mm_write(semaphore, 0);
+		passes++;
+	}
+	test_check("the DSP finishes its passes", dsp_run_wait(core));
+	test_eq_u32("the host finishes its passes", HOST_PASSES, passes);
+	test_check("the host found the semaphore taken", refusals != 0);
+	test_eq_u32("no increment under the semaphore is lost", DSP_PASSES + HOST_PASSES,
+		ati_read(DSP_SCRATCH_CHIP_ADDRESS));
+	semaphores_release();
+	test_watchdog_reset();
 }
 
 /* The last semaphore state stays on the read bus of its block and is ORed into reads of other MM registers. */
@@ -173,11 +211,6 @@ static void test_doorbell(const struct dsp_core *core) {
 	events_clear(core);
 }
 
-static bool int0_is_low(void) {
-	stopwatch_usleep_wd(INT0_PULL_UP_US);
-	return !gpio_get(GPIO_MM_INT0);
-}
-
 static void test_interrupt_pin(const struct dsp_core *core) {
 	uint32_t enable = dsp_register(core, W218X_DSP0_CTRL_INT_ENABLE);
 	gpio_init_input(GPIO_MM_INT0, GPIO_IS_NONE, GPIO_PS_MANUAL, GPIO_PDPU_PULLUP, GPIO_ENAQ_OFF);
@@ -190,14 +223,14 @@ static void test_interrupt_pin(const struct dsp_core *core) {
 	ati_mm_write(W218X_DSP_INT_MASK, core->interrupt_mask);
 	dsp_store(core, dsp_register(core, W218X_DSP0_CTRL_DOORBELL), 1);
 	test_check("DSP_INT_MASK does not stop the latch", host_interrupt_is_latched(core));
-	test_check("but keeps MM_INT0 released", !int0_is_low());
+	test_check("but keeps MM_INT0 released", !ati_int0_is_low());
 	events_clear(core);
 	ati_mm_write(W218X_DSP_INT_MASK, 0);
 	dsp_store(core, dsp_register(core, W218X_DSP0_CTRL_DOORBELL), 1);
-	test_check("an unmasked doorbell drives MM_INT0 low", int0_is_low());
+	test_check("an unmasked doorbell drives MM_INT0 low", ati_int0_is_low());
 
 	events_clear(core);
-	test_check("the acknowledge releases it", !int0_is_low());
+	test_check("the acknowledge releases it", !ati_int0_is_low());
 	ati_mm_write(enable, 0);
 	ati_mm_write(W218X_GEN_INT_CNTL, 0);
 }
@@ -281,6 +314,7 @@ int main(void) {
 			continue;
 		test_mailboxes(core);
 		test_semaphores(core);
+		test_semaphore_exclusion(core);
 		test_semaphore_read_bus(core);
 		test_doorbell(core);
 		test_interrupt_pin(core);

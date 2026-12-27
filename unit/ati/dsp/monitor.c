@@ -57,7 +57,11 @@ void dsp_reset_release(const struct dsp_core *core) {
 
 void dsp_window_set(const struct dsp_core *core, enum dsp_window window, uint32_t base) {
 	ati_mm_write(dsp_register(core, W218X_DSP0_PMB_CACHE_OFFSET0) + window * WINDOW_STRIDE, base);
-	ati_mm_write(dsp_register(core, W218X_DSP0_PMB_CACHE_SIZE0) + window * WINDOW_STRIDE, WINDOW_SIZE);
+	dsp_window_size_set(core, window, WINDOW_SIZE);
+}
+
+void dsp_window_size_set(const struct dsp_core *core, enum dsp_window window, uint32_t bytes) {
+	ati_mm_write(dsp_register(core, W218X_DSP0_PMB_CACHE_SIZE0) + window * WINDOW_STRIDE, bytes);
 }
 
 void dsp_monitor_load(const struct dsp_core *core) {

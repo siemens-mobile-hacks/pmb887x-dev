@@ -162,3 +162,41 @@
 	movi.n a4, 0x33
 	ret.n
 	snippet_end return_33
+
+	/* a2 = first address, a3 = number of loads, a5 = distance between them */
+	snippet load_lines
+1:
+	l32i a4, a2, 0
+	add a2, a2, a5
+	addi a3, a3, -1
+	bnez a3, 1b
+	snippet_end load_lines
+
+	snippet prefetch_and_lock
+	dpfl a2, 0
+	memw
+	snippet_end prefetch_and_lock
+
+	snippet unlock
+	dhu a2, 0
+	memw
+	snippet_end unlock
+
+	snippet invalidate
+	dhi a2, 0
+	dsync
+	snippet_end invalidate
+
+	/* a2 = first function, a3 = number of calls, a5 = distance between the functions */
+	snippet call_lines
+1:
+	callx0 a2
+	add a2, a2, a5
+	addi a3, a3, -1
+	bnez a3, 1b
+	snippet_end call_lines
+
+	snippet invalidate_code
+	ihi a2, 0
+	isync
+	snippet_end invalidate_code

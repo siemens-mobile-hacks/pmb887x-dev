@@ -141,6 +141,22 @@ region_literal:
 idle_alias_literal:
 	.word idle_cached - DSP_ALIAS_OFFSET
 
+	/* Measured: the data cache locks are random after a power loss and survive a reset of the core. */
+	.macro caches_clear
+	movi a2, 0
+	movi a3, DSP_DATA_CACHE_BYTES / DSP_CACHE_LINE_BYTES
+9:
+	diu a2, 0
+	dii a2, 0
+	iiu a2, 0
+	iii a2, 0
+	addi a2, a2, DSP_CACHE_LINE_BYTES
+	addi a3, a3, -1
+	bnez a3, 9b
+	dsync
+	isync
+	.endm
+
 	.org DSP_MONITOR_START
 start:
 	l32r a1, boot_state_literal
@@ -180,6 +196,7 @@ save_region:
 	addi a2, a2, 1
 	s32i a2, a0, DSP_CONTEXT_BOOTS
 	memw
+	caches_clear
 
 	cached_alias_enable idle_alias_literal, 2
 idle:

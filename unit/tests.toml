@@ -472,6 +472,12 @@ devices = ["siemens-c81"]
 [ati-audio]
 devices = ["siemens-c81"]
 
+[ati-audio-loopback]
+devices = ["siemens-c81"]
+
+[ati-audio-ssi]
+devices = ["siemens-c81"]
+
 [ati-audio-input]
 devices = ["siemens-c81"]
 
@@ -498,6 +504,9 @@ devices = ["siemens-c81"]
 [ati-dsp-control]
 devices = ["siemens-c81"]
 
+[ati-dsp-debug-registers]
+devices = ["siemens-c81"]
+
 [ati-dsp-irq]
 devices = ["siemens-c81"]
 
@@ -511,6 +520,9 @@ devices = ["siemens-c81"]
 devices = ["siemens-c81"]
 
 [ati-dsp-cache]
+devices = ["siemens-c81"]
+
+[ati-dsp-cache-lines]
 devices = ["siemens-c81"]
 
 [ati-dsp-timing]

@@ -158,6 +158,63 @@ static void test_registers(const struct dsp_core *core) {
 	test_eq_u32("it changes one byte lane", 0x9ABC5AF0, ati_mm_read(foreign));
 }
 
+static void test_register_store(
+	const struct dsp_core *core,
+	const char *name,
+	const uint8_t *code,
+	size_t size,
+	uint32_t address,
+	uint32_t offset,
+	uint32_t expected
+) {
+	struct dsp_output output = { 0 };
+	ati_mm_write(offset, 0x11223344);
+	if (test_check_invariant(name, execute(core, code, size, address, 0xDDEEBBCC, &output)))
+		test_eq_u32(name, expected, ati_mm_read(offset));
+}
+
+static void test_register_widths(const struct dsp_core *core) {
+	uint32_t mailbox = dsp_register(core, W218X_DSP0_MAILBOX(0));
+	const uint32_t addresses[] = { DSP_OWN_REGISTER(mailbox), DSP_MMREG_BASE + mailbox };
+	for (size_t i = 0; i < ARRAY_SIZE(addresses); i++) {
+		uint32_t address = addresses[i];
+		printf("# mailbox at %08lX\n", address);
+		ati_mm_write(mailbox, 0x8899AABB);
+		test_load(core, "l8ui reads one byte of a DSP register", DSP_CODE(LOAD8), address + 1, 0xAA);
+		test_load(core, "l16ui reads one half", DSP_CODE(LOAD16), address + 2, 0x8899);
+		test_register_store(core, "s8i writes one byte", DSP_CODE(STORE8), address + 2, mailbox, 0x11CC3344);
+		test_register_store(core, "s16i writes one half", DSP_CODE(STORE16), address + 2, mailbox, 0xBBCC3344);
+	}
+
+	const uint32_t scratch = DSP_MMREG_BASE + W218X_SCRATCH_REG0;
+	ati_mm_write(W218X_SCRATCH_REG0, 0x8899AABB);
+	test_load(core, "l8ui reads one byte of another register", DSP_CODE(LOAD8), scratch + 3, 0x88);
+	test_register_store(core, "but s8i writes its value to all four bytes", DSP_CODE(STORE8), scratch + 1,
+		W218X_SCRATCH_REG0, 0xCCCCCCCC);
+	test_register_store(core, "and s16i to both halves", DSP_CODE(STORE16), scratch + 2,
+		W218X_SCRATCH_REG0, 0xBBCCBBCC);
+}
+
+static void test_semaphore_widths(const struct dsp_core *core) {
+	uint32_t semaphore = dsp_register(core, W218X_DSP0_SEMAPHORE(0));
+	uint32_t untaken = 0;
+	uint32_t unreleased = 0;
+	struct dsp_output output = { 0 };
+	for (uint32_t byte = 0; byte < 4; byte++) {
+		uint32_t address = DSP_OWN_REGISTER(semaphore) + byte;
+		ati_mm_write(semaphore, 0);
+		test_check_invariant("the load completes", execute(core, DSP_CODE(LOAD8), address, 0, &output));
+		if (ati_mm_read(semaphore) != W218X_DSP0_SEMAPHORE_LOCKED)
+			untaken |= BIT(byte);
+		test_check_invariant("the store completes", execute(core, DSP_CODE(STORE8), address, 0, &output));
+		if (ati_mm_read(semaphore) != 0)
+			unreleased |= BIT(byte);
+	}
+	ati_mm_write(semaphore, 0);
+	test_eq_u32("a load of any byte takes a semaphore", 0, untaken);
+	test_eq_u32("a zero stored to any byte releases it", 0, unreleased);
+}
+
 static void test_unmapped(const struct dsp_core *core) {
 	static const uint32_t ADDRESSES[] = {
 		0x9FFD0010, 0x9FFDFFFC, 0x9FFF0010, 0x9FFFFE20,
@@ -193,13 +250,14 @@ static void test_fetch(const struct dsp_core *core) {
 	for (size_t i = 0; i < ARRAY_SIZE(BASES); i++) {
 		struct dsp_output output = { 0 };
 		dsp_window_set(core, DSP_WINDOW_CW2 + i, DATA_CHIP_ADDRESS);
+		dsp_window_size_set(core, DSP_WINDOW_CW2 + i, 0);
 		bool completed = execute(core, DSP_CODE(CALL), BASES[i], 0, &output);
 		if (completed && output.vector == DSP_VECTOR_NONE && output.ar[4] == 0x5A)
 			continue;
 		printf("# call %08lX: completed %u, a4 %08lX, vector %lu\n", BASES[i], completed, output.ar[4], output.vector);
 		errors++;
 	}
-	test_eq_u32("code runs through every window", 0, errors);
+	test_eq_u32("code runs through every window with size 0", 0, errors);
 }
 
 static void chip_code_write(uint32_t chip_address, const uint8_t *code, size_t size) {
@@ -254,6 +312,9 @@ int main(void) {
 		test_window_base(core);
 		test_access_widths(core);
 		test_registers(core);
+		test_register_widths(core);
+		test_semaphore_widths(core);
+		test_watchdog_reset();
 		test_unmapped(core);
 		test_fetch(core);
 		test_fetch_across_pages(core);

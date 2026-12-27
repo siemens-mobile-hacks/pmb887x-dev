@@ -26,6 +26,8 @@
 /* The receiver still moves while it stops, so the oldest ring words may be new ones. */
 #define SEAM_WORDS 4U
 #define SLOTS_RESET 4U
+#define TX_CLOCK_DIVIDER 16U
+#define FRAME_BITS 32U
 /* With idle slots the first bit of a slot can repeat the idle line, depending on when the transmitter starts. */
 #define SLOT_STABLE_BITS 0x7FFFU
 #define PORT_ENABLE_SSI (W218X_AUDIO_ENABLE_SSI_SEL | W218X_AUDIO_ENABLE_SSI_EN)
@@ -116,11 +118,11 @@ static bool i2s_get_rx_position(uint16_t *position) {
 	return true;
 }
 
-static bool i2s_receive(uint16_t frame_mode, uint32_t port_enable) {
+static bool i2s_run(uint16_t frame_mode, uint16_t directions, uint32_t port_enable) {
 	uint16_t position;
 	uint16_t ring[RING_WORDS];
 	uint16_t stopped = TEAK_I2S2_CTRL_I2SON | frame_mode;
-	uint16_t running = stopped | TEAK_I2S2_CTRL_I2STXSTART | TEAK_I2S2_CTRL_I2SRXSTART;
+	uint16_t running = stopped | directions;
 	bool started = dsp_hw_write_reg(TEAK_I2S2_CTRL, 0) &&
 		dsp_hw_write_reg(TEAK_I2S2_CTRL, stopped) &&
 		dsp_hw_write_reg(TEAK_I2S2_CTRL, running);
@@ -141,6 +143,10 @@ static bool i2s_receive(uint16_t frame_mode, uint32_t port_enable) {
 		printf(" %04X", words[i]);
 	printf("\n");
 	return true;
+}
+
+static bool i2s_receive(uint16_t frame_mode, uint32_t port_enable) {
+	return i2s_run(frame_mode, TEAK_I2S2_CTRL_I2STXSTART | TEAK_I2S2_CTRL_I2SRXSTART, port_enable);
 }
 
 static void port_configure(enum port_source source, bool ext_clock, uint32_t gates, uint32_t slot_count) {
@@ -182,18 +188,22 @@ static void test_host_words(void) {
 	test_eq_u32("every word arrives in order", 0, errors);
 }
 
+static uint32_t count_wrong_transmitter_words(uint16_t inverted) {
+	uint32_t errors = 0;
+	uint16_t number = (words[SEAM_WORDS] ^ inverted) & TX_NUMBER;
+	for (size_t i = SEAM_WORDS; i < RING_WORDS; i += 2, number++) {
+		errors += (words[i] ^ inverted) != (TX_LEFT | number);
+		errors += (words[i + 1] ^ inverted) != (TX_RIGHT | number);
+	}
+	return errors;
+}
+
 static void test_transmitter_words(void) {
 	test_category("The ATI transmitter sends on the clock of the processor");
 	port_configure(SOURCE_TRANSMITTER, false, GATES_TO_HOST, 1);
 	if (!test_check("the DSP receives", i2s_receive(0, W218X_AUDIO_ENABLE_I2S_EN)))
 		return;
-	uint32_t errors = 0;
-	uint16_t number = words[SEAM_WORDS] & TX_NUMBER;
-	for (size_t i = SEAM_WORDS; i < RING_WORDS; i += 2, number++) {
-		errors += words[i] != (TX_LEFT | number);
-		errors += words[i + 1] != (TX_RIGHT | number);
-	}
-	test_eq_u32("left and right words arrive in order", 0, errors);
+	test_eq_u32("left and right words arrive in order", 0, count_wrong_transmitter_words(0));
 }
 
 static bool slot_is_idle(uint16_t word) {
@@ -325,6 +335,108 @@ static void test_ssi_receiver(void) {
 	}
 }
 
+static void port0_set_format(uint32_t route, uint32_t flags) {
+	ati_mm_update(W218X_AUDIO_PORT0_ROUTE, 0, route);
+	ati_mm_write(W218X_AUDIO_PORT_FLAGS, flags);
+	ati_mm_write(W218X_AUDIO_ROUTE_CNTL, ati_mm_read(W218X_AUDIO_ROUTE_CNTL));
+}
+
+static void test_format_on_host_clock(void) {
+	static const struct {
+		const char *name;
+		uint32_t route;
+		uint32_t flags;
+		uint16_t inverted;
+	} CASES[] = {
+		{ "FMT29 inverts the data", W218X_AUDIO_PORT0_ROUTE_FMT29, 0, UINT16_MAX },
+		{ "FMT30 changes nothing", W218X_AUDIO_PORT0_ROUTE_FMT30, 0, 0 },
+		{ "FMT31 changes nothing", W218X_AUDIO_PORT0_ROUTE_FMT31, 0, 0 },
+		{ "PORT0_FLAGS change nothing", 0, W218X_AUDIO_PORT_FLAGS_PORT0_FLAGS, 0 },
+	};
+	test_category("Format bits of port 0 on the clock of the processor");
+	for (size_t i = 0; i < ARRAY_SIZE(CASES); i++) {
+		port_configure(SOURCE_TRANSMITTER, false, GATES_TO_HOST, 1);
+		port0_set_format(CASES[i].route, CASES[i].flags);
+		if (!test_check("the DSP receives", i2s_receive(0, W218X_AUDIO_ENABLE_I2S_EN)))
+			return;
+		test_eq_u32(CASES[i].name, 0, count_wrong_transmitter_words(CASES[i].inverted));
+	}
+}
+
+static void transmitter_clock_start(void) {
+	ati_mm_write(W218X_I2S_DAC_CNTL, (TX_CLOCK_DIVIDER - 1) << W218X_I2S_DAC_CNTL_CLK0_DIV_SHIFT);
+	ati_mm_write(W218X_AUDIO_CLK_CNTL, W218X_AUDIO_CLK_CNTL_CLK_ON | W218X_AUDIO_CLK_CNTL_CLK0_ON |
+		W218X_AUDIO_CLK_CNTL_UNK3 | W218X_AUDIO_CLK_CNTL_UNK7 | (1U << W218X_AUDIO_CLK_CNTL_UNK10_SHIFT) |
+		W218X_AUDIO_CLK_CNTL_UNK15 | W218X_AUDIO_CLK_CNTL_UNK16);
+	ati_mm_write(W218X_I2S_CLOCK, W218X_I2S_CLOCK_DIV_EN | (1U << W218X_I2S_CLOCK_DIV_SHIFT));
+}
+
+static uint32_t get_transmitter_frame(size_t first_word, uint32_t bit_offset) {
+	uint64_t bits = 0;
+	for (size_t i = 0; i < 4; i++)
+		bits = (bits << 16) | words[first_word + i];
+	return (uint32_t) (bits >> (FRAME_BITS - bit_offset));
+}
+
+static bool has_transmitter_frames_at(uint32_t bit_offset, uint32_t inverted) {
+	uint32_t frame = get_transmitter_frame(SEAM_WORDS, bit_offset) ^ inverted;
+	uint32_t number = frame & TX_NUMBER;
+	for (size_t i = SEAM_WORDS; i + 4 <= RING_WORDS; i += 2, number++) {
+		frame = get_transmitter_frame(i, bit_offset) ^ inverted;
+		if (frame != (((TX_LEFT | number) << 16) | TX_RIGHT | number))
+			return false;
+	}
+	return true;
+}
+
+/* The start of the transmitter decides at which bit of a received word its frames begin. */
+static bool has_transmitter_frames(uint32_t inverted) {
+	for (uint32_t bit_offset = 0; bit_offset < FRAME_BITS; bit_offset++) {
+		if (has_transmitter_frames_at(bit_offset, inverted))
+			return true;
+	}
+	return false;
+}
+
+static void test_format_on_transmitter_clock(void) {
+	static const struct {
+		const char *name;
+		uint32_t route;
+		uint32_t flags;
+		uint32_t inverted;
+		uint16_t clock_edge;
+		bool has_frames;
+	} CASES[] = {
+		{ "the frames arrive in order", 0, 0, 0, TEAK_I2S2_RXCONF_EDGE, true },
+		{ "but not on the other clock edge", 0, 0, 0, 0, false },
+		{ "FMT31 inverts the bit clock: the edge is wrong", W218X_AUDIO_PORT0_ROUTE_FMT31, 0, 0,
+			TEAK_I2S2_RXCONF_EDGE, false },
+		{ "and the other edge is right", W218X_AUDIO_PORT0_ROUTE_FMT31, 0, 0, 0, true },
+		{ "FMT29 inverts the data", W218X_AUDIO_PORT0_ROUTE_FMT29, 0, UINT32_MAX, TEAK_I2S2_RXCONF_EDGE, true },
+		{ "FMT30 changes nothing", W218X_AUDIO_PORT0_ROUTE_FMT30, 0, 0, TEAK_I2S2_RXCONF_EDGE, true },
+		{ "PORT0_FLAGS change nothing", 0, W218X_AUDIO_PORT_FLAGS_PORT0_FLAGS, 0, TEAK_I2S2_RXCONF_EDGE, true },
+	};
+	test_category("Format bits of port 0 on the clock of the transmitter");
+	gpio_init_input(GPIO_I2S2_CLK1, GPIO_IS_ALT0, GPIO_PS_ALT, GPIO_PDPU_PULLUP, GPIO_ENAQ_ON);
+	gpio_init_input(GPIO_I2S2_WA1, GPIO_IS_ALT0, GPIO_PS_ALT, GPIO_PDPU_PULLUP, GPIO_ENAQ_ON);
+	for (size_t i = 0; i < ARRAY_SIZE(CASES); i++) {
+		port_configure(SOURCE_TRANSMITTER, true, GATES_TO_HOST, 1);
+		transmitter_clock_start();
+		port0_set_format(CASES[i].route, CASES[i].flags);
+		uint16_t receive_format = TEAK_I2S2_RXCONF_PERIOD_CLOCKS_32 | TEAK_I2S2_RXCONF_DEL | CASES[i].clock_edge;
+		bool is_configured = dsp_hw_write_reg(TEAK_I2S2_CTRL, 0) &&
+			dsp_hw_write_reg(TEAK_I2S2_CSEL, RX_CLOCK_LINE) && dsp_hw_write_reg(TEAK_I2S2_RXCONF, receive_format);
+		bool is_received = is_configured && i2s_run(0, TEAK_I2S2_CTRL_I2SRXSTART, W218X_AUDIO_ENABLE_I2S_EN);
+		if (!test_check("the DSP receives", is_received))
+			break;
+		test_eq_u32(CASES[i].name, CASES[i].has_frames, has_transmitter_frames(CASES[i].inverted));
+	}
+	ati_mm_write(W218X_AUDIO_PORT_FLAGS, 0);
+	const uint16_t reset_format = TEAK_I2S2_RXCONF_PERIOD_CLOCKS_32 | TEAK_I2S2_RXCONF_EDGE | TEAK_I2S2_RXCONF_DEL;
+	test_check("the receiver gets its format back",
+		dsp_hw_write_reg(TEAK_I2S2_CTRL, 0) && dsp_hw_write_reg(TEAK_I2S2_RXCONF, reset_format));
+}
+
 #ifdef BOARD_PMIC_TYPE_D1094XX
 static bool audio_chip_configure(void) {
 	return pasic_init() &&
@@ -418,6 +530,8 @@ int main(void) {
 	test_ssi_words();
 	test_ssi_routes();
 	test_ssi_receiver();
+	test_format_on_host_clock();
+	test_format_on_transmitter_clock();
 	test_audio_chip_clock();
 
 	ati_soft_reset();

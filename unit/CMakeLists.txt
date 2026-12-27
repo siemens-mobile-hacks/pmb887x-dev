@@ -254,6 +254,8 @@ add_peripheral_test(ati-vadsp ati/media/vadsp.c ati/media/audio-kernel.c ati/com
 add_peripheral_test(ati-audio-decoder ati/media/audio-decoder.c ati/media/audio-kernel.c ati/common/ati.c
 	ati/common/ati-board.c)
 add_peripheral_test(ati-audio ati/audio/audio.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-audio-loopback ati/audio/loopback.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-audio-ssi ati/audio/ssi-loopback.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-audio-input ati/audio/input.c ati/common/ati.c ati/common/ati-board.c ${DSP_AUDIO_SOURCES})
 target_link_libraries(ati-audio-input PRIVATE pmb887x_siemens)
 add_peripheral_test(ati-audio-microphone ati/audio/microphone.c ati/common/ati.c ati/common/ati-board.c
@@ -267,11 +269,13 @@ add_peripheral_test(ati-dsp-boot ati/dsp/boot.c ati/dsp/monitor.c ati/common/ati
 add_peripheral_test(ati-dsp-memory ati/dsp/memory.c ati/dsp/monitor.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-dsp-image-base ati/dsp/image-base.c ati/dsp/monitor.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-dsp-control ati/dsp/control.c ati/dsp/monitor.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-dsp-debug-registers ati/dsp/debug-registers.c ati/dsp/monitor.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-dsp-irq ati/dsp/irq.c ati/dsp/monitor.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-dsp-isa ati/dsp/isa.c ati/dsp/monitor.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-dsp-exceptions ati/dsp/exceptions.c ati/dsp/monitor.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-dsp-flow ati/dsp/flow.c ati/dsp/monitor.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-dsp-cache ati/dsp/cache.c ati/dsp/monitor.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-dsp-cache-lines ati/dsp/cache-lines.c ati/dsp/monitor.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-dsp-timing ati/dsp/timing.c ati/dsp/monitor.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-dsp-hifi ati/dsp/hifi.c ati/dsp/hifi-model.c ati/dsp/monitor.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-dsp-benchmark ati/dsp/benchmark.c ati/dsp/monitor.c ati/common/ati.c ati/common/ati-board.c)

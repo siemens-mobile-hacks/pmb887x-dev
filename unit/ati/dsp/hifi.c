@@ -157,6 +157,14 @@ static const struct hifi_group GROUPS[] = {
 	{ "Huffman trees", TREE_NODES, HIFI_CUST0(HIFI_CUST0_BIT_STATE, 1, FIRST_POINTER, 4), prepare_tree },
 };
 
+/* Random registers are almost never equal or neighbours, where comparisons and carries change. */
+static void registers_make_neighbours(struct dsp_input *input) {
+	size_t from = random_below(DSP_HIFI_REGISTER_COUNT);
+	size_t to = random_below(DSP_HIFI_REGISTER_COUNT);
+	uint32_t value = input->hifi[from] + random_below(3) - 1;
+	input->hifi[to] = value & (UINT32_MAX >> (32 - HIFI_USER_REGISTER_WIDTHS[to]));
+}
+
 static void registers_randomize(struct dsp_input *input) {
 	for (size_t i = 0; i < DSP_AR_COUNT; i++)
 		input->ar[i] = random_next();
@@ -168,6 +176,8 @@ static void registers_randomize(struct dsp_input *input) {
 			value = random_below(3);
 		input->hifi[i] = value & (UINT32_MAX >> (32 - HIFI_USER_REGISTER_WIDTHS[i]));
 	}
+	if (random_below(2) == 0)
+		registers_make_neighbours(input);
 }
 
 static uint32_t record_prepare(const struct hifi_group *group, struct dsp_input *input, bool is_first) {

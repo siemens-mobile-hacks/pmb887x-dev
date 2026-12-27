@@ -42,18 +42,57 @@ static const struct timing_case CASES[] = {
 	TIMING_CASE(HIFI_MAC_UNUSED_LOAD, OWN_REGISTER, 48),
 };
 
+static bool loop_measure(const struct dsp_core *core, const struct timing_case *test, uint32_t *cycles) {
+	struct dsp_input input = { .ar = { [2] = DSP_MONITOR_SLOT, [9] = test->address } };
+	struct dsp_output output = { 0 };
+	bool completes = dsp_execute(core, test->code, test->size, &input, &output);
+	test_watchdog_reset();
+	if (!test_check_invariant(test->name, completes && output.vector == DSP_VECTOR_NONE))
+		return false;
+	printf("# %s: %lu cycles, expected %lu\n", test->name, output.ar[4], test->cycles * LOOP_PASSES);
+	*cycles = output.ar[4];
+	return true;
+}
+
 static void test_instruction_times(const struct dsp_core *core) {
 	for (size_t i = 0; i < ARRAY_SIZE(CASES); i++) {
-		const struct timing_case *test = &CASES[i];
-		struct dsp_input input = { .ar = { [2] = DSP_MONITOR_SLOT, [9] = test->address } };
-		struct dsp_output output = { 0 };
-		bool completes = dsp_execute(core, test->code, test->size, &input, &output);
-		if (!test_check_invariant(test->name, completes && output.vector == DSP_VECTOR_NONE))
-			continue;
-		uint32_t expected = test->cycles * LOOP_PASSES;
-		printf("# %s: %lu cycles, expected %lu\n", test->name, output.ar[4], expected);
-		test_check(test->name, test_u32_in_interval(output.ar[4], expected * 3 / 4, expected * 5 / 4));
+		uint32_t expected = CASES[i].cycles * LOOP_PASSES;
+		uint32_t cycles;
+		if (loop_measure(core, &CASES[i], &cycles))
+			test_check(CASES[i].name, test_u32_in_interval(cycles, expected * 3 / 4, expected * 5 / 4));
 	}
+}
+
+/* The larger field N allows a transfer of the ATI memory every N + 1 cycles. */
+static void test_access_delay(const struct dsp_core *core) {
+	static const struct {
+		uint32_t delay0;
+		uint32_t delay1;
+		uint32_t load_cycles;
+		uint32_t store_cycles;
+	} DELAYS[] = {
+		{ 1, 1, 14, 2 }, { 8, 1, 14, 9 }, { 16, 1, 17, 17 }, { 1, 16, 17, 17 },
+		{ 16, 64, 65, 65 }, { 64, 16, 65, 65 }, { 1023, 0, 1024, 1024 },
+	};
+	uint32_t offset = dsp_register(core, W218X_DSP0_PMB_ACCESS_DELAY);
+	uint32_t saved = ati_mm_read(offset);
+	for (size_t i = 0; i < ARRAY_SIZE(DELAYS); i++) {
+		const struct timing_case loops[] = {
+			TIMING_CASE(LOAD, MEMORY_ADDRESS, DELAYS[i].load_cycles),
+			TIMING_CASE(STORE, MEMORY_ADDRESS, DELAYS[i].store_cycles),
+			TIMING_CASE(LOAD, OWN_REGISTER, 7),
+			TIMING_CASE(LOAD, MM_REGISTER, 16),
+		};
+		printf("# DELAY0 %lu, DELAY1 %lu\n", DELAYS[i].delay0, DELAYS[i].delay1);
+		ati_mm_write(offset, (DELAYS[i].delay0 << W218X_DSP0_PMB_ACCESS_DELAY_DELAY0_SHIFT) |
+			(DELAYS[i].delay1 << W218X_DSP0_PMB_ACCESS_DELAY_DELAY1_SHIFT));
+		for (size_t n = 0; n < ARRAY_SIZE(loops); n++) {
+			uint32_t cycles;
+			if (loop_measure(core, &loops[n], &cycles))
+				test_eq_u32(loops[n].name, loops[n].cycles, cycles / LOOP_PASSES);
+		}
+	}
+	ati_mm_write(offset, saved);
 }
 
 static uint32_t cycle_count_read(const struct dsp_core *core) {
@@ -96,6 +135,7 @@ int main(void) {
 			continue;
 		dsp_window_set(core, DSP_WINDOW_NCW1, DSP_SCRATCH_CHIP_ADDRESS);
 		test_instruction_times(core);
+		test_access_delay(core);
 		test_clock(core);
 		dsp_reset_assert(core);
 	}
