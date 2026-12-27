@@ -22,14 +22,13 @@
 /* The line is read up to this many lines after the event. */
 #define EVENT_READ_LINES 12U
 #define SCAN_GATE_US 25000U
-#define SCAN_GATE_LINE 150U
+#define SCAN_MIDDLE_LINE 150U
 #define DISPLAY_SETTLE_US 100000U
 #define CLI_CLOCK_SWITCH_US 100000U
 #define DISPLAY_CLOCKS_ENABLE (W218X_DISP_CLK_CNTL_CLK_EN | W218X_DISP_CLK_CNTL_UNK2 | W218X_DISP_CLK_CNTL_UNK16)
 #define DISPLAY_CLOCKS_RUNNING \
 	(W218X_DISP_CLK_CNTL_PCLK_RUNNING | W218X_DISP_CLK_CNTL_UNK5 | W218X_DISP_CLK_CNTL_SCLK_RUNNING | \
 	W218X_DISP_CLK_CNTL_UNK7 | W218X_DISP_CLK_CNTL_UNK20 | W218X_DISP_CLK_CNTL_UNK21)
-#define GRAPHIC_LATCH_UPDATE (W218X_GRAPHIC_DB_BUF_CNTL_EN_DB_BUF | W218X_GRAPHIC_DB_BUF_CNTL_DB_BUF_CNTL_UPDATE)
 #define OVERLAY_LATCH_UPDATE (W218X_OV1_DB_BUF_CNTL_EN_DB_BUF | W218X_OV1_DB_BUF_CNTL_UPDATE_DB_BUF_DONE | \
 	W218X_OV1_DB_BUF_CNTL_DB_BUF_CNTL_UPDATE)
 
@@ -71,7 +70,7 @@ static void check_period(const char *name, uint32_t total_pixels, uint32_t pclk_
 
 static void test_latch_without_crtc(void) {
 	test_category("Latch with the CRTC stopped");
-	ati_mm_write(W218X_GRAPHIC_DB_BUF_CNTL, GRAPHIC_LATCH_UPDATE);
+	ati_mm_write(W218X_GRAPHIC_DB_BUF_CNTL, ATI_GRAPHIC_LATCH_UPDATE);
 	test_eq_u32("display latch update is not pending", 0,
 		ati_mm_read(W218X_GRAPHIC_DB_BUF_CNTL) & W218X_GRAPHIC_DB_BUF_CNTL_UPDATE_DB_BUF_DONE);
 	ati_mm_write(W218X_OV1_DB_BUF_CNTL, W218X_OV1_DB_BUF_CNTL_UPDATE_DB_BUF_DONE);
@@ -182,10 +181,10 @@ static void test_scan_clocks(void) {
 	ati_mm_update(W218X_DISP_CLK_CNTL, 0, DISPLAY_CLOCKS_ENABLE);
 	ati_mm_update(W218X_SCLK_CNTL, W218X_SCLK_CNTL_SCLK_FORCE_MUX, W218X_SCLK_CNTL_SCLK_FORCE_MUX_GATED);
 	for (size_t i = 0; i < ARRAY_SIZE(CLOCKS); i++) {
-		test_check("the scan runs", scan_wait_line(SCAN_GATE_LINE));
+		test_check("the scan runs", scan_wait_line(SCAN_MIDDLE_LINE));
 		ati_mm_write(W218X_GEN_INT_STATUS, EVENTS);
-		stopwatch_t started = stopwatch_get();
 		ati_mm_update(W218X_DISP_CLK_CNTL, CLOCKS[i].enable, 0);
+		stopwatch_t started = stopwatch_get();
 		uint32_t stopped_line = scan_get_line();
 		stopwatch_usleep_wd(SCAN_GATE_US);
 		uint32_t gated_line = scan_get_line();
@@ -212,13 +211,15 @@ static void test_crtc(void) {
 	check_period("320 x 330 total at PCLK = reference", ATI_CRTC_H_TOTAL * ATI_CRTC_V_TOTAL, 1);
 	test_scan_line();
 
-	ati_mm_write(W218X_GRAPHIC_DB_BUF_CNTL, GRAPHIC_LATCH_UPDATE);
+	test_check("the scan is far from the frame end", scan_wait_line(SCAN_MIDDLE_LINE));
+	ati_mm_write(W218X_GRAPHIC_DB_BUF_CNTL, ATI_GRAPHIC_LATCH_UPDATE);
 	test_eq_u32("display latch update is pending while the CRTC runs", W218X_GRAPHIC_DB_BUF_CNTL_UPDATE_DB_BUF_DONE,
 		ati_mm_read(W218X_GRAPHIC_DB_BUF_CNTL) & W218X_GRAPHIC_DB_BUF_CNTL_UPDATE_DB_BUF_DONE);
 	test_check("two vertical blanks follow", vblank_wait_frames(2));
 	test_eq_u32("pending clears by the next frame", 0,
 		ati_mm_read(W218X_GRAPHIC_DB_BUF_CNTL) & W218X_GRAPHIC_DB_BUF_CNTL_UPDATE_DB_BUF_DONE);
 
+	test_check("the scan is far from the frame end", scan_wait_line(SCAN_MIDDLE_LINE));
 	ati_mm_write(W218X_OV1_DB_BUF_CNTL, OVERLAY_LATCH_UPDATE);
 	test_eq_u32("overlay latch update is pending while the CRTC runs", W218X_OV1_DB_BUF_CNTL_UPDATE_DB_BUF_DONE,
 		ati_mm_read(W218X_OV1_DB_BUF_CNTL) & W218X_OV1_DB_BUF_CNTL_UPDATE_DB_BUF_DONE);
@@ -301,7 +302,7 @@ static void test_frame_bytes(void) {
 	uint32_t lcd_format = ati_mm_read(W218X_LCD_FORMAT);
 	for (uint32_t i = 0; i < ARRAY_SIZE(CASES); i++) {
 		ati_mm_write(W218X_LCD_FORMAT, CASES[i].lcd_type << W218X_LCD_FORMAT_LCD_TYPE_SHIFT);
-		ati_mm_write(W218X_GRAPHIC_DB_BUF_CNTL, GRAPHIC_LATCH_UPDATE);
+		ati_mm_write(W218X_GRAPHIC_DB_BUF_CNTL, ATI_GRAPHIC_LATCH_UPDATE);
 		stopwatch_usleep_wd(DISPLAY_SETTLE_US);
 		test_check("a pixel goes out as a red, green and blue byte with 3 + LCD_TYPE bits",
 			frame_sends_bytes(&CASES[i]));
@@ -327,7 +328,7 @@ static void test_tft_cli_frame(void) {
 	ati_mm_update(W218X_DISP_CLK_CNTL, 0, (1U << W218X_DISP_CLK_CNTL_CLK_EN_SHIFT) | W218X_DISP_CLK_CNTL_UNK2);
 	ati_mm_update(W218X_GRAPHIC_CNTL, 0,
 		W218X_GRAPHIC_CNTL_EN_CRTC | W218X_GRAPHIC_CNTL_UNK1 | W218X_GRAPHIC_CNTL_EN_GRAPHIC);
-	ati_mm_write(W218X_GRAPHIC_DB_BUF_CNTL, GRAPHIC_LATCH_UPDATE);
+	ati_mm_write(W218X_GRAPHIC_DB_BUF_CNTL, ATI_GRAPHIC_LATCH_UPDATE);
 	stopwatch_usleep_wd(DISPLAY_SETTLE_US);
 	ati_mm_write(W218X_LCD_PAD_IE, W218X_LCD_PAD_IE_PADS);
 
@@ -398,7 +399,7 @@ static void test_wait_for_frame(void) {
 	cp_ring_init();
 	test_check("WAIT_UNTIL.WAIT_VSYNC stalls until a triggered frame ends",
 		wait_until_released_by_frame(W218X_WAIT_UNTIL_WAIT_VSYNC));
-	ati_mm_write(W218X_GRAPHIC_DB_BUF_CNTL, GRAPHIC_LATCH_UPDATE);
+	ati_mm_write(W218X_GRAPHIC_DB_BUF_CNTL, ATI_GRAPHIC_LATCH_UPDATE);
 	test_check("WAIT_UNTIL.WAIT_DB_BUF_UPDATE with a pending display latch stalls until a frame applies it",
 		wait_until_released_by_frame(W218X_WAIT_UNTIL_WAIT_DB_BUF_UPDATE));
 	test_check("WAIT_UNTIL.WAIT_DB_BUF_UPDATE without a pending latch is not released by frames",

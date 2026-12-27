@@ -116,7 +116,7 @@ static void cli_cpu_mode_enter(uint32_t port_flags) {
 	ati_cli_register_access(true);
 	ati_mm_update(W218X_TFT_CLI_CNTL, W218X_TFT_CLI_CNTL_STREAM_EN | W218X_TFT_CLI_CNTL_CLOCK_MODE, 0);
 	ati_cli_register_access(false);
-	ati_mm_update(W218X_CLI_ACCESS_CNTL, W218X_CLI_ACCESS_CNTL_UNK16, W218X_CLI_ACCESS_CNTL_CLI1_ON_TFT_PORT);
+	ati_mm_update(W218X_CLI_ACCESS_CNTL, W218X_CLI_ACCESS_CNTL_TFT_PORT_OFF, W218X_CLI_ACCESS_CNTL_CLI1_ON_TFT_PORT);
 	ati_mm_write(W218X_CLI_PORT_CNTL, ati_mm_read(W218X_TFT_CLI_PORT_CNTL) | port_flags);
 	ati_mm_write(W218X_CLI_SIGNAL_ADJUST, ati_mm_read(W218X_TFT_CLI_SIGNAL_ADJUST));
 	ati_mm_write(W218X_CLIBYP, 0);

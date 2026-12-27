@@ -16,15 +16,22 @@
 #define ATI_CLI_BUFFER (ATI_SRAM_BASE + 0x1BF80U)
 #define ATI_CRTC_H_TOTAL 320U
 #define ATI_CRTC_V_TOTAL 330U
+#define ATI_GRAPHIC_LATCH_UPDATE \
+	(W218X_GRAPHIC_DB_BUF_CNTL_EN_DB_BUF | W218X_GRAPHIC_DB_BUF_CNTL_DB_BUF_CNTL_UPDATE)
 #define ATI_LCD_PAD_INPUT_DCLK 23U
 
 enum ati_lcd_pad {
 	ATI_LCD_PAD_LCDD8 = 8,
 	ATI_LCD_PAD_LCDD16 = 16,
+	ATI_LCD_PAD_LCDD17 = 17,
 	ATI_LCD_PAD_DCLK = 18,
+	ATI_LCD_PAD_SS = 19,
 	ATI_LCD_PAD_LS = 20,
 	ATI_LCD_PAD_GS = 21,
 	ATI_LCD_PAD_GCLK = 22,
+	ATI_LCD_PAD_GOE = 23,
+	ATI_LCD_PAD_REV = 24,
+	ATI_LCD_PAD_FRAME = 25,
 };
 
 extern uint32_t ati_read_timeouts;
@@ -45,6 +52,9 @@ uint32_t ati_mm_read(uint32_t offset);
 void ati_mm_write(uint32_t offset, uint32_t value);
 void ati_mm_update(uint32_t offset, uint32_t clear, uint32_t set);
 void ati_soft_reset(void);
+bool ati_int0_is_low(void);
+/* An interrupt must drive MM_INT0 low. Checks that only @mask of DSP_INT_MASK keeps it off the pin. */
+bool ati_int0_is_masked_by(uint32_t mask);
 void ati_pll2_start(void);
 void ati_sdram_control(uint32_t control);
 void ati_sdram_start(void);

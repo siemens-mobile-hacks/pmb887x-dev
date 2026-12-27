@@ -13,7 +13,7 @@
 #define PCF8882_HEIGHT 176U
 #define PCF8882_READ_DUMMY_BYTES 1U
 #define PCF8882_READ_BYTES_PER_PIXEL 3U
-#define PCF8882_READ_PIXELS_MAX 16U
+#define PCF8882_READ_PIXELS_MAX PCF8882_WIDTH
 #define PCF8882_SLEEP_SETTLE_US 120000U
 
 static bool pcf8882_write_command_data(uint8_t command, const uint8_t *data, uint32_t size) {

@@ -33,12 +33,12 @@
 #define	W218X_CFG_INTF_CNTL								0x05
 #define	W218X_CFG_INTF_CNTL_AD_INC_A					BIT(0)			 // Increment IND_ADDR_A after each access
 #define	W218X_CFG_INTF_CNTL_RING_BUF_A					BIT(1)			 // Wrap channel A frame buffer accesses inside WRAP_BUF_A
-#define	W218X_CFG_INTF_CNTL_RD_FETCH_TRIGGER_A			BIT(2)			 // Write 1 to fetch the dword at IND_ADDR_A (W2250 TRM Table 3-20)
-#define	W218X_CFG_INTF_CNTL_RD_DATA_RDY_A				BIT(3)			 // Read data at IND_ADDR_A is available; polling triggers a fetch (W2250 TRM Table 3-20)
+#define	W218X_CFG_INTF_CNTL_RD_FETCH_TRIGGER_A			BIT(2)			 // Fetches nothing on the W2182, only polling the status port does (ati-bus-modes); W2250 TRM Table 3-20: write 1 to fetch the dword at IND_ADDR_A
+#define	W218X_CFG_INTF_CNTL_RD_DATA_RDY_A				BIT(3)			 // A dword fetched at IND_ADDR_A is waiting; polling this bit fetches nothing, and no new fetch starts until the dword is read (ati-bus-modes)
 #define	W218X_CFG_INTF_CNTL_AD_INC_B					BIT(4)			 // Increment IND_ADDR_B after each access
 #define	W218X_CFG_INTF_CNTL_RING_BUF_B					BIT(5)			 // Wrap channel B frame buffer accesses inside WRAP_BUF_B
-#define	W218X_CFG_INTF_CNTL_RD_FETCH_TRIGGER_B			BIT(6)			 // Write 1 to fetch the dword at IND_ADDR_B (W2250 TRM Table 3-20)
-#define	W218X_CFG_INTF_CNTL_RD_DATA_RDY_B				BIT(7)			 // Read data at IND_ADDR_B is available; polling triggers a fetch (W2250 TRM Table 3-20)
+#define	W218X_CFG_INTF_CNTL_RD_FETCH_TRIGGER_B			BIT(6)			 // Fetches nothing on the W2182, only polling the status port does (ati-bus-modes); W2250 TRM Table 3-20: write 1 to fetch the dword at IND_ADDR_B
+#define	W218X_CFG_INTF_CNTL_RD_DATA_RDY_B				BIT(7)			 // A dword fetched at IND_ADDR_B is waiting; polling this bit fetches nothing, and no new fetch starts until the dword is read (ati-bus-modes)
 
 /* Chip status and control */
 #define	W218X_CFG_STATUS								0x06
@@ -48,7 +48,7 @@
 #define	W218X_CFG_STATUS_SOFT_RESET						BIT(3)			 // Hold the whole chip in reset
 #define	W218X_CFG_STATUS_SYSTEM_PWM_MODE				GENMASK(5, 4)	 // Current power-management mode
 #define	W218X_CFG_STATUS_SYSTEM_PWM_MODE_SHIFT			4
-#define	W218X_CFG_STATUS_MEM_ACCESS_DIS					BIT(6)			 // Block every register and frame buffer access (W2250 TRM Table 3-21)
+#define	W218X_CFG_STATUS_MEM_ACCESS_DIS					BIT(6)			 // Has no effect on the W2182 (measured with a probe); W2250 TRM Table 3-21: block every register and frame buffer access
 #define	W218X_CFG_STATUS_EN_PRE_FETCH					BIT(7)			 // Read prefetch enable (W2250 TRM Table 3-21)
 
 /* Host interface defaults */
@@ -60,7 +60,7 @@
 #define	W218X_CFG_CPU_DEFAULTS_PACK_WR_DATA				BIT(4)			 // Expect write data most significant byte first
 #define	W218X_CFG_CPU_DEFAULTS_TRANSITION_SIZE			BIT(5)			 // IND_DATA writes in non-dword mode (W2250 TRM Table 3-22)
 #define	W218X_CFG_CPU_DEFAULTS_UPDATE_RECTANGLE_PARAM	BIT(6)			 // Take the next two written bytes as rectangle pitch and length
-#define	W218X_CFG_CPU_DEFAULTS_RD_FETCH_SCRATCH			BIT(7)			 // Write 1 to copy SCRATCH_REG0 into SCRATCH; reads 1 when the copy is valid (W2250 TRM Table 3-22)
+#define	W218X_CFG_CPU_DEFAULTS_RD_FETCH_SCRATCH			BIT(7)			 // Reads 0 on the W2182, SCRATCH always follows SCRATCH_REG0 (ati-host); W2250 TRM Table 3-22: write 1 to copy
 
 /* Channel B indirect address bits 7:0 */
 #define	W218X_CFG_IND_ADDR_B_0							0x08

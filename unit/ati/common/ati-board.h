@@ -7,7 +7,9 @@
 struct lcd_controller;
 
 #ifdef BOARD_GPU_TYPE_W218X
-#define ATI_BOARD_REFERENCE_KHZ 10280U
+#define ATI_BOARD_CRYSTAL_HZ 32768U
+#define ATI_BOARD_PLL32_RESET_MULTIPLIER 317U
+#define ATI_BOARD_REFERENCE_KHZ (ATI_BOARD_PLL32_RESET_MULTIPLIER * ATI_BOARD_CRYSTAL_HZ / 1000U)
 #define ATI_BOARD_PANEL_WIDTH 132U
 #define ATI_BOARD_PANEL_HEIGHT 176U
 #define ATI_BOARD_PANEL_H_TOTAL 142U
@@ -26,6 +28,17 @@ struct lcd_controller;
 #define ATI_BOARD_MP3_LIBRARY ((const volatile uint32_t *) 0xA047D510U)
 #define ATI_BOARD_HOST_RENDER_MODULE ((const volatile uint32_t *) 0xA04A3050U)
 #define ATI_BOARD_MEDIA_CODEC ((const volatile uint32_t *) 0xA04A38F0U)
+/* Unconnected pins of GPIO0-15, GPIO16-31 and GPIOC, and the CPU pin that GPIO18 reaches. */
+#define ATI_BOARD_FREE_PINS_A 0x00F7U
+#define ATI_BOARD_FREE_PINS_B 0x0008U
+#define ATI_BOARD_FREE_PINS_C 0x0001U
+/* GPIO20-35 and GPIO36-37 are not on the schematic. */
+#define ATI_BOARD_FREE_PINS_D 0xFFFFU
+#define ATI_BOARD_FREE_PINS_E 0x0003U
+#define ATI_BOARD_GPIO18_CPU_PIN GPIO_DIF_VD
+/* The board pulls these LCD pads itself, so the pulls of the ATI cannot be seen on them. */
+#define ATI_BOARD_PULLED_LOW_PADS BIT(ATI_LCD_PAD_GOE)
+#define ATI_BOARD_PULLED_HIGH_PADS BIT(ATI_LCD_PAD_LCDD8)
 #endif
 
 enum ati_board_panel {

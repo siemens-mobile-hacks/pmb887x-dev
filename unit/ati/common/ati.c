@@ -19,6 +19,7 @@
 #define CRTC_H_START 15U
 #define CRTC_V_START 6U
 #define CRTC_BYTES_PER_PIXEL 2U
+#define INT0_SETTLE_US 100U
 
 uint32_t ati_read_timeouts;
 
@@ -124,6 +125,20 @@ void ati_soft_reset(void) {
 	stopwatch_usleep_wd(ATI_SOFT_RESET_US);
 	ati_cfg_write(W218X_CFG_STATUS, 0);
 	stopwatch_usleep_wd(ATI_SOFT_RESET_US);
+}
+
+bool ati_int0_is_low(void) {
+	stopwatch_usleep_wd(INT0_SETTLE_US);
+	return !gpio_get(GPIO_MM_INT0);
+}
+
+bool ati_int0_is_masked_by(uint32_t mask) {
+	ati_mm_write(W218X_DSP_INT_MASK, mask);
+	bool is_hidden = !ati_int0_is_low();
+	ati_mm_write(W218X_DSP_INT_MASK, ~mask);
+	bool is_visible = ati_int0_is_low();
+	ati_mm_write(W218X_DSP_INT_MASK, 0);
+	return is_hidden && is_visible && ati_int0_is_low();
 }
 
 void ati_pll2_start(void) {

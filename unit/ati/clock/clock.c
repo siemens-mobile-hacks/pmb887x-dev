@@ -96,7 +96,7 @@ static void test_reference(void) {
 	test_category("Reference clock");
 	test_eq_u32("strap selects the 32 kHz PLL32 reference", 0, ati_mm_read(W218X_STRAPS) & W218X_STRAPS_XCLK_SRC);
 	check_rate("timer counts the reset PLL32 output", ATI_BOARD_REFERENCE_KHZ, timer_rate_khz());
-	check_count("clock test: XTAL count at reset", 141, 3, clock_test_count(W218X_CLK_TEST_CNTL_TESTCLK_SEL_XTAL));
+	check_count("clock test: XTAL count at reset", 141, 3, clock_test_count(W218X_CLK_TEST_CNTL_TESTCLK_SEL_REFERENCE));
 	test_eq_u32("clock test: PLL2 is stopped at reset", 0, clock_test_count(W218X_CLK_TEST_CNTL_TESTCLK_SEL_PLL2));
 
 	ati_mm_update(W218X_PLL_32_REF_FB_DIV,
@@ -112,7 +112,7 @@ static void test_reference(void) {
 			(4 << W218X_PLL_32_CNTL_PLL_32_PVG_SHIFT));
 	stopwatch_usleep_wd(5000);
 	check_rate("timer follows the firmware PLL32 setting", 11873, timer_rate_khz());
-	check_count("clock test: XTAL count is relative to the reference", 141, 3, clock_test_count(W218X_CLK_TEST_CNTL_TESTCLK_SEL_XTAL));
+	check_count("clock test: XTAL count is relative to the reference", 141, 3, clock_test_count(W218X_CLK_TEST_CNTL_TESTCLK_SEL_REFERENCE));
 }
 
 static void test_pll2(void) {
@@ -121,7 +121,7 @@ static void test_pll2(void) {
 	stopwatch_usleep_wd(400);
 	pll2_calibrate();
 	check_count("calibrated clock test: PLL2 at reference / 2 * 16", 152, 3, clock_test_count(W218X_CLK_TEST_CNTL_TESTCLK_SEL_PLL2));
-	check_count("clock test: XTAL count with PLL2 running", 19, 1, clock_test_count(W218X_CLK_TEST_CNTL_TESTCLK_SEL_XTAL));
+	check_count("clock test: XTAL count with PLL2 running", 19, 1, clock_test_count(W218X_CLK_TEST_CNTL_TESTCLK_SEL_REFERENCE));
 	test_eq_u32("STATUS reports Normal mode before SCLK moves", 1U << W218X_CFG_STATUS_SYSTEM_PWM_MODE_SHIFT,
 		ati_cfg_read(W218X_CFG_STATUS) & W218X_CFG_STATUS_SYSTEM_PWM_MODE);
 	ati_mm_update(W218X_SCLK_CNTL, W218X_SCLK_CNTL_SCLK_SRC_SEL, W218X_SCLK_CNTL_SCLK_SRC_SEL_PLL2);
@@ -161,7 +161,7 @@ static void test_pll2_range(void) {
 			(PLL2_FAST_LOCK_TIME << W218X_PLL_REF_FB_DIV_PLL_LOCK_TIME_SHIFT));
 	stopwatch_usleep_wd(1000);
 	check_count("clock test: the lock time field 9 makes the window 10 reference periods", 10, 1,
-		clock_test_count(W218X_CLK_TEST_CNTL_TESTCLK_SEL_XTAL));
+		clock_test_count(W218X_CLK_TEST_CNTL_TESTCLK_SEL_REFERENCE));
 	uint32_t count = clock_test_count(W218X_CLK_TEST_CNTL_TESTCLK_SEL_PLL2);
 	printf("# PLL2 count with VCO gain 0: %lu\n", count);
 	test_check("VCO gain 0 cannot reach the frequency", count > 0 && count < PLL2_FAST_COUNT * 9 / 10);

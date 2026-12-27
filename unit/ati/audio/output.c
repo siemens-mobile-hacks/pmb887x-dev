@@ -28,7 +28,7 @@
 #define SLOTS_RESET 4U
 /* With idle slots the first bit of a slot can repeat the idle line, depending on when the transmitter starts. */
 #define SLOT_STABLE_BITS 0x7FFFU
-#define PORT_ENABLE_SSI (W218X_AUDIO_ENABLE_UNK0 | W218X_AUDIO_ENABLE_SSI_EN)
+#define PORT_ENABLE_SSI (W218X_AUDIO_ENABLE_SSI_SEL | W218X_AUDIO_ENABLE_SSI_EN)
 #define FRAME_PULSE (TEAK_I2S2_CTRL_TXPCM | TEAK_I2S2_CTRL_RXPCM)
 /* The first frame pulses come before the first SSI word. */
 #define SSI_LEAD_WORDS 8U
