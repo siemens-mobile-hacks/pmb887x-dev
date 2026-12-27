@@ -3843,7 +3843,7 @@
 #define	W218X_I2C_CNTL_1_I2C_ACK_WAIT								BIT(19)					 // Lengthens the acknowledge by I2C_ACK_COUNT
 #define	W218X_I2C_CNTL_1_I2C_ACK_COUNT								GENMASK(23, 20)			 // Used with I2C_ACK_WAIT; without it a nonzero count runs into the time limit
 #define	W218X_I2C_CNTL_1_I2C_ACK_COUNT_SHIFT						20
-#define	W218X_I2C_CNTL_1_I2C_TIME_LIMIT								GENMASK(31, 24)			 // I2C_GO clears without a status bit after (limit / 2 + 1) * 2048 * prescale 7:0 * (prescale 15:8 + 2/3) clocks of a bus held low; 0xFF never ends
+#define	W218X_I2C_CNTL_1_I2C_TIME_LIMIT								GENMASK(31, 24)			 // I2C_GO clears without a status bit after (limit / 2 + 1) * 2048 * prescale 7:0 * (prescale 15:8 + 3/4) clocks of a bus held low; 0xFF never ends
 #define	W218X_I2C_CNTL_1_I2C_TIME_LIMIT_SHIFT						24
 
 /* I2C data FIFO */
@@ -5055,7 +5055,7 @@
 #define	W218X_RTDMA_VP_WR_DONE_FIFO_UNK2							GENMASK(31, 2)			 // 0xB after a preview image, 0x9 after an encoded one
 #define	W218X_RTDMA_VP_WR_DONE_FIFO_UNK2_SHIFT						2
 
-/* Ten bits like the events of AUDIO_STATUS; raises neither GEN_INT_STATUS nor INTERRUPT of a media DSP (C81) */
+/* Ten bits like the events of AUDIO_STATUS; raises neither GEN_INT_STATUS nor INTERRUPT of a media DSP */
 #define	W218X_MMREG_1D08											0x1D08
 
 /* Audio events, write 1 to clear; a stopped port keeps its bit set. The audio block reset clears the receive events only (ati-audio-loopback) */
@@ -6222,7 +6222,7 @@
 #define	W218X_HOST_DATA_LAST_HOST_DATA_LAST							GENMASK(31, 0)			 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_HOST_DATA_LAST_HOST_DATA_LAST_SHIFT					0
 
-/* Function unknown. Reads 0; writes change nothing visible (measured on the C81) */
+/* Function unknown. Reads 0; writes change nothing visible */
 #define	W218X_MMREG_23E4											0x23E4
 
 /* Written once at host interface init by ati_configure_display_interfaces */
