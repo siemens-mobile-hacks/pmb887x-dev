@@ -11,6 +11,9 @@
 #define LOW_RATE_RELOAD 511
 #define LOW_RATE_RMC 64
 #define TMO_BITS 20
+#define SYNC_DATA_END_BITS_X100 800
+#define SYNC_RX_BITS_X100 750
+#define SYNC_FIRST_EDGE_BITS_X100 25
 #define FIRST_EDGE_BITS_X100 6
 #define DATA_END_BITS_X100 900
 
@@ -208,7 +211,7 @@ static void test_stopped_timeout(void) {
 		uint32_t rest_bits_x100 = wait_request_bits_x100(USART_RIS_TMO, start, bit_ticks);
 		printf("# timeout %lu.%02lu bits after the start\n", rest_bits_x100 / 100, rest_bits_x100 % 100);
 		test_check(disable_module ? "CLC keeps the rest of the timeout" : "CON_R keeps the rest of the timeout",
-			test_u32_in_interval(rest_bits_x100, 1400, 1550));
+			test_u32_in_interval(rest_bits_x100, 1390, 1460));
 	}
 }
 
@@ -278,13 +281,109 @@ static void test_synchronous_mode(void) {
 	test_check("one idle bit separates eight-bit characters", test_u32_in_interval(spacing_bits_x100, 870, 930));
 	test_eq_u32("received data", 0x55, USART_RXB(USART1));
 	test_eq_u32("reception clears REN", 0, USART_CON(USART1) & USART_CON_REN);
+}
 
-	start_usart(USART_CON_M_SYNC_8BIT | USART_CON_CON_R, SLOW_RELOAD);
-	start = STM_TIM0;
-	USART_TXB(USART1) = 0x55;
-	uint32_t end_bits_x100 = wait_request_bits_x100(USART_RIS_TX, start, bit_ticks);
-	printf("# synchronous data bits end after %lu.%02lu bits\n", end_bits_x100 / 100, end_bits_x100 % 100);
-	test_check("the shift clock starts 1/4 bit after the write", test_u32_in_interval(end_bits_x100, 815, 845));
+static void test_synchronous_clock(void) {
+	static const struct {
+		const char *name;
+		bool is_reception;
+		uint32_t start_bits_x100;
+	} CASES[] = {
+		{ "the first shift clock starts 1/4 bit after CON_R", false, 0 },
+		{ "a later character waits for the next shift clock", false, 150 },
+		{ "reception starts at the first shift clock", true, 0 },
+		{ "later reception waits for the next shift clock", true, 150 },
+	};
+	uint32_t bit_ticks = get_bit_ticks(SYNC_BIT_CLOCKS);
+
+	test_category("Phase of the synchronous shift clock");
+	for (uint32_t i = 0; i < ARRAY_SIZE(CASES); i++) {
+		start_usart(USART_CON_M_SYNC_8BIT, SLOW_RELOAD);
+		USART_WHBCON(USART1) = USART_WHBCON_CLRREN;
+		USART_CON(USART1) = USART_CON_M_SYNC_8BIT | USART_CON_CON_R;
+		uint32_t start = STM_TIM0;
+		wait_ticks(start, CASES[i].start_bits_x100 * bit_ticks / 100);
+		if (CASES[i].is_reception) {
+			USART_WHBCON(USART1) = USART_WHBCON_SETREN;
+		} else {
+			USART_TXB(USART1) = 0x55;
+		}
+		uint32_t end_bits_x100 = wait_request_bits_x100(USART_RIS_TX | USART_RIS_RX, start, bit_ticks);
+		uint32_t edge_bits_x100 = CASES[i].start_bits_x100 / 100 * 100 + SYNC_FIRST_EDGE_BITS_X100;
+		if (edge_bits_x100 < CASES[i].start_bits_x100)
+			edge_bits_x100 += 100;
+		uint32_t duration_bits_x100 = CASES[i].is_reception ? SYNC_RX_BITS_X100 : SYNC_DATA_END_BITS_X100;
+		uint32_t expected_bits_x100 = edge_bits_x100 + duration_bits_x100;
+		printf("# request after %lu/100 bits, expected %lu/100\n", end_bits_x100, expected_bits_x100);
+		test_check(CASES[i].name,
+			test_u32_in_interval(end_bits_x100, expected_bits_x100 - 15, expected_bits_x100 + 15));
+	}
+}
+
+static void test_synchronous_reception(void) {
+	uint32_t bit_ticks = get_bit_ticks(SYNC_BIT_CLOCKS);
+
+	test_category("Synchronous reception without LB");
+	start_usart(USART_CON_M_SYNC_8BIT, SLOW_RELOAD);
+	USART_CON(USART1) = USART_CON_M_SYNC_8BIT | USART_CON_CON_R;
+	wait_ticks(STM_TIM0, 3 * bit_ticks);
+	USART_WHBCON(USART1) = USART_WHBCON_CLRREN;
+	wait_request_bits_x100(USART_RIS_RX, STM_TIM0, bit_ticks);
+	test_eq_u32("clearing REN does not abort the reception", USART_RIS_RX, USART_RIS(USART1) & USART_RIS_RX);
+	test_eq_u32("an idle line reads as ones", 0xFF, USART_RXB(USART1));
+
+	start_usart(USART_CON_M_SYNC_8BIT, SLOW_RELOAD);
+	USART_CON(USART1) = USART_CON_M_SYNC_8BIT | USART_CON_CON_R;
+	wait_request_bits_x100(USART_RIS_RX, STM_TIM0, bit_ticks);
+	test_eq_u32("reception clears REN", 0, USART_CON(USART1) & USART_CON_REN);
+	USART_ICR(USART1) = 0xFF;
+	wait_bits(CHARACTER_BITS);
+	test_eq_u32("one REN receives one character", 0, USART_RIS(USART1) & USART_RIS_RX);
+
+	start_usart(USART_CON_M_SYNC_8BIT, SLOW_RELOAD);
+	USART_ABCON(USART1) = USART_ABCON_RXINV;
+	USART_CON(USART1) = USART_CON_M_SYNC_8BIT | USART_CON_CON_R;
+	wait_request_bits_x100(USART_RIS_RX, STM_TIM0, bit_ticks);
+	test_eq_u32("RXINV inverts the received data", 0x00, USART_RXB(USART1));
+}
+
+static void test_receive_timeout(void) {
+	enum timeout_action { ACTION_NONE, ACTION_DOUBLE_RATE, ACTION_WRITE_TMO };
+	static const struct {
+		const char *name;
+		uint32_t timeout;
+		enum timeout_action action;
+		uint32_t end_bits_x100;
+	} CASES[] = {
+		{ "TMO of one bit", 1, ACTION_NONE, 44 },
+		{ "TMO of 20 bits", TMO_BITS, ACTION_NONE, 1944 },
+		{ "the new rate applies to the rest of the timeout", TMO_BITS, ACTION_DOUBLE_RATE, 1222 },
+		{ "writing TMO cancels the running timeout", TMO_BITS, ACTION_WRITE_TMO, 0 },
+	};
+	uint32_t bit_ticks = get_bit_ticks(ASYNC_BIT_CLOCKS);
+
+	test_category("Receive timeout");
+	for (uint32_t i = 0; i < ARRAY_SIZE(CASES); i++) {
+		start_usart(USART_CON_M_ASYNC_8BIT | USART_CON_CON_R, SLOW_RELOAD);
+		USART_TMO(USART1) = CASES[i].timeout;
+		USART_TXB(USART1) = 0x55;
+		uint32_t start = STM_TIM0;
+		uint32_t rx_bits_x100 = wait_request_bits_x100(USART_RIS_RX, start, bit_ticks);
+		if (CASES[i].action != ACTION_NONE)
+			wait_ticks(start, (rx_bits_x100 + 500) * bit_ticks / 100);
+		if (CASES[i].action == ACTION_DOUBLE_RATE)
+			USART_BG(USART1) = (SLOW_RELOAD + 1) / 2 - 1;
+		if (CASES[i].action == ACTION_WRITE_TMO)
+			USART_TMO(USART1) = CASES[i].timeout;
+		uint32_t end_bits_x100 = wait_request_bits_x100(USART_RIS_TMO, start, bit_ticks) - rx_bits_x100;
+		if (CASES[i].action == ACTION_WRITE_TMO) {
+			test_eq_u32(CASES[i].name, 0, USART_RIS(USART1) & USART_RIS_TMO);
+			continue;
+		}
+		printf("# timeout after %lu/100 bits, expected %lu/100\n", end_bits_x100, CASES[i].end_bits_x100);
+		test_check(CASES[i].name,
+			test_u32_in_interval(end_bits_x100, CASES[i].end_bits_x100 - 10, CASES[i].end_bits_x100 + 10));
+	}
 }
 
 static void test_irda_pulse(void) {
@@ -322,9 +421,12 @@ int main(void) {
 	test_rate_change();
 	test_bit_clock();
 	test_module_stop();
+	test_receive_timeout();
 	test_stopped_timeout();
 	test_low_rate();
 	test_synchronous_mode();
+	test_synchronous_clock();
+	test_synchronous_reception();
 	test_half_duplex();
 	test_irda_pulse();
 	return test_finish();
