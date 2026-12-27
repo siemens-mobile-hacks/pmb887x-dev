@@ -257,6 +257,29 @@ static void test_disable_during_word(void) {
 	test_eq_u32("the word written after enabling", 0x3333, DIF_RB);
 }
 
+static void test_clock_stop(void) {
+	test_category("Clock stopped during a word");
+	start_dif(0, SLOW_RELOAD, RX_FIFO_CONTROL, TX_FIFO_CONTROL);
+	for (uint32_t i = 0; i < 3; i++)
+		DIF_TB = 0x300 + i;
+	stopwatch_usleep_wd(WORD_BITS * SLOW_BIT_US / 2);
+	DIF_CLC = MOD_CLC_DISR;
+	stopwatch_usleep_wd(4 * WORD_BITS * SLOW_BIT_US);
+	DIF_CLC = 1 << MOD_CLC_RMC_SHIFT;
+	uint32_t stopped_status = DIF_FSTAT;
+	stopwatch_usleep_wd(WORD_BITS * SLOW_BIT_US);
+	uint32_t resumed_status = DIF_FSTAT;
+	stopwatch_usleep_wd(3 * WORD_BITS * SLOW_BIT_US);
+	test_eq_u32("the stopped clock keeps two words in TX FIFO", 2 << DIF_FSTAT_TXFFL_SHIFT, stopped_status);
+	test_eq_u32(
+		"the stopped word continues",
+		(1 << DIF_FSTAT_TXFFL_SHIFT) | (1 << DIF_FSTAT_RXFFL_SHIFT),
+		resumed_status
+	);
+	test_eq_u32("the waiting words are sent", 3, get_rx_level());
+	test_eq_u32("the stopped word is intact", 0x300, DIF_RB);
+}
+
 static void test_repeated_read(void) {
 	test_category("Second read of a word without FIFO");
 	start_dif(0, FAST_RELOAD, 0, 0);
@@ -426,6 +449,7 @@ int main(void) {
 	test_buffer_overwrite();
 	test_disabled_write();
 	test_disable_during_word();
+	test_clock_stop();
 	test_repeated_read();
 	test_empty_read();
 	test_word_requests();
