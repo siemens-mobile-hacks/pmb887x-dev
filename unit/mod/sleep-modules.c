@@ -68,6 +68,7 @@ static void reset_module(uint32_t request) {
 
 static void usart_start(uint32_t edis) {
 	uint32_t control = USART_CON_M_ASYNC_8BIT | USART_CON_LB;
+	reset_module(SCU_RST_REQ_USART1);
 	USART_CLC(USART1) = CLC_ENABLED | edis;
 	USART_CON(USART1) = control;
 	USART_BG(USART1) = USART_SLOW_RELOAD;

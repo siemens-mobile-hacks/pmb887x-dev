@@ -5,10 +5,12 @@
 #include "test.h"
 
 #define TX_BYTES 32768
-#define TX_CRC32 0x217726B2UL
+#define WIRE_BYTES (TX_BYTES + 2)
+#define WIRE_CRC32 0xAE289701UL
 #define USART_BAUD 921600
 #define TX_TIMEOUT_MS 1500
 #define TIMEOUT_POLL_INTERVAL 256
+#define CHARACTER_US 100
 
 static void test_usart_tx(void) {
 	USART_CLC(USART1) = 1 << MOD_CLC_RMC_SHIFT;
@@ -42,12 +44,30 @@ static void test_usart_tx(void) {
 		sent == TX_BYTES && test_u32_in_interval(elapsed_us, expected_us * 97 / 100, expected_us * 103 / 100));
 }
 
+static void send_character(uint32_t control, uint8_t value) {
+	USART_CON(USART1) = control | USART_CON_FDE;
+	USART_CON(USART1) |= USART_CON_CON_R;
+	USART_ICR(USART1) = USART_ICR_TX;
+	USART_TXB(USART1) = value;
+	stopwatch_usleep_wd(CHARACTER_US);
+	test_eq_u32("character is transmitted", USART_RIS_TX, USART_RIS(USART1) & USART_RIS_TX);
+}
+
+static void test_wire_characters(void) {
+	stopwatch_usleep_wd(CHARACTER_US);
+	USART_TXFCON(USART1) = 0;
+	send_character(USART_CON_M_SYNC_8BIT, 0x5A);
+	send_character(USART_CON_M_ASYNC_PARITY_7BIT, 0xC1);
+	send_character(USART_CON_M_ASYNC_PARITY_7BIT, 0x43);
+}
+
 int main(void) {
 	test_start("USART1 serial transmission");
 	test_usart_tx();
+	test_wire_characters();
 	if (test_is_qemu()) {
 		printf("# HOST-CMD: BEGIN\n");
-		printf("# HOST-CMD: EXPECT_SERIAL USART1 %u 0x%08lX\n", TX_BYTES, TX_CRC32);
+		printf("# HOST-CMD: EXPECT_SERIAL USART1 %u 0x%08lX\n", WIRE_BYTES, WIRE_CRC32);
 		printf("# HOST-CMD: END\n");
 	}
 	return test_finish();
