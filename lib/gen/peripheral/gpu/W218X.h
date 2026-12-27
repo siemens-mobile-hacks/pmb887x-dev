@@ -3350,8 +3350,26 @@
 #define	W218X_VIP_CAPTURE_CONF_DECIMATION_KEEP_6_OF_7				0x80
 #define	W218X_VIP_CAPTURE_CONF_DECIMATION_KEEP_8_OF_9				0xA0
 #define	W218X_VIP_CAPTURE_CONF_SHORTEN_ODD_LINES					BIT(8)					 // Every second line keeps half of its pixels with BUF_MODE 1 and 2, none but at most 16 pixels at the frame end with 3, all with 0 (ati-vip-window)
-#define	W218X_VIP_CAPTURE_CONF_UNK9									GENMASK(19, 9)			 // No effect on the amount of captured data (ati-vip-window)
-#define	W218X_VIP_CAPTURE_CONF_UNK9_SHIFT							9
+#define	W218X_VIP_CAPTURE_CONF_FRAME_DECIMATION						GENMASK(10, 9)			 // Part of the frames that stays (C81v51 a03f2ce4)
+#define	W218X_VIP_CAPTURE_CONF_FRAME_DECIMATION_SHIFT				9
+#define	W218X_VIP_CAPTURE_CONF_SEPARATE_DECIMATION					BIT(11)					 // V_DECIMATION, H_HALVE and H_DECIMATION replace DECIMATION (ati-vip-window)
+#define	W218X_VIP_CAPTURE_CONF_V_DECIMATION							GENMASK(14, 12)			 // Part of the lines that stays with SEPARATE_DECIMATION (ati-vip-window)
+#define	W218X_VIP_CAPTURE_CONF_V_DECIMATION_SHIFT					12
+#define	W218X_VIP_CAPTURE_CONF_V_DECIMATION_OFF						0x0
+#define	W218X_VIP_CAPTURE_CONF_V_DECIMATION_KEEP_2_OF_3				0x1000
+#define	W218X_VIP_CAPTURE_CONF_V_DECIMATION_KEEP_4_OF_5				0x2000
+#define	W218X_VIP_CAPTURE_CONF_V_DECIMATION_KEEP_1_OF_2				0x3000
+#define	W218X_VIP_CAPTURE_CONF_V_DECIMATION_KEEP_6_OF_7				0x4000
+#define	W218X_VIP_CAPTURE_CONF_V_DECIMATION_KEEP_8_OF_9				0x5000
+#define	W218X_VIP_CAPTURE_CONF_H_HALVE								GENMASK(16, 15)			 // 3 keeps every second pixel before H_DECIMATION (ati-vip-window)
+#define	W218X_VIP_CAPTURE_CONF_H_HALVE_SHIFT						15
+#define	W218X_VIP_CAPTURE_CONF_H_DECIMATION							GENMASK(19, 17)			 // Part of the pixels that stays with SEPARATE_DECIMATION (ati-vip-window)
+#define	W218X_VIP_CAPTURE_CONF_H_DECIMATION_SHIFT					17
+#define	W218X_VIP_CAPTURE_CONF_H_DECIMATION_OFF						0x0
+#define	W218X_VIP_CAPTURE_CONF_H_DECIMATION_KEEP_2_OF_3				0x20000
+#define	W218X_VIP_CAPTURE_CONF_H_DECIMATION_KEEP_4_OF_5				0x40000
+#define	W218X_VIP_CAPTURE_CONF_H_DECIMATION_KEEP_6_OF_7				0x80000
+#define	W218X_VIP_CAPTURE_CONF_H_DECIMATION_KEEP_8_OF_9				0xA0000
 #define	W218X_VIP_CAPTURE_CONF_UNK20								GENMASK(31, 20)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_VIP_CAPTURE_CONF_UNK20_SHIFT							20
 

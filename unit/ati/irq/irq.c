@@ -20,6 +20,7 @@
 #define I2C_STATUS_MASK (W218X_I2C_CNTL_0_I2C_DONE | W218X_I2C_CNTL_0_I2C_NACK | W218X_I2C_CNTL_0_I2C_HALT)
 #define INT0_DISCHARGE_MIN_US 1000U
 #define INT0_DISCHARGE_TIMEOUT_US 200000U
+#define INT0_CAPTURE_WAIT_US 100U
 
 static bool cli_complete_once(void) {
 	uint32_t elapsed_us = 0;
@@ -95,6 +96,90 @@ static void test_int0_active_high(void) {
 
 	int0_input_init(GPIO_PDPU_PULLUP);
 	ati_mm_write(W218X_CIF_CNTL, ati_mm_read(W218X_CIF_CNTL) & ~W218X_CIF_CNTL_INTERRUPT_ACTIVE_HIGH);
+}
+
+static uint32_t int0_masked_fall_us(bool is_acknowledged) {
+	ati_mm_write(W218X_GEN_INT_CNTL, W218X_GEN_INT_CNTL_CLI_ACTIVE_INT_EN);
+	test_check("CLI transfer completes", cli_complete_once());
+	test_check("the pending source drives the pin high", !ati_int0_is_low());
+	ati_mm_write(W218X_GEN_INT_CNTL, 0);
+	if (is_acknowledged)
+		ati_mm_write(W218X_GEN_INT_STATUS, W218X_GEN_INT_STATUS_CLI_ACTIVE_STAT);
+	uint32_t fall_us = int0_fall_us();
+	ati_mm_write(W218X_GEN_INT_STATUS, W218X_GEN_INT_STATUS_CLI_ACTIVE_STAT);
+	return fall_us;
+}
+
+static void test_int0_masked_fall(void) {
+	test_category("MM_INT0 fall while masked, INTERRUPT_ACTIVE_HIGH");
+	int0_input_init(GPIO_PDPU_NONE);
+	ati_mm_update(W218X_CIF_CNTL, 0, W218X_CIF_CNTL_INTERRUPT_ACTIVE_HIGH | W218X_CIF_CNTL_INTB_OE);
+
+	uint32_t masked_us = int0_masked_fall_us(false);
+	uint32_t acknowledged_us = int0_masked_fall_us(true);
+	uint32_t pwrmgt_cntl = ati_mm_read(W218X_PWRMGT_CNTL);
+	ati_mm_update(W218X_PWRMGT_CNTL, 0, W218X_PWRMGT_CNTL_PWM_ENABLE | W218X_PWRMGT_CNTL_PWM_FAST_NOML_HW_EN |
+		W218X_PWRMGT_CNTL_PWM_NOML_FAST_HW_EN);
+	uint32_t power_managed_us = int0_masked_fall_us(true);
+	ati_mm_write(W218X_PWRMGT_CNTL, pwrmgt_cntl);
+	printf("# fall after the mask %lu us, with an acknowledge %lu us, with automatic power modes %lu us\n",
+		masked_us, acknowledged_us, power_managed_us);
+	test_check("a masked source leaves the pin high for as long as an acknowledged one",
+		masked_us >= INT0_DISCHARGE_MIN_US && masked_us < INT0_DISCHARGE_TIMEOUT_US);
+	test_check("an acknowledge while masked does not speed the fall up",
+		acknowledged_us >= INT0_DISCHARGE_MIN_US && acknowledged_us < INT0_DISCHARGE_TIMEOUT_US);
+	test_check("automatic power modes do not speed the fall up",
+		power_managed_us >= INT0_DISCHARGE_MIN_US && power_managed_us < INT0_DISCHARGE_TIMEOUT_US);
+
+	int0_input_init(GPIO_PDPU_PULLUP);
+	ati_mm_update(W218X_CIF_CNTL, W218X_CIF_CNTL_INTERRUPT_ACTIVE_HIGH, 0);
+}
+
+static bool int0_event_is_captured(void) {
+	CAPCOM_CC3_SRC(CAPCOM1) = MOD_SRC_CLRR;
+	test_check("CLI transfer completes", cli_complete_once());
+	stopwatch_usleep_wd(INT0_CAPTURE_WAIT_US);
+	return (CAPCOM_CC3_SRC(CAPCOM1) & MOD_SRC_SRR) != 0;
+}
+
+static void int0_handle_event(void) {
+	ati_mm_write(W218X_GEN_INT_CNTL, 0);
+	ati_mm_write(W218X_GEN_INT_STATUS, W218X_GEN_INT_STATUS_CLI_ACTIVE_STAT);
+	ati_mm_write(W218X_GEN_INT_CNTL, W218X_GEN_INT_CNTL_CLI_ACTIVE_INT_EN);
+}
+
+static void test_int0_capture(void) {
+	test_category("MM_INT0 captured by CAPCOM1 CC3, INTERRUPT_ACTIVE_HIGH");
+	static const struct {
+		const char *name;
+		uint32_t gap_us;
+		bool is_captured;
+	} CASES[] = {
+		{ "an event 1 ms after the last one makes no edge", 1000, false },
+		{ "an event 10 ms after the last one makes no edge", 10000, false },
+		{ "an event after the fall of the pin is captured", INT0_DISCHARGE_TIMEOUT_US, true },
+	};
+	GPIO_PIN(GPIO_MM_INT0) = GPIO_IS_ALT1 | GPIO_PS_ALT;
+	CAPCOM_CLC(CAPCOM1) = 1 << MOD_CLC_RMC_SHIFT;
+	CAPCOM_PISEL(CAPCOM1) = 0;
+	CAPCOM_CCM0(CAPCOM1) = CAPCOM_CCM0_MOD3_RISING_EDGE;
+	ati_mm_update(W218X_CIF_CNTL, 0, W218X_CIF_CNTL_INTERRUPT_ACTIVE_HIGH | W218X_CIF_CNTL_INTB_OE);
+	ati_mm_write(W218X_GEN_INT_CNTL, W218X_GEN_INT_CNTL_CLI_ACTIVE_INT_EN);
+
+	for (uint32_t i = 0; i < ARRAY_SIZE(CASES); i++) {
+		int0_handle_event();
+		stopwatch_usleep_wd(INT0_DISCHARGE_TIMEOUT_US);
+		test_check("the first event is captured", int0_event_is_captured());
+		int0_handle_event();
+		stopwatch_usleep_wd(CASES[i].gap_us);
+		test_check(CASES[i].name, int0_event_is_captured() == CASES[i].is_captured);
+	}
+	int0_handle_event();
+
+	CAPCOM_CCM0(CAPCOM1) = 0;
+	CAPCOM_CC3_SRC(CAPCOM1) = MOD_SRC_CLRR;
+	int0_input_init(GPIO_PDPU_PULLUP);
+	ati_mm_update(W218X_CIF_CNTL, W218X_CIF_CNTL_INTERRUPT_ACTIVE_HIGH, 0);
 }
 
 static void test_int1_output(void) {
@@ -260,6 +345,8 @@ int main(void) {
 		return test_finish();
 	test_int0_output();
 	test_int0_active_high();
+	test_int0_masked_fall();
+	test_int0_capture();
 	test_int1_output();
 	test_crtc_sources();
 	test_cp_sources();

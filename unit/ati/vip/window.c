@@ -237,16 +237,35 @@ static void test_decimation(void) {
 	test_category("Decimation");
 	static const struct {
 		const char *name;
-		uint32_t code;
-		uint32_t period;
+		uint32_t options;
+		uint32_t pixel_period;
+		uint32_t line_period;
+		bool is_halved;
 	} CODES[] = {
-		{ "2 of 3 pixels and lines", W218X_VIP_CAPTURE_CONF_DECIMATION_KEEP_2_OF_3, 3 },
-		{ "4 of 5 pixels and lines", W218X_VIP_CAPTURE_CONF_DECIMATION_KEEP_4_OF_5, 5 },
-		{ "1 of 2 pixels and lines", W218X_VIP_CAPTURE_CONF_DECIMATION_KEEP_1_OF_2, 2 },
-		{ "6 of 7 pixels and lines", W218X_VIP_CAPTURE_CONF_DECIMATION_KEEP_6_OF_7, 7 },
-		{ "8 of 9 pixels and lines", W218X_VIP_CAPTURE_CONF_DECIMATION_KEEP_8_OF_9, 9 },
-		{ "code 6 keeps all", 6U << W218X_VIP_CAPTURE_CONF_DECIMATION_SHIFT, 0 },
-		{ "code 7 keeps all", 7U << W218X_VIP_CAPTURE_CONF_DECIMATION_SHIFT, 0 },
+		{ "2 of 3 pixels and lines", W218X_VIP_CAPTURE_CONF_DECIMATION_KEEP_2_OF_3, 3, 3, false },
+		{ "4 of 5 pixels and lines", W218X_VIP_CAPTURE_CONF_DECIMATION_KEEP_4_OF_5, 5, 5, false },
+		{ "1 of 2 pixels and lines", W218X_VIP_CAPTURE_CONF_DECIMATION_KEEP_1_OF_2, 2, 2, false },
+		{ "6 of 7 pixels and lines", W218X_VIP_CAPTURE_CONF_DECIMATION_KEEP_6_OF_7, 7, 7, false },
+		{ "8 of 9 pixels and lines", W218X_VIP_CAPTURE_CONF_DECIMATION_KEEP_8_OF_9, 9, 9, false },
+		{ "code 6 keeps all", 6U << W218X_VIP_CAPTURE_CONF_DECIMATION_SHIFT, 0, 0, false },
+		{ "code 7 keeps all", 7U << W218X_VIP_CAPTURE_CONF_DECIMATION_SHIFT, 0, 0, false },
+		{ "V_DECIMATION and H_DECIMATION need SEPARATE_DECIMATION",
+			W218X_VIP_CAPTURE_CONF_V_DECIMATION_KEEP_2_OF_3 | W218X_VIP_CAPTURE_CONF_H_DECIMATION_KEEP_2_OF_3,
+			0, 0, false },
+		{ "V_DECIMATION drops lines only",
+			W218X_VIP_CAPTURE_CONF_SEPARATE_DECIMATION | W218X_VIP_CAPTURE_CONF_V_DECIMATION_KEEP_2_OF_3, 0, 3, false },
+		{ "H_DECIMATION drops pixels only",
+			W218X_VIP_CAPTURE_CONF_SEPARATE_DECIMATION | W218X_VIP_CAPTURE_CONF_H_DECIMATION_KEEP_2_OF_3, 3, 0, false },
+		{ "2 of 3 pixels and 4 of 5 lines",
+			W218X_VIP_CAPTURE_CONF_SEPARATE_DECIMATION | W218X_VIP_CAPTURE_CONF_H_DECIMATION_KEEP_2_OF_3 |
+				W218X_VIP_CAPTURE_CONF_V_DECIMATION_KEEP_4_OF_5, 3, 5, false },
+		{ "SEPARATE_DECIMATION hides DECIMATION",
+			W218X_VIP_CAPTURE_CONF_SEPARATE_DECIMATION | W218X_VIP_CAPTURE_CONF_DECIMATION_KEEP_1_OF_2, 0, 0, false },
+		{ "H_HALVE keeps every second pixel",
+			W218X_VIP_CAPTURE_CONF_SEPARATE_DECIMATION | W218X_VIP_CAPTURE_CONF_H_HALVE, 0, 0, true },
+		{ "H_HALVE comes before H_DECIMATION",
+			W218X_VIP_CAPTURE_CONF_SEPARATE_DECIMATION | W218X_VIP_CAPTURE_CONF_H_HALVE |
+				W218X_VIP_CAPTURE_CONF_H_DECIMATION_KEEP_2_OF_3, 3, 0, true },
 	};
 	static const struct {
 		uint32_t width;
@@ -258,12 +277,13 @@ static void test_decimation(void) {
 			struct capture capture = DEFAULT_CAPTURE;
 			capture.width = SIZES[size].width;
 			capture.last_line = SIZES[size].lines - 1;
-			capture.options = CODES[i].code;
+			capture.options = CODES[i].options;
 			capture.channel = PLANAR;
 			capture.plane_lines = PLANE_LINES_MAX;
 			bool is_done = capture_frame(&capture);
-			uint32_t line_pixels = (count_kept(SIZES[size].width, CODES[i].period) + 1) & ~1U;
-			uint32_t expected = line_pixels * count_kept(SIZES[size].lines, CODES[i].period);
+			uint32_t source_pixels = CODES[i].is_halved ? SIZES[size].width / 2 : SIZES[size].width;
+			uint32_t line_pixels = (count_kept(source_pixels, CODES[i].pixel_period) + 1) & ~1U;
+			uint32_t expected = line_pixels * count_kept(SIZES[size].lines, CODES[i].line_period);
 			uint32_t pixels = count_written_bytes(LUMA, AREA_BYTES);
 			if (is_done && pixels + DECIMATION_TOLERANCE >= expected && pixels <= expected + DECIMATION_TOLERANCE)
 				continue;
