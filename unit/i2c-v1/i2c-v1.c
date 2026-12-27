@@ -6,12 +6,20 @@
 
 #define I2C_WAIT_ITERATIONS 300000
 #define I2C_MAX_IRQS 128
+/* Six bytes: a transfer that never raises IRQD must not run on through the PMIC registers. */
+#define I2C_STATUS_TIMEOUT_US 2200
+#define I2C_MODULE_CLOCK (16 << MOD_CLC_RMC_SHIFT)
 #define PMIC_I2C_ADDR 0x31
 #define PMIC_LED_CONTROL_REG 0x14
 /* Amplifier path 2 gain: holds any value and is harmless while the audio outputs are off. */
 #define PMIC_SCRATCH_REG 0x44
 #define PMIC_SCRATCH_VALUE 0x5A
 #define PMIC_SCRATCH_MARKER 0xA5
+/* Gain and route registers: they have no effect while the audio outputs are off. */
+#define PMIC_AUDIO_BLOCK_REG 0x40
+#define PMIC_AUDIO_BLOCK_SIZE 7
+#define AUDIO_BLOCK_WRITE ((PMIC_I2C_ADDR << 1) | (PMIC_AUDIO_BLOCK_REG << 8) | (0x11 << 16) | (0x22 << 24))
+#define MISSING_I2C_ADDR 0x7F
 static const uint32_t I2C_BUS_CONFIG = I2C_BUSCON_SDAEN0 | I2C_BUSCON_SCLEN0 |
 	(0x7E << I2C_BUSCON_BRP_SHIFT) | I2C_BUSCON_PREDIV_8 | I2C_BUSCON_BRPMOD_MODE1;
 static const uint32_t I2C_CLEAR_STATE = I2C_WHBSYSCON_CLRAL | I2C_WHBSYSCON_CLRIRQD |
@@ -87,10 +95,14 @@ static void read_buffer(void) {
 	transfer.transferred += count;
 }
 
-static void stop_transfer(void) {
+static void clear_service_requests(void) {
 	I2C_DATA_SRC = MOD_SRC_CLRR;
 	I2C_PROTO_SRC = MOD_SRC_CLRR;
 	I2C_END_SRC = MOD_SRC_CLRR;
+}
+
+static void stop_transfer(void) {
+	clear_service_requests();
 	I2C_WHBSYSCON = I2C_CLEAR_STATE;
 }
 
@@ -188,6 +200,16 @@ __IRQ void irq_handler(void) {
 	VIC_IRQ_ACK = 1;
 }
 
+static bool wait_bus_release(void) {
+	stopwatch_t start = stopwatch_get();
+
+	while (stopwatch_elapsed_us(start) < I2C_STATUS_TIMEOUT_US) {
+		if ((I2C_SYSCON & I2C_SYSCON_BB) == 0)
+			return true;
+	}
+	return false;
+}
+
 static enum transfer_result transfer_bytes(
 	uint8_t address,
 	const uint8_t *tx,
@@ -229,6 +251,11 @@ static enum transfer_result transfer_bytes(
 		transfer.result = TRANSFER_TIMEOUT;
 		stop_transfer();
 	}
+
+	/* A missing acknowledge raises the end interrupt before the STOP, which raises it again. */
+	bool is_bus_kept = transfer.repeated_start && transfer.result == TRANSFER_DONE;
+	if (!is_bus_kept && !wait_bus_release())
+		transfer.result = TRANSFER_TIMEOUT;
 	return transfer.result;
 }
 
@@ -269,7 +296,7 @@ static enum transfer_result smbus_write(uint8_t reg, uint8_t value) {
 
 static void configure_i2c(void) {
 	I2C_CLC = MOD_CLC_DISR;
-	I2C_CLC = 16 << MOD_CLC_RMC_SHIFT;
+	I2C_CLC = I2C_MODULE_CLOCK;
 	I2C_BUSCON = I2C_BUS_CONFIG;
 	I2C_SYSCON = I2C_SYSCON_MOD_MASTER;
 	VIC_CON(VIC_I2C_DATA_IRQ) = 3;
@@ -349,10 +376,11 @@ static void test_receive_stop_with_pending_data_irq(void) {
 }
 
 static bool wait_status(uint32_t flag) {
-	for (uint32_t i = 0; i < I2C_WAIT_ITERATIONS; i++) {
+	stopwatch_t start = stopwatch_get();
+
+	while (stopwatch_elapsed_us(start) < I2C_STATUS_TIMEOUT_US) {
 		if ((I2C_SYSCON & flag) != 0)
 			return true;
-		test_spin(1);
 	}
 	return false;
 }
@@ -397,6 +425,442 @@ static void test_stop_after_final_data_irq(void) {
 	smbus_write(PMIC_SCRATCH_REG, original);
 }
 
+static uint32_t get_byte_count(void) {
+	return (I2C_SYSCON & I2C_SYSCON_CO) >> I2C_SYSCON_CO_SHIFT;
+}
+
+/* Clearing IRQD together with BUM would send one more byte. */
+static void stop_polled(void) {
+	I2C_WHBSYSCON = I2C_WHBSYSCON_CLRBUM;
+	stopwatch_msleep_wd(1);
+	stop_transfer();
+}
+
+static bool start_polled(uint32_t value) {
+	I2C_SYSCON = I2C_SYSCON_MOD_DISABLED;
+	I2C_SYSCON = I2C_SYSCON_MOD_MASTER;
+	I2C_RTB = value;
+	I2C_WHBSYSCON = I2C_WHBSYSCON_SETBUM;
+	return wait_status(I2C_SYSCON_IRQD);
+}
+
+static uint32_t get_service_requests(void) {
+	return (I2C_DATA_SRC | I2C_PROTO_SRC | I2C_END_SRC) & MOD_SRC_SRR;
+}
+
+static void test_direct_control_writes(void) {
+	test_category("Direct control writes");
+	cpu_enable_irq(false);
+	I2C_SYSCON = I2C_SYSCON_MOD_MASTER;
+	I2C_RTB = PMIC_I2C_ADDR << 1;
+	/* RTB sets TRX with a delay, an earlier read-modify-write of SYSCON would clear it again. */
+	stopwatch_usleep_wd(10);
+	I2C_SYSCON |= I2C_SYSCON_BUM;
+	test_check("setting BUM sends the address", wait_status(I2C_SYSCON_IRQD));
+	test_eq_u32("the address is acknowledged", 0, I2C_SYSCON & I2C_SYSCON_LRB);
+
+	I2C_SYSCON |= I2C_SYSCON_RSC;
+	stopwatch_msleep_wd(1);
+	test_eq_u32("RSC waits for the buffer", I2C_SYSCON_RSC, I2C_SYSCON & I2C_SYSCON_RSC);
+	I2C_RTB = MISSING_I2C_ADDR << 1;
+	test_check("the buffer write sends the repeated START", wait_status(I2C_SYSCON_IRQE));
+	test_eq_u32("RSC is cleared by the repeated START", 0, I2C_SYSCON & I2C_SYSCON_RSC);
+	test_eq_u32("the restart sends a new address", I2C_SYSCON_LRB, I2C_SYSCON & I2C_SYSCON_LRB);
+	stop_polled();
+
+	start_polled(PMIC_I2C_ADDR << 1);
+	I2C_SYSCON &= ~I2C_SYSCON_BUM;
+	test_check("clearing BUM ends the transfer", wait_status(I2C_SYSCON_IRQE));
+	test_eq_u32("the bus is idle after the STOP", 0, I2C_SYSCON & I2C_SYSCON_BB);
+	test_eq_u32("the byte count is cleared by the STOP", 0, get_byte_count());
+	stop_transfer();
+	cpu_enable_irq(true);
+}
+
+static bool read_audio_block(uint8_t *data) {
+	return test_eq_u32("PMIC block read completes", TRANSFER_DONE,
+		smbus_read(PMIC_AUDIO_BLOCK_REG, data, PMIC_AUDIO_BLOCK_SIZE, true));
+}
+
+static void write_audio_block(const uint8_t *data) {
+	for (uint32_t i = 0; i < PMIC_AUDIO_BLOCK_SIZE; i++)
+		smbus_write(PMIC_AUDIO_BLOCK_REG + i, data[i]);
+}
+
+static void test_resume_without_buffer_access(void) {
+	static const uint8_t EXPECTED[] = { 0x11, 0x22, 0x22, 0x00, 0x00, 0x00, PMIC_I2C_ADDR << 1 };
+	uint8_t original[PMIC_AUDIO_BLOCK_SIZE];
+	uint8_t received[PMIC_AUDIO_BLOCK_SIZE];
+
+	test_category("Resume without a buffer access");
+	if (!read_audio_block(original))
+		return;
+
+	cpu_enable_irq(false);
+	start_polled(AUDIO_BLOCK_WRITE);
+	stopwatch_t start = stopwatch_get();
+	I2C_SYSCON &= ~I2C_SYSCON_IRQD;
+	stopwatch_msleep_wd(1);
+	uint32_t running = I2C_SYSCON;
+	bool resumed = wait_status(I2C_SYSCON_IRQD);
+	uint32_t elapsed_us = stopwatch_elapsed_us(start);
+	uint32_t count = get_byte_count();
+	stop_polled();
+	cpu_enable_irq(true);
+
+	test_eq_u32("IRQD stays clear while the count passes the buffer size", 0, running & I2C_SYSCON_IRQD);
+	test_check("IRQD returns", resumed);
+	test_eq_u32("the count wraps to the buffer size", 1, count);
+	printf("# Resumed transfer: %lu us\n", elapsed_us);
+	test_check("IRQD returns after eight bytes", test_u32_in_interval(elapsed_us, 2500, 3200));
+
+	if (read_audio_block(received)) {
+		for (uint32_t i = 0; i < ARRAY_SIZE(EXPECTED); i++)
+			test_eq_u32("transmitted byte", EXPECTED[i], received[i]);
+	}
+	write_audio_block(original);
+}
+
+static void start_audio_block_write(uint32_t control) {
+	I2C_SYSCON = I2C_SYSCON_MOD_DISABLED;
+	I2C_SYSCON = I2C_SYSCON_MOD_MASTER;
+	set_buffer_size(4);
+	I2C_RTB = AUDIO_BLOCK_WRITE;
+	I2C_WHBSYSCON = I2C_WHBSYSCON_SETBUM | control;
+}
+
+static void test_stop_after_full_buffer(bool use_syscon) {
+	uint8_t original[PMIC_AUDIO_BLOCK_SIZE];
+	uint8_t received[PMIC_AUDIO_BLOCK_SIZE];
+
+	test_category(use_syscon ? "STOP after a full buffer, SYSCON" : "STOP after a full buffer, WHBSYSCON");
+	if (!read_audio_block(original))
+		return;
+
+	cpu_enable_irq(false);
+	start_audio_block_write(0);
+	test_check("the full buffer is sent", wait_status(I2C_SYSCON_IRQD));
+	if (use_syscon) {
+		I2C_SYSCON &= ~(I2C_SYSCON_BUM | I2C_SYSCON_IRQD);
+	} else {
+		I2C_WHBSYSCON = I2C_WHBSYSCON_CLRBUM | I2C_WHBSYSCON_CLRIRQD;
+	}
+	test_check("the STOP completes", wait_status(I2C_SYSCON_IRQE));
+	stop_transfer();
+	cpu_enable_irq(true);
+
+	if (read_audio_block(received)) {
+		test_eq_u32("first data byte", 0x11, received[0]);
+		test_eq_u32("second data byte", 0x22, received[1]);
+		test_eq_u32("clearing IRQD first repeats the last buffer byte", 0x22, received[2]);
+		test_eq_u32("nothing follows the repeated byte", original[3], received[3]);
+	}
+	write_audio_block(original);
+}
+
+static void test_transmit_stop_bit(void) {
+	uint8_t original[PMIC_AUDIO_BLOCK_SIZE];
+	uint8_t received[PMIC_AUDIO_BLOCK_SIZE];
+
+	test_category("STP while transmitting");
+	if (!read_audio_block(original))
+		return;
+
+	cpu_enable_irq(false);
+	start_audio_block_write(I2C_WHBSYSCON_SETSTP);
+	test_check("the STOP completes", wait_status(I2C_SYSCON_IRQE));
+	uint32_t status = I2C_SYSCON;
+	stop_transfer();
+	cpu_enable_irq(true);
+
+	test_eq_u32("IRQD is set and the bus is released", I2C_SYSCON_IRQD,
+		status & (I2C_SYSCON_IRQD | I2C_SYSCON_BB | I2C_SYSCON_BUM | I2C_SYSCON_STP | I2C_SYSCON_ACKDIS));
+	if (read_audio_block(received)) {
+		test_eq_u32("the whole buffer is sent", 0x22, received[1]);
+		test_eq_u32("nothing follows the buffer", original[2], received[2]);
+	}
+	write_audio_block(original);
+}
+
+static void test_byte_progress(void) {
+	uint8_t original[PMIC_AUDIO_BLOCK_SIZE];
+	uint8_t received[PMIC_AUDIO_BLOCK_SIZE];
+
+	test_category("Byte progress");
+	if (!read_audio_block(original))
+		return;
+
+	cpu_enable_irq(false);
+	start_audio_block_write(0);
+	uint32_t seen_counts = 0;
+	stopwatch_t start = stopwatch_get();
+	while (stopwatch_elapsed_us(start) < I2C_STATUS_TIMEOUT_US && (I2C_SYSCON & I2C_SYSCON_IRQD) == 0)
+		seen_counts |= BIT(get_byte_count());
+	test_eq_u32("the count passes every value before IRQD", BIT(0) | BIT(1) | BIT(2) | BIT(3),
+		seen_counts & (BIT(0) | BIT(1) | BIT(2) | BIT(3)));
+	stop_polled();
+	cpu_enable_irq(true);
+	write_audio_block(original);
+
+	cpu_enable_irq(false);
+	start_audio_block_write(0);
+	start = stopwatch_get();
+	while (stopwatch_elapsed_us(start) < I2C_STATUS_TIMEOUT_US && get_byte_count() == 0)
+		test_spin(1);
+	I2C_WHBSYSCON = I2C_WHBSYSCON_CLRBUM;
+	test_check("the STOP follows the current byte", wait_status(I2C_SYSCON_IRQE));
+	test_eq_u32("an incomplete buffer sets no IRQD", 0, I2C_SYSCON & I2C_SYSCON_IRQD);
+	stop_transfer();
+	cpu_enable_irq(true);
+
+	if (read_audio_block(received))
+		test_eq_u32("the rest of the buffer is not sent", original[0], received[0]);
+	write_audio_block(original);
+}
+
+static void test_receive_after_write_address(void) {
+	uint8_t original;
+	uint8_t value;
+
+	test_category("Reception after a write address");
+	if (!test_eq_u32("PMIC register read completes", TRANSFER_DONE,
+		smbus_read(PMIC_SCRATCH_REG, &original, sizeof(original), true))) {
+		return;
+	}
+
+	cpu_enable_irq(false);
+	start_polled(PMIC_I2C_ADDR << 1);
+	I2C_RTB = PMIC_SCRATCH_REG;
+	stopwatch_usleep_wd(100);
+	test_check("the register pointer is sent", wait_status(I2C_SYSCON_IRQD));
+	I2C_WHBSYSCON = I2C_WHBSYSCON_CLRTRX;
+	stopwatch_usleep_wd(10);
+	I2C_WHBSYSCON = I2C_WHBSYSCON_CLRBUM | I2C_WHBSYSCON_CLRIRQD;
+	test_check("the STOP completes", wait_status(I2C_SYSCON_IRQE));
+	test_eq_u32("the byte count is kept while receiving", 2, get_byte_count());
+	stop_transfer();
+	cpu_enable_irq(true);
+
+	smbus_read(PMIC_SCRATCH_REG, &value, sizeof(value), true);
+	test_eq_u32("the released bus clocks all ones into the slave", 0xFF, value);
+	smbus_write(PMIC_SCRATCH_REG, original);
+}
+
+static void test_transmit_after_receive(bool use_restart) {
+	test_category(use_restart ? "Transmission after a reception, RSC" : "Transmission after a reception");
+	cpu_enable_irq(false);
+	start_polled((PMIC_I2C_ADDR << 1) | 1);
+	I2C_WHBSYSCON = I2C_WHBSYSCON_CLRTRX | I2C_WHBSYSCON_SETACKDIS;
+	stopwatch_usleep_wd(10);
+	(void) I2C_RTB;
+	stopwatch_usleep_wd(100);
+	test_check("a byte is received", wait_status(I2C_SYSCON_IRQD));
+	test_eq_u32("LRB shows the disabled acknowledge", I2C_SYSCON_LRB, I2C_SYSCON & I2C_SYSCON_LRB);
+
+	if (use_restart)
+		I2C_WHBSYSCON = I2C_WHBSYSCON_SETRSC;
+	I2C_RTB = PMIC_I2C_ADDR << 1;
+	stopwatch_usleep_wd(10);
+	I2C_WHBSYSCON = I2C_WHBSYSCON_CLRIRQD | I2C_WHBSYSCON_CLRACKDIS;
+	stopwatch_msleep_wd(1);
+	uint32_t status = I2C_SYSCON;
+	stop_polled();
+	cpu_enable_irq(true);
+
+	if (use_restart) {
+		uint32_t expected = I2C_SYSCON_IRQD | (1 << I2C_SYSCON_CO_SHIFT);
+		test_eq_u32("the START clears the count and the address sets IRQD", expected,
+			status & (I2C_SYSCON_IRQD | I2C_SYSCON_CO));
+	} else {
+		test_eq_u32("no START: IRQD stays clear", 0, status & I2C_SYSCON_IRQD);
+		test_check("no START: the count goes on", ((status & I2C_SYSCON_CO) >> I2C_SYSCON_CO_SHIFT) > 1);
+	}
+}
+
+static void test_clock_hold(void) {
+	test_category("Clock hold");
+	cpu_enable_irq(false);
+	start_polled((PMIC_I2C_ADDR << 1) | (PMIC_AUDIO_BLOCK_REG << 8));
+	I2C_WHBSYSCON = I2C_WHBSYSCON_SETIRQP;
+	I2C_RTB = PMIC_AUDIO_BLOCK_REG;
+	stopwatch_msleep_wd(1);
+	test_eq_u32("IRQP holds the clock", I2C_SYSCON_IRQP, I2C_SYSCON & (I2C_SYSCON_IRQD | I2C_SYSCON_IRQP));
+	I2C_WHBSYSCON = I2C_WHBSYSCON_CLRIRQP;
+	test_check("clearing IRQP sends the byte", wait_status(I2C_SYSCON_IRQD));
+	stop_polled();
+
+	I2C_SYSCON = I2C_SYSCON_MOD_DISABLED;
+	I2C_SYSCON = I2C_SYSCON_MOD_MASTER | I2C_SYSCON_IGE;
+	I2C_RTB = MISSING_I2C_ADDR << 1;
+	I2C_WHBSYSCON = I2C_WHBSYSCON_SETBUM;
+	test_check("a missing acknowledge sets IRQE", wait_status(I2C_SYSCON_IRQE));
+	I2C_RTB = MISSING_I2C_ADDR << 1;
+	stopwatch_usleep_wd(100);
+	test_check("IRQE does not hold the clock with IGE", wait_status(I2C_SYSCON_IRQD));
+	stop_polled();
+
+	start_polled(PMIC_I2C_ADDR << 1);
+	I2C_WHBSYSCON = I2C_WHBSYSCON_CLRBUM;
+	I2C_WHBSYSCON = I2C_WHBSYSCON_SETBUM;
+	stopwatch_msleep_wd(1);
+	test_eq_u32("BUM set during the STOP starts a transfer", I2C_SYSCON_BB | I2C_SYSCON_BUM | I2C_SYSCON_IRQD,
+		I2C_SYSCON & (I2C_SYSCON_BB | I2C_SYSCON_BUM | I2C_SYSCON_IRQD | I2C_SYSCON_IRQE));
+	stop_polled();
+	cpu_enable_irq(true);
+}
+
+static void test_buffer_direction(void) {
+	test_category("Buffer access direction");
+	cpu_enable_irq(false);
+	start_polled(PMIC_I2C_ADDR << 1);
+	I2C_WHBSYSCON = I2C_WHBSYSCON_CLRTRX;
+	stopwatch_usleep_wd(10);
+	I2C_RTB = PMIC_I2C_ADDR << 1;
+	stopwatch_msleep_wd(1);
+	test_eq_u32("a write while receiving sets TRX and keeps IRQD", I2C_SYSCON_TRX | I2C_SYSCON_IRQD,
+		I2C_SYSCON & (I2C_SYSCON_TRX | I2C_SYSCON_IRQD));
+	test_eq_u32("a write while receiving keeps the byte count", 1, get_byte_count());
+	stop_polled();
+
+	start_polled((PMIC_I2C_ADDR << 1) | 1);
+	(void) I2C_RTB;
+	test_eq_u32("a read while transmitting keeps IRQD", I2C_SYSCON_IRQD, I2C_SYSCON & I2C_SYSCON_IRQD);
+	test_eq_u32("a read while transmitting keeps the byte count", 1, get_byte_count());
+
+	I2C_WHBSYSCON = I2C_WHBSYSCON_CLRTRX;
+	(void) I2C_RTB;
+	stopwatch_usleep_wd(100);
+	test_check("a read while receiving starts the next byte", wait_status(I2C_SYSCON_IRQD));
+	I2C_SYSCON |= I2C_SYSCON_INT;
+	(void) I2C_RTB;
+	test_eq_u32("a read with INT set keeps IRQD", I2C_SYSCON_IRQD, I2C_SYSCON & I2C_SYSCON_IRQD);
+	test_eq_u32("a read with INT set clears the byte count", 0, get_byte_count());
+	I2C_SYSCON &= ~I2C_SYSCON_INT;
+
+	I2C_WHBSYSCON = I2C_WHBSYSCON_SETACKDIS | I2C_WHBSYSCON_SETSTP;
+	(void) I2C_RTB;
+	test_check("STP ends the reception", wait_status(I2C_SYSCON_IRQE));
+	test_eq_u32("the byte count is kept after a reception", 1, get_byte_count());
+	stop_transfer();
+	cpu_enable_irq(true);
+}
+
+static void test_missing_acknowledge(void) {
+	static const uint32_t FLAGS = I2C_SYSCON_IRQD | I2C_SYSCON_IRQE;
+
+	test_category("Missing acknowledge");
+	cpu_enable_irq(false);
+	start_polled(MISSING_I2C_ADDR << 1);
+	stopwatch_usleep_wd(100);
+	test_eq_u32("a missing acknowledge sets IRQD and IRQE", FLAGS, I2C_SYSCON & FLAGS);
+	test_eq_u32("the bus stays claimed", I2C_SYSCON_BB | I2C_SYSCON_BUM, I2C_SYSCON & (I2C_SYSCON_BB | I2C_SYSCON_BUM));
+
+	I2C_RTB = MISSING_I2C_ADDR << 1;
+	stopwatch_msleep_wd(1);
+	test_eq_u32("IRQE holds the bus after IRQD is cleared", I2C_SYSCON_IRQE, I2C_SYSCON & FLAGS);
+	I2C_WHBSYSCON = I2C_WHBSYSCON_CLRIRQE;
+	test_check("clearing IRQE sends the next byte", wait_status(I2C_SYSCON_IRQD));
+
+	stopwatch_usleep_wd(100);
+	clear_service_requests();
+	I2C_WHBSYSCON = I2C_WHBSYSCON_CLRBUM;
+	stopwatch_msleep_wd(1);
+	test_eq_u32("a STOP with IRQE pending raises no request", 0, get_service_requests());
+	stop_transfer();
+
+	start_polled(MISSING_I2C_ADDR << 1);
+	stopwatch_usleep_wd(100);
+	I2C_WHBSYSCON = I2C_WHBSYSCON_CLRIRQE;
+	clear_service_requests();
+	I2C_WHBSYSCON = I2C_WHBSYSCON_CLRBUM;
+	stopwatch_msleep_wd(1);
+	test_eq_u32("a STOP with IRQE clear raises the end request", MOD_SRC_SRR, I2C_END_SRC & MOD_SRC_SRR);
+	stop_transfer();
+	cpu_enable_irq(true);
+}
+
+static void test_status_bits(void) {
+	static const uint32_t STATUS = I2C_SYSCON_BB | I2C_SYSCON_LRB;
+
+	test_category("Status bits");
+	cpu_enable_irq(false);
+	start_polled(MISSING_I2C_ADDR << 1);
+	stopwatch_usleep_wd(100);
+	I2C_SYSCON = I2C_SYSCON_MOD_MASTER | I2C_SYSCON_BUM | I2C_SYSCON_TRX | I2C_SYSCON_IRQE;
+	stopwatch_msleep_wd(1);
+	test_eq_u32("SYSCON writes keep BB and LRB", STATUS, I2C_SYSCON & STATUS);
+	test_eq_u32("IRQE still holds the bus", I2C_SYSCON_IRQE, I2C_SYSCON & (I2C_SYSCON_IRQD | I2C_SYSCON_IRQE));
+	stop_polled();
+	cpu_enable_irq(true);
+}
+
+static void test_module_clock_stop(void) {
+	test_category("Module clock stop");
+	cpu_enable_irq(false);
+	I2C_SYSCON = I2C_SYSCON_MOD_MASTER;
+	I2C_RTB = PMIC_I2C_ADDR << 1;
+	I2C_WHBSYSCON = I2C_WHBSYSCON_SETBUM;
+	stopwatch_usleep_wd(100);
+	I2C_CLC = MOD_CLC_DISR;
+	stopwatch_msleep_wd(1);
+	I2C_CLC = I2C_MODULE_CLOCK;
+	uint32_t status = I2C_SYSCON;
+	printf("# SYSCON after the clock stop: %08lX\n", status);
+	test_eq_u32("the byte does not finish without the clock", 0, status & I2C_SYSCON_IRQD);
+	test_check("the byte finishes after the clock returns", wait_status(I2C_SYSCON_IRQD));
+	test_eq_u32("the address is acknowledged", 0, I2C_SYSCON & I2C_SYSCON_LRB);
+	stop_polled();
+	cpu_enable_irq(true);
+}
+
+static void test_stopped_baud_rate(void) {
+	test_category("Stopped baud rate");
+	cpu_enable_irq(false);
+	I2C_SYSCON = I2C_SYSCON_MOD_MASTER;
+	I2C_RTB = PMIC_I2C_ADDR << 1;
+	I2C_WHBSYSCON = I2C_WHBSYSCON_SETBUM;
+	stopwatch_usleep_wd(100);
+	I2C_BUSCON = I2C_BUS_CONFIG & ~I2C_BUSCON_BRP;
+	stopwatch_msleep_wd(1);
+	uint32_t status = I2C_SYSCON;
+	I2C_BUSCON = I2C_BUS_CONFIG;
+	test_eq_u32("the byte does not finish without the baud rate", 0, status & I2C_SYSCON_IRQD);
+	test_check("the address is sent after BRP is restored", wait_status(I2C_SYSCON_IRQD));
+	test_eq_u32("the address is acknowledged", 0, I2C_SYSCON & I2C_SYSCON_LRB);
+
+	I2C_BUSCON = I2C_BUS_CONFIG & ~I2C_BUSCON_BRP;
+	I2C_WHBSYSCON = I2C_WHBSYSCON_CLRBUM;
+	stopwatch_msleep_wd(1);
+	test_eq_u32("the STOP waits for the baud rate", I2C_SYSCON_BB, I2C_SYSCON & (I2C_SYSCON_BB | I2C_SYSCON_IRQE));
+	I2C_BUSCON = I2C_BUS_CONFIG;
+	test_check("the STOP completes after BRP is restored", wait_status(I2C_SYSCON_IRQE));
+	stop_transfer();
+	cpu_enable_irq(true);
+}
+
+static void test_mode_disable(void) {
+	test_category("Mode disable");
+	cpu_enable_irq(false);
+	start_polled(PMIC_I2C_ADDR << 1);
+	I2C_SYSCON &= ~I2C_SYSCON_MOD;
+	stopwatch_msleep_wd(1);
+	test_eq_u32("disabling the mode releases the bus", 0, I2C_SYSCON & (I2C_SYSCON_BB | I2C_SYSCON_BUM));
+	I2C_SYSCON |= I2C_SYSCON_MOD_MASTER;
+	stopwatch_msleep_wd(1);
+	test_eq_u32("the aborted transfer does not continue", 0, I2C_SYSCON & (I2C_SYSCON_BB | I2C_SYSCON_BUM));
+	stop_transfer();
+
+	start_polled(PMIC_I2C_ADDR << 1);
+	clear_service_requests();
+	I2C_SYSCON = I2C_SYSCON_MOD_DISABLED;
+	stopwatch_msleep_wd(1);
+	test_eq_u32("clearing SYSCON sets no interrupt flags", 0,
+		I2C_SYSCON & (I2C_SYSCON_IRQD | I2C_SYSCON_IRQP | I2C_SYSCON_IRQE));
+	test_eq_u32("clearing SYSCON raises no request", 0, get_service_requests());
+	I2C_SYSCON = I2C_SYSCON_MOD_MASTER;
+	cpu_enable_irq(true);
+}
+
 static void test_software_irqs(void) {
 	test_category("Interrupts");
 	transfer = (struct transfer_state) {.synthetic_irq = true};
@@ -410,10 +874,6 @@ static void test_software_irqs(void) {
 	test_eq_u32("end IRQ routed", 1, transfer.end_irqs);
 	test_eq_u32("IRQ flags cleared", 0, I2C_SYSCON & (I2C_SYSCON_IRQD | I2C_SYSCON_IRQP | I2C_SYSCON_IRQE));
 	stop_transfer();
-}
-
-static uint32_t get_service_requests(void) {
-	return (I2C_DATA_SRC | I2C_PROTO_SRC | I2C_END_SRC) & MOD_SRC_SRR;
 }
 
 static bool is_every_service_requested(void) {
@@ -548,6 +1008,7 @@ static void test_scan(void) {
 	printf("# found %u I2C device(s)\n", (unsigned int) devices);
 	test_check("I2C scan completes", complete);
 	test_check("I2C scan finds PMIC at 0x31", pmic_found);
+	test_eq_u32("no other address is acknowledged", 1, devices);
 }
 
 static void test_recovery(void) {
@@ -601,6 +1062,22 @@ int i2c_v1_test(void) {
 	configure_i2c();
 	test_pmic();
 	test_stop_after_final_data_irq();
+	test_direct_control_writes();
+	test_resume_without_buffer_access();
+	test_stop_after_full_buffer(false);
+	test_stop_after_full_buffer(true);
+	test_transmit_stop_bit();
+	test_byte_progress();
+	test_buffer_direction();
+	test_receive_after_write_address();
+	test_transmit_after_receive(false);
+	test_transmit_after_receive(true);
+	test_clock_hold();
+	test_missing_acknowledge();
+	test_status_bits();
+	test_module_clock_stop();
+	test_stopped_baud_rate();
+	test_mode_disable();
 	test_repeated_start();
 	test_packet_sizes();
 	test_register_dump();
