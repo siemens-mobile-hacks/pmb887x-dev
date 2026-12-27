@@ -207,14 +207,34 @@ add_peripheral_test(mod-sleep-modules mod/sleep-modules.c sccu/sccu-hw.c dsp/dsp
 add_peripheral_test(mmicif mmicif/test.c mmicif/host.c)
 add_peripheral_test(mmicif-dma mmicif/dma.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-host ati/host/host.c ati/common/ati.c ati/common/ati-board.c)
-add_peripheral_test(ati-clock ati/clock/clock.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-bus-modes ati/host/bus-modes.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-control-bits ati/host/control-bits.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-soft-reset ati/host/soft-reset.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-clock ati/clock/clock.c ati/clock/clock-test.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-clock-dividers ati/clock/dividers.c ati/clock/clock-test.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-power ati/power/power.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-power-modes ati/power/modes.c ati/clock/clock-test.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-suspend ati/power/suspend.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-gpio ati/gpio/gpio.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-gpio-functions ati/gpio/functions.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-gpio-interrupts ati/gpio/interrupts.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-lcd-pads ati/gpio/lcd-pads.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-i2c ati/i2c/i2c.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(
+	ati-i2c-limits
+	ati/i2c/limits.c
+	ati/common/camera.c
+	ati/common/ati.c
+	ati/common/ati-board.c
+	camera/camera-sensor.c
+	camera/ov9650.c
+	camera/mt9m111.c
+)
 add_peripheral_test(ati-cp-me ati/cp-me/cp-me.c ati/common/cp.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-cp-ring ati/cp-ring/cp-ring.c ati/common/cp.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-irq ati/irq/irq.c ati/common/cp.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-timing ati/timing/timing.c ati/common/cp.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-timer ati/timing/timer.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-2d ati/2d/2d.c ati/2d/2d-raster.c ati/2d/2d-blit.c ati/2d/2d-e2.c ati/2d/2d-queue.c ati/2d/2d-pm4.c ati/common/cp.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-display ati/display/display.c ati/common/cp.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-cli ati/cli/cli.c ati/common/ati.c ati/common/ati-board.c)

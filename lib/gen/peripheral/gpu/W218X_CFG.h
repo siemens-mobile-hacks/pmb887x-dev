@@ -48,6 +48,10 @@
 #define	W218X_CFG_STATUS_SOFT_RESET						BIT(3)			 // Hold the whole chip in reset
 #define	W218X_CFG_STATUS_SYSTEM_PWM_MODE				GENMASK(5, 4)	 // Current power-management mode
 #define	W218X_CFG_STATUS_SYSTEM_PWM_MODE_SHIFT			4
+#define	W218X_CFG_STATUS_SYSTEM_PWM_MODE_FAST			0x0
+#define	W218X_CFG_STATUS_SYSTEM_PWM_MODE_NORMAL			0x10
+#define	W218X_CFG_STATUS_SYSTEM_PWM_MODE_TURBO			0x20
+#define	W218X_CFG_STATUS_SYSTEM_PWM_MODE_SUSPEND		0x30
 #define	W218X_CFG_STATUS_MEM_ACCESS_DIS					BIT(6)			 // Has no effect on the W2182 (measured with a probe); W2250 TRM Table 3-21: block every register and frame buffer access
 #define	W218X_CFG_STATUS_EN_PRE_FETCH					BIT(7)			 // Read prefetch enable (W2250 TRM Table 3-21)
 

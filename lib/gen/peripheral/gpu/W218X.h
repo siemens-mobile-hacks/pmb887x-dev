@@ -421,6 +421,7 @@
 #define	W218X_PCLK_SCLK_CNTL										0x0090
 #define	W218X_PCLK_SCLK_CNTL_PCLK_SRC_SEL							GENMASK(1, 0)			 // 1 selects PLL2, the others the reference clock (ati-clock-dividers)
 #define	W218X_PCLK_SCLK_CNTL_PCLK_SRC_SEL_SHIFT						0
+#define	W218X_PCLK_SCLK_CNTL_PCLK_SRC_SEL_PLL2						0x1
 #define	W218X_PCLK_SCLK_CNTL_CG_DEBUG_PCLK							GENMASK(3, 2)			 // Marvin map; writable on the W2182
 #define	W218X_PCLK_SCLK_CNTL_CG_DEBUG_PCLK_SHIFT					2
 #define	W218X_PCLK_SCLK_CNTL_PCLK_POST_DIV							GENMASK(7, 4)			 // Pixel clock divider minus 1 (ati-tft-cli)
@@ -468,6 +469,10 @@
 #define	W218X_PWRMGT_CNTL_CG_DEBUG_PWM								BIT(1)					 // Marvin map; writable on the W2182
 #define	W218X_PWRMGT_CNTL_PWM_MODE_REQ								GENMASK(3, 2)			 // Requested mode, reported in STATUS.SYSTEM_PWM_MODE: 0 Fast and 2 Turbo need PLL2, 1 Normal, 3 Suspend; after Turbo and Normal it starts only once PWM_ENABLE or PLL2 was off (ati-power-modes)
 #define	W218X_PWRMGT_CNTL_PWM_MODE_REQ_SHIFT						2
+#define	W218X_PWRMGT_CNTL_PWM_MODE_REQ_FAST							0x0
+#define	W218X_PWRMGT_CNTL_PWM_MODE_REQ_NORMAL						0x4
+#define	W218X_PWRMGT_CNTL_PWM_MODE_REQ_TURBO						0x8
+#define	W218X_PWRMGT_CNTL_PWM_MODE_REQ_SUSPEND						0xC
 #define	W218X_PWRMGT_CNTL_PWM_WAKEUP_COND							GENMASK(5, 4)			 // Bit 0: a status port read does not wake the chip from Suspend; every other access does. Bit 1 changes nothing for host accesses (ati-suspend)
 #define	W218X_PWRMGT_CNTL_PWM_WAKEUP_COND_SHIFT						4
 #define	W218X_PWRMGT_CNTL_PWM_FAST_NOML_HW_EN						BIT(6)					 // The chip leaves Fast mode for Normal by itself after PWM_IDLE_TIMER (ati-power-modes)
@@ -557,6 +562,7 @@
 #define	W218X_CCLK_CNTL												0x00BC
 #define	W218X_CCLK_CNTL_CCLK_SRC_SEL								GENMASK(1, 0)			 // 1 selects PLL2, the others the reference clock (measured with the clock test)
 #define	W218X_CCLK_CNTL_CCLK_SRC_SEL_SHIFT							0
+#define	W218X_CCLK_CNTL_CCLK_SRC_SEL_PLL2							0x1
 #define	W218X_CCLK_CNTL_CCLK_POST_DIV								GENMASK(4, 2)			 // Divider minus 1 (ati-clock-dividers)
 #define	W218X_CCLK_CNTL_CCLK_POST_DIV_SHIFT							2
 #define	W218X_CCLK_CNTL_UNK5										GENMASK(7, 5)			 // Bit 0 divides CCLK by 9; bits 2:1 have no effect (ati-clock-dividers)
@@ -1765,7 +1771,7 @@
 
 /* LCD pad input enables (srmgpiov3 op 1) */
 #define	W218X_LCD_PAD_IE											0x0470
-#define	W218X_LCD_PAD_IE_PADS										GENMASK(25, 0)			 // Bit n = LCDD n (17:0); LS 18, GS 19, SS 20, pad 0x77 21, pad 0x78 22, DCLK 23, GCLK 24, pad 0x79 25
+#define	W218X_LCD_PAD_IE_PADS										GENMASK(25, 0)			 // Bit n = LCDD n (17:0); LS 18, GS 19, SS 20, GOE 21, REV 22, DCLK 23, GCLK 24, FRAME 25 (ati-lcd-pads)
 #define	W218X_LCD_PAD_IE_PADS_SHIFT									0
 #define	W218X_LCD_PAD_IE_UNK26										GENMASK(31, 26)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_LCD_PAD_IE_UNK26_SHIFT								26
@@ -1802,7 +1808,7 @@
 
 /* LCD pad GPIO output levels */
 #define	W218X_LCD_PAD_OUT											0x048C
-#define	W218X_LCD_PAD_OUT_PADS										GENMASK(25, 0)			 // Bit n = srmgpiov3 LCD pad n: LCDD0-17 in bits 17:0, DCLK 18, SS 19, LS 20, GS 21, GCLK 22, pads 0x77-0x79 in 23-25
+#define	W218X_LCD_PAD_OUT_PADS										GENMASK(25, 0)			 // Bit n = srmgpiov3 LCD pad n: LCDD0-17 in bits 17:0, DCLK 18, SS 19, LS 20, GS 21, GCLK 22, GOE 23, REV 24, FRAME 25
 #define	W218X_LCD_PAD_OUT_PADS_SHIFT								0
 #define	W218X_LCD_PAD_OUT_UNK26										GENMASK(30, 26)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_LCD_PAD_OUT_UNK26_SHIFT								26
@@ -1810,14 +1816,14 @@
 
 /* LCD pad input levels, read only */
 #define	W218X_LCD_PAD_IN											0x0490
-#define	W218X_LCD_PAD_IN_PADS										GENMASK(25, 0)			 // Bit n = srmgpiov3 LCD pad n: LCDD0-17 in bits 17:0, DCLK 18, SS 19, LS 20, GS 21, GCLK 22, pads 0x77-0x79 in 23-25
+#define	W218X_LCD_PAD_IN_PADS										GENMASK(25, 0)			 // Bit n = srmgpiov3 LCD pad n: LCDD0-17 in bits 17:0, DCLK 18, SS 19, LS 20, GS 21, GCLK 22, GOE 23, REV 24, FRAME 25
 #define	W218X_LCD_PAD_IN_PADS_SHIFT									0
 #define	W218X_LCD_PAD_IN_UNK26										GENMASK(31, 26)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_LCD_PAD_IN_UNK26_SHIFT								26
 
 /* Per-pad GPIO mode: a set bit drives that LCD pad from LCD_PAD_OUT while the others stay with the CLI core (ati_gpio_apply) */
 #define	W218X_LCD_PAD_GPIO											0x0494
-#define	W218X_LCD_PAD_GPIO_PADS										GENMASK(25, 0)			 // Bit n = srmgpiov3 LCD pad n: LCDD0-17 in bits 17:0, DCLK 18, SS 19, LS 20, GS 21, GCLK 22, pads 0x77-0x79 in 23-25
+#define	W218X_LCD_PAD_GPIO_PADS										GENMASK(25, 0)			 // Bit n = srmgpiov3 LCD pad n: LCDD0-17 in bits 17:0, DCLK 18, SS 19, LS 20, GS 21, GCLK 22, GOE 23, REV 24, FRAME 25
 #define	W218X_LCD_PAD_GPIO_PADS_SHIFT								0
 #define	W218X_LCD_PAD_GPIO_UNK26									GENMASK(31, 26)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_LCD_PAD_GPIO_UNK26_SHIFT								26

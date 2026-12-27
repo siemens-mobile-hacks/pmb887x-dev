@@ -4,6 +4,7 @@
 #include "ati/common/ati.h"
 #include "test.h"
 
+#define PULL_SETTLE_US 3000U
 #define PWM_SETTLE_US 300000U
 #define PWM_MEASURE_TIMEOUT_US 200000U
 #define PWM_COUNTER_KHZ (ATI_BOARD_REFERENCE_KHZ / 16)
@@ -54,6 +55,8 @@ static const struct pwm_route PWM_ROUTES[] = {
 	{ "PWM channel 4 on GPIO19", W218X_PWM_CNTL4, 3, W218X_GPIO_FUNC2_GPIO19_FUNC, W218X_GPIO_FUNC2_GPIO19_FUNC_PWM },
 };
 
+static const struct gpio_group HIGH_GROUP = { "GPIO20-35", W218X_GPIO_DATA3, W218X_GPIO_CNTL5, W218X_GPIO_CNTL7 };
+
 #if defined(BOARD_SIEMENS_C81)
 /* Schematic sheet 27: only these pins are unconnected; GPIO17 (LED_FL_TRIG), GPIO18 (EXT_FL_TRIG) and the
  * GPIO19 test point only drive inputs, so PWM shows on all three. */
@@ -81,6 +84,28 @@ static void test_group(const struct gpio_group *group, uint32_t pins) {
 	ati_mm_write(group->data, pins << W218X_GPIO_DATA_GIO_OE_SHIFT);
 	test_eq_u32("IN follows driven low pins", 0, ati_mm_read(group->input) & W218X_GPIO_CNTL2_GIO_IN);
 	ati_mm_write(group->data, 0);
+}
+
+static void test_last_pins(void) {
+	test_category("GPIO36-37");
+	const uint32_t pins = ATI_BOARD_FREE_PINS_E;
+	const uint32_t enabled = pins << W218X_GPIO_DATA4_GIO4_OE_SHIFT;
+	const uint32_t receivers = pins << W218X_GPIO_CNTL6_GIO4_SCHMEN_SHIFT;
+	ati_mm_write(W218X_GPIO_CNTL6, 0);
+	ati_mm_write(W218X_GPIO_DATA4, enabled | (pins << W218X_GPIO_DATA4_GIO4_OUT_SHIFT));
+	test_eq_u32("IN reads 0 while the receiver is disabled", 0, ati_mm_read(W218X_GPIO_CNTL8));
+	ati_mm_write(W218X_GPIO_CNTL6, receivers);
+	test_eq_u32("the receiver enable lets IN follow high pins", pins, ati_mm_read(W218X_GPIO_CNTL8));
+	ati_mm_write(W218X_GPIO_DATA4, enabled | (1U << W218X_GPIO_DATA4_GIO4_OUT_SHIFT));
+	test_eq_u32("each bit drives its own pin", 1, ati_mm_read(W218X_GPIO_CNTL8));
+	for (uint32_t pin = 0; pin < 2; pin++) {
+		ati_mm_write(W218X_GPIO_CNTL6, receivers | (BIT(pin) << W218X_GPIO_CNTL6_GIO4_PD_SHIFT));
+		ati_mm_write(W218X_GPIO_DATA4, enabled | (pins << W218X_GPIO_DATA4_GIO4_OUT_SHIFT));
+		ati_mm_write(W218X_GPIO_DATA4, 0);
+		stopwatch_usleep_wd(PULL_SETTLE_US);
+		test_eq_u32("each pull-down bit pulls its own released pin low", pins & ~BIT(pin),
+			ati_mm_read(W218X_GPIO_CNTL8));
+	}
 }
 
 static bool pwm_pin_is_high(const struct pwm_route *route) {
@@ -171,7 +196,7 @@ static void test_pwm_waveform(const struct pwm_route *route) {
 	}
 	ati_mm_write(route->control, pwm_control(0x1000, 0x80));
 	stopwatch_usleep_wd(PWM_SETTLE_US);
-	test_check("duty 0x80: bits 23:20 are ignored, duty 0 keeps the pin low", !pwm_pin_is_high(route));
+	test_check("duty 0x80: bit 23 is ignored, duty 0 keeps the pin low", !pwm_pin_is_high(route));
 	ati_mm_update(W218X_GPIO_FUNC2, route->function_select, 0);
 	test_check("function select 0 returns the pin to its GPIO output", !pwm_pin_is_high(route));
 	pwm_route_release(route);
@@ -183,6 +208,8 @@ int main(void) {
 		return test_finish();
 	for (uint32_t i = 0; i < GPIO_GROUP_COUNT; i++)
 		test_group(&GROUPS[i], BOARD.free_pins[i]);
+	test_group(&HIGH_GROUP, ATI_BOARD_FREE_PINS_D);
+	test_last_pins();
 	test_pwm_waveform(&PWM_ROUTES[BOARD.pwm_waveform_route]);
 	for (uint32_t i = 0; i < ARRAY_SIZE(PWM_ROUTES); i++) {
 		if (BOARD.pwm_routes & BIT(i))

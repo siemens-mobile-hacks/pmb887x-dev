@@ -96,7 +96,7 @@ static uint32_t i2c_write_absent(uint32_t prescale, uint32_t timeout_us, uint32_
 static void test_bus_held_low(void) {
 	test_category("Bus held low");
 	uint32_t us = 0;
-	test_eq_u32("with the camera supply off the pull-ups hold the bus low and the transfer never ends", 0,
+	test_eq_u32("with the camera supply off the pull-ups hold the bus low and no status bit comes", 0,
 		i2c_write_absent(0x0404, TRANSFER_TIMEOUT_US, &us));
 }
 

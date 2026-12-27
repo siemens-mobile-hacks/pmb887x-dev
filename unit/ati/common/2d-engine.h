@@ -4,6 +4,8 @@
 #include <pmb887x.h>
 #include <stdint.h>
 
+#include "ati/common/ati.h"
+
 enum rop3 {
 	ROP3_BLACKNESS = 0x00,
 	ROP3_PATTERN_XOR_DESTINATION = 0x5A,
@@ -66,4 +68,24 @@ static inline uint32_t ati_2d_src_position(uint32_t x, uint32_t y) {
 
 static inline uint32_t ati_2d_dst_size(uint32_t width, uint32_t height) {
 	return (width << W218X_DST_WIDTH_HEIGHT_DST_WIDTH_B0_SHIFT) | (height << W218X_DST_WIDTH_HEIGHT_DST_HEIGHT_SHIFT);
+}
+
+static inline void ati_2d_patcopy_start(
+	uint32_t gmc,
+	uint32_t surface,
+	uint32_t pitch,
+	uint32_t color,
+	uint32_t width,
+	uint32_t height
+) {
+	ati_mm_write(W218X_DST_OFFSET, surface);
+	ati_mm_write(W218X_DST_PITCH, pitch);
+	ati_mm_write(W218X_DP_WRITE_MSK, UINT32_MAX);
+	ati_mm_write(W218X_DEFAULT_SC_BOTTOM_RIGHT, DEFAULT_SC_BOTTOM_RIGHT_MAX);
+	ati_mm_write(W218X_DP_MIX, DP_MIX_PATCOPY);
+	ati_mm_write(W218X_DP_GUI_MASTER_CNTL, gmc);
+	ati_mm_write(W218X_DP_CNTL, DP_CNTL_POSITIVE_X_Y);
+	ati_mm_write(W218X_DP_BRUSH_FRGD_CLR, color);
+	ati_mm_write(W218X_DST_X_Y, 0);
+	ati_mm_write(W218X_DST_WIDTH_HEIGHT, ati_2d_dst_size(width, height));
 }

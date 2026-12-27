@@ -385,16 +385,46 @@ devices = ["siemens-c81"]
 [ati-host]
 devices = ["siemens-c81"]
 
+[ati-bus-modes]
+devices = ["siemens-c81"]
+
+[ati-control-bits]
+devices = ["siemens-c81"]
+
+[ati-soft-reset]
+devices = ["siemens-c81"]
+
 [ati-clock]
+devices = ["siemens-c81"]
+
+[ati-clock-dividers]
 devices = ["siemens-c81"]
 
 [ati-power]
 devices = ["siemens-c81"]
 
+[ati-power-modes]
+devices = ["siemens-c81"]
+
+[ati-suspend]
+devices = ["siemens-c81"]
+
 [ati-gpio]
 devices = ["siemens-c81"]
 
+[ati-gpio-functions]
+devices = ["siemens-c81"]
+
+[ati-gpio-interrupts]
+devices = ["siemens-c81"]
+
+[ati-lcd-pads]
+devices = ["siemens-c81"]
+
 [ati-i2c]
+devices = ["siemens-c81"]
+
+[ati-i2c-limits]
 devices = ["siemens-c81"]
 
 [ati-cp-me]
@@ -407,6 +437,9 @@ devices = ["siemens-c81"]
 devices = ["siemens-c81"]
 
 [ati-timing]
+devices = ["siemens-c81"]
+
+[ati-timer]
 devices = ["siemens-c81"]
 
 [ati-2d]

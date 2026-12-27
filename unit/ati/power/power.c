@@ -18,19 +18,12 @@
 #define WAKE_SETTLE_US 3000U
 #define ENGINE_TIMEOUT_US 500000U
 
-#if defined(BOARD_SIEMENS_C81)
-/* ATI GPIO18 (EXT_FL_TRIG) also reaches the CPU pin DIF_VD. */
-#define PWM3_CPU_PIN GPIO_DIF_VD
-#else
-#error No CPU pin sees ATI GPIO18 on this board
-#endif
-
 static uint32_t pwm3_edges(uint32_t us) {
 	uint32_t edges = 0;
-	bool last = gpio_get(PWM3_CPU_PIN);
+	bool last = gpio_get(ATI_BOARD_GPIO18_CPU_PIN);
 	stopwatch_t started = stopwatch_get();
 	while (stopwatch_elapsed_us(started) < us) {
-		bool level = gpio_get(PWM3_CPU_PIN);
+		bool level = gpio_get(ATI_BOARD_GPIO18_CPU_PIN);
 		if (level != last)
 			edges++;
 		last = level;
@@ -115,7 +108,7 @@ int main(void) {
 	test_start("ATI power modes");
 	if (!test_check("ATI answers after power-up", ati_power_on()))
 		return test_finish();
-	gpio_init_input(PWM3_CPU_PIN, GPIO_IS_NONE, GPIO_PS_MANUAL, GPIO_PDPU_NONE, GPIO_ENAQ_OFF);
+	gpio_init_input(ATI_BOARD_GPIO18_CPU_PIN, GPIO_IS_NONE, GPIO_PS_MANUAL, GPIO_PDPU_NONE, GPIO_ENAQ_OFF);
 	ati_mm_write(W218X_GPIO_DATA2, BIT(GPIO18_PIN) << W218X_GPIO_DATA2_GIO2_OE_SHIFT);
 	ati_mm_update(W218X_CLI_CNTL, 0, W218X_CLI_CNTL_EN_CLI);
 	ati_mm_update(W218X_GPIO_FUNC2, W218X_GPIO_FUNC2_GPIO18_FUNC, W218X_GPIO_FUNC2_GPIO18_FUNC_PWM);
