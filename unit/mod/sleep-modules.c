@@ -21,8 +21,12 @@
 #define USIF_BAUD 1000
 #define DIF_SLOW_RMC 255
 #define DIF_WORDS 12
+#ifdef PMB8876
 #define I2C_SLOW_RMC 8
 #define I2C_SLOW_DEC 1500
+#else
+#define I2C_SLOW_RMC 128
+#endif
 #define I2C_UNUSED_ADDRESS 0x0A
 
 #ifdef PMB8876
@@ -219,6 +223,19 @@ static void i2c_start(uint32_t edis) {
 static bool i2c_is_done(void) {
 	return (I2C_PIRQSS & I2C_PIRQSS_NACK) != 0;
 }
+#else
+static void i2c_start(uint32_t edis) {
+	i2c_init();
+	I2C_CLC = (I2C_SLOW_RMC << MOD_CLC_RMC_SHIFT) | edis;
+	I2C_SYSCON = I2C_SYSCON_MOD_DISABLED;
+	I2C_SYSCON = I2C_SYSCON_MOD_MASTER;
+	I2C_RTB = I2C_UNUSED_ADDRESS << 1;
+	I2C_WHBSYSCON = I2C_WHBSYSCON_SETBUM;
+}
+
+static bool i2c_is_done(void) {
+	return (I2C_SYSCON & I2C_SYSCON_IRQD) != 0;
+}
 #endif
 
 static const struct operation OPERATIONS[] = {
@@ -230,8 +247,8 @@ static const struct operation OPERATIONS[] = {
 	{ "USIF", usif_start, usif_is_done },
 	{ "MCI", mci_start, mci_is_done },
 	{ "DIF", dif_start, dif_is_done },
-	{ "I2C", i2c_start, i2c_is_done },
 #endif
+	{ "I2C", i2c_start, i2c_is_done },
 };
 
 static void rtc_start(uint32_t edis) {
