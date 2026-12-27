@@ -60,6 +60,7 @@ success.
 | `dsp-lle-rom-dump` | PMB8875/PMB8876 DSP boot-mode PREAD dump of Program Mask ROM in Intel HEX format |
 | `dsp-lle-data-rom-dump` | PMB8875/PMB8876 DSP boot-mode DREAD dump of fixed and banked Data Mask ROM in Intel HEX format |
 | `mod` | Common CLC, SRC, and SRB register blocks |
+| `mod-byte-access` | Byte and halfword access to 16-bit registers of USART, SSC, DIFv1 and CAPCOM |
 | `mod-clc` | Register access of every module with a disabled clock and the clock state after a software reset, validated on EL71 and CX75; CIF, FCDP and IRDA fail in QEMU because it has no models of them |
 | `scu` | CPU identification, watchdog protection, mode transitions, counter, and status |
 | `scu-reset` | Intentional software reset using the firmware reset-control sequence |
@@ -67,7 +68,7 @@ success.
 | `adc` | ADC registers, conversion, interrupts, and battery voltage measurement |
 | `afc` | AFC reference value, output enable, write mask, and firmware-safe nominal value |
 | `cgu-*` | Functional timing of CGU clock sources and dividers, PLL lock state, and interrupt routing |
-| `rtc` | RTC registers, synchronous/asynchronous operation, timer chain, and interrupt sub-node |
+| `rtc` | RTC registers, synchronous/asynchronous operation, timer chain, interrupt sub-node, and `ISNRC` flag commands |
 | `vic` | VIC pending state, arbitration, priority masking, acknowledge, IRQ, and FIQ routing |
 | `gptu` | Both GPTU instances, T0/T1 concatenation, T2 split mode, reload, and service requests |
 | `sccu` | GSM sleep timer, ARM WFI, DSP power-down, standby-clock calibration, and wakeup interrupt |
@@ -85,7 +86,7 @@ success.
 | `usb-endpoints` | Concurrent EP7 IN and EP8 OUT, independent payloads and DONE acknowledgement |
 | `usb-dma-irq` | DMA interrupt groups, EP3 and EP4 masks, packed status and selective W1C across banks |
 | `usb-cdc-acm` | CDC ACM port switching and bidirectional bulk DMA |
-| `i2c-v1` | I2Cv1 registers, hardware bits, IRQ transfers, and PMIC SMBus reads |
+| `i2c-v1` | I2Cv1 registers, hardware bits, direct flag writes, IRQ transfers, and PMIC SMBus reads |
 | `i2c-v1-lib-read` | Every library read in a long series reports its end |
 | `i2c-v2` | I2Cv2 registers, IRQ transfers, SMBus, FIFO modes, and bus scan |
 | `i2c-v2-dma` | I2Cv2 SMBus transfers through DMA |
@@ -110,12 +111,17 @@ success.
 | `pmic-interrupt` | Dialog PASIC charger interrupt through `PM_INT` and its edge selection; the phone needs a serial cable whose DTR line switches the charger supply |
 | `cfi-intel-buffer-abort` | Destructive Intel/ST E8/E9 cross-block buffered-program abort and recovery |
 | `ssc` | SSC loopback, serial formats, FIFO modes, interrupts, and errors |
+| `ssc-status` | SSC error flags and `WHBCON`, FIFO overflow order, and the moments of the TX and RX requests |
 | `ssc-dma` | SSC full-duplex FIFO DMA, bursts, LLI, widths, statuses, and interrupts |
 | `dif-v1` | DIFv1 loopback, FIFO modes, interrupts, errors, and complete 32-to-16 BMREG matrix |
+| `dif-v1-status` | DIFv1 error flags and `WHBCON`, FIFO overflow order, and the moments of the TX and RX requests |
 | `dif-v1-dma` | DIFv1 full-duplex FIFO DMA, bursts, LLI, widths, statuses, and interrupts |
 | `usart` | USART loopback, frame modes, FIFO, interrupts, and timeout |
+| `usart-requests` | Moments of the USART TX, TB and RX requests, with and without FIFO |
+| `usart-line-control` | `CON_R`, `REN` and `BG` changed inside a character, synchronous spacing and IrDA pulses |
+| `usart-errors` | Overrun, framing and parity flags against their enable bits; the host sends the bad characters |
 | `usart-dma` | USART loopback transfers through DMA |
-| `usart-autobaud` | Host-driven baud and frame detection, controls, rejection, and normal-RX handoff |
+| `usart-autobaud` | Host-driven baud and frame detection, controls, rejection, echo, and normal-RX handoff |
 | `usart-host-rx` | Host receive gating and pseudorandom payload integrity at representative baud rates |
 | `usart-irq-rx` | Firmware-style bounded RX FIFO draining and software IRQ retrigger |
 | `usart-flow-control` | Loopback CTS gating and automatic RTS threshold; on hardware also physical GPIO levels and the CTS level that the host drives, before and after a software reset (needs a cable with RTS and CTS) |

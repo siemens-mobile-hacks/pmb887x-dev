@@ -8,6 +8,10 @@
 	(RTC_ISNC_T14IR | RTC_ISNC_RTC0IR | RTC_ISNC_RTC1IR | RTC_ISNC_RTC2IR | RTC_ISNC_RTC3IR | RTC_ISNC_ALARMIR)
 #define RTC_CLEAR_REQUESTS \
 	(RTC_ISNRC_T14 | RTC_ISNRC_RTC0 | RTC_ISNRC_RTC1 | RTC_ISNRC_RTC2 | RTC_ISNRC_RTC3 | RTC_ISNRC_ALARM)
+#define RTC_SET_REQUESTS \
+	(RTC_ISNRC_T14_SET | RTC_ISNRC_RTC0_SET | RTC_ISNRC_RTC1_SET | RTC_ISNRC_RTC2_SET | RTC_ISNRC_RTC3_SET | \
+	RTC_ISNRC_ALARM_SET)
+#define RTC_REQUEST_SETTLE_US 200
 /* 512 ticks with PRE give enough time to enter WFI before the 125 ms deadline. */
 #define RTC_WFI_T14_RELOAD 0xFE00
 /* SL98 encodes day/hour/minute/second reloads in the 10/6/6/10-bit counter sections. */
@@ -301,9 +305,9 @@ static void test_section_flags(void) {
 	test_eq_u32("hardware request flags remain pending", request_mask, RTC_ISNC & request_mask);
 	RTC_ISNC = enables | request_mask;
 	test_eq_u32("interrupt enables are restored with requests pending", enables, RTC_ISNC & RTC_INTERRUPT_ENABLES);
-	RTC_ISNRC = RTC_INTERRUPT_FLAGS;
-	test_eq_u32("odd clear register bits are ignored", requests, RTC_ISNC & request_mask);
-	test_eq_u32("odd clear register bits preserve interrupt enables", enables, RTC_ISNC & RTC_INTERRUPT_ENABLES);
+	RTC_ISNRC = RTC_SET_REQUESTS;
+	test_eq_u32("ISNRC set commands keep pending requests", requests, RTC_ISNC & request_mask);
+	test_eq_u32("ISNRC set commands preserve interrupt enables", enables, RTC_ISNC & RTC_INTERRUPT_ENABLES);
 
 	RTC_ISNRC = RTC_ISNRC_T14;
 	requests &= ~RTC_ISNC_T14IR;
@@ -402,6 +406,69 @@ static void test_repeated_irq(void) {
 	RTC_CON = RTC_CON_PRE;
 	VIC_CON(VIC_RTC_IRQ) = 0;
 	stop_and_clear();
+}
+
+static uint32_t get_settled_flags(void) {
+	stopwatch_usleep_wd(RTC_REQUEST_SETTLE_US);
+	return RTC_ISNC & RTC_INTERRUPT_FLAGS;
+}
+
+static void test_request_flag_writes(void) {
+	stop_and_clear();
+	test_eq_u32("requests start clear", 0, get_settled_flags());
+	RTC_ISNRC = RTC_SET_REQUESTS | RTC_CLEAR_REQUESTS;
+	test_eq_u32("simultaneous set and clear commands keep clear flags", 0, get_settled_flags());
+	RTC_ISNRC = RTC_SET_REQUESTS;
+	test_eq_u32("ISNRC set commands set every flag", RTC_INTERRUPT_FLAGS, get_settled_flags());
+	RTC_ISNRC = RTC_SET_REQUESTS | RTC_CLEAR_REQUESTS;
+	test_eq_u32("simultaneous set and clear commands keep set flags", RTC_INTERRUPT_FLAGS, get_settled_flags());
+	RTC_ISNC = 0;
+	test_eq_u32("writing zero to ISNC flags does not clear them", RTC_INTERRUPT_FLAGS, get_settled_flags());
+	RTC_ISNRC = RTC_CLEAR_REQUESTS;
+	test_eq_u32("ISNRC clear commands clear every flag", 0, get_settled_flags());
+
+	RTC_ISNC = RTC_ISNC_T14IE;
+	stopwatch_usleep_wd(RTC_REQUEST_SETTLE_US);
+	RTC_SRC = MOD_SRC_CLRR;
+	RTC_ISNRC = RTC_ISNRC_T14_SET;
+	test_eq_u32("software sets an enabled T14 flag", RTC_ISNC_T14IR, get_settled_flags());
+	test_eq_u32("setting an enabled flag raises the RTC request", MOD_SRC_SRR, RTC_SRC & MOD_SRC_SRR);
+	stop_and_clear();
+}
+
+static uint32_t count_requests_until_section_overflow(uint32_t enables, uint32_t *flags) {
+	stop_and_clear();
+	RTC_T14 = (0xFFC0 << RTC_T14_CNT_SHIFT) | (0xFFC0 << RTC_T14_REL_SHIFT);
+	RTC_CNT = 0x3FC;
+	RTC_REL = 0;
+	RTC_ISNC = enables;
+	RTC_SRC = MOD_SRC_CLRR;
+	RTC_CON = RTC_CON_RUN;
+
+	uint32_t requests = 0;
+	stopwatch_t start = stopwatch_get();
+	while (stopwatch_elapsed_ms(start) < 20) {
+		if ((RTC_SRC & MOD_SRC_SRR) == 0)
+			continue;
+		requests++;
+		RTC_ISNRC = RTC_ISNRC_T14;
+		RTC_SRC = MOD_SRC_CLRR;
+	}
+	*flags = RTC_ISNC & RTC_INTERRUPT_FLAGS;
+	stop_and_clear();
+	return requests;
+}
+
+static void test_pending_flag_blocks_requests(void) {
+	uint32_t flags;
+	uint32_t blocked = count_requests_until_section_overflow(RTC_ISNC_T14IE | RTC_ISNC_RTC0IE, &flags);
+	test_check("RTC0 flag stays pending", (flags & RTC_ISNC_RTC0IR) != 0);
+	test_eq_u32("a pending enabled RTC0 flag blocks later T14 requests", 4, blocked);
+
+	uint32_t repeated = count_requests_until_section_overflow(RTC_ISNC_T14IE, &flags);
+	printf("# T14 requests in 20 ms: %lu with RTC0 enabled, %lu with RTC0 masked\n", blocked, repeated);
+	test_check("masked RTC0 flag stays pending", (flags & RTC_ISNC_RTC0IR) != 0);
+	test_check("a pending masked RTC0 flag does not block T14 requests", repeated > blocked);
 }
 
 static void test_alarm_wrap(void) {
@@ -555,6 +622,8 @@ int main(void) {
 	test_section_flags();
 	test_alarm_irq();
 	test_repeated_irq();
+	test_request_flag_writes();
+	test_pending_flag_blocks_requests();
 	test_alarm_wrap();
 	test_masked_alarm();
 	test_wfi_wakeup();

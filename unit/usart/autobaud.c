@@ -10,6 +10,7 @@
 #define AUTOBAUD_STATUS_MASK 0x1F
 #define AUTOBAUD_TIMEOUT_MS 500
 #define AUTOBAUD_ARM_WAIT_MS 10
+#define AUTOBAUD_POLL_WINDOW_MS 50
 #define AUTOBAUD_HANDOFF_FRAME "atREADY"
 #define HOST_TRIGGER '!'
 #define HOST_READY '?'
@@ -50,6 +51,10 @@ struct autobaud_irq {
 	uint32_t vector;
 	uint32_t mis;
 	uint32_t status;
+};
+
+static const struct autobaud_case AT_FRAME = {
+	115200, 0x005, "8N1", "at", USART_CON_M_ASYNC_8BIT, USART_ABSTAT_SCSDET,
 };
 
 static volatile struct autobaud_irq autobaud_irqs[2];
@@ -97,7 +102,7 @@ static void restore_usart_configuration(const struct usart_configuration *config
 	USART_IMSC(USART0) = configuration->interrupt_mask;
 }
 
-static void send_autobaud_frame(const struct autobaud_case *test_case) {
+static void send_autobaud_frame(const struct autobaud_case *test_case, const char *echo) {
 	sio_flush();
 	USART_RXFCON(USART0) |= USART_RXFCON_RXFFLU;
 	printf("# HOST-CMD: BEGIN\n");
@@ -107,6 +112,8 @@ static void send_autobaud_frame(const struct autobaud_case *test_case) {
 	printf("# HOST-CMD: BAUDRATE %lu\n", test_case->baud_rate);
 	printf("# HOST-CMD: WAIT %d\n", AUTOBAUD_ARM_WAIT_MS);
 	printf("# HOST-CMD: SEND \"%s\"\n", test_case->frame);
+	if (echo != NULL)
+		printf("# HOST-CMD: EXPECT \"%s\"\n", echo);
 	printf("# HOST-CMD: WAIT 100\n");
 	printf("# HOST-CMD: RESTORE\n");
 	printf("# HOST-CMD: WAIT 50\n");
@@ -151,7 +158,7 @@ static struct autobaud_result run_autobaud(
 	uint32_t options,
 	bool abort_detection
 ) {
-	send_autobaud_frame(test_case);
+	send_autobaud_frame(test_case, NULL);
 	notify_host_ready();
 	configure_autobaud(divider_frequency, options);
 
@@ -327,7 +334,7 @@ static void test_receive_handoff(const struct usart_configuration *console) {
 	};
 
 	test_category("Firmware autobaud-to-RX handoff");
-	send_autobaud_frame(&test_case);
+	send_autobaud_frame(&test_case, NULL);
 	notify_host_ready();
 	autobaud_handoff_length = 0;
 	autobaud_handoff_active = true;
@@ -360,6 +367,84 @@ static void test_receive_handoff(const struct usart_configuration *console) {
 	test_eq_u32("handoff drains RX FIFO", 0, fifo_level);
 }
 
+static void test_direct_enable(void) {
+	test_category("ABEN written directly to ABCON");
+	SCU_RST_REQ |= SCU_RST_REQ_USART1;
+	SCU_RST_REQ &= ~SCU_RST_REQ_USART1;
+	USART_CLC(USART1) = 1 << MOD_CLC_RMC_SHIFT;
+	USART_CON(USART1) = USART_CON_M_ASYNC_8BIT | USART_CON_CON_R;
+	USART_WHBCON(USART1) = USART_WHBCON_SETREN;
+	USART_ABCON(USART1) = USART_ABCON_ABDETEN | USART_ABCON_AUREN | USART_ABCON_ABEN;
+	test_eq_u32("ABEN stays clear", 0, USART_ABCON(USART1) & USART_ABCON_ABEN);
+	test_eq_u32("detection does not start", 0, USART_ABSTAT(USART1) & USART_ABSTAT_DETWAIT);
+	test_eq_u32("the receiver stays enabled", USART_CON_REN, USART_CON(USART1) & USART_CON_REN);
+
+	USART_WHBABCON(USART1) = USART_WHBABCON_SETABEN;
+	test_eq_u32("SETABEN sets ABEN", USART_ABCON_ABEN, USART_ABCON(USART1) & USART_ABCON_ABEN);
+	test_eq_u32("SETABEN starts detection", USART_ABSTAT_DETWAIT, USART_ABSTAT(USART1) & USART_ABSTAT_DETWAIT);
+	USART_WHBABCON(USART1) = USART_WHBABCON_CLRABEN;
+}
+
+static uint32_t receive_polled(
+	const struct usart_configuration *console,
+	const struct autobaud_case *test_case,
+	const char *echo,
+	uint32_t options,
+	uint8_t *data,
+	uint32_t size
+) {
+	send_autobaud_frame(test_case, echo);
+	notify_host_ready();
+	configure_autobaud(AUTOBAUD_STANDARD_DIVIDER_FREQUENCY, options);
+	USART_IMSC(USART0) = 0;
+	USART_RXFCON(USART0) = USART_RXFCON_RXFEN | USART_RXFCON_RXFFLU | (1 << USART_RXFCON_RXFITL_SHIFT);
+	stopwatch_msleep_wd(AUTOBAUD_POLL_WINDOW_MS);
+
+	uint32_t length = 0;
+	while (length < size && usart_get_rx_fifo_level(USART0) != 0)
+		data[length++] = USART_RXB(USART0);
+	bool detected = (USART_ABCON(USART0) & USART_ABCON_ABEN) == 0;
+	uint32_t requests = USART_RIS(USART0);
+	restore_usart_configuration(console);
+	wait_for_host_trigger();
+
+	test_check("detection completes", detected);
+	test_check("ABDET request is still pending", (requests & USART_RIS_ABDET) != 0);
+	return length;
+}
+
+static void test_pending_detection_request(const struct usart_configuration *console) {
+	static const char TRAILING[] = "READY";
+	static const struct autobaud_case FRAME = {
+		115200, 0x005, "8N1", AUTOBAUD_HANDOFF_FRAME, USART_CON_M_ASYNC_8BIT, USART_ABSTAT_SCSDET,
+	};
+	uint8_t data[USART_FIFO_SIZE];
+
+	test_category("Reception while the ABDET request is pending");
+	uint32_t length = receive_polled(console, &FRAME, NULL, USART_ABCON_AUREN, data, sizeof(data));
+	if (test_eq_u32("trailing characters are received", sizeof(TRAILING) - 1, length))
+		test_eq_memory("trailing characters", TRAILING, data, length);
+}
+
+static void test_receiver_during_detection(const struct usart_configuration *console) {
+	uint8_t data[USART_FIFO_SIZE];
+
+	test_category("Receiver during detection");
+	test_eq_u32("with AUREN the detected characters are not stored", 0,
+		receive_polled(console, &AT_FRAME, NULL, USART_ABCON_AUREN, data, sizeof(data)));
+	uint32_t length = receive_polled(console, &AT_FRAME, NULL, 0, data, sizeof(data));
+	printf("# without AUREN: %lu character(s), first 0x%02X\n", length, length != 0 ? data[0] : 0);
+	test_check("without AUREN the receiver stores characters", length != 0);
+}
+
+static void test_echo(const struct usart_configuration *console) {
+	uint8_t data[USART_FIFO_SIZE];
+
+	test_category("Echo of the detected characters");
+	uint32_t options = USART_ABCON_AUREN | USART_ABCON_ABEM_ECHO_DET;
+	receive_polled(console, &AT_FRAME, AT_FRAME.frame, options, data, sizeof(data));
+}
+
 int main(void) {
 	test_start("USART0 autobaud test");
 	if (sio_is_usb()) {
@@ -388,6 +473,10 @@ int main(void) {
 	test_detection_controls(&console);
 	test_mixed_case_rejected(&console);
 	test_receive_handoff(&console);
+	test_direct_enable();
+	test_pending_detection_request(&console);
+	test_receiver_during_detection(&console);
+	test_echo(&console);
 
 	cpu_enable_irq(false);
 	USART_IMSC(USART0) = 0;

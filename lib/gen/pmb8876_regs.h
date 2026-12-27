@@ -980,7 +980,16 @@
 #define	SSC_FSTAT_TXFFL			GENMASK(13, 8)			 // Transmit FIFO Filling Level
 #define	SSC_FSTAT_TXFFL_SHIFT	8
 
-#define	SSC_UNK0				MMIO32(SSC_BASE + 0x40)
+/* Write Hardware-Modified Control Register */
+#define	SSC_WHBCON				MMIO32(SSC_BASE + 0x40)
+#define	SSC_WHBCON_CLRTE		BIT(8)					 // Clear Transmit Error Flag
+#define	SSC_WHBCON_CLRRE		BIT(9)					 // Clear Receive Error Flag
+#define	SSC_WHBCON_CLRPE		BIT(10)					 // Clear Phase Error Flag
+#define	SSC_WHBCON_CLRBE		BIT(11)					 // Clear Baud Rate Error Flag
+#define	SSC_WHBCON_SETTE		BIT(12)					 // Set Transmit Error Flag
+#define	SSC_WHBCON_SETRE		BIT(13)					 // Set Receive Error Flag
+#define	SSC_WHBCON_SETPE		BIT(14)					 // Set Phase Error Flag
+#define	SSC_WHBCON_SETBE		BIT(15)					 // Set Baud Rate Error Flag
 
 #define	SSC_UNK1				MMIO32(SSC_BASE + 0x44)
 
@@ -2939,11 +2948,17 @@
 /* Interrupt Sub-Node Request Clear Register */
 #define	RTC_ISNRC				MMIO32(RTC_BASE + 0x28)
 #define	RTC_ISNRC_T14			BIT(0)					 // Clear T14 Interrupt Request Flag
+#define	RTC_ISNRC_T14_SET		BIT(1)					 // Set T14 Interrupt Request Flag
 #define	RTC_ISNRC_RTC0			BIT(2)					 // Clear RTC0 Interrupt Request Flag
+#define	RTC_ISNRC_RTC0_SET		BIT(3)					 // Set RTC0 Interrupt Request Flag
 #define	RTC_ISNRC_RTC1			BIT(4)					 // Clear RTC1 Interrupt Request Flag
+#define	RTC_ISNRC_RTC1_SET		BIT(5)					 // Set RTC1 Interrupt Request Flag
 #define	RTC_ISNRC_RTC2			BIT(6)					 // Clear RTC2 Interrupt Request Flag
+#define	RTC_ISNRC_RTC2_SET		BIT(7)					 // Set RTC2 Interrupt Request Flag
 #define	RTC_ISNRC_RTC3			BIT(8)					 // Clear RTC3 Interrupt Request Flag
+#define	RTC_ISNRC_RTC3_SET		BIT(9)					 // Set RTC3 Interrupt Request Flag
 #define	RTC_ISNRC_ALARM			BIT(10)					 // Clear Alarm Interrupt Request Flag
+#define	RTC_ISNRC_ALARM_SET		BIT(11)					 // Set Alarm Interrupt Request Flag
 
 /* RTC Alarm Register */
 #define	RTC_ALARM				MMIO32(RTC_BASE + 0x2C)

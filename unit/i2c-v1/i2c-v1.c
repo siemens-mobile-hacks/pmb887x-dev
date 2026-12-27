@@ -412,6 +412,42 @@ static void test_software_irqs(void) {
 	stop_transfer();
 }
 
+static uint32_t get_service_requests(void) {
+	return (I2C_DATA_SRC | I2C_PROTO_SRC | I2C_END_SRC) & MOD_SRC_SRR;
+}
+
+static bool is_every_service_requested(void) {
+	return (I2C_DATA_SRC & I2C_PROTO_SRC & I2C_END_SRC & MOD_SRC_SRR) != 0;
+}
+
+static void test_direct_flag_writes(uint32_t mode) {
+	static const uint32_t FLAGS = I2C_SYSCON_IRQD | I2C_SYSCON_IRQP | I2C_SYSCON_IRQE;
+
+	test_category(mode == I2C_SYSCON_MOD_MASTER ? "Direct flag writes, master" : "Direct flag writes, disabled");
+	cpu_enable_irq(false);
+	I2C_SYSCON = mode;
+	stop_transfer();
+	test_eq_u32("service requests start clear", 0, get_service_requests());
+
+	I2C_SYSCON = mode | FLAGS;
+	test_spin(100);
+	test_eq_u32("writing one sets the flags", FLAGS, I2C_SYSCON & FLAGS);
+	test_check("setting the flags raises every service request", is_every_service_requested());
+	I2C_SYSCON = mode;
+	test_spin(100);
+	test_eq_u32("writing zero clears the flags", 0, I2C_SYSCON & FLAGS);
+	test_check("clearing the flags in SYSCON keeps the service requests", is_every_service_requested());
+
+	I2C_SYSCON = mode | FLAGS;
+	I2C_WHBSYSCON = I2C_CLEAR_STATE;
+	test_spin(100);
+	test_eq_u32("WHBSYSCON clears the flags", 0, I2C_SYSCON & FLAGS);
+	test_check("clearing the flags in WHBSYSCON keeps the service requests", is_every_service_requested());
+
+	stop_transfer();
+	cpu_enable_irq(true);
+}
+
 static void test_pmic(void) {
 	uint8_t before;
 	uint8_t after;
@@ -560,6 +596,8 @@ int i2c_v1_test(void) {
 	test_transmit_stop_with_pending_data_irq();
 	test_receive_stop_with_pending_data_irq();
 	test_software_irqs();
+	test_direct_flag_writes(I2C_SYSCON_MOD_DISABLED);
+	test_direct_flag_writes(I2C_SYSCON_MOD_MASTER);
 	configure_i2c();
 	test_pmic();
 	test_stop_after_final_data_irq();

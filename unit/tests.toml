@@ -364,6 +364,9 @@ devices = ["generic-pmb8876"]
 [mod]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
+[mod-byte-access]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
 [mod-clc]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
@@ -971,6 +974,9 @@ devices = ["siemens-e71"]
 [ssc]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
+[ssc-status]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
 [ssc-clock]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
@@ -978,6 +984,9 @@ devices = ["generic-pmb8875", "generic-pmb8876"]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
 [dif-v1]
+devices = ["generic-pmb8875"]
+
+[dif-v1-status]
 devices = ["generic-pmb8875"]
 
 [dif-v1-dma]
@@ -1044,6 +1053,15 @@ devices = ["siemens-cx75"]
 devices = ["siemens-cx75"]
 
 [usart]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
+[usart-requests]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
+[usart-line-control]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
+[usart-errors]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
 [usart-dma]

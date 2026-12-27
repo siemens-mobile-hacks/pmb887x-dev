@@ -54,6 +54,12 @@ int main(void) {
 	configure_transmitter(GPIO_OS_ALT0 | GPIO_PS_ALT | GPIO_DIR_OUT | GPIO_DATA_LOW);
 	uint32_t latched = txd_level();
 
+	configure_transmitter(GPIO_OS_ALT0 | GPIO_PS_ALT | GPIO_DIR_IN);
+	USART_ABCON(USART1) = USART_ABCON_TXINV;
+	stopwatch_usleep_wd(SETTLE_US);
+	uint32_t inverted_idle = txd_level();
+	USART_ABCON(USART1) = 0;
+
 	USART_CLC(USART1) = (1 << MOD_CLC_RMC_SHIFT) | MOD_CLC_DISR;
 	GPIO_PIN(GPIO_USART1_TXD) = saved_pin;
 
@@ -62,6 +68,7 @@ int main(void) {
 	test_eq_u32("idle transmitter drives TXD high", GPIO_DATA, idle);
 	test_check("a 0x00 character drives TXD low", character.low_samples != 0);
 	test_eq_u32("TXD returns high after the character", GPIO_DATA, character.after);
+	test_eq_u32("TXINV drives idle TXD low", 0, inverted_idle);
 	test_eq_u32("with DIR_OUT, DATA reads the output latch instead of TXD", 0, latched);
 
 	return test_finish();
