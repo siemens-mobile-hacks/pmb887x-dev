@@ -794,40 +794,54 @@ static void test_status_bits(void) {
 	cpu_enable_irq(true);
 }
 
-static void test_module_clock_stop(void) {
-	test_category("Module clock stop");
-	cpu_enable_irq(false);
+static uint32_t send_address_with_pause(bool use_clc, uint32_t pause_at_us) {
 	I2C_SYSCON = I2C_SYSCON_MOD_MASTER;
 	I2C_RTB = PMIC_I2C_ADDR << 1;
 	I2C_WHBSYSCON = I2C_WHBSYSCON_SETBUM;
-	stopwatch_usleep_wd(100);
-	I2C_CLC = MOD_CLC_DISR;
+	stopwatch_t start = stopwatch_get();
+	stopwatch_usleep_wd(pause_at_us);
+
+	stopwatch_t pause_start = stopwatch_get();
+	if (use_clc) {
+		I2C_CLC = MOD_CLC_DISR;
+	} else {
+		I2C_BUSCON = I2C_BUS_CONFIG & ~I2C_BUSCON_BRP;
+	}
 	stopwatch_msleep_wd(1);
-	I2C_CLC = I2C_MODULE_CLOCK;
-	uint32_t status = I2C_SYSCON;
-	printf("# SYSCON after the clock stop: %08lX\n", status);
-	test_eq_u32("the byte does not finish without the clock", 0, status & I2C_SYSCON_IRQD);
-	test_check("the byte finishes after the clock returns", wait_status(I2C_SYSCON_IRQD));
+	uint32_t pause_us = stopwatch_elapsed_us(pause_start);
+	if (use_clc) {
+		I2C_CLC = I2C_MODULE_CLOCK;
+	} else {
+		I2C_BUSCON = I2C_BUS_CONFIG;
+	}
+
+	uint32_t paused_status = I2C_SYSCON;
+	bool is_finished = wait_status(I2C_SYSCON_IRQD);
+	uint32_t active_us = stopwatch_elapsed_us(start) - pause_us;
+	test_eq_u32("the byte does not finish during the pause", 0, paused_status & I2C_SYSCON_IRQD);
+	test_check("the byte finishes after the pause", is_finished);
 	test_eq_u32("the address is acknowledged", 0, I2C_SYSCON & I2C_SYSCON_LRB);
 	stop_polled();
+	return active_us;
+}
+
+static void test_transfer_pause(bool use_clc) {
+	static const uint16_t PAUSES_AT_US[] = { 60, 200, 300 };
+
+	test_category(use_clc ? "Module clock stop" : "Stopped baud rate");
+	cpu_enable_irq(false);
+	for (uint32_t i = 0; i < ARRAY_SIZE(PAUSES_AT_US); i++) {
+		uint32_t active_us = send_address_with_pause(use_clc, PAUSES_AT_US[i]);
+		printf("# Pause at %u us: %lu us without the pause\n", PAUSES_AT_US[i], active_us);
+		test_check("the byte continues where it stopped", test_u32_in_interval(active_us, 380, 470));
+	}
 	cpu_enable_irq(true);
 }
 
-static void test_stopped_baud_rate(void) {
-	test_category("Stopped baud rate");
+static void test_stop_without_baud_rate(void) {
+	test_category("STOP without a baud rate");
 	cpu_enable_irq(false);
-	I2C_SYSCON = I2C_SYSCON_MOD_MASTER;
-	I2C_RTB = PMIC_I2C_ADDR << 1;
-	I2C_WHBSYSCON = I2C_WHBSYSCON_SETBUM;
-	stopwatch_usleep_wd(100);
-	I2C_BUSCON = I2C_BUS_CONFIG & ~I2C_BUSCON_BRP;
-	stopwatch_msleep_wd(1);
-	uint32_t status = I2C_SYSCON;
-	I2C_BUSCON = I2C_BUS_CONFIG;
-	test_eq_u32("the byte does not finish without the baud rate", 0, status & I2C_SYSCON_IRQD);
-	test_check("the address is sent after BRP is restored", wait_status(I2C_SYSCON_IRQD));
-	test_eq_u32("the address is acknowledged", 0, I2C_SYSCON & I2C_SYSCON_LRB);
-
+	start_polled(PMIC_I2C_ADDR << 1);
 	I2C_BUSCON = I2C_BUS_CONFIG & ~I2C_BUSCON_BRP;
 	I2C_WHBSYSCON = I2C_WHBSYSCON_CLRBUM;
 	stopwatch_msleep_wd(1);
@@ -835,6 +849,71 @@ static void test_stopped_baud_rate(void) {
 	I2C_BUSCON = I2C_BUS_CONFIG;
 	test_check("the STOP completes after BRP is restored", wait_status(I2C_SYSCON_IRQE));
 	stop_transfer();
+	cpu_enable_irq(true);
+}
+
+static void test_byte_count_lead(void) {
+	test_category("Byte count lead");
+	cpu_enable_irq(false);
+	I2C_SYSCON = I2C_SYSCON_MOD_MASTER;
+	I2C_RTB = PMIC_I2C_ADDR << 1;
+	I2C_WHBSYSCON = I2C_WHBSYSCON_SETBUM;
+	stopwatch_t start = stopwatch_get();
+	while (stopwatch_elapsed_us(start) < I2C_STATUS_TIMEOUT_US && get_byte_count() == 0)
+		test_spin(1);
+	stopwatch_t counted = stopwatch_get();
+	uint32_t counted_status = I2C_SYSCON;
+	wait_status(I2C_SYSCON_IRQD);
+	uint32_t lead_us = stopwatch_elapsed_us(counted);
+	test_eq_u32("the count changes before IRQD", 0, counted_status & I2C_SYSCON_IRQD);
+	printf("# Byte count lead: %lu us\n", lead_us);
+	test_check("the count changes two bits before IRQD", test_u32_in_interval(lead_us, 30, 120));
+	stop_polled();
+	cpu_enable_irq(true);
+}
+
+static void test_transmit_direction_delay(void) {
+	test_category("Transmit direction delay");
+	cpu_enable_irq(false);
+	I2C_CLC = 64 << MOD_CLC_RMC_SHIFT;
+	I2C_SYSCON = I2C_SYSCON_MOD_MASTER;
+	stopwatch_usleep_wd(100);
+	I2C_RTB = PMIC_I2C_ADDR << 1;
+	uint32_t early = I2C_SYSCON;
+	stopwatch_usleep_wd(100);
+	test_eq_u32("TRX is clear right after the buffer write", 0, early & I2C_SYSCON_TRX);
+	test_eq_u32("TRX is set later", I2C_SYSCON_TRX, I2C_SYSCON & I2C_SYSCON_TRX);
+
+	I2C_CLC = 1 << MOD_CLC_RMC_SHIFT;
+	I2C_SYSCON = I2C_SYSCON_MOD_MASTER;
+	stopwatch_usleep_wd(100);
+	I2C_RTB = PMIC_I2C_ADDR << 1;
+	test_eq_u32("TRX is set at once with a fast clock", I2C_SYSCON_TRX, I2C_SYSCON & I2C_SYSCON_TRX);
+	I2C_CLC = I2C_MODULE_CLOCK;
+	stop_transfer();
+	cpu_enable_irq(true);
+}
+
+static bool is_late_address_sent(uint32_t delay_us) {
+	I2C_SYSCON = I2C_SYSCON_MOD_MASTER;
+	I2C_RTB = MISSING_I2C_ADDR << 1;
+	stopwatch_usleep_wd(10);
+	I2C_WHBSYSCON = I2C_WHBSYSCON_SETBUM;
+	if (delay_us != 0)
+		stopwatch_usleep_wd(delay_us);
+	I2C_RTB = PMIC_I2C_ADDR << 1;
+	wait_status(I2C_SYSCON_IRQD);
+	stopwatch_usleep_wd(100);
+	bool is_sent = (I2C_SYSCON & I2C_SYSCON_LRB) == 0;
+	stop_polled();
+	return is_sent;
+}
+
+static void test_buffer_write_during_start(void) {
+	test_category("Buffer write during the START");
+	cpu_enable_irq(false);
+	test_check("a write before the first bit replaces the address", is_late_address_sent(0));
+	test_check("a write after the first bit comes too late", !is_late_address_sent(80));
 	cpu_enable_irq(true);
 }
 
@@ -1075,8 +1154,12 @@ int i2c_v1_test(void) {
 	test_clock_hold();
 	test_missing_acknowledge();
 	test_status_bits();
-	test_module_clock_stop();
-	test_stopped_baud_rate();
+	test_transfer_pause(true);
+	test_transfer_pause(false);
+	test_stop_without_baud_rate();
+	test_byte_count_lead();
+	test_transmit_direction_delay();
+	test_buffer_write_during_start();
 	test_mode_disable();
 	test_repeated_start();
 	test_packet_sizes();
