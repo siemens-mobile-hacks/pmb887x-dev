@@ -17,6 +17,8 @@
 
 #define LCDD8_15 (0xFFU << ATI_LCD_PAD_LCDD8)
 #define PAD_SETTLE_US 1000U
+#define GPIOS_PER_REGISTER 16U
+#define SECONDARY_GPIO0 0x20U
 #define PANEL_SLEEP_IN_US 150000U
 #define PANEL_RESET_PULSE_US 1000000U
 #define PANEL_RESET_RECOVERY_US 150000U
@@ -125,11 +127,59 @@ static void test_bypass_control(void) {
 	gpio_set(BYPASS_PIN, false);
 }
 
+static void drive_control_pin(uint32_t pin, bool level) {
+	bool is_high_group = pin >= GPIOS_PER_REGISTER;
+	uint32_t control = is_high_group ? W218X_GPIO_CNTL3 : W218X_GPIO_CNTL1;
+	uint32_t data = is_high_group ? W218X_GPIO_DATA2 : W218X_GPIO_DATA;
+	uint32_t bit = BIT(pin % GPIOS_PER_REGISTER);
+	ati_mm_update(control, 0, bit << W218X_GPIO_CNTL1_GIO_SCHMEN_SHIFT);
+	ati_mm_update(data, bit, (bit << W218X_GPIO_DATA_GIO_OE_SHIFT) | (level ? bit : 0));
+	stopwatch_usleep(PAD_SETTLE_US);
+}
+
+static bool is_control_pin_obeyed(uint32_t pin, uint32_t select, bool level, bool is_active_high) {
+	if (!ati_power_on())
+		return false;
+	drive_control_pin(pin, level);
+	ati_mm_update(W218X_HOST_IF_CNTL, 0, W218X_HOST_IF_CNTL_DIF_BYPASS_DISCONNECT);
+	ati_mm_write(W218X_CLIBYP,
+		W218X_CLIBYP_CLIBYP_ENABLE | select | (is_active_high ? W218X_CLIBYP_CLIBYP_PIN_POL : 0));
+	bool is_bypassed = level == is_active_high;
+	return host_interface_responds() != is_bypassed;
+}
+
+static void test_control_pins(void) {
+	test_category("Control pins that the chip drives itself");
+	static const struct {
+		const char *name;
+		uint32_t pin;
+		uint32_t select;
+	} CASES[] = {
+		{ "CLIBYP_PIN 1: GPIO2", 2, 1U << W218X_CLIBYP_CLIBYP_PIN_SHIFT },
+		{ "CLIBYP_PIN 2: GPIO18", 18, 2U << W218X_CLIBYP_CLIBYP_PIN_SHIFT },
+		{ "CLIBYP_PIN 3: GPIO19", 19, 3U << W218X_CLIBYP_CLIBYP_PIN_SHIFT },
+		{ "CLIBYP_SEC_PIN 0x20 + 19: GPIO19", 19, W218X_CLIBYP_CLIBYP_PIN_SELECT |
+			((SECONDARY_GPIO0 + 19) << W218X_CLIBYP_CLIBYP_SEC_PIN_SHIFT) },
+	};
+	for (uint32_t i = 0; i < ARRAY_SIZE(CASES); i++) {
+		uint32_t wrong = 0;
+		for (uint32_t levels = 0; levels < 4; levels++) {
+			bool level = (levels & 1) != 0;
+			bool is_active_high = (levels & 2) != 0;
+			wrong += !is_control_pin_obeyed(CASES[i].pin, CASES[i].select, level, is_active_high);
+			test_watchdog_serve();
+		}
+		test_eq_u32(CASES[i].name, 0, wrong);
+	}
+	test_check("a power-up ends the bypass", ati_power_on() && host_interface_responds());
+}
+
 int main(void) {
 	test_start("ATI W218x LCD pads and bypass");
 	if (!test_check("ATI answers after power-up", ati_power_on()))
 		return test_finish();
 	test_lcd_pads();
 	test_bypass_control();
+	test_control_pins();
 	return test_finish();
 }

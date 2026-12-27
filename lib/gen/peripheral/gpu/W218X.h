@@ -2317,7 +2317,7 @@
 /* Hardware cursor 1: 32 pixels per line, 2 bits per pixel, bits 7:6 of a byte first; 0 COLOR0, 1 COLOR1, 2 transparent, 3 inverts the picture below (ati-cursor) */
 #define	W218X_CURSOR1_CNTL											0x0558
 #define	W218X_CURSOR1_CNTL_ENABLE									BIT(0)					 // Show the cursor
-#define	W218X_CURSOR1_CNTL_UNK1										BIT(1)					 // With ENABLE: the window starts one line earlier
+#define	W218X_CURSOR1_CNTL_EARLY_LINE								BIT(1)					 // With ENABLE: the window starts one line earlier (ati-cursor)
 
 /* Address of the image, a multiple of 4; takes effect without a latch request */
 #define	W218X_CURSOR1_OFFSET										0x055C
@@ -2357,7 +2357,7 @@
 /* Hardware cursor 2: 32 pixels per line, 2 bits per pixel, bits 7:6 of a byte first; 0 COLOR0, 1 COLOR1, 2 transparent, 3 inverts the picture below (ati-cursor) */
 #define	W218X_CURSOR2_CNTL											0x0570
 #define	W218X_CURSOR2_CNTL_ENABLE									BIT(0)					 // Show the cursor
-#define	W218X_CURSOR2_CNTL_UNK1										BIT(1)					 // With ENABLE: the window starts one line earlier
+#define	W218X_CURSOR2_CNTL_EARLY_LINE								BIT(1)					 // With ENABLE: the window starts one line earlier (ati-cursor)
 
 /* Address of the image, a multiple of 4; takes effect without a latch request */
 #define	W218X_CURSOR2_OFFSET										0x0574

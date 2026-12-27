@@ -490,7 +490,43 @@ devices = ["siemens-c81"]
 [ati-bypass]
 devices = ["siemens-c81"]
 
+[ati-bypass-route]
+devices = ["siemens-c81"]
+
 [ati-tft-cli]
+devices = ["siemens-c81"]
+
+[ati-cursor]
+devices = ["siemens-c81"]
+
+[ati-graphic]
+devices = ["siemens-c81"]
+
+[ati-gamma]
+devices = ["siemens-c81"]
+
+[ati-overlay]
+devices = ["siemens-c81"]
+
+[ati-overlay-scale]
+devices = ["siemens-c81"]
+
+[ati-overlay-key]
+devices = ["siemens-c81"]
+
+[ati-cli-image-trigger]
+devices = ["siemens-c81"]
+
+[ati-display-debug]
+devices = ["siemens-c81"]
+
+[ati-overlay-queue]
+devices = ["siemens-c81"]
+
+[ati-overlay-buffers]
+devices = ["siemens-c81"]
+
+[ati-latch]
 devices = ["siemens-c81"]
 
 [ati-image-path-sizes]

@@ -273,6 +273,16 @@ add_peripheral_test(ati-display ati/display/display.c ati/common/cp.c ati/common
 add_peripheral_test(ati-cli ati/cli/cli.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-bypass ati/bypass/bypass.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(
+	ati-bypass-route
+	ati/bypass/route.c
+	ati/layers/layers.c
+	dif-v2/lcd-transport-ati.c
+	ati/common/ati.c
+	ati/common/ati-board.c
+	ati/common/panel-stream.c
+	lcd/pcf8882.c
+)
+add_peripheral_test(
 	ati-vip
 	ati/vip/vip.c
 	ati/common/ati.c
@@ -396,6 +406,117 @@ add_peripheral_test(
 	dif-v2/lcd-transport-ati.c
 	ati/common/ati.c
 	ati/common/ati-board.c
+	lcd/pcf8882.c
+)
+add_peripheral_test(
+	ati-cursor
+	ati/cursor/cursor.c
+	ati/layers/layers.c
+	dif-v2/lcd-transport-ati.c
+	ati/common/ati.c
+	ati/common/ati-board.c
+	ati/common/panel-stream.c
+	lcd/pcf8882.c
+)
+add_peripheral_test(
+	ati-graphic
+	ati/layers/graphic.c
+	ati/layers/layers.c
+	dif-v2/lcd-transport-ati.c
+	ati/common/ati.c
+	ati/common/ati-board.c
+	ati/common/panel-stream.c
+	lcd/pcf8882.c
+)
+add_peripheral_test(
+	ati-gamma
+	ati/layers/gamma.c
+	ati/layers/layers.c
+	dif-v2/lcd-transport-ati.c
+	ati/common/ati.c
+	ati/common/ati-board.c
+	ati/common/panel-stream.c
+	lcd/pcf8882.c
+)
+add_peripheral_test(
+	ati-overlay
+	ati/layers/overlay.c
+	ati/layers/layers.c
+	dif-v2/lcd-transport-ati.c
+	ati/common/ati.c
+	ati/common/ati-board.c
+	ati/common/panel-stream.c
+	lcd/pcf8882.c
+)
+add_peripheral_test(
+	ati-display-debug
+	ati/layers/debug.c
+	ati/layers/layers.c
+	dif-v2/lcd-transport-ati.c
+	ati/common/ati.c
+	ati/common/ati-board.c
+	ati/common/panel-stream.c
+	lcd/pcf8882.c
+)
+add_peripheral_test(
+	ati-overlay-queue
+	ati/layers/overlay-queue.c
+	ati/layers/layers.c
+	dif-v2/lcd-transport-ati.c
+	ati/common/ati.c
+	ati/common/ati-board.c
+	ati/common/panel-stream.c
+	lcd/pcf8882.c
+)
+add_peripheral_test(
+	ati-overlay-scale
+	ati/layers/overlay-scale.c
+	ati/layers/layers.c
+	dif-v2/lcd-transport-ati.c
+	ati/common/ati.c
+	ati/common/ati-board.c
+	ati/common/panel-stream.c
+	lcd/pcf8882.c
+)
+add_peripheral_test(
+	ati-overlay-key
+	ati/layers/overlay-key.c
+	ati/layers/layers.c
+	dif-v2/lcd-transport-ati.c
+	ati/common/ati.c
+	ati/common/ati-board.c
+	ati/common/panel-stream.c
+	lcd/pcf8882.c
+)
+add_peripheral_test(
+	ati-cli-image-trigger
+	ati/cli/image-trigger.c
+	ati/image-path/image-path.c
+	dif-v2/lcd-transport-ati.c
+	ati/common/ati.c
+	ati/common/ati-board.c
+	ati/common/panel-stream.c
+	lcd/pcf8882.c
+)
+add_peripheral_test(
+	ati-overlay-buffers
+	ati/layers/overlay-buffers.c
+	ati/image-path/image-path.c
+	ati/layers/layers.c
+	dif-v2/lcd-transport-ati.c
+	ati/common/ati.c
+	ati/common/ati-board.c
+	ati/common/panel-stream.c
+	lcd/pcf8882.c
+)
+add_peripheral_test(
+	ati-latch
+	ati/layers/latch.c
+	ati/layers/layers.c
+	dif-v2/lcd-transport-ati.c
+	ati/common/ati.c
+	ati/common/ati-board.c
+	ati/common/panel-stream.c
 	lcd/pcf8882.c
 )
 add_peripheral_test(scu scu/test.c scu/watchdog.c)
