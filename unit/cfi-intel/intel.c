@@ -3,6 +3,8 @@
 #include "intel.h"
 #include "test.h"
 
+#define TIMED_WRITE_MAX_TICKS (CPU_OSC_FREQ / 10)
+
 #define PRI_FEATURES 0x05
 #define PRI_PROTECTION_FIELDS 0x0E
 #define PRI_OTP_GROUP_COUNT_BYTES 2
@@ -246,6 +248,7 @@ bool cfi_find_test_flash(struct flash_device *flash, uint32_t alignment) {
 			);
 			return true;
 		}
+		printf("# CS%lu %04lX:%04lX has no blank block\n", flash->cs, flash->manufacturer, flash->device);
 	}
 	cfi_disable_chip_selects();
 	return false;
@@ -261,6 +264,17 @@ uint16_t cfi_wait_ready(uint32_t address) {
 		test_watchdog_serve();
 	}
 	return status;
+}
+
+__SRAM uint32_t cfi_write_timed(uint32_t address, uint16_t value, uint16_t *status) {
+	uint32_t elapsed;
+	MMIO16(address) = value;
+	uint32_t start = STM_TIM0;
+	do {
+		elapsed = STM_TIM0 - start;
+		*status = MMIO16(address);
+	} while ((*status & STATUS_READY) == 0 && elapsed < TIMED_WRITE_MAX_TICKS);
+	return elapsed;
 }
 
 uint16_t cfi_read_lock_status(uint32_t address) {

@@ -1342,6 +1342,13 @@ timeout = 120
 [cfi-intel-simultaneous]
 devices = ["siemens-cx75", "siemens-el71", "siemens-sl75", "lg-ke970"]
 
+[cfi-intel-code]
+devices = ["siemens-cx75", "siemens-el71", "siemens-sl75", "lg-ke970"]
+
+[cfi-intel-suspend]
+devices = ["siemens-cx75", "siemens-el71", "siemens-sl75", "lg-ke970"]
+timeout = 120
+
 [cfi-intel-regions]
 devices = ["siemens-sl98"]
 
@@ -1379,3 +1386,10 @@ timeout = 120
 
 [cfi-amd-simultaneous]
 devices = ["siemens-cf75"]
+
+[cfi-amd-code]
+devices = ["siemens-cf75"]
+
+[cfi-amd-suspend]
+devices = ["siemens-cf75"]
+timeout = 120

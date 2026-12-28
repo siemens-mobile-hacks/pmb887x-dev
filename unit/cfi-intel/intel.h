@@ -81,6 +81,7 @@ void cfi_sample_map(struct flash_device *flash);
 bool cfi_find_blank_block(struct flash_device *flash, uint32_t alignment);
 bool cfi_find_test_flash(struct flash_device *flash, uint32_t alignment);
 uint16_t cfi_wait_ready(uint32_t address);
+uint32_t cfi_write_timed(uint32_t address, uint16_t value, uint16_t *status);
 uint16_t cfi_read_lock_status(uint32_t address);
 uint16_t cfi_clear_status(uint32_t address);
 uint16_t cfi_unlock_block(uint32_t address, bool efa);

@@ -35,6 +35,29 @@ static void test_operation(const char *name, uint16_t status) {
 	}
 }
 
+static const uint32_t PROGRAM_OFFSETS[] = { 0, 2, 4, 1024, 1026 };
+
+static uint32_t ticks_to_us(uint32_t ticks) {
+	return (uint64_t) ticks * 1000000 / CPU_OSC_FREQ;
+}
+
+static uint16_t program_word_timed(uint32_t address, uint16_t value) {
+	uint16_t status;
+	MMIO16(address) = CFI_CMD_CLEAR_STATUS_REGISTER;
+	MMIO16(address) = CFI_CMD_EFA_PROGRAM_SETUP;
+	uint32_t elapsed = cfi_write_timed(address, value, &status);
+	cfi_enter_read_array(address);
+	printf("# EFA word program at %lX: %lu us\n", address, ticks_to_us(elapsed));
+	return status;
+}
+
+static uint16_t erase_block_timed(uint32_t address) {
+	uint32_t start = STM_TIM0;
+	uint16_t status = cfi_erase_block(address, true);
+	printf("# EFA block erase: %lu us\n", ticks_to_us(STM_TIM0 - start));
+	return status;
+}
+
 static void test_efa_program_and_cleanup(const struct flash_device *flash, uint32_t address, uint32_t block_size) {
 	uint16_t main_array[MAP_SAMPLE_WORDS];
 	memcpy(main_array, (const void *) flash->base, sizeof(main_array));
@@ -47,14 +70,18 @@ static void test_efa_program_and_cleanup(const struct flash_device *flash, uint3
 	cfi_clear_status(address);
 	test_operation("EFA block unlock completes", cfi_unlock_block(address, true));
 	test_eq_u32("EFA block is unlocked", 0, cfi_read_efa_lock_status(address));
-	test_operation("EFA word program completes", cfi_program_word(flash, address, 0xA55A, true));
-	test_eq_u32("EFA word reads back", 0xA55A, cfi_read_efa_word(address));
+	for (uint32_t i = 0; i < ARRAY_SIZE(PROGRAM_OFFSETS); i++) {
+		test_operation("EFA word program completes", program_word_timed(address + PROGRAM_OFFSETS[i], 0xA55A));
+		test_eq_u32("EFA word reads back", 0xA55A, cfi_read_efa_word(address + PROGRAM_OFFSETS[i]));
+	}
 	test_eq_memory("main array is unchanged", main_array, (const void *) flash->base, sizeof(main_array));
 
 	test_operation("EFA block lock completes", cfi_lock_block(address, true));
 	test_eq_u32("EFA block is locked again", 1, cfi_read_efa_lock_status(address));
 	test_operation("EFA block unlock completes", cfi_unlock_block(address, true));
-	test_operation("EFA cleanup erase completes", cfi_erase_block(address, true));
+	test_operation("EFA cleanup erase completes", erase_block_timed(address));
+	test_watchdog_reset();
+	test_operation("erase of a blank EFA block completes", erase_block_timed(address));
 	test_watchdog_reset();
 	test_check("EFA cleanup erased the complete block", cfi_efa_range_is_blank(address, block_size));
 	test_operation("EFA block lock completes", cfi_lock_block(address, true));

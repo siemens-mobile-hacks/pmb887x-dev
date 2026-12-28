@@ -5,9 +5,11 @@
 #include "intel.h"
 #include "test.h"
 
-#define SEARCH_ALIGNMENT (1u << 19)
+#define SEARCH_ALIGNMENT (1u << 18)
 #define WORD_SAMPLES 32
 #define BUFFER_SAMPLES 8
+#define PROGRAM_REGION_SEGMENT_SIZE 32
+#define BLANK_CHECK_SAMPLES 8
 #define CFI_TYPICAL_DIVISOR 8
 #define ERASE_RUN_BEFORE_SUSPEND_MS 100
 #define ERASE_SUSPENDED_MS 200
@@ -174,6 +176,46 @@ static uint32_t suspend_timed(uint32_t address, uint32_t timeout_us, uint16_t *s
 static void resume(uint32_t address) {
 	MMIO16(address) = CFI_CMD_CONFIRM;
 	MMIO16(address) = CFI_CMD_READ_STATUS_REGISTER;
+}
+
+static uint32_t test_blank_check(const struct flash_device *flash, const char *name, uint16_t expected) {
+	uint32_t samples[BLANK_CHECK_SAMPLES];
+	uint16_t status = expected;
+
+	test_category(name);
+	for (uint32_t i = 0; i < BLANK_CHECK_SAMPLES; i++) {
+		MMIO16(flash->test_block) = CFI_CMD_CLEAR_STATUS_REGISTER;
+		MMIO16(flash->test_block) = CFI_CMD_BLANK_CHECK_SETUP;
+		uint16_t sample_status;
+		samples[i] = stm_ticks_to_us(cfi_write_timed(flash->test_block, CFI_CMD_CONFIRM, &sample_status));
+		cfi_enter_read_array(flash->test_block);
+		if (sample_status != expected)
+			status = sample_status;
+	}
+	MMIO16(flash->test_block) = CFI_CMD_CLEAR_STATUS_REGISTER;
+
+	sort_u32(samples, BLANK_CHECK_SAMPLES);
+	printf("# blank check over %u operations: min %lu us, median %lu us, max %lu us\n", BLANK_CHECK_SAMPLES,
+		samples[0], samples[BLANK_CHECK_SAMPLES / 2], samples[BLANK_CHECK_SAMPLES - 1]);
+	test_check("blank check takes time", samples[0] > 0);
+	test_eq_u32("blank check status", expected, status);
+	return samples[BLANK_CHECK_SAMPLES / 2];
+}
+
+static void test_blank_check_position(const struct flash_device *flash, uint32_t blank_us) {
+	uint32_t last_word = flash->test_block + flash->test_block_size - PROGRAM_REGION_SEGMENT_SIZE;
+	uint32_t middle_word = flash->test_block + flash->test_block_size / 2;
+
+	test_check("word near the block end is programmed",
+		(cfi_program_word(flash, last_word, 0, false) & STATUS_ERRORS) == 0);
+	uint32_t last_us = test_blank_check(flash, "Blank check with a word near the end programmed", STATUS_READY | BIT(5));
+	test_check("blank check reads up to the word near the end", last_us > blank_us * 3 / 4);
+	test_check("middle word is programmed", (cfi_program_word(flash, middle_word, 0, false) & STATUS_ERRORS) == 0);
+	uint32_t middle_us = test_blank_check(flash, "Blank check with the middle word programmed", STATUS_READY | BIT(5));
+	test_check("blank check stops at the middle word",
+		test_u32_in_interval(middle_us, blank_us / 4, blank_us * 3 / 4));
+	test_check("block erase after the blank checks completes",
+		(cfi_erase_block(flash->test_block, false) & STATUS_ERRORS) == 0);
 }
 
 static void test_word_program(const struct flash_device *flash) {
@@ -431,7 +473,11 @@ static void test_timing(struct flash_device *flash) {
 	uint32_t spare_block = find_spare_block(flash);
 
 	test_check("test block unlocks", (cfi_unlock_block(flash->test_block, false) & STATUS_ERRORS) == 0);
+	bool has_blank_check = flash->cfi.command_set == P_ID_INTEL_PERFORMANCE;
 	test_idle_suspend(flash);
+	uint32_t blank_us = 0;
+	if (has_blank_check)
+		blank_us = test_blank_check(flash, "Blank check of a blank block", STATUS_READY);
 	test_word_program(flash);
 	test_buffer_program(flash, other_address, other_sample);
 	if (flash->features & BIT(2)) {
@@ -440,11 +486,17 @@ static void test_timing(struct flash_device *flash) {
 		test_skip("program suspend", "not supported");
 	}
 	test_read_array_while_busy(flash);
+	if (has_blank_check) {
+		uint32_t programmed_us = test_blank_check(flash, "Blank check of a programmed block", STATUS_READY | BIT(5));
+		test_check("blank check stops at the first word", programmed_us < blank_us / 4);
+	}
 
 	test_category("Block erase");
 	test_erase(flash, other_address, other_sample,
 		"programmed block erase time is between CFI typical / 8 and CFI max");
 	test_erase(flash, other_address, other_sample, "blank block erase time is between CFI typical / 8 and CFI max");
+	if (has_blank_check)
+		test_blank_check_position(flash, blank_us);
 
 	if (flash->features & BIT(1)) {
 		test_erase_suspend(flash, spare_block);

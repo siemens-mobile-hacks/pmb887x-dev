@@ -6,6 +6,20 @@
 #define FLASH_BUSCON (EBU_BUSCON_AALIGN | (1u << EBU_BUSCON_CTYPE_SHIFT) | \
 	(1u << EBU_BUSCON_CMULT_SHIFT) | EBU_BUSCON_DLOAD | (1u << EBU_BUSCON_BCGEN_SHIFT) | \
 	(1u << EBU_BUSCON_PORTW_SHIFT))
+/* About 300 ns per access from the 26 MHz oscillator, the reset value needs 5 us. */
+#define FLASH_FAST_BUSAP ( \
+	(2u << EBU_BUSAP_ADDRC_SHIFT) | \
+	(1u << EBU_BUSAP_CMDDELAY_SHIFT) | \
+	(4u << EBU_BUSAP_WAITRDC_SHIFT) | \
+	(4u << EBU_BUSAP_WAITWRC_SHIFT) | \
+	(1u << EBU_BUSAP_DATAC_SHIFT) | \
+	(2u << EBU_BUSAP_RDRECOVC_SHIFT) | \
+	(2u << EBU_BUSAP_WRRECOVC_SHIFT) | \
+	(2u << EBU_BUSAP_DTARDWR_SHIFT) | \
+	(2u << EBU_BUSAP_DTACS_SHIFT) \
+)
+#define FAST_ACCESS_CHECK_WORDS 4096
+#define CODE_CALLS 10000
 #define CFI_QUERY_ADDRESS 0x555
 #define CFI_QUERY_COMMAND 0x98
 #define EBU_CS_COUNT 7
@@ -37,6 +51,21 @@ void cfi_disable_chip_selects(void) {
 void cfi_map(uint32_t cs, uint32_t base, uint32_t mask) {
 	EBU_BUSCON(cs) = FLASH_BUSCON;
 	EBU_ADDRSEL(cs) = EBU_ADDRSEL_REGENAB | (mask << EBU_ADDRSEL_MASK_SHIFT) | base;
+}
+
+static uint32_t sum_words(uint32_t base) {
+	uint32_t sum = 0;
+	for (uint32_t offset = 0; offset < FAST_ACCESS_CHECK_WORDS; offset++)
+		sum = sum * 31 + cfi_read_word(base, offset);
+	return sum;
+}
+
+/* Returns false when fast reads do not return the data of slow ones. */
+bool cfi_enable_fast_access(uint32_t cs, uint32_t base) {
+	uint32_t expected = sum_words(base);
+	EBU_BUSCON(cs) = FLASH_BUSCON & ~EBU_BUSCON_CMULT;
+	EBU_BUSAP(cs) = FLASH_FAST_BUSAP;
+	return sum_words(base) == expected;
 }
 
 void cfi_enter_query(uint32_t base) {
@@ -86,6 +115,20 @@ bool cfi_range_is_blank(uint32_t address, uint32_t size) {
 		if ((offset & 0x3FFF) == 0) {
 			test_watchdog_serve();
 		}
+	}
+	return true;
+}
+
+static void invalidate_instruction_cache(void) {
+	__asm__ volatile("mcr p15, 0, %0, c7, c5, 0" : : "r" (0));
+}
+
+bool cfi_code_returns(uint32_t address, uint32_t expected) {
+	invalidate_instruction_cache();
+	uint32_t (*code)(void) = (uint32_t (*)(void)) (address | 1);
+	for (uint32_t i = 0; i < CODE_CALLS; i++) {
+		if (code() != expected)
+			return false;
 	}
 	return true;
 }
