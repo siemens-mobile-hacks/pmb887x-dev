@@ -127,6 +127,7 @@ void ati_soft_reset(void) {
 	stopwatch_usleep_wd(ATI_SOFT_RESET_US);
 }
 
+#ifdef BOARD_GPU_TYPE_W218X
 bool ati_int0_is_low(void) {
 	stopwatch_usleep_wd(INT0_SETTLE_US);
 	return !gpio_get(GPIO_MM_INT0);
@@ -140,6 +141,7 @@ bool ati_int0_is_masked_by(uint32_t mask) {
 	ati_mm_write(W218X_DSP_INT_MASK, 0);
 	return is_hidden && is_visible && ati_int0_is_low();
 }
+#endif
 
 void ati_pll2_start(void) {
 	ati_mm_update(W218X_PLL_REF_FB_DIV,
