@@ -697,24 +697,54 @@ static uint32_t wait_frame_end(stopwatch_t started) {
 	return stopwatch_elapsed_us(started);
 }
 
-static void test_restarted_frame(void) {
+static uint16_t halves_pixel(uint32_t index) {
+	return index < ATI_STREAM_PIXELS / 2 ? 0xFFFF : 0;
+}
+
+static bool panel_line_is(const struct lcd_controller *lcd, uint32_t line, uint16_t pixel) {
+	uint8_t level = rgb555_channel_to_666(pixel, 0);
+	struct lcd_color color = { 0 };
+	if (!lcd->set_window(0, 0, line, line) || !lcd->read_pixels(&color, 1))
+		return false;
+	if (color.red == level && color.green == level && color.blue == level)
+		return true;
+	printf("# line %lu: %02X %02X %02X, expected %02X\n", line, color.red, color.green, color.blue, level);
+	return false;
+}
+
+/* The scan does not restart: the port counts the lines of a whole frame again, from the line of the second start. */
+static void test_restarted_frame(const struct lcd_controller *lcd) {
 	test_category("TFT_CLI_FRAME_START while a frame runs");
 	uint32_t restart_us = ATI_STREAM_FRAME_US / 2;
-	bool is_entered = ati_stream_enter(equal_channels_pixel);
+	bool is_entered = panel_set_pixel_format(PCF8882_COLMOD_P_PIXEL_18_BIT) &&
+		lcd->set_window(0, ATI_BOARD_PANEL_WIDTH - 1, 0, ATI_BOARD_PANEL_HEIGHT - 1) && ati_stream_enter(halves_pixel);
 	ati_stream_enable_display();
 	stopwatch_usleep_wd(ATI_STREAM_FRAME_US * 2);
 	ati_mm_write(W218X_GEN_INT_STATUS, W218X_GEN_INT_STATUS_TFT_CLI_FRAME_STAT);
 	ati_mm_write(W218X_TFT_CLI_FRAME_START, W218X_TFT_CLI_FRAME_START_START);
 	stopwatch_usleep_wd(restart_us);
 	stopwatch_t started = stopwatch_get();
+	uint32_t before = ati_mm_read(W218X_GEN_STATUS);
 	ati_mm_write(W218X_TFT_CLI_FRAME_START, W218X_TFT_CLI_FRAME_START_START);
+	uint32_t after = ati_mm_read(W218X_GEN_STATUS);
 	uint32_t end_us = wait_frame_end(started);
 	printf("# the frame ends %lu us after the second start\n", end_us);
-	test_check("the frame starts again and ends one frame period later", is_entered && test_u32_in_interval(end_us,
+	test_check("the scan goes on from its line", (before & W218X_GEN_STATUS_LINE) != 0 &&
+		test_u32_in_interval(after & W218X_GEN_STATUS_LINE, before & W218X_GEN_STATUS_LINE,
+			(before & W218X_GEN_STATUS_LINE) + 1));
+	test_eq_u32("CLI_CLK_SEL is clear while a frame runs", 0, after & W218X_GEN_STATUS_CLI_CLK_SEL);
+	test_check("the frame ends one frame period after the second start", is_entered && test_u32_in_interval(end_us,
 		ATI_STREAM_FRAME_US * (100 - FRAME_END_TOLERANCE_PERCENT) / 100,
 		ATI_STREAM_FRAME_US * (100 + FRAME_END_TOLERANCE_PERCENT) / 100));
 	test_eq_u32("no second frame follows", 0, wait_frame_end(stopwatch_get()));
+	test_eq_u32("the stopped scan stays on its last line with CLI_CLK_SEL set",
+		W218X_GEN_STATUS_CLI_CLK_SEL | (ATI_BOARD_PANEL_V_TOTAL - 1),
+		ati_mm_read(W218X_GEN_STATUS) & (W218X_GEN_STATUS_CLI_CLK_SEL | W218X_GEN_STATUS_LINE));
 	ati_stream_leave();
+	bool is_top_first = panel_line_is(lcd, ATI_BOARD_PANEL_HEIGHT / 4, halves_pixel(0));
+	bool is_bottom_last = panel_line_is(lcd, ATI_BOARD_PANEL_HEIGHT * 3 / 4, halves_pixel(ATI_STREAM_PIXELS - 1));
+	test_check("the panel still gets the lines in their order", is_top_first && is_bottom_last);
+	panel_set_pixel_format(PCF8882_COLMOD_P_PIXEL_16_BIT);
 }
 
 static void test_lcd_types_without_pixels(const struct lcd_controller *lcd) {
@@ -764,21 +794,6 @@ static uint32_t stream_measure_stop(uint32_t delay_us, bool *stopped) {
 	*stopped &= (ati_mm_read(W218X_GEN_INT_STATUS) & W218X_GEN_INT_STATUS_CRTC_VBLANK_STAT) == 0;
 	ati_stream_leave();
 	return stop_us;
-}
-
-static uint16_t halves_pixel(uint32_t index) {
-	return index < ATI_STREAM_PIXELS / 2 ? 0xFFFF : 0;
-}
-
-static bool panel_line_is(const struct lcd_controller *lcd, uint32_t line, uint16_t pixel) {
-	uint8_t level = rgb555_channel_to_666(pixel, 0);
-	struct lcd_color color = { 0 };
-	if (!lcd->set_window(0, 0, line, line) || !lcd->read_pixels(&color, 1))
-		return false;
-	if (color.red == level && color.green == level && color.blue == level)
-		return true;
-	printf("# line %lu: %02X %02X %02X, expected %02X\n", line, color.red, color.green, color.blue, level);
-	return false;
 }
 
 /* The panel gets no RAMWR for the second frame, so it lands where the stream stopped. */
@@ -1108,7 +1123,7 @@ int main(void) {
 	test_frames(lcd);
 	test_frame_formats(lcd);
 	test_fast_pixel_clock(lcd);
-	test_restarted_frame();
+	test_restarted_frame(lcd);
 	test_continuous_stop(lcd);
 	test_overlay_latch(lcd);
 	test_overlay_colors(lcd);
