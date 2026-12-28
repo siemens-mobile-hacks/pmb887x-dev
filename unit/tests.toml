@@ -1390,6 +1390,9 @@ devices = ["siemens-cf75"]
 [cfi-amd-code]
 devices = ["siemens-cf75"]
 
+[cfi-amd-command-address]
+devices = ["siemens-cf75"]
+
 [cfi-amd-suspend]
 devices = ["siemens-cf75"]
 timeout = 120
