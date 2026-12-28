@@ -1571,7 +1571,7 @@
 #define	W218X_GPIO_DATA_GIO_OE										GENMASK(31, 16)			 // Output enable
 #define	W218X_GPIO_DATA_GIO_OE_SHIFT								16
 
-/* GPIO 16-31 data in the W2250 TRM; GPIO 20 and up of the W2182 are in GPIO_DATA3 (ati-gpio-interrupts) */
+/* GPIO 16-19 data; the W2250 TRM has GPIO 16-31 here, on the W2182 GPIO 20 and up are in GPIO_DATA3 (ati-gpio-interrupts) */
 #define	W218X_GPIO_DATA2											0x0420
 #define	W218X_GPIO_DATA2_GIO2_OUT									GENMASK(15, 0)			 // Output value
 #define	W218X_GPIO_DATA2_GIO2_OUT_SHIFT								0
@@ -1710,7 +1710,7 @@
 #define	W218X_GPIO_FUNC2_GPIO16_FUNC								GENMASK(15, 14)			 // PWM1 output when 1
 #define	W218X_GPIO_FUNC2_GPIO16_FUNC_SHIFT							14
 #define	W218X_GPIO_FUNC2_GPIO16_FUNC_PWM							0x4000
-#define	W218X_GPIO_FUNC2_GPIO20_FUNC								GENMASK(17, 16)			 // GPIO20 output in function 0, low in function 1 (ati-gpio-functions)
+#define	W218X_GPIO_FUNC2_GPIO20_FUNC								GENMASK(17, 16)			 // Low in function 1, GPIO20 output in the others (ati-gpio-functions)
 #define	W218X_GPIO_FUNC2_GPIO20_FUNC_SHIFT							16
 #define	W218X_GPIO_FUNC2_GPIO17_FUNC								GENMASK(19, 18)			 // PWM2 output when 1
 #define	W218X_GPIO_FUNC2_GPIO17_FUNC_SHIFT							18
@@ -1748,7 +1748,7 @@
 /* Function unknown. Reads 0x00000000 after power-up, writable bits 0x01FF01FF */
 #define	W218X_MMREG_464												0x0464
 
-/* Serial port of the TFT panel (SE CK on GPIO4, SE DO on GPIO5, function 1): three words of 16 bits, one bit per CRTC line, high bit first (ati-panel-signals) */
+/* Serial port of the TFT panel (SE CK on GPIO4, SE DO on GPIO5, function 1): three words of 16 bits, one bit per CRTC line, high bit first, two idle lines before every word (ati-panel-signals) */
 #define	W218X_MMREG_468												0x0468
 #define	W218X_MMREG_468_UNK0										BIT(0)					 // No effect on the sent words
 #define	W218X_MMREG_468_DATA1										GENMASK(10, 1)			 // Bits 11:2 of the first word, whose bits 15:12 are 1
@@ -1838,7 +1838,7 @@
 
 /* Display status */
 #define	W218X_GEN_STATUS											0x04B0
-#define	W218X_GEN_STATUS_LINE										GENMASK(9, 0)			 // Line that the CRTC scans now, 0 to CRTC_V_TOTAL; stays on the last line after a triggered frame (ati-display, ati-tft-cli)
+#define	W218X_GEN_STATUS_LINE										GENMASK(9, 0)			 // Line counter, 0 to CRTC_V_TOTAL, one line ahead of the pads (ati-crtc-waveform); stays on the last line after a triggered frame (ati-display, ati-tft-cli)
 #define	W218X_GEN_STATUS_LINE_SHIFT									0
 #define	W218X_GEN_STATUS_ACTIVE_V									BIT(10)					 // LINE is in ACTIVE_V_DISP, one line later (ati-display)
 #define	W218X_GEN_STATUS_LAST_ACTIVE_LINE							BIT(11)					 // LINE is ACTIVE_V_END, the last active line (ati-crtc-waveform)
@@ -2253,7 +2253,7 @@
 #define	W218X_CRTC_PSK_HPOS_UNK27									GENMASK(31, 27)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_CRTC_PSK_HPOS_UNK27_SHIFT								27
 
-/* CV4 signal of the panel on GPIO7, only with REFRESH_CNTL.REF_CNTL (ati-panel-signals) */
+/* CV4 signal of the panel on GPIO7; without REFRESH_CNTL.REF_CNTL it stays high, or low with CV4_POL (ati-panel-signals) */
 #define	W218X_CRTC_CV4_START										0x0540
 #define	W218X_CRTC_CV4_START_CV4_VSTART								GENMASK(9, 0)			 // Line of the first refreshed frame that sets the signal
 #define	W218X_CRTC_CV4_START_CV4_VSTART_SHIFT						0
@@ -2951,7 +2951,7 @@
 
 /* CLI control */
 #define	W218X_CLI_CNTL												0x0764
-#define	W218X_CLI_CNTL_EN_CLI										BIT(0)					 // Enable the CLI and the PWM clock
+#define	W218X_CLI_CNTL_EN_CLI										BIT(0)					 // Enable the CLI; the PWM of the W2182 runs without it
 #define	W218X_CLI_CNTL_CLI_DEBUG									BIT(1)					 // Marvin map; reads 0 after writes on the W2182
 #define	W218X_CLI_CNTL_RESET_CLI									BIT(2)					 // 0 holds the CLI in reset; transfers do not complete
 #define	W218X_CLI_CNTL_CSB_CNTL										BIT(3)					 // Select the second chip select: GPIO5 instead of GPIO4 with the pin function 2; no effect on the LCD pads (ati-panel-signals)
