@@ -77,18 +77,24 @@ void command_search(const frame_t *frame) {
 	uint8_t anchor_mask = mask[anchor];
 	search_response_t response = { .match_count = 0 };
 	uint32_t end = request.range.address + request.range.size;
+	uint8_t *chunk = protocol_chunk + SEARCH_MAX_PATTERN_SIZE;
 	uint32_t carry_size = 0;
 	for (uint32_t address = request.range.address; address != end;) {
 		uint32_t chunk_size = MIN(end - address, SEARCH_CHUNK_SIZE);
-		flash_read(request.range.space, address, protocol_chunk + carry_size, chunk_size);
+		nor_result_t result = flash_read(request.range.space, address, chunk, chunk_size);
+		if (result.status != NOR_STATUS_DONE) {
+			protocol_send_result(seq, protocol_encode_flash_result(result));
+			return;
+		}
 
+		const uint8_t *buffer = chunk - carry_size;
 		uint32_t buffer_address = address - carry_size;
 		uint32_t buffer_size = carry_size + chunk_size;
 		uint32_t offset = (alignment - buffer_address % alignment) % alignment;
 		for (; offset + pattern_size <= buffer_size; offset += alignment) {
-			if (((protocol_chunk[offset + anchor] ^ anchor_byte) & anchor_mask) != 0)
+			if (((buffer[offset + anchor] ^ anchor_byte) & anchor_mask) != 0)
 				continue;
-			if (!search_is_match(protocol_chunk + offset, pattern, mask, pattern_size))
+			if (!search_is_match(buffer + offset, pattern, mask, pattern_size))
 				continue;
 			if (response.match_count < SEARCH_MAX_MATCHES)
 				response.addresses[response.match_count] = buffer_address + offset;
@@ -97,7 +103,7 @@ void command_search(const frame_t *frame) {
 		}
 
 		carry_size = MIN(buffer_size, pattern_size - 1);
-		memmove(protocol_chunk, protocol_chunk + buffer_size - carry_size, carry_size);
+		memmove(chunk - carry_size, buffer + buffer_size - carry_size, carry_size);
 		address += chunk_size;
 		protocol_report_busy();
 	}

@@ -7,10 +7,11 @@
 
 #include <pmb887x.h>
 
-#include <common/flash/flash.h>
 #include <common/md5/md5.h>
+#include <nor-block.h>
 
-#define FLASH_BASE	0xA0000000
+#define FLASH_BASE				0xA0000000
+#define FLASH_MAX_BLOCK_SIZE	0x40000
 
 enum app_input {
 	INPUT_ADDRESS,
@@ -31,34 +32,59 @@ enum app_status {
 
 static _Alignas(uint32_t) uint8_t block_data[FLASH_MAX_BLOCK_SIZE];
 static uint32_t stm_ticks_per_ms;
+static nor_die_t flash_die;
 
-static uint32_t get_time_ms(void) {
+uint32_t nor_impl_get_time_us(void) {
 	uint64_t ticks = ((uint64_t) STM_TIM6 << 32) | STM_TIM0;
-	return ticks / stm_ticks_per_ms;
+	return ticks * 1000 / stm_ticks_per_ms;
 }
 
-static void idle(void) {
+void nor_impl_sleep_us(__attribute__((unused)) uint32_t _us) {
+}
+
+void nor_impl_lock(__attribute__((unused)) nor_die_t *_die, __attribute__((unused)) bool _mask_irq) {
+}
+
+void nor_impl_unlock(__attribute__((unused)) nor_die_t *_die, __attribute__((unused)) bool _mask_irq) {
+}
+
+/* The application runs from RAM and nothing else runs until it returns. */
+bool nor_impl_is_code(
+	__attribute__((unused)) const nor_die_t *_die,
+	__attribute__((unused)) uint32_t _offset,
+	__attribute__((unused)) uint32_t _size
+) {
+	return false;
+}
+
+bool nor_impl_wait_irq(__attribute__((unused)) uint32_t _us) {
+	return false;
 }
 
 static bool probe_flash(apoxi_app_io_t *io) {
-	flash_chip_t chip = { .address = FLASH_BASE };
-	flash_die_t die;
 	flash_access_state_t access;
 
 	unlock_flash_access(&access, FLASH_BASE);
-	bool is_probed = flash_chip_probe(&chip, &die);
+	bool is_probed = nor_probe(&flash_die, (void *) FLASH_BASE);
 	lock_flash_access(&access);
 	if (!is_probed)
 		return false;
 
-	apoxi_app_log_printf(io, "Detected flash %04X:%04X", chip.vid, chip.pid[0]);
-	if (chip.command_set == FLASH_COMMAND_SET_AMD)
-		apoxi_app_log_printf(io, ":%04X:%04X", chip.pid[1], chip.pid[2]);
-	apoxi_app_log_printf(io, ", command set %04X\n", chip.command_set);
+	apoxi_app_log_printf(io, "Detected flash %04X:%04X", flash_die.vid, flash_die.pid[0]);
+	if (flash_die.command_set == NOR_COMMAND_SET_AMD)
+		apoxi_app_log_printf(io, ":%04X:%04X", flash_die.pid[1], flash_die.pid[2]);
+	apoxi_app_log_printf(io, ", command set %04X\n", flash_die.command_set);
+	return true;
+}
 
-	chip.size = 1u << die.size_log2;
-	flash_chip_set_window_regions(&chip, &die, 0);
-	flash_add_chip(&chip);
+static bool is_range_valid(uint32_t address, uint32_t size) {
+	uint32_t offset = address - FLASH_BASE;
+	if (size == 0 || offset >= flash_die.size || size > flash_die.size - offset)
+		return false;
+	for (uint32_t i = 0; i < flash_die.region_count; i++) {
+		if (flash_die.regions[i].block_size > FLASH_MAX_BLOCK_SIZE)
+			return false;
+	}
 	return true;
 }
 
@@ -68,23 +94,35 @@ static bool is_md5_equal(md5_t *md5, const uint8_t expected[MD5_DIGEST_SIZE]) {
 	return memcmp(digest, expected, sizeof(digest)) == 0;
 }
 
-static flash_result_t write_flash(uint32_t address, const uint8_t *data, uint32_t size) {
-	flash_result_t result = { .status = FLASH_STATUS_DONE, .address = address };
-	uint32_t end = address + size;
-	while (address != end && result.status == FLASH_STATUS_DONE) {
-		flash_block_t block;
-		flash_get_block(FLASH_SPACE_MAIN, address, &block);
-		uint32_t block_offset = address - block.address;
-		uint32_t piece_size = MIN(end - address, block.size - block_offset);
+static nor_result_t write_block(const nor_block_t *block, uint32_t block_offset, const uint8_t *data, uint32_t size) {
+	nor_result_t result = { .offset = block->offset };
+	result.status = nor_sync_read(&flash_die, block->offset, block_data, block->size);
+	if (result.status != NOR_STATUS_DONE || memcmp(block_data + block_offset, data, size) == 0)
+		return result;
+
+	memcpy(block_data + block_offset, data, size);
+	result.status = nor_sync_set_lock(&flash_die, block->offset, block->size, false);
+	if (result.status != NOR_STATUS_DONE)
+		return result;
+	return nor_block_write(&flash_die, block, block_data);
+}
+
+static nor_result_t write_flash(uint32_t address, const uint8_t *data, uint32_t size) {
+	uint32_t offset = address - FLASH_BASE;
+	uint32_t end = offset + size;
+	nor_result_t result = { .status = NOR_STATUS_DONE, .offset = offset };
+	while (offset != end && result.status == NOR_STATUS_DONE) {
+		nor_block_t block;
+		nor_get_block(&flash_die, offset, &block);
+		uint32_t block_offset = offset - block.offset;
+		uint32_t piece_size = MIN(end - offset, block.size - block_offset);
 		flash_access_state_t access;
 
-		unlock_flash_access(&access, block.address);
-		flash_read(FLASH_SPACE_MAIN, block.address, block_data, block.size);
-		memcpy(block_data + block_offset, data, piece_size);
-		result = flash_block_write(&block, block_data);
+		unlock_flash_access(&access, FLASH_BASE + block.offset);
+		result = write_block(&block, block_offset, data, piece_size);
 		lock_flash_access(&access);
 
-		address += piece_size;
+		offset += piece_size;
 		data += piece_size;
 	}
 	return result;
@@ -93,19 +131,22 @@ static flash_result_t write_flash(uint32_t address, const uint8_t *data, uint32_
 static bool is_flash_md5_equal(uint32_t address, uint32_t size, const uint8_t expected[MD5_DIGEST_SIZE]) {
 	md5_t md5;
 	md5_init(&md5);
-	uint32_t end = address + size;
-	while (address != end) {
-		flash_block_t block;
-		flash_get_block(FLASH_SPACE_MAIN, address, &block);
-		uint32_t piece_size = MIN(end - address, block.address + block.size - address);
+	uint32_t offset = address - FLASH_BASE;
+	uint32_t end = offset + size;
+	while (offset != end) {
+		nor_block_t block;
+		nor_get_block(&flash_die, offset, &block);
+		uint32_t piece_size = MIN(end - offset, block.offset + block.size - offset);
 		flash_access_state_t access;
 
-		unlock_flash_access(&access, block.address);
-		flash_read(FLASH_SPACE_MAIN, address, block_data, piece_size);
+		unlock_flash_access(&access, FLASH_BASE + block.offset);
+		nor_status_t status = nor_sync_read(&flash_die, offset, block_data, piece_size);
 		lock_flash_access(&access);
+		if (status != NOR_STATUS_DONE)
+			return false;
 		md5_update(&md5, block_data, piece_size);
 
-		address += piece_size;
+		offset += piece_size;
 	}
 	return is_md5_equal(&md5, expected);
 }
@@ -116,7 +157,6 @@ void apoxi_app_main(apoxi_app_io_t *io) {
 	const uint8_t *data_md5 = (const uint8_t *) io->input[INPUT_DATA_MD5];
 	const uint8_t *data = (const uint8_t *) io->input[INPUT_DATA];
 
-	flash_init((flash_host_t) { .get_time_ms = get_time_ms, .idle = idle });
 	if (!probe_flash(io)) {
 		apoxi_app_log_printf(io, "Flash probe failed\n");
 		io->output[0] = STATUS_NO_FLASH;
@@ -130,7 +170,7 @@ void apoxi_app_main(apoxi_app_io_t *io) {
 		return;
 	}
 
-	if (size == 0 || !flash_is_range_valid(FLASH_SPACE_MAIN, address, size)) {
+	if (!is_range_valid(address, size)) {
 		apoxi_app_log_printf(io, "Range %08" PRIX32 "+%" PRIX32 " is outside the flash\n", address, size);
 		io->output[0] = STATUS_INVALID_RANGE;
 		return;
@@ -146,10 +186,10 @@ void apoxi_app_main(apoxi_app_io_t *io) {
 	}
 
 	apoxi_app_log_printf(io, "Writing %08" PRIX32 "+%" PRIX32 "\n", address, size);
-	flash_result_t result = write_flash(address, data, size);
-	if (result.status != FLASH_STATUS_DONE) {
-		apoxi_app_log_printf(io, "Flash write failed with status %d at %08" PRIX32 ", device status %04" PRIX32 "\n",
-			result.status, result.address, result.device_status);
+	nor_result_t result = write_flash(address, data, size);
+	if (result.status != NOR_STATUS_DONE) {
+		apoxi_app_log_printf(io, "Flash write failed with status %d at %08" PRIX32 ", device status %04X\n",
+			result.status, FLASH_BASE + result.offset, result.device_status);
 		io->output[0] = STATUS_WRITE_FAILED;
 		return;
 	}

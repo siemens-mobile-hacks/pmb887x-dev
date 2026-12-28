@@ -20,29 +20,29 @@ void protocol_send_result(uint8_t seq, error_response_t error) {
 	}
 }
 
-error_response_t protocol_encode_flash_result(flash_result_t result) {
-	error_response_t error = { .device_status = result.device_status, .address = result.address };
-	switch (result.status) {
-		case FLASH_STATUS_DONE:
-			error.code = ERROR_NONE;
-			break;
-		case FLASH_STATUS_FAILED:
-			error.code = ERROR_FLASH;
-			break;
-		case FLASH_STATUS_TIMEOUT:
-			error.code = ERROR_TIMEOUT;
-			break;
-		case FLASH_STATUS_MISMATCH:
-			error.code = ERROR_VERIFY;
-			break;
-		case FLASH_STATUS_PROTECTED:
-			error.code = ERROR_PROTECTED;
-			break;
-		case FLASH_STATUS_NOT_BLANK:
-			error.code = ERROR_NOT_BLANK;
-			break;
+static enum error_code protocol_encode_nor_status(nor_status_t status) {
+	switch (status) {
+		case NOR_STATUS_DONE:
+			return ERROR_NONE;
+		case NOR_STATUS_TIMEOUT:
+			return ERROR_TIMEOUT;
+		case NOR_STATUS_MISMATCH:
+			return ERROR_VERIFY;
+		case NOR_STATUS_LOCKED:
+			return ERROR_PROTECTED;
+		case NOR_STATUS_NOT_BLANK:
+			return ERROR_NOT_BLANK;
+		default:
+			return ERROR_FLASH;
 	}
-	return error;
+}
+
+error_response_t protocol_encode_flash_result(nor_result_t result) {
+	return (error_response_t) {
+		.code = protocol_encode_nor_status(result.status),
+		.device_status = result.device_status,
+		.address = result.offset,
+	};
 }
 
 void protocol_start_busy(uint8_t seq) {

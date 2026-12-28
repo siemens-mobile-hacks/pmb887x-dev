@@ -7,3 +7,6 @@
 [submodule "third_party/sieffs"]
 	path = third_party/sieffs
 	url = https://github.com/siemens-mobile-hacks/sieffs.git
+[submodule "third_party/libnor"]
+	path = third_party/libnor
+	url = https://github.com/siemens-mobile-hacks/libnor.git

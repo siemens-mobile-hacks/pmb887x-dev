@@ -3,7 +3,7 @@
 #include "../commands.h"
 #include "../protocol.h"
 
-static uint16_t words[FLASH_MAX_CFI_DUMP_WORDS];
+static uint16_t words[NOR_CFI_DUMP_WORDS];
 
 void command_dump_cfi(const frame_t *frame) {
 	uint32_t address;
@@ -13,10 +13,11 @@ void command_dump_cfi(const frame_t *frame) {
 	}
 	memcpy(&address, frame->payload, sizeof(address));
 
-	uint32_t word_count = flash_dump_cfi(address, words);
-	if (word_count == 0) {
+	const flash_window_t *window = flash_find_window(address);
+	if (window == NULL) {
 		protocol_send_error(frame->seq, ERROR_INVALID_ARGUMENT);
 		return;
 	}
+	uint32_t word_count = nor_dump_cfi(window->die, words);
 	frame_send(FRAME_OK, frame->seq, words, word_count * sizeof(words[0]));
 }

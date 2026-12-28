@@ -48,7 +48,7 @@ void link_resume(void) {
 }
 
 bool link_read(void *data, uint32_t size, uint32_t idle_timeout_ms) {
-	stopwatch_t idle_timeout = (stopwatch_t) idle_timeout_ms * stopwatch_ticks_per_ms();
+	stopwatch_t idle_timeout = idle_timeout_ms * NS_PER_MS;
 	if (link_is_usb_configured)
 		return link_usb_read(data, size, idle_timeout);
 	return link_usart_read(data, size, idle_timeout);

@@ -23,7 +23,11 @@ void command_hash(const frame_t *frame) {
 	md5_init(&md5);
 	for (uint32_t address = range.address; address != end;) {
 		uint32_t size = MIN(end - address, PROTOCOL_MAX_CHUNK_SIZE);
-		flash_read(range.space, address, protocol_chunk, size);
+		nor_result_t result = flash_read(range.space, address, protocol_chunk, size);
+		if (result.status != NOR_STATUS_DONE) {
+			protocol_send_result(seq, protocol_encode_flash_result(result));
+			return;
+		}
 		md5_update(&md5, protocol_chunk, size);
 		address += size;
 		protocol_report_busy();

@@ -22,27 +22,28 @@ struct chip_info_t {
 _Static_assert(sizeof(chip_info_t) == 36, "chip info layout");
 
 void command_flash_info(const frame_t *frame) {
-	uint32_t chip_count = flash_get_chip_count();
+	uint32_t chip_count = flash_get_window_count();
 	uint32_t size = sizeof(chip_count);
 	memcpy(protocol_chunk, &chip_count, sizeof(chip_count));
 	for (uint32_t i = 0; i < chip_count; i++) {
-		const flash_chip_t *chip = flash_get_chip(i);
+		const flash_window_t *window = flash_get_window(i);
+		const nor_die_t *die = window->die;
 		chip_info_t info = {
-			.address = chip->address,
-			.size = chip->size,
-			.cs = chip->cs,
-			.region_count = chip->region_count,
-			.command_set = chip->command_set,
-			.vid = chip->vid,
-			.pid = { chip->pid[0], chip->pid[1], chip->pid[2] },
-			.write_buffer_size = chip->write_buffer_size,
-			.efa_size = flash_get_space_size(chip, FLASH_SPACE_EFA),
-			.efa_block_size = chip->efa_block_size,
-			.otp_size = flash_get_space_size(chip, FLASH_SPACE_OTP),
+			.address = window->address,
+			.size = window->size,
+			.cs = window->cs,
+			.region_count = window->region_count,
+			.command_set = die->command_set,
+			.vid = die->vid,
+			.pid = { die->pid[0], die->pid[1], die->pid[2] },
+			.write_buffer_size = die->buffer_size,
+			.efa_size = die->efa_size,
+			.efa_block_size = die->efa_block_size,
+			.otp_size = die->otp_size,
 		};
-		uint32_t regions_size = chip->region_count * sizeof(flash_region_t);
+		uint32_t regions_size = window->region_count * sizeof(nor_region_t);
 		memcpy(protocol_chunk + size, &info, sizeof(info));
-		memcpy(protocol_chunk + size + sizeof(info), chip->regions, regions_size);
+		memcpy(protocol_chunk + size + sizeof(info), window->regions, regions_size);
 		size += sizeof(info) + regions_size;
 	}
 	frame_send(FRAME_OK, frame->seq, protocol_chunk, size);

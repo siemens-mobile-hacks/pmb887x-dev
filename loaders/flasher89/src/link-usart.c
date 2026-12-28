@@ -86,7 +86,7 @@ bool link_usart_read(uint8_t *bytes, uint32_t size, stopwatch_t idle_timeout) {
 	while (offset < size) {
 		uint32_t read_size = link_usart_read_available(bytes + offset, size - offset);
 		if (read_size == 0) {
-			if (stopwatch_elapsed(idle_start) >= idle_timeout)
+			if (stopwatch_elapsed_ns(idle_start) >= idle_timeout)
 				return false;
 			continue;
 		}

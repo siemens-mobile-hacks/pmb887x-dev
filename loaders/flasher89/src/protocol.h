@@ -2,8 +2,7 @@
 
 #include <pmb887x.h>
 
-#include <common/flash/flash.h>
-
+#include "flash.h"
 #include "frame.h"
 
 #define PROTOCOL_VERSION		5
@@ -50,6 +49,6 @@ extern uint8_t protocol_chunk[PROTOCOL_MAX_CHUNK_SIZE];
 
 void protocol_send_error(uint8_t seq, enum error_code code);
 void protocol_send_result(uint8_t seq, error_response_t error);
-error_response_t protocol_encode_flash_result(flash_result_t result);
+error_response_t protocol_encode_flash_result(nor_result_t result);
 void protocol_start_busy(uint8_t seq);
 void protocol_report_busy(void);

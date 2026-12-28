@@ -114,7 +114,7 @@ bool link_usb_read(uint8_t *bytes, uint32_t size, stopwatch_t idle_timeout) {
 	while (offset < size) {
 		if (link_usb_packet_offset == link_usb_packet_size) {
 			if (!link_usb_has_out_packet()) {
-				if (stopwatch_elapsed(idle_start) >= idle_timeout)
+				if (stopwatch_elapsed_ns(idle_start) >= idle_timeout)
 					return false;
 				link_usb_poll_tx();
 				continue;

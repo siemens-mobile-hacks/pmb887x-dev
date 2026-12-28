@@ -36,7 +36,7 @@ static bool is_session_data_valid(void) {
 	uint8_t data_md5[MD5_DIGEST_SIZE];
 	md5_t md5;
 	md5_init(&md5);
-	md5_update(&md5, session_data, session_block.size);
+	md5_update(&md5, session_data, session_block.nor.size);
 	md5_finish(&md5, data_md5);
 	return memcmp(data_md5, session_md5, sizeof(data_md5)) == 0;
 }
@@ -51,7 +51,7 @@ void command_write_begin(const frame_t *frame) {
 
 	flash_block_t block;
 	bool is_block = flash_get_block(request.space, request.address, &block) &&
-		block.address == request.address && block.size == request.size;
+		block.address == request.address && block.nor.size == request.size;
 	if (!is_block) {
 		protocol_send_error(frame->seq, ERROR_INVALID_ARGUMENT);
 		return;
@@ -59,7 +59,12 @@ void command_write_begin(const frame_t *frame) {
 
 	session_block = block;
 	memcpy(session_md5, request.md5, sizeof(session_md5));
-	flash_read(block.space, block.address, session_data, block.size);
+	nor_result_t result = flash_read(request.space, block.address, session_data, block.nor.size);
+	if (result.status != NOR_STATUS_DONE) {
+		is_session_open = false;
+		protocol_send_result(frame->seq, protocol_encode_flash_result(result));
+		return;
+	}
 	uint32_t is_unchanged = is_session_data_valid();
 	is_session_open = !is_unchanged;
 	frame_send(FRAME_OK, frame->seq, &is_unchanged, sizeof(is_unchanged));
@@ -76,7 +81,7 @@ void command_write_data(const frame_t *frame) {
 		protocol_send_error(frame->seq, ERROR_NO_WRITE_SESSION);
 		return;
 	}
-	if (request.offset > session_block.size || request.size > session_block.size - request.offset) {
+	if (request.offset > session_block.nor.size || request.size > session_block.nor.size - request.offset) {
 		protocol_send_error(frame->seq, ERROR_INVALID_ARGUMENT);
 		return;
 	}
