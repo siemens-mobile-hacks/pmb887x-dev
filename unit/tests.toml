@@ -755,6 +755,47 @@ devices = ["generic-pmb8875", "generic-pmb8876"]
 [cpu-psr-mode]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
+[cpu-jazelle-abort]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
+[cpu-jazelle-code-write]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
+[cpu-jazelle-configuration]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
+[cpu-jazelle-entry]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
+[cpu-jazelle-irq]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
+[cpu-jazelle-limits]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
+[cpu-jazelle-opcodes]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
+[cpu-jazelle-regs]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
+[cpu-jazelle-timing]
+devices = ["generic-pmb8876"]
+emulator_args = ["--memory-timing"]
+
+[cpu-move]
+devices = ["generic-pmb8876"]
+
+[cpu-move-encodings]
+devices = ["generic-pmb8876"]
+
+[cpu-move-faults]
+devices = ["generic-pmb8876"]
+
+[cpu-move-timing]
+devices = ["generic-pmb8876"]
+emulator_args = ["--memory-timing"]
+
 [cgu-ahb]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
