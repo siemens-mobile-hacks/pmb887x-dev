@@ -21,6 +21,9 @@
 #define INT0_DISCHARGE_MIN_US 1000U
 #define INT0_DISCHARGE_TIMEOUT_US 200000U
 #define INT0_CAPTURE_WAIT_US 100U
+#define INT0_DRIVE_US 10U
+#define INT0_RELEASE_RUNS 3U
+#define PIN_SETTLE_US 100U
 
 static bool cli_complete_once(void) {
 	uint32_t elapsed_us = 0;
@@ -130,6 +133,132 @@ static void test_int0_masked_fall(void) {
 		acknowledged_us >= INT0_DISCHARGE_MIN_US && acknowledged_us < INT0_DISCHARGE_TIMEOUT_US);
 	test_check("automatic power modes do not speed the fall up",
 		power_managed_us >= INT0_DISCHARGE_MIN_US && power_managed_us < INT0_DISCHARGE_TIMEOUT_US);
+
+	int0_input_init(GPIO_PDPU_PULLUP);
+	ati_mm_update(W218X_CIF_CNTL, W218X_CIF_CNTL_INTERRUPT_ACTIVE_HIGH, 0);
+}
+
+static void int0_drive(bool is_high) {
+	gpio_init_output(GPIO_MM_INT0, GPIO_OS_NONE, GPIO_PS_MANUAL, is_high, GPIO_PPEN_PUSHPULL, GPIO_PDPU_NONE, GPIO_ENAQ_OFF);
+	stopwatch_usleep(INT0_DRIVE_US);
+}
+
+static uint32_t int0_driven_fall_us(uint32_t pull) {
+	int0_drive(true);
+	int0_input_init(pull);
+	return int0_fall_us();
+}
+
+static bool int0_stays_low(void) {
+	int0_drive(false);
+	int0_input_init(GPIO_PDPU_NONE);
+	stopwatch_t started = stopwatch_get();
+	while (stopwatch_elapsed_us(started) < INT0_DISCHARGE_TIMEOUT_US) {
+		if (gpio_get(GPIO_MM_INT0)) {
+			printf("# the pin rises after %lu us\n", stopwatch_elapsed_us(started));
+			return false;
+		}
+		test_watchdog_serve();
+	}
+	return true;
+}
+
+/* The CPU drives the pin only while the chip has released it. */
+static void test_int0_released(void) {
+	test_category("MM_INT0 released by the chip and driven by the CPU");
+	ati_mm_write(W218X_GEN_INT_STATUS, W218X_GEN_INT_STATUS_CLI_ACTIVE_STAT);
+	ati_mm_write(W218X_GEN_INT_CNTL, W218X_GEN_INT_CNTL_CLI_ACTIVE_INT_EN);
+	int0_input_init(GPIO_PDPU_NONE);
+	ati_mm_update(W218X_CIF_CNTL, 0, W218X_CIF_CNTL_INTERRUPT_ACTIVE_HIGH | W218X_CIF_CNTL_INTB_OE);
+
+	for (uint32_t i = 0; i < INT0_RELEASE_RUNS; i++) {
+		test_check("CLI transfer completes", cli_complete_once());
+		ati_mm_write(W218X_GEN_INT_STATUS, W218X_GEN_INT_STATUS_CLI_ACTIVE_STAT);
+		uint32_t chip_us = int0_fall_us();
+		uint32_t cpu_us = int0_driven_fall_us(GPIO_PDPU_NONE);
+		uint32_t pull_down_us = int0_driven_fall_us(GPIO_PDPU_PULLDOWN);
+		ati_mm_update(W218X_CIF_CNTL, W218X_CIF_CNTL_INTB_OE, 0);
+		uint32_t disabled_us = int0_driven_fall_us(GPIO_PDPU_NONE);
+		ati_mm_update(W218X_CIF_CNTL, 0, W218X_CIF_CNTL_INTB_OE);
+		printf("# fall after the chip %lu us, after the CPU %lu us, without INTB_OE %lu us, with a pull-down %lu us\n",
+			chip_us, cpu_us, disabled_us, pull_down_us);
+	}
+
+	test_check("CLI transfer completes", cli_complete_once());
+	test_check("the pending source drives the pin high", !ati_int0_is_low());
+	ati_mm_write(W218X_GEN_INT_STATUS, W218X_GEN_INT_STATUS_CLI_ACTIVE_STAT);
+	test_check("a released pin that the CPU pulls low stays low", int0_stays_low());
+
+	int0_input_init(GPIO_PDPU_PULLUP);
+	ati_mm_update(W218X_CIF_CNTL, W218X_CIF_CNTL_INTERRUPT_ACTIVE_HIGH, 0);
+}
+
+static bool pin_level_with_pull(uint32_t pin, uint32_t pull) {
+	gpio_init_input(pin, GPIO_IS_NONE, GPIO_PS_MANUAL, pull, GPIO_ENAQ_OFF);
+	stopwatch_usleep_wd(PIN_SETTLE_US);
+	return gpio_get(pin);
+}
+
+static bool pin_is_released(uint32_t pin) {
+	return pin_level_with_pull(pin, GPIO_PDPU_PULLUP) && !pin_level_with_pull(pin, GPIO_PDPU_PULLDOWN);
+}
+
+static bool pin_is_driven(uint32_t pin, bool is_high) {
+	return pin_level_with_pull(pin, GPIO_PDPU_PULLUP) == is_high && pin_level_with_pull(pin, GPIO_PDPU_PULLDOWN) == is_high;
+}
+
+static void test_idle_outputs(void) {
+	test_category("idle interrupt pins");
+	static const struct {
+		const char *name;
+		uint32_t pin;
+		uint32_t drive;
+		uint32_t control;
+		uint32_t enable;
+		uint32_t active_high;
+		uint32_t pull_control;
+		uint32_t pull_down;
+	} OUTPUTS[] = {
+		{ "MM_INT0", GPIO_MM_INT0, W218X_CIF_WRITE_DBG_INT0_ALWAYS_DRIVEN, W218X_CIF_CNTL, W218X_CIF_CNTL_INTB_OE,
+			W218X_CIF_CNTL_INTERRUPT_ACTIVE_HIGH, W218X_CIF_IO, W218X_CIF_IO_EN_INTB_PD },
+		{ "MM_INT1", GPIO_MM_INT1, W218X_CIF_WRITE_DBG_INT1_ALWAYS_DRIVEN, W218X_CIF_CNTL_DBG,
+			W218X_CIF_CNTL_DBG_INT1_OE, W218X_CIF_CNTL_DBG_INT1_ACTIVE_HIGH, W218X_CIF_CNTL_DBG,
+			W218X_CIF_CNTL_DBG_EN_INT1_PD },
+	};
+	ati_mm_write(W218X_GEN_INT_CNTL, 0);
+	ati_mm_write(W218X_GEN_INT_STATUS, W218X_GEN_INT_STATUS_CLI_ACTIVE_STAT);
+	for (uint32_t i = 0; i < ARRAY_SIZE(OUTPUTS); i++) {
+		uint32_t pin = OUTPUTS[i].pin;
+		uint32_t control = ati_mm_read(OUTPUTS[i].control);
+		printf("# %s\n", OUTPUTS[i].name);
+		ati_mm_update(OUTPUTS[i].control, OUTPUTS[i].active_high, OUTPUTS[i].enable);
+		test_check("active low: the idle pin is released", pin_is_released(pin));
+		ati_mm_update(W218X_CIF_WRITE_DBG, 0, OUTPUTS[i].drive);
+		test_check("active low, always driven: the idle pin is driven high", pin_is_driven(pin, true));
+		ati_mm_update(OUTPUTS[i].control, 0, OUTPUTS[i].active_high);
+		test_check("active high, always driven: the idle pin is driven low", pin_is_driven(pin, false));
+		ati_mm_update(OUTPUTS[i].control, OUTPUTS[i].enable, 0);
+		test_check("always driven without the output enable: the pin is released", pin_is_released(pin));
+		ati_mm_update(W218X_CIF_WRITE_DBG, OUTPUTS[i].drive, 0);
+		ati_mm_update(OUTPUTS[i].control, 0, OUTPUTS[i].enable);
+		test_check("active high: the idle pin is released", pin_is_released(pin));
+		ati_mm_update(OUTPUTS[i].pull_control, 0, OUTPUTS[i].pull_down);
+		test_check("active high with the pull-down of the pad: the idle pin is low", pin_is_driven(pin, false));
+		ati_mm_update(OUTPUTS[i].control, OUTPUTS[i].active_high, 0);
+		test_check("active low: the pull-down of the pad has no effect", pin_is_released(pin));
+		ati_mm_update(OUTPUTS[i].pull_control, OUTPUTS[i].pull_down, 0);
+		ati_mm_write(OUTPUTS[i].control, control);
+	}
+
+	ati_mm_write(W218X_GEN_INT_CNTL, W218X_GEN_INT_CNTL_CLI_ACTIVE_INT_EN);
+	ati_mm_update(W218X_CIF_CNTL, 0, W218X_CIF_CNTL_INTERRUPT_ACTIVE_HIGH | W218X_CIF_CNTL_INTB_OE);
+	ati_mm_update(W218X_CIF_WRITE_DBG, 0, W218X_CIF_WRITE_DBG_INT0_ALWAYS_DRIVEN);
+	int0_input_init(GPIO_PDPU_NONE);
+	test_check("CLI transfer completes", cli_complete_once());
+	test_check("always driven: a pending source drives the pin high", !ati_int0_is_low());
+	ati_mm_write(W218X_GEN_INT_STATUS, W218X_GEN_INT_STATUS_CLI_ACTIVE_STAT);
+	test_check("always driven: the pin falls with the acknowledge", ati_int0_is_low());
+	ati_mm_update(W218X_CIF_WRITE_DBG, W218X_CIF_WRITE_DBG_INT0_ALWAYS_DRIVEN, 0);
 
 	int0_input_init(GPIO_PDPU_PULLUP);
 	ati_mm_update(W218X_CIF_CNTL, W218X_CIF_CNTL_INTERRUPT_ACTIVE_HIGH, 0);
@@ -346,6 +475,8 @@ int main(void) {
 	test_int0_output();
 	test_int0_active_high();
 	test_int0_masked_fall();
+	test_int0_released();
+	test_idle_outputs();
 	test_int0_capture();
 	test_int1_output();
 	test_crtc_sources();
