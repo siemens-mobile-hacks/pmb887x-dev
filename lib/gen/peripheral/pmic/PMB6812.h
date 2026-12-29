@@ -282,8 +282,8 @@
 #define	PMB6812_PWCTRL6_LMMCMD_ON					0x3
 #define	PMB6812_PWCTRL6_LMMCV						GENMASK(3, 2)	 // LMMC output voltage
 #define	PMB6812_PWCTRL6_LMMCV_SHIFT					2
-#define	PMB6812_PWCTRL6_LMMCV_1V8					0x0
-#define	PMB6812_PWCTRL6_LMMCV_2V85					0x4
+#define	PMB6812_PWCTRL6_LMMCV_2V85					0x0
+#define	PMB6812_PWCTRL6_LMMCV_1V8					0x4
 
 /* Secondary LED and current control */
 #define	PMB6812_LEDCTRL2							0x13
