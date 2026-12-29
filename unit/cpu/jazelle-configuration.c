@@ -5,6 +5,7 @@
 #include "test.h"
 
 #define QUICK_OPCODE 0xCB
+#define ICONST_1 0x04
 #define FIRST_CONFIGURABLE_OPCODE 0xCB
 #define LAST_CONFIGURABLE_OPCODE 0xFD
 #define LAST_OPERATION JAZELLE_PUTSTATIC
@@ -104,9 +105,10 @@ static void test_constants(void) {
 	static const uint32_t STACK[] = { 0x11 };
 
 	test_category("Constant pool");
-	quick_run(JAZELLE_DEFAULT, JAZELLE_ARRAY_LAYOUT, JAZELLE_LDC, 0x0700, STACK, 1);
-	check_completed(3, 3 - 1);
+	quick_run(JAZELLE_DEFAULT, JAZELLE_ARRAY_LAYOUT, JAZELLE_LDC, 0x0700 | ICONST_1, STACK, 1);
+	check_completed(3, 3);
 	test_eq_u32("ldc has an 8-bit index", 0xC0007, jazelle_stack_get(1));
+	test_eq_u32("ldc has one operand byte", 1, jazelle_stack_get(2));
 	quick_run(JAZELLE_DEFAULT, JAZELLE_ARRAY_LAYOUT, JAZELLE_LDC_W, 0x0009, STACK, 1);
 	check_completed(3, 2);
 	test_eq_u32("ldc_w has a 16-bit index", 0xC0009, jazelle_stack_get(1));
