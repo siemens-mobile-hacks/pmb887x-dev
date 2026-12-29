@@ -19,7 +19,8 @@ struct lcd_controller;
 #endif
 
 #if defined(BOARD_SIEMENS_C81)
-/* Images in the C81 sw51 firmware: CP microcode, media DSP 0 kernel, modules and libraries, media DSP 1 JPEG codec. */
+/* Images in the C81 sw51 firmware: CP microcode, media DSP 0 kernel, modules and libraries, media DSP 1 JPEG codec
+ * and video encoder. */
 #define ATI_BOARD_CP_MICROCODE ((const volatile uint32_t *) 0xA044FC44U)
 #define ATI_BOARD_AUDIO_KERNEL ((const volatile uint32_t *) 0xA045475CU)
 #define ATI_BOARD_AAC_MODULE ((const volatile uint32_t *) 0xA04A22D0U)
@@ -28,6 +29,7 @@ struct lcd_controller;
 #define ATI_BOARD_MP3_LIBRARY ((const volatile uint32_t *) 0xA047D510U)
 #define ATI_BOARD_HOST_RENDER_MODULE ((const volatile uint32_t *) 0xA04A3050U)
 #define ATI_BOARD_MEDIA_CODEC ((const volatile uint32_t *) 0xA04A38F0U)
+#define ATI_BOARD_VIDEO_KERNEL ((const volatile uint32_t *) 0xA04CC1ACU)
 /* Unconnected pins of GPIO0-15, GPIO16-31 and GPIOC, and the CPU pin that GPIO18 reaches. */
 #define ATI_BOARD_FREE_PINS_A 0x00F7U
 #define ATI_BOARD_FREE_PINS_B 0x0008U

@@ -305,6 +305,19 @@ static void test_int0_capture(void) {
 	}
 	int0_handle_event();
 
+	ati_mm_update(W218X_CIF_WRITE_DBG, 0, W218X_CIF_WRITE_DBG_INT0_ALWAYS_DRIVEN);
+	test_check("always driven: the first event is captured", int0_event_is_captured());
+	int0_handle_event();
+	test_check("always driven: an event right after the last one is captured", int0_event_is_captured());
+	ati_mm_write(W218X_GEN_INT_CNTL, 0);
+	ati_mm_write(W218X_GEN_INT_STATUS, W218X_GEN_INT_STATUS_CLI_ACTIVE_STAT);
+	test_check("always driven: a masked event makes no edge", !int0_event_is_captured());
+	ati_mm_write(W218X_GEN_INT_CNTL, W218X_GEN_INT_CNTL_CLI_ACTIVE_INT_EN);
+	stopwatch_usleep_wd(INT0_CAPTURE_WAIT_US);
+	test_check("always driven: the end of the mask makes it", (CAPCOM_CC3_SRC(CAPCOM1) & MOD_SRC_SRR) != 0);
+	int0_handle_event();
+	ati_mm_update(W218X_CIF_WRITE_DBG, W218X_CIF_WRITE_DBG_INT0_ALWAYS_DRIVEN, 0);
+
 	CAPCOM_CCM0(CAPCOM1) = 0;
 	CAPCOM_CC3_SRC(CAPCOM1) = MOD_SRC_CLRR;
 	int0_input_init(GPIO_PDPU_PULLUP);

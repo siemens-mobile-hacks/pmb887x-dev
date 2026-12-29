@@ -146,17 +146,18 @@ struct codec {
 	uint32_t stream_bytes;
 	const uint16_t *samples;
 	uint32_t samples_count;
+	uint32_t first_output_max_us;
 };
 
 static const struct image RENDER_IMAGE = { ATI_BOARD_HOST_RENDER_MODULE, 0x500 };
 static const struct codec CODECS[] = {
 	{
 		"MP3", MODULE_MP3, { ATI_BOARD_MP3_MODULE, 0x4C0 }, { ATI_BOARD_MP3_LIBRARY, 0x9700 }, 0x5880, 0x840, 1,
-		MP3_STREAM, sizeof(MP3_STREAM), MP3_SAMPLES, ARRAY_SIZE(MP3_SAMPLES),
+		MP3_STREAM, sizeof(MP3_STREAM), MP3_SAMPLES, ARRAY_SIZE(MP3_SAMPLES), 16900,
 	},
 	{
 		"AAC", MODULE_AAC, { ATI_BOARD_AAC_MODULE, 0x500 }, { ATI_BOARD_AAC_LIBRARY, 0x1A200 }, 0x18E40, 0x640, 0,
-		AAC_STREAM, sizeof(AAC_STREAM), AAC_SAMPLES, ARRAY_SIZE(AAC_SAMPLES),
+		AAC_STREAM, sizeof(AAC_STREAM), AAC_SAMPLES, ARRAY_SIZE(AAC_SAMPLES), 25700,
 	},
 };
 
@@ -318,9 +319,15 @@ static uint32_t decode(const struct codec *codec, uint32_t stream_ring, uint32_t
 	uint32_t output_data = ati_read(output_ring + offsetof(struct ring, data)) & 0xFFFFFF;
 	uint32_t fed = 0;
 	uint32_t count = 0;
-	stopwatch_t progress = stopwatch_get();
+	uint32_t first_output_us = 0;
+	stopwatch_t started = stopwatch_get();
+	stopwatch_t progress = started;
 	while (stopwatch_elapsed_us(progress) < PROGRESS_TIMEOUT_US && count < MAX_SAMPLES) {
 		uint32_t fed_bytes = stream_feed(codec, stream_ring, stream_data, fed);
+		if (fed == 0)
+			started = stopwatch_get();
+		if (first_output_us == 0 && ati_read(output_ring + offsetof(struct ring, write_index)) != 0)
+			first_output_us = stopwatch_elapsed_us(started);
 		uint32_t taken = output_take(output_ring, output_data, count);
 		if (fed_bytes != 0 || taken != 0)
 			progress = stopwatch_get();
@@ -329,6 +336,8 @@ static uint32_t decode(const struct codec *codec, uint32_t stream_ring, uint32_t
 		test_watchdog_serve();
 	}
 	test_eq_u32("the decoder takes the whole stream", codec->stream_bytes, fed);
+	printf("# first samples %lu us after the first stream bytes\n", first_output_us);
+	test_check("the first samples come no later than on the chip", first_output_us <= codec->first_output_max_us);
 	return count;
 }
 

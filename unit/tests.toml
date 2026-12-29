@@ -598,6 +598,15 @@ devices = ["siemens-c81"]
 [ati-vadsp]
 devices = ["siemens-c81"]
 
+[ati-video-encoder]
+devices = ["siemens-c81"]
+
+[ati-camera-encoder]
+devices = ["siemens-c81"]
+
+[ati-av-sync]
+devices = ["siemens-c81"]
+
 [ati-audio-decoder]
 devices = ["siemens-c81"]
 

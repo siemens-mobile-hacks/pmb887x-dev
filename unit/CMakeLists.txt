@@ -371,6 +371,22 @@ add_peripheral_test(
 add_peripheral_test(ati-image-path-encoder ati/image-path/encoder.c ati/image-path/image-path.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-media ati/media/media.c ati/common/ati.c ati/common/ati-board.c)
 add_peripheral_test(ati-vadsp ati/media/vadsp.c ati/media/audio-kernel.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(ati-video-encoder ati/media/video-encoder.c ati/media/video-kernel.c ati/image-path/image-path.c
+	ati/dsp/monitor.c ati/common/ati.c ati/common/ati-board.c)
+add_peripheral_test(
+	ati-camera-encoder
+	ati/media/camera-encoder.c
+	ati/media/video-kernel.c
+	ati/image-path/image-path.c
+	ati/dsp/monitor.c
+	ati/common/ati.c
+	ati/common/ati-board.c
+	ati/common/camera.c
+	camera/camera-sensor.c
+	camera/ov9650.c
+	camera/mt9m111.c
+)
+add_peripheral_test(ati-av-sync ati/media/av-sync.c ati/common/ati.c ati/common/ati-board.c dsp/dsp-hw.c)
 add_peripheral_test(ati-audio-decoder ati/media/audio-decoder.c ati/media/audio-kernel.c ati/common/ati.c
 	ati/common/ati-board.c)
 add_peripheral_test(ati-audio ati/audio/audio.c ati/common/ati.c ati/common/ati-board.c)
