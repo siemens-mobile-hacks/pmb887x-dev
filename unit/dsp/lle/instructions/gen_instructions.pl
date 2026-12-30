@@ -14,6 +14,11 @@ my $images_path = File::Spec->catfile($generated_dir, 'instructions-images.inc')
 my $packer_path = File::Spec->catfile($script_dir, 'pack_instructions.pl');
 my $record_words = 35;
 
+# The PMB7850 (OakDSPCore) has its RAM and its registers at other addresses than the TeakLite chips.
+my $is_oak = @ARGV && $ARGV[0] eq '--generate-oak';
+my $fixture_page = $is_oak ? 0x20 : 0x40;
+my $fixture_base = $fixture_page << 8;
+
 my @cases;
 
 sub add_case {
@@ -437,7 +442,7 @@ my @r7_offsets = (
 
 for my $offset (@r7_offsets) {
 	my ($name, $operand, $delta) = @$offset;
-	my $address = 0x40FF + $delta;
+	my $address = $fixture_base + 0xFF + $delta;
 	my @setup = base_setup();
 	push @setup,
 		sprintf('mov 0x$%04X r0', $address & 0xFFFF),
@@ -1342,7 +1347,7 @@ for my $value (0x00, 0x01, 0x7F, 0x80, 0xFF) {
 
 for my $offset (@r7_offsets[0 .. 3]) {
 	my ($name, $operand, $delta) = @$offset;
-	my $address = 0x40FF + $delta;
+	my $address = $fixture_base + 0xFF + $delta;
 	my @setup = base_setup();
 	push @setup,
 		sprintf('mov 0x$%04X r0', $address & 0xFFFF),
@@ -1576,7 +1581,7 @@ for my $operation (@operand_multiply_operations) {
 }
 
 my @dual_multiply_steps;
-my $dual_multiply_x_address = 0x5000;
+my $dual_multiply_x_address = $is_oak ? 0x2100 : 0x5000;
 my $dual_multiply_y_address = 0xFC00;
 for my $y_step ('', '++', '--', '++s') {
 	for my $x_step ('', '++', '--', '++s') {
@@ -1796,7 +1801,7 @@ for my $source (qw(a0l a1l)) {
 			my @setup = four_accumulator_setup();
 			push @setup,
 				sprintf('mov 0x$%04X %s', $value, $source),
-				sprintf('mov 0x$%04X r7', (0x4080 - $delta) & 0xFFFF);
+				sprintf('mov 0x$%04X r7', ($fixture_base + 0x80 - $delta) & 0xFFFF);
 			my $body = defined($operand) ? "mov $source $operand" : [
 				sprintf('data %04X // mov %s,(rb+long offset); PDF Table 4-4',
 					$source eq 'a0l' ? 0xD49C : 0xDC9C, $source),
@@ -1812,7 +1817,7 @@ for my $operation (qw(add sub cmp and or xor)) {
 	for my $accumulator (qw(a0 a1)) {
 		for my $offset (@r7_offsets) {
 			my ($name, $operand, $delta) = @$offset;
-			my $address = 0x40FF + $delta;
+			my $address = $fixture_base + 0xFF + $delta;
 			my @setup = four_accumulator_setup();
 			push @setup,
 				sprintf('mov 0x$%04X r0', $address & 0xFFFF),
@@ -3160,6 +3165,40 @@ sub clear_hardware_golden {
 	print "Cleared hardware golden for capture\n";
 }
 
+sub get_case_form {
+	my ($name) = @_;
+	my $register = qr/\b(?:r[0-57]|rb|y0|x0|st[012]|cfg[ij]|sp|lc|sv|p|icr|dvm|mixp|repc|page|ext[0-3]|[ab][01][lh]?)\b/;
+	my $condition = qr/\b(?:always|true|eq|neq|gt|ge|lt|le|nn|mn|c|v|e|l|nr|niu0|iu0|iu1)\b/;
+	return $name if $name =~ /^(?:brr|push|pop) /;
+	$name =~ s/(?: single)? flags? .*//;
+	$name =~ s/(?:\+\+s?|--| no step)//g;
+	$name =~ s/$register/R/g;
+	$name =~ s/$condition/C/g if $name =~ /^(?:br|call|callr|ret|reti|retid|modb|modulo|max|min|maxd|\w+ R C)/;
+	$name =~ s/\b(?:[0-9A-F]{4}|[0-9A-F]{2}|\d+)\b/N/g;
+	$name =~ s/\b(ps|step|modifier|offset|nn|shift)[0-9A-F]+\b/$1/g;
+	$name =~ s/\b[NR](?:-[NR])+\b/N/g;
+	return $name;
+}
+
+# The Oak manual does not define these operands, and the PMB7850 handles them in another way than the TeakLite chips.
+sub is_oak_undefined {
+	my ($name) = @_;
+	return $name =~ /register matrix (?:a0|a1|p)\b/ || $name =~ /register matrix (\w+) to \1$/ ||
+		$name =~ /^(?:push|mov|movs|exp|rep) (?:a0|a1|p|ext[0-3])(?: |$)/ || $name =~ /^push sp$/ ||
+		$name =~ /(?:to|pop) sp$/ || $name =~ /^movr (?:special|indirect) .* to [ab][01]h\b/ || $name =~ /^cntx store/;
+}
+
+# One case for each form of an instruction. The n-th form takes its n-th case, so the operands vary.
+sub select_oak_cases {
+	my (@forms, %form_cases);
+	for my $case (grep { !is_oak_undefined($_->{name}) } @cases) {
+		my $form = get_case_form($case->{name});
+		push @forms, $form unless exists $form_cases{$form};
+		push @{$form_cases{$form}}, $case;
+	}
+	@cases = map { $form_cases{$forms[$_]}[$_ % @{$form_cases{$forms[$_]}}] } 0 .. $#forms;
+}
+
 my %corpus_cases = (
 	'opcode-aliases' => \&select_alias_cases,
 	'opcode-reserved-modify' => \&select_reserved_modify_cases,
@@ -3177,6 +3216,9 @@ sub select_corpus {
 
 if (@ARGV == 2 && $ARGV[0] eq '--generate') {
 	set_output_directory(select_corpus($ARGV[1]));
+} elsif (@ARGV == 2 && $is_oak) {
+	select_oak_cases();
+	set_output_directory($ARGV[1]);
 } elsif (@ARGV == 1 && $ARGV[0] eq '--clear-golden') {
 	clear_hardware_golden($script_dir, 'instructions-golden.inc');
 	exit 0;
@@ -3193,14 +3235,14 @@ if (@ARGV == 2 && $ARGV[0] eq '--generate') {
 	import_hardware_golden(select_corpus($ARGV[1]), 'instructions-golden-pmb8875.inc', $ARGV[2], $ARGV[3]);
 	exit 0;
 } elsif (@ARGV) {
-	die "usage: $0 [--generate CORPUS | --clear-golden | --clear-corpus-golden CORPUS | " .
+	die "usage: $0 [--generate CORPUS | --generate-oak DIRECTORY | --clear-golden | --clear-corpus-golden CORPUS | " .
 		"--import-hardware CAPTURE1 CAPTURE2 | --import-corpus-hardware CORPUS CAPTURE1 CAPTURE2 | " .
 		"--import-corpus-hardware-pmb8875 CORPUS CAPTURE1 CAPTURE2]\n";
 }
 make_path($generated_dir);
 
-my $result_address = 0xDA00;
-my $done_address = 0xDBF0;
+my $result_address = $is_oak ? 0xE000 : 0xDA00;
+my $done_address = $is_oak ? 0xE1F0 : 0xDBF0;
 my $segment_limit = 480;
 my $cases_per_shard = 14;
 
@@ -3208,12 +3250,11 @@ sub relocate_fixture_line {
 	my ($line) = @_;
 	$line =~ s{0x\$([Dd][0-9A-Fa-f]{3})}{
 		my $address = hex($1);
-		$address >= 0xD600 && $address <= 0xD6FF ? sprintf('0x$%04X', $address - 0xD600 + 0x4000) :
-			$address == 0xD700 ? '0x$40FF' : $&;
+		$address >= 0xD600 && $address <= 0xD6FF ? sprintf('0x$%04X', $address - 0xD600 + $fixture_base) :
+			$address == 0xD700 ? sprintf('0x$%04X', $fixture_base + 0xFF) : $&;
 	}eg;
-	$line =~ s/load 0x00d6u8 page/load 0x0040u8 page/;
-	$line =~ s/^data D600 (\/\/ long direct address expansion)$/data 4000 $1/;
-	$line =~ s/^data D6([0-9A-F]{2}) (\/\/ long immediate expansion)$/data 40$1 $2/;
+	$line =~ s/load 0x00d6u8 page/sprintf('load 0x%04xu8 page', $fixture_page)/e;
+	$line =~ s/^data D6([0-9A-F]{2}) (\/\/ long (?:direct address|immediate) expansion)$/sprintf('data %02X%s %s', $fixture_page, $1, $2)/e;
 	return $line;
 }
 
@@ -3326,7 +3367,7 @@ sub write_assembly {
 	my ($shard, $first, $count) = @_;
 	my $asm_path = File::Spec->catfile($generated_dir, "instructions-$shard.asm");
 	my $program_address = 0x0100;
-	my $segment_words = 4;
+	my $segment_words = $is_oak ? 9 : 4;
 
 	open my $asm, '>', $asm_path or die "open($asm_path): $!";
 	print {$asm} "// Generated by gen_instructions.pl.\n";
@@ -3336,7 +3377,11 @@ sub write_assembly {
 	print {$asm} "reti true // TRAP vector handler.\n";
 	printf {$asm} "\nsegment p %04X\n", $program_address;
 	print {$asm} "mov 0x\$0001 a0l\n";
-	print {$asm} "mov a0l [0x\$0000] // MCS_CFR is patched by the ARM runner.\n";
+	if ($is_oak) {
+		print {$asm} "$_\n" for 'mov a0l [0x$E59B] // MCS_CFR', 'clr a0 always', 'mov 0x$0000 st0', 'mov a0 b0', 'mov a0 b1';
+	} else {
+		print {$asm} "mov a0l [0x\$0000] // MCS_CFR is patched by the ARM runner.\n";
+	}
 
 	for my $local_index (0 .. $count - 1) {
 		my $index = $first + $local_index;
