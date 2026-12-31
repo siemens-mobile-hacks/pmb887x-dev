@@ -9,25 +9,21 @@
 
 #define DSP_BOOT_DATA_OFFSET 2
 #define DSP_RUNTIME_RESULT_OFFSET 0x0200
-#define DSP_RUNTIME_FIRMWARE_POLL_LIMIT 1000
+#define DSP_BOOT_RECORD_LIMIT_US 600
 
-static bool wait_for_boot_record(size_t *polls, uint32_t *elapsed_us) {
+static bool wait_for_boot_record(uint32_t *elapsed_us) {
 	stopwatch_t start = stopwatch_get();
+	bool pending;
 
-	for (size_t poll = 1; poll <= DSP_RUNTIME_FIRMWARE_POLL_LIMIT; poll++) {
-		if ((DSP_COM_STATUS & BIT(0)) == 0) {
-			*polls = poll;
-			*elapsed_us = stopwatch_elapsed_us(start);
-			return true;
-		}
-	}
+	do {
+		pending = (DSP_COM_STATUS & BIT(0)) != 0;
+		*elapsed_us = stopwatch_elapsed_us(start);
+	} while (pending && *elapsed_us <= DSP_BOOT_RECORD_LIMIT_US);
 
-	*polls = DSP_RUNTIME_FIRMWARE_POLL_LIMIT;
-	*elapsed_us = stopwatch_elapsed_us(start);
-	return false;
+	return *elapsed_us <= DSP_BOOT_RECORD_LIMIT_US;
 }
 
-static bool submit_record(const dsp_container_record_t *record, size_t *polls, uint32_t *elapsed_us) {
+static bool submit_record(const dsp_container_record_t *record, uint32_t *elapsed_us) {
 	volatile uint16_t *boot_data = dsp_hw_shared_memory + DSP_BOOT_DATA_OFFSET;
 
 	boot_data[0] = record->command;
@@ -41,7 +37,7 @@ static bool submit_record(const dsp_container_record_t *record, size_t *polls, u
 	DSP_COM_SET = BIT(0);
 	SCU_DSP_INT = BIT(0);
 	SCU_DSP_INT = 0;
-	return wait_for_boot_record(polls, elapsed_us);
+	return wait_for_boot_record(elapsed_us);
 }
 
 static bool readback_record(const dsp_container_record_t *record, uint16_t *readback) {
@@ -70,15 +66,13 @@ static bool load_and_verify_user_rom(void) {
 	while (dsp_container_next(&reader, &record)) {
 		char name[104];
 
-		size_t polls;
 		uint32_t elapsed_us;
-		bool completed = submit_record(&record, &polls, &elapsed_us);
-		sprintf(name, "startup record %lu completes within firmware's 1000-poll wait",
-			(uint32_t) record_index);
+		bool completed = submit_record(&record, &elapsed_us);
+		sprintf(name, "startup record %lu completes within %u us", (uint32_t) record_index, DSP_BOOT_RECORD_LIMIT_US);
 		test_check(name, completed);
-		printf("# startup record %lu command=%lu address=%04lX words=%lu elapsed=%lu us polls=%lu\n",
+		printf("# startup record %lu command=%lu address=%04lX words=%lu elapsed=%lu us\n",
 			(uint32_t) record_index, (uint32_t) record.command, (uint32_t) record.destination,
-			(uint32_t) record.words, elapsed_us, (uint32_t) polls);
+			(uint32_t) record.words, elapsed_us);
 		if (!completed)
 			return false;
 
