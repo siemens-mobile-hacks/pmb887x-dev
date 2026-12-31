@@ -319,12 +319,38 @@ static void test_watermark(void) {
 		test_eq_u32("no value changes a decimated frame", 0, wrong);
 	}
 	printf("# BUF_MODE 0\n");
-	test_eq_u32("0 keeps a whole frame", FRAME_BYTES, capture_with_watermark(0, 0, 0));
-	test_eq_u32("11 keeps a whole frame", FRAME_BYTES, capture_with_watermark(11, 0, 0));
-	uint32_t bytes = capture_with_watermark(12, 0, 0);
-	test_check("12 loses a part of it", bytes != 0 && bytes < FRAME_BYTES);
-	test_eq_u32("8 keeps a decimated frame exact", FRAME_BYTES / 4, capture_with_watermark(WATERMARK_RESET, 0, half));
-	test_check("4 adds data to it", capture_with_watermark(4, 0, half) > FRAME_BYTES / 4);
+	static const uint8_t WHOLE_LINE_WORDS[] = { 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 20, 19, 18, 17 };
+	static const uint8_t HALF_LINE_WORDS[] = { 32, 32, 32, 32, 20, 22, 20, 17, 16, 23, 22, 16, 16, 16, 16, 16 };
+	for (uint32_t watermark = 0; watermark < ARRAY_SIZE(WHOLE_LINE_WORDS); watermark++) {
+		uint32_t whole_bytes = WHOLE_LINE_WORDS[watermark] * PLANE_LINES * sizeof(uint32_t);
+		uint32_t half_bytes = HALF_LINE_WORDS[watermark] * PLANE_LINES / 2 * sizeof(uint32_t);
+		printf("# WATERMARK %lu\n", watermark);
+		test_eq_u32("bytes of a whole frame", whole_bytes, capture_with_watermark(watermark, 0, 0));
+		test_eq_u32("bytes of a frame with 1 of 2 pixels", half_bytes, capture_with_watermark(watermark, 0, half));
+	}
+}
+
+/* The first burst of 8 dwords finds only 4 in the FIFO, the second one finds all of them. */
+static void test_repeated_words(void) {
+	test_category("VIP_FIFO_CNTL.WATERMARK: repeated dwords");
+	static union frame plain, expected;
+	uint8_t halved[FRAME_BYTES / 4];
+	test_check("the camera order arrives", read_frame(0, PATTERN_LINE, &plain));
+	build_halved(&plain, halved);
+	uint32_t size = 0;
+	for (uint32_t line = 0; line < sizeof(halved); line += LINE_BYTES / 2) {
+		for (uint32_t i = 0; i < LINE_BYTES / 2; i += sizeof(uint32_t)) {
+			uint32_t copies = i == 3 * sizeof(uint32_t) ? 5 : 1;
+			for (uint32_t copy = 0; copy < copies; copy++) {
+				memcpy(&expected.bytes[0][size], &halved[line + i], sizeof(uint32_t));
+				size += sizeof(uint32_t);
+			}
+		}
+	}
+	ati_mm_write(W218X_VIP_FIFO_CNTL, 4U << W218X_VIP_FIFO_CNTL_WATERMARK_SHIFT);
+	check_stream("4 repeats the fourth dword of a line four times", W218X_VIP_CAPTURE_CONF_DECIMATION_KEEP_1_OF_2,
+		expected.bytes[0], size);
+	ati_mm_write(W218X_VIP_FIFO_CNTL, WATERMARK_RESET << W218X_VIP_FIFO_CNTL_WATERMARK_SHIFT);
 }
 
 static void test_overflow(void) {
@@ -435,6 +461,7 @@ int main(void) {
 	test_dropped_line();
 	test_invalid_code();
 	test_watermark();
+	test_repeated_words();
 	test_overflow();
 	test_blocks();
 	test_clock_loss();

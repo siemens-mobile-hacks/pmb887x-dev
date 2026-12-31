@@ -3400,7 +3400,7 @@
 
 /* VIP FIFO setup */
 #define	W218X_VIP_FIFO_CNTL											0x0824
-#define	W218X_VIP_FIFO_CNTL_WATERMARK								GENMASK(3, 0)			 // Reset 8; matters only with BUF_MODE 0: a decimated frame is exact only with 8, a whole frame with 0 to 11, from 12 on every 32 dwords of a line lose the first 16 (ati-vip-port)
+#define	W218X_VIP_FIFO_CNTL_WATERMARK								GENMASK(3, 0)			 // Reset 8; matters only with BUF_MODE 0. Dwords in the FIFO that start a burst of 8 (4 to 8) or 16 (9 to 15); a burst that finds fewer on the way repeats the last dword. 0 to 3 read without a pause and send the whole FIFO again when it runs empty. Only 8 is exact for every line, a whole frame with 0 to 11 (ati-vip-port)
 #define	W218X_VIP_FIFO_CNTL_WATERMARK_SHIFT							0
 #define	W218X_VIP_FIFO_CNTL_BLOCK_SIZE								BIT(4)					 // Pixels per block of the stream: 0 for 8 pixels (8 Y, 4 Cb, 4 Cr bytes), 1 for 16 pixels (16 Y, 8 Cb, 8 Cr); with 1 and WATERMARK 8 a probe found the first Cb/Cr or Cr dword of a block replaced by the one two blocks later
 #define	W218X_VIP_FIFO_CNTL_UNK5									GENMASK(31, 5)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
@@ -3414,7 +3414,7 @@
 
 /* Camera input FIFO status; raises no interrupt; reset 0x200, reads 0 once the VIP clock runs */
 #define	W218X_VIP_FIFO_STATUS										0x082C
-#define	W218X_VIP_FIFO_STATUS_OVERFLOW								BIT(0)					 // Set by lines of 16 dwords and more with VIP_FIFO_CNTL.WATERMARK 11 and more, write 1 or RBBM_SOFT_RESET.VIP clears (ati-vip-port)
+#define	W218X_VIP_FIFO_STATUS_OVERFLOW								BIT(0)					 // The 16 dwords of the FIFO were full or it ran empty: lines of 16 dwords and more with VIP_FIFO_CNTL.WATERMARK 11 and more, decimated lines with 0 to 3; write 1 or RBBM_SOFT_RESET.VIP clears (ati-vip-port)
 #define	W218X_VIP_FIFO_STATUS_UNK1									GENMASK(8, 1)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_VIP_FIFO_STATUS_UNK1_SHIFT							1
 #define	W218X_VIP_FIFO_STATUS_UNK9									BIT(9)					 // Set after power-up until the VIP clock runs

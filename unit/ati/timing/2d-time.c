@@ -173,6 +173,10 @@ static void test_sram_rows(void) {
 
 static void test_sdram(void) {
 	test_category("Clocks per 1000 pixels in SDRAM, rows of 256 pixels");
+	if (test_is_qemu()) {
+		test_skip("2D operations in the SDRAM", "requires the access times of the SDRAM");
+		return;
+	}
 	static const struct surfaces SURFACES = { SDRAM_SOURCE, SDRAM_DESTINATION, WIDE_PITCH_BYTES };
 	uint32_t pixels = WIDE_WIDTH * (WIDE_LONG_ROWS - WIDE_SHORT_ROWS);
 	ati_sdram_start();

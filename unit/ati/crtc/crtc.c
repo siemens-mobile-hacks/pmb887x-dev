@@ -12,8 +12,7 @@
 #define ACTIVE_RIGHT 80U
 #define ACTIVE_TOP 1U
 #define ACTIVE_BOTTOM 6U
-/* Measured with these timings: GEN_STATUS.LINE steps at this pixel. */
-#define STATUS_LINE_STEP 80U
+#define ACCESS_SAMPLES 1000U
 #define SAMPLES 8000U
 #define TOLERANCE_PERCENT 8U
 #define SPAN(start, end) ((start) | ((end) << W218X_CRTC_LS_LS_END_SHIFT))
@@ -44,6 +43,7 @@ struct signal {
 };
 
 static uint32_t noise = 1;
+static uint32_t pad_delay_pixels;
 
 /* A signal whose end comes before its start is high outside of the span. */
 static bool is_in_span(uint32_t position, uint32_t start, uint32_t end) {
@@ -60,8 +60,8 @@ static uint32_t get_level_percent(const struct signal *signal, uint32_t x, uint3
 	uint32_t scan = y * LINE_PIXELS + x;
 	switch (signal->shape) {
 		case SHAPE_CLOCK:
-		case SHAPE_GATED_CLOCK:
 			return 50;
+		case SHAPE_GATED_CLOCK:
 		case SHAPE_ACTIVE_AREA:
 			return is_in_active_area(x, y) ? 100 : 0;
 		case SHAPE_EVERY_LINE:
@@ -77,7 +77,7 @@ static uint32_t get_level_percent(const struct signal *signal, uint32_t x, uint3
 }
 
 static uint32_t get_line_percent(const struct signal *signal, uint32_t status_line) {
-	uint32_t first = (status_line + LINES - 1) * LINE_PIXELS + STATUS_LINE_STEP;
+	uint32_t first = (status_line + LINES - 1) * LINE_PIXELS + pad_delay_pixels;
 	uint32_t sum = 0;
 	for (uint32_t i = 0; i < LINE_PIXELS; i++) {
 		uint32_t scan = (first + i) % (LINES * LINE_PIXELS);
@@ -85,6 +85,16 @@ static uint32_t get_line_percent(const struct signal *signal, uint32_t status_li
 		sum += signal->is_inverted ? 100 - percent : percent;
 	}
 	return sum / LINE_PIXELS;
+}
+
+/* The pads are read one register access after GEN_STATUS. */
+static void measure_pad_delay(void) {
+	stopwatch_t started = stopwatch_get();
+	for (uint32_t i = 0; i < ACCESS_SAMPLES; i++)
+		ati_mm_read(W218X_LCD_PAD_IN);
+	uint32_t elapsed_us = stopwatch_elapsed_us(started);
+	pad_delay_pixels = elapsed_us * LINE_PIXELS / (ACCESS_SAMPLES * LINE_US);
+	printf("# %lu us for %u reads, %lu pixels\n", elapsed_us, ACCESS_SAMPLES, pad_delay_pixels);
 }
 
 static void wait_random_pixel(void) {
@@ -115,13 +125,12 @@ static bool is_near(uint32_t value, uint32_t expected) {
 	return value <= expected + TOLERANCE_PERCENT && value + TOLERANCE_PERCENT >= expected;
 }
 
-/* The gated clock runs at a divided rate, so only its absence outside of the active area is exact. */
+/* The share of the high level of a gated clock depends on the panel type: 36 % to 49 % of the active area. */
 static bool is_line_expected(const struct signal *signal, uint32_t line, uint32_t percent) {
+	uint32_t expected = get_line_percent(signal, line);
 	if (signal->shape != SHAPE_GATED_CLOCK)
-		return is_near(percent, get_line_percent(signal, line));
-	if (is_in_span(line, ACTIVE_TOP, ACTIVE_BOTTOM))
-		return percent > TOLERANCE_PERCENT && percent < ACTIVE_RIGHT - ACTIVE_LEFT;
-	return percent <= TOLERANCE_PERCENT;
+		return is_near(percent, expected);
+	return test_u32_in_interval(percent + TOLERANCE_PERCENT, expected / 4, expected + 2 * TOLERANCE_PERCENT);
 }
 
 static void check_signal(const struct signal *signal) {
@@ -261,6 +270,7 @@ int main(void) {
 		return test_finish();
 	configure_pads();
 	start_scan();
+	measure_pad_delay();
 	test_clock();
 	test_active_area();
 	test_line_signals();

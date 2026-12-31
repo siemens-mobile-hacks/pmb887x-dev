@@ -541,6 +541,10 @@ static uint32_t count_words_in_window(void) {
 
 static void test_memory_limit(const char *port, uint32_t limit_register) {
 	test_category(port);
+	if (test_is_qemu()) {
+		test_skip("words of a limited port", "requires the time of every memory access");
+		return;
+	}
 	for (uint32_t i = 0; i < ARRAY_SIZE(LIMIT_CASES); i++) {
 		const struct limit_case *limit = &LIMIT_CASES[i];
 		struct stream stream = DEFAULT_STREAM;
