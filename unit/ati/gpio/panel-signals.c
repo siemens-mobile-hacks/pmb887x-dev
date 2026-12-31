@@ -270,7 +270,7 @@ static void test_refresh(void) {
 		check_cv4(test);
 		uint32_t stopped = (test->refreshed - 1) * FRAME_LINES + SIGNAL_VEND1 - SIGNAL_VSTART + 1;
 		test_eq_u32("ECK stops from PSK_VSTART to PSK_VEND of the refreshed frames", stopped,
-			find_longest_interval(record_pins(PIN_ECK, cycle_frames + 1)));
+			find_longest_interval(record_pins(PIN_ECK, cycle_frames + test->refreshed)));
 	}
 }
 
@@ -289,7 +289,7 @@ static void test_refresh_signals(void) {
 	ati_mm_update(W218X_CRTC_PSK, 0, W218X_CRTC_PSK_PSK_POL);
 	test_eq_u32("PSK_POL: ECK runs only from PSK_VSTART to PSK_VEND",
 		2 * FRAME_LINES - (SIGNAL_VEND1 - SIGNAL_VSTART) + 1,
-		find_longest_interval(record_pins(PIN_ECK, 3)));
+		find_longest_interval(record_pins(PIN_ECK, 2 * (HALF.refreshed + HALF.skipped))));
 	ati_mm_update(W218X_CRTC_PSK, W218X_CRTC_PSK_PSK_POL, 0);
 	ati_mm_update(W218X_CRTC_CV4_START, 0, W218X_CRTC_CV4_START_CV4_POL);
 	test_eq_u32("CV4_POL: CV4 is high for the longer part of a cycle", PIN_CV4,
