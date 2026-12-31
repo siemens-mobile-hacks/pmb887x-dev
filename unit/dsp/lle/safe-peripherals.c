@@ -386,6 +386,17 @@ static void test_timer1(void) {
 
 	test_readback("TIMER1.INT0", TEAK_TMR1_INT0, 0xA55A, TEAK_TMR1_INT0_T1INT0);
 	test_readback("TIMER1.INT1", TEAK_TMR1_INT1, 0x5AA5, TEAK_TMR1_INT1_T1INT1);
+	if (!write_checked("TIMER1 enable with a restart completes", TEAK_TMR1_CTRL,
+		TEAK_TMR1_CTRL_DT1ENA | TEAK_TMR1_CTRL_RESTART)) {
+		return;
+	}
+	stopwatch_usleep_wd(1000);
+	uint16_t counter;
+	if (!read_checked("TIMER1 counter read after the enable completes", TEAK_TMR1_CNT, &counter))
+		return;
+	test_check("TIMER1 restarts in the write that enables its clock", counter != 0);
+	if (!write_checked("TIMER1 disable completes", TEAK_TMR1_CTRL, 0))
+		return;
 	if (!write_checked("TIMER1 enable completes", TEAK_TMR1_CTRL, TEAK_TMR1_CTRL_DT1ENA))
 		return;
 	if (!write_checked("TIMER1 restart completes", TEAK_TMR1_CTRL, TEAK_TMR1_CTRL_DT1ENA | TEAK_TMR1_CTRL_RESTART))
