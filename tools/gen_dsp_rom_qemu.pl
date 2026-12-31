@@ -30,14 +30,14 @@ sub dumpHex {
 
 die "Usage: $0 QEMU_DSP_DIR\n" if @ARGV != 1;
 my $output_dir = $ARGV[0];
-my $rom_dir = dirname(__FILE__).'/../rom/dsp';
+my @rom_dirs = map { dirname(__FILE__)."/../$_" } qw(rom/dsp ../egold-bsp/rom/dsp);
 my $generator = 'tools/'.basename($0);
 my @images;
-for my $program_path (sort glob "$rom_dir/*-program-rom.bin") {
+for my $program_path (map { sort glob "$_/*-program-rom.bin" } @rom_dirs) {
 	my ($rom_version) = $program_path =~ m{/([0-9a-fA-F]{4})-program-rom\.bin$};
 	next if !defined $rom_version;
 	$rom_version = lc($rom_version);
-	my $data_path = "$rom_dir/$rom_version-data-rom.bin";
+	my $data_path = dirname($program_path)."/$rom_version-data-rom.bin";
 	my $program = readFile($program_path);
 	my $data = readFile($data_path);
 	push @images, {
@@ -46,7 +46,7 @@ for my $program_path (sort glob "$rom_dir/*-program-rom.bin") {
 		data		=> $data,
 	};
 }
-die "No MASK ROM images found in $rom_dir" if !@images;
+die "No MASK ROM images found in @rom_dirs" if !@images;
 
 make_path($output_dir);
 open my $header, '>', "$output_dir/dsp-rom.h" or die "open($output_dir/dsp-rom.h): $!";
