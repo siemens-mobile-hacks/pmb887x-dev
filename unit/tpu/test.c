@@ -384,6 +384,61 @@ static void test_compare_interrupts(void) {
 	TPU_SRC(1) = MOD_SRC_CLRR;
 }
 
+static void test_skipped_frame_compare(void) {
+	test_category("Compare in a skipped frame");
+	TPU_PARAM = 0;
+	tpu_configure_clock(1, 1, 32);
+	TPU_OVERFLOW = 999;
+	TPU_OFFSET = 0;
+	TPU_SKIP = 0;
+	TPU_INT(0) = 200;
+	TPU_PARAM = TPU_PARAM_TINI | TPU_PARAM_FDIS;
+	wait_counter_at_least(500);
+	TPU_SKIP = TPU_SKIP_SKIPC;
+	TPU_SRC(0) = MOD_SRC_CLRR;
+	bool is_reset_skipped = wait_counter_at_least(1100);
+	uint32_t request_before_compare = TPU_SRC(0) & MOD_SRC_SRR;
+	wait_counter_at_least(1300);
+	uint32_t request_after_compare = TPU_SRC(0) & MOD_SRC_SRR;
+	measure_wrap_us();
+	uint32_t next_period = measure_wrap_us();
+	test_check("SKIPC skips the current reset", is_reset_skipped);
+	test_eq_u32("no request before the compare value", 0, request_before_compare);
+	test_eq_u32("the compare repeats in the skipped frame", MOD_SRC_SRR, request_after_compare);
+	test_check("SKIPC skips only one reset", next_period >= 6000 && next_period <= 9000);
+	test_eq_u32("SKIPC clears after the skipped reset", 0, TPU_SKIP & (TPU_SKIP_SKIPN | TPU_SKIP_SKIPC));
+	TPU_PARAM = 0;
+	TPU_SRC(0) = MOD_SRC_CLRR;
+}
+
+static void test_offset_compare(void) {
+	test_category("Compare with a CTDMA offset");
+	TPU_PARAM = 0;
+	tpu_configure_clock(1, 1, 32);
+	TPU_OVERFLOW = 999;
+	TPU_OFFSET = 500;
+	TPU_INT(0) = 700;
+	TPU_PARAM = TPU_PARAM_TINI | TPU_PARAM_FDIS;
+	measure_wrap_us();
+	TPU_SRC(0) = MOD_SRC_CLRR;
+	wait_counter_at_least(100);
+	uint32_t request_before_compare = TPU_SRC(0) & MOD_SRC_SRR;
+	wait_counter_at_least(300);
+	uint32_t request_after_compare = TPU_SRC(0) & MOD_SRC_SRR;
+	TPU_OFFSET = 0;
+	uint32_t last_offset_period = measure_wrap_us();
+	uint32_t regular_period = measure_wrap_us();
+	printf("# end of the offset: reset %lu us, following %lu us\n", last_offset_period, regular_period);
+	test_eq_u32("no request before the compare value", 0, request_before_compare);
+	test_eq_u32("the compare ignores the offset", MOD_SRC_SRR, request_after_compare);
+	// 200 of 1000 ticks remain to the reset without the offset.
+	test_check("the end of the offset moves the reset", last_offset_period >= 1200 && last_offset_period <= 1800);
+	test_check("the next frame is regular", regular_period >= 6000 && regular_period <= 9000);
+	TPU_PARAM = 0;
+	TPU_OFFSET = 0;
+	TPU_SRC(0) = MOD_SRC_CLRR;
+}
+
 int main(void) {
 	test_start("TPU peripheral test");
 	test_reset_values();
@@ -396,6 +451,8 @@ int main(void) {
 	test_correction();
 	test_offset();
 	test_frame_skip();
+	test_skipped_frame_compare();
+	test_offset_compare();
 
 	return test_finish();
 }
