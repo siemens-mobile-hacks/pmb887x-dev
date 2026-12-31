@@ -1,3 +1,4 @@
+#include <gpio.h>
 #include <pmb887x.h>
 #include <sio.h>
 #include <stopwatch.h>
@@ -88,6 +89,7 @@ static void test_independent_clocks(void) {
 
 static void test_usif_tx(void) {
 	configure_usif(0, 1);
+	gpio_init_output(GPIO_USIF_TXD_MTSR, GPIO_OS_ALT0, GPIO_PS_ALT, false, GPIO_PPEN_PUSHPULL, GPIO_PDPU_NONE, GPIO_ENAQ_OFF);
 	for (uint32_t offset = 0; offset < TX_BYTES; offset += USIF_PACKET_BYTES) {
 		bool completed = usif_send_packet(offset);
 		test_check("USIF signals TXEND with an empty FIFO after 8192 bytes", completed);

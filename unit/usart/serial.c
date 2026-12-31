@@ -1,3 +1,4 @@
+#include <gpio.h>
 #include <pmb887x.h>
 #include <sio.h>
 #include <stopwatch.h>
@@ -18,6 +19,7 @@ static void test_usart_tx(void) {
 	usart_set_speed(USART1, USART_BAUD);
 	USART_FCCON(USART1) = 0;
 	USART_DMAE(USART1) = 0;
+	gpio_init_output(GPIO_USART1_TXD, GPIO_OS_ALT0, GPIO_PS_ALT, false, GPIO_PPEN_PUSHPULL, GPIO_PDPU_NONE, GPIO_ENAQ_OFF);
 	USART_TXFCON(USART1) = USART_TXFCON_TXFEN | USART_TXFCON_TXFFLU;
 	USART_CON(USART1) |= USART_CON_CON_R;
 
