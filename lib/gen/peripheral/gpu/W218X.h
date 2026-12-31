@@ -149,7 +149,7 @@
 #define	W218X_CIF_READ_DBG_EN_INVALIDATE_BY_WR_TO_IND_ADDR			BIT(27)					 // Marvin map; writable on the W2182
 #define	W218X_CIF_READ_DBG_EN_INVALIDATE_BY_UPPER_BYTE				BIT(28)					 // Marvin map; writable on the W2182
 #define	W218X_CIF_READ_DBG_EN_INVALIDATE_BY_WR_TO_IND_DATA			BIT(29)					 // Marvin map; writable on the W2182
-#define	W218X_CIF_READ_DBG_EN_INVALIDATE_BY_DW_ADDR_CHANGED			BIT(30)					 // While set, reads after two halfword writes of a dword get no answer (ati-control-bits)
+#define	W218X_CIF_READ_DBG_EN_INVALIDATE_BY_DW_ADDR_CHANGED			BIT(30)					 // 1: a read that puts another dword into the read buffer of the last one (even or odd dwords) is never answered, and neither is any later read (ati-control-bits)
 #define	W218X_CIF_READ_DBG_DIS_WAIT_INVALIDATE_COND					BIT(31)					 // Marvin map; writable on the W2182
 
 /* CPU interface write path debug and tuning; all ones at once cut the host off, single bits do not (ati-reg-probe-bits) */
@@ -3799,11 +3799,11 @@
 #define	W218X_MMREG_C38_UNK28										GENMASK(31, 28)			 // Writable, reset 0
 #define	W218X_MMREG_C38_UNK28_SHIFT									28
 
-/* Function unknown */
+/* Test control of the encoder */
 #define	W218X_MMREG_C3C												0x0C3C
 #define	W218X_MMREG_C3C_UNK0										GENMASK(6, 0)			 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_MMREG_C3C_UNK0_SHIFT									0
-#define	W218X_MMREG_C3C_UNK7										BIT(7)					 // Changes the output of every encoder mode, not of the preview (ati-image-path-control)
+#define	W218X_MMREG_C3C_DCT_BYPASS									BIT(7)					 // 1: the quantizer gets the pixels in place of the DCT coefficients, in every encoder mode; the preview does not change (ati-image-path-control)
 #define	W218X_MMREG_C3C_UNK8										BIT(8)					 // Reads 0 after writing ones or zeros (read only, write only or locked)
 #define	W218X_MMREG_C3C_UNK9										BIT(9)					 // Writable, no effect on preview, encoder and coefficients (ati-image-path-control)
 #define	W218X_MMREG_C3C_UNK10										GENMASK(31, 10)			 // Reads 0 after writing ones or zeros (read only, write only or locked)

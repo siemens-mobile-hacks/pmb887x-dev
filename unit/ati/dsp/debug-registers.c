@@ -99,6 +99,10 @@ static void test_transfer_address(const struct dsp_core *core, size_t loop_bytes
 }
 
 static void test_trace_data(const struct dsp_core *core) {
+	if (test_is_qemu()) {
+		test_skip("TRACE_DATA", "requires a trace of every bus transfer");
+		return;
+	}
 	uint32_t last = 0;
 	uint32_t values = 0;
 	uint32_t failures = 0;
@@ -253,6 +257,11 @@ static void test_core(const struct dsp_core *core) {
 	if (!program_start(core, DSP_CODE(LOAD_FOREVER), DATA_ADDRESS))
 		return;
 	test_program_counters(core, sizeof(DSP_CODE_LOAD_FOREVER));
+	if (test_is_qemu()) {
+		test_skip("bus trace and frozen instructions", "requires a trace of every instruction and bus transfer");
+		dsp_reset_assert(core);
+		return;
+	}
 	test_transfer_address(core, sizeof(DSP_CODE_LOAD_FOREVER), DATA_CHIP_ADDRESS);
 	test_bus_address(core, sizeof(DSP_CODE_LOAD_FOREVER));
 

@@ -60,8 +60,10 @@ static void test_phase(void) {
 
 	start_timer(SHORT_PERIOD);
 	uint32_t largest = 0;
-	for (uint32_t i = 0; i < PHASE_READS; i++)
-		largest = MAX(largest, ati_mm_read(W218X_TIMER_PERIOD));
+	for (uint32_t i = 0; i < PHASE_READS; i++) {
+		uint32_t phase = ati_mm_read(W218X_TIMER_PERIOD);
+		largest = MAX(largest, phase);
+	}
 	printf("# largest phase %lu\n", largest);
 	test_check("the clocks start again at every count", largest > SHORT_PERIOD / 2 && largest <= SHORT_PERIOD);
 }

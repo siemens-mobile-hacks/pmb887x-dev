@@ -218,10 +218,26 @@ static void test_debug_bits(void) {
 		}
 		test_eq_u32(REGISTERS[i].name, REGISTERS[i].effective, effective);
 	}
+}
+
+/* The CPU interface has one read buffer for the even and one for the odd dwords. */
+static void test_read_invalidation(void) {
+	test_category("CIF_READ_DBG.EN_INVALIDATE_BY_DW_ADDR_CHANGED");
+	uint32_t timeouts = ati_read_timeouts;
+	uint32_t value;
 	start_chip();
+	ati_write32(SRAM_AREA + 8, 0);
 	ati_mm_update(W218X_CIF_READ_DBG, 0, W218X_CIF_READ_DBG_EN_INVALIDATE_BY_DW_ADDR_CHANGED);
-	test_eq_u32("EN_INVALIDATE_BY_DW_ADDR_CHANGED: reads after two halfword writes get no answer",
-		FAILURE_HALFWORDS | FAILURE_SILENCE, find_failures());
+	test_check("an even dword is read", ati_read32(SRAM_AREA, &value));
+	test_check("the same dword is read again", ati_read32(SRAM_AREA, &value));
+	test_check("an odd dword is read", ati_read32(SRAM_AREA + 4, &value));
+	test_check("another even dword is read after the odd one", ati_read32(SRAM_AREA + 8, &value));
+	test_check("a second even dword in a row gets no answer", !ati_read32(SRAM_AREA, &value));
+	test_check("no later read gets an answer", !ati_read32(SRAM_AREA + 4, &value));
+	ati_write32(SRAM_AREA + 8, HALFWORD_PAIR);
+	ati_soft_reset();
+	test_check("a write goes on", ati_read32(SRAM_AREA + 8, &value) && value == HALFWORD_PAIR);
+	ati_read_timeouts = timeouts;
 }
 
 static uint32_t write_interrupted_dword(void) {
@@ -290,6 +306,7 @@ int main(void) {
 		return test_finish();
 	test_held_resets();
 	test_debug_bits();
+	test_read_invalidation();
 	test_pending_access();
 	test_effective_bits();
 	test_strap_write();

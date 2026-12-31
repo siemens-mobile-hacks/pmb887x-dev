@@ -65,6 +65,10 @@ static void test_instruction_times(const struct dsp_core *core) {
 
 /* The larger field N allows a transfer of the ATI memory every N + 1 cycles. */
 static void test_access_delay(const struct dsp_core *core) {
+	if (test_is_qemu()) {
+		test_skip("PMB_ACCESS_DELAY", "requires the cost of memory accesses");
+		return;
+	}
 	static const struct {
 		uint32_t delay0;
 		uint32_t delay1;

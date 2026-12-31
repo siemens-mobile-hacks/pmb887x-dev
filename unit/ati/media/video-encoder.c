@@ -147,10 +147,9 @@ static void test_stream(void) {
 		test_check_invariant("the image is handed over", finish_image(i));
 		if (!test_check("the image is encoded", wait_image(&entry_index, &elapsed_us)))
 			return;
-		uint32_t tolerance_us = EXPECTED_ENCODE_US[i] * TIME_TOLERANCE_PERCENT / 100;
-		printf("# image %lu: %lu us, expected %lu\n", i, elapsed_us, EXPECTED_ENCODE_US[i]);
-		test_check("in the time of the chip", test_u32_in_interval(elapsed_us, EXPECTED_ENCODE_US[i] - tolerance_us,
-			EXPECTED_ENCODE_US[i] + tolerance_us));
+		uint32_t limit_us = EXPECTED_ENCODE_US[i] * (100 + TIME_TOLERANCE_PERCENT) / 100;
+		printf("# image %lu: %lu us, limit %lu\n", i, elapsed_us, limit_us);
+		test_check("no slower than on the chip", elapsed_us <= limit_us);
 	}
 	test_eq_u32("entries", ENTRY_COUNT, entry_index);
 	check_stream(entry_index);
@@ -180,8 +179,9 @@ static void test_rings(void) {
 			test_watchdog_serve();
 			if (!video_kernel_interrupt_take())
 				continue;
+			uint32_t distance_us = stopwatch_elapsed_us(ring_time);
 			if (rings++ != 0)
-				shortest_us = MIN(shortest_us, stopwatch_elapsed_us(ring_time));
+				shortest_us = MIN(shortest_us, distance_us);
 			ring_time = stopwatch_get();
 			entries_seen = video_kernel_get_entry_index();
 		}

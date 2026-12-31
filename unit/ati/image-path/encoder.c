@@ -10,6 +10,10 @@
 #define OUTPUT_BYTES 0x2000U
 #define OUTPUT_LINE 64U
 #define FLAT_GREY 0x80808080U
+#define COLUMN_STRIPES 0xFF00FF00U
+#define RECIPROCAL_MAX 255U
+#define LONG_LEVELS_BYTES 2800U
+#define LONG_LEVELS_HASH 0x06DC181CU
 #define FLAT_BLOCK_CODE 0x0AU
 #define FLAT_BLOCK_BITS 6U
 #define MCU_BLOCKS 6U
@@ -176,6 +180,22 @@ static void test_noise(void) {
 	}
 }
 
+/* The stripes leave a coefficient that gives AC levels of 11 bits, one more than the code tables have. */
+static void test_long_levels(void) {
+	test_category("MMREG_C3C.DCT_BYPASS with levels of 11 bits");
+	ati_image_load_flat_table(ATI_JPEG_TABLE_LUMA, RECIPROCAL_MAX);
+	ati_image_load_flat_table(ATI_JPEG_TABLE_CHROMA, RECIPROCAL_MAX);
+	ati_image_fill(SOURCE, SOURCE_BYTES, COLUMN_STRIPES);
+	test_check("the image before finishes", encode(NOISE_MCUS, 1, NOISE_WIDTH, 0, 0) != 0);
+	ati_image_write_noise(SOURCE, source_words, ARRAY_SIZE(source_words));
+	ati_mm_write(W218X_MMREG_C3C, W218X_MMREG_C3C_DCT_BYPASS);
+	uint32_t size = encode(NOISE_MCUS, 1, NOISE_WIDTH, W218X_JM_CONTROL_JM_CTL_ENABLE_EOI, 0);
+	ati_mm_write(W218X_MMREG_C3C, 0);
+	uint32_t hash = ati_image_get_hash(output_words, size / 4);
+	printf("# { %lu, 0x%08lX }\n", size, hash);
+	test_check("the stream has the size and hash of the chip", size == LONG_LEVELS_BYTES && hash == LONG_LEVELS_HASH);
+}
+
 static void test_options(void) {
 	test_category("Options");
 	ati_image_load_flat_table(ATI_JPEG_TABLE_LUMA, 16);
@@ -208,6 +228,7 @@ int main(void) {
 	ati_image_load_flat_table(ATI_JPEG_TABLE_CHROMA, 32);
 	test_restart_markers();
 	test_noise();
+	test_long_levels();
 	test_options();
 	test_check("no read timed out", ati_read_timeouts == 0);
 	return test_finish();

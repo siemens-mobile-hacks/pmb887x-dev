@@ -332,10 +332,10 @@ static void test_encoder_reset(void) {
 }
 
 static void test_encoder_bit(void) {
-	test_category("MMREG_C3C.UNK7 changes the encoder only");
+	test_category("MMREG_C3C.DCT_BYPASS changes the encoder only");
 	struct ati_image_path path = get_path(PREVIEW, SOURCE, OUTPUT);
 	prepare(&path);
-	ati_mm_write(W218X_MMREG_C3C, W218X_MMREG_C3C_UNK7);
+	ati_mm_write(W218X_MMREG_C3C, W218X_MMREG_C3C_DCT_BYPASS);
 	test_check("the preview copies the source", run_path(&path, actual_words) &&
 		memcmp(source_words, actual_words, IMAGE_WORDS * 4) == 0);
 
