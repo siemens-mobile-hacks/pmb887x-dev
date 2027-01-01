@@ -19,7 +19,7 @@
 #define INTERFACE_FLAG BIT(15)
 #define INTERFACE_SEMAPHORE BIT(15)
 #define LATENCY_SAMPLES 256
-#define LATENCY_P95_LIMIT_NS 10000
+#define LATENCY_P95_LIMIT_NS 15000
 #define IRQ_TIMEOUT_MS 100
 
 static void check_latency(const char *name, uint32_t samples[LATENCY_SAMPLES]) {

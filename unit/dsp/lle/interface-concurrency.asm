@@ -15,6 +15,7 @@ set 0x$0040 st2
 eint
 mov 0x$C101 a0l
 mov a0l [0x$TEAK_ADDR(TEAK_SHARED_RAM_BASE, 0x0000)]
+br 0x0000$0180 always
 
 segment p 0180
 inc a1 always
