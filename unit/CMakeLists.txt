@@ -183,6 +183,7 @@ target_link_libraries(dsp-lle-afe-mic PRIVATE m)
 add_peripheral_test(dsp-lle-modulator-functional dsp/lle/modulator-functional.c dsp/dsp-hw.c tpu/tpu-hw.c)
 add_peripheral_test(dsp-lle-modulator-clock dsp/lle/modulator-clock.c dsp/dsp-hw.c tpu/tpu-hw.c)
 add_peripheral_test(dsp-lle-baseband-functional dsp/lle/baseband-functional.c dsp/dsp-hw.c)
+add_peripheral_test(dsp-lle-baseband-window dsp/lle/baseband-window.c dsp/dsp-hw.c)
 add_peripheral_test(dsp-lle-tpu-events dsp/lle/tpu-events.c dsp/dsp-hw.c tpu/tpu-hw.c)
 add_peripheral_test(dsp-lle-tpu-bb-events dsp/lle/tpu-bb-events.c dsp/dsp-hw.c)
 add_peripheral_test(

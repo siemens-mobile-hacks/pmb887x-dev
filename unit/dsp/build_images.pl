@@ -116,6 +116,8 @@ my @images = (
 	[ 'lle/modulator-clock.asm', 'lle/modulator-clock-8876.inc', 'DSP_MODULATOR_CLOCK_8876', 'pmb8876' ],
 	[ 'lle/baseband-functional.asm', 'lle/baseband-functional-8875.inc', 'DSP_BASEBAND_FUNCTIONAL_8875', 'pmb8875' ],
 	[ 'lle/baseband-functional.asm', 'lle/baseband-functional-8876.inc', 'DSP_BASEBAND_FUNCTIONAL_8876', 'pmb8876' ],
+	[ 'lle/baseband-window.asm', 'lle/baseband-window-8875.inc', 'DSP_BASEBAND_WINDOW_8875', 'pmb8875' ],
+	[ 'lle/baseband-window.asm', 'lle/baseband-window-8876.inc', 'DSP_BASEBAND_WINDOW_8876', 'pmb8876' ],
 	[ 'lle/tpu-events.asm', 'lle/tpu-events-8875.inc', 'DSP_TPU_EVENTS_8875', 'pmb8875' ],
 	[ 'lle/tpu-events.asm', 'lle/tpu-events-8876.inc', 'DSP_TPU_EVENTS_8876', 'pmb8876' ],
 	[ 'lle/tpu-bb-events.asm', 'lle/tpu-bb-events-8875.inc', 'DSP_TPU_BB_EVENTS_8875', 'pmb8875' ],
