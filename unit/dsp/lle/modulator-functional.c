@@ -9,6 +9,8 @@
 #define INTERRUPT_COUNT_OFFSET 0x0010
 #define CODON_READY_OFFSET 0x0011
 #define RUNNER_TIMEOUT_MS 100
+// The ring has 512 words of 384 MS clock cycles. CLK_IN is 26 MHz.
+#define MODULATOR_RING_TIME_US 8000
 
 #ifdef PMB8875
 #include "modulator-functional-8875.inc"
@@ -79,6 +81,58 @@ static bool run_codon(void) {
 	return test_check("both MODU positions are reached while CODON is high", interrupted);
 }
 
+static uint16_t read_dsp_register(uint16_t address) {
+	uint16_t value = 0;
+
+	(void) dsp_hw_read_reg(address, &value);
+	return value;
+}
+
+static void check_modulator(const char *when, bool is_active, bool is_reading) {
+	(void) dsp_hw_write_reg(TEAK_INT_RINTA0, TEAK_INT_FINTA0_MODU);
+	stopwatch_usleep_wd(MODULATOR_RING_TIME_US);
+	uint16_t status = read_dsp_register(TEAK_MOD_STAT);
+	uint16_t flags = read_dsp_register(TEAK_INT_FINTA0);
+
+	test_category(when);
+	test_eq_u32("MSTAT", is_active ? TEAK_MOD_STAT_MSTAT : 0, status & TEAK_MOD_STAT_MSTAT);
+	test_eq_u32("MODU after the time of a whole ring", is_reading ? TEAK_INT_FINTA0_MODU : 0,
+		flags & TEAK_INT_FINTA0_MODU);
+}
+
+static void enable_ms_clock(bool enable) {
+	uint32_t source = enable ? CGU_CON2_MS_CLKSEL_CLK_IN : CGU_CON2_MS_CLKSEL_DISABLE_01;
+
+	CGU_CON2 = (CGU_CON2 & ~CGU_CON2_MS_CLKSEL) | source;
+}
+
+static void test_codon_level(void) {
+	uint32_t initial_con2 = CGU_CON2;
+
+	(void) dsp_hw_reset();
+	enable_ms_clock(true);
+	(void) tpu_hw_run_decoder(TPU_HW_DECODER_CODON_SET);
+	check_modulator("CODON is high", true, true);
+	(void) dsp_hw_reset();
+	check_modulator("DSP reset while CODON is high", true, true);
+	enable_ms_clock(false);
+	check_modulator("MS clock stops while CODON is high", true, false);
+	enable_ms_clock(true);
+	check_modulator("MS clock returns while CODON is high", true, true);
+	enable_ms_clock(false);
+	(void) tpu_hw_run_decoder(TPU_HW_DECODER_CODON_CLEAR);
+	check_modulator("CODON falls without the MS clock", true, false);
+	enable_ms_clock(true);
+	check_modulator("MS clock returns after the fall of CODON", false, false);
+	enable_ms_clock(false);
+	(void) tpu_hw_run_decoder(TPU_HW_DECODER_CODON_SET);
+	check_modulator("CODON rises without the MS clock", false, false);
+	enable_ms_clock(true);
+	check_modulator("MS clock returns after the rise of CODON", true, true);
+	(void) tpu_hw_run_decoder(TPU_HW_DECODER_CODON_CLEAR);
+	CGU_CON2 = initial_con2;
+}
+
 int main(void) {
 	test_start("DSP modulator functional test");
 	DSP_CLC = 1 << MOD_CLC_RMC_SHIFT;
@@ -105,6 +159,7 @@ int main(void) {
 
 	validate_control();
 	validate_codon();
+	test_codon_level();
 
 	DSP_COM_CLEAR = UINT16_MAX;
 	(void) dsp_hw_reset();

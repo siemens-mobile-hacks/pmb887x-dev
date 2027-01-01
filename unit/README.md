@@ -30,6 +30,8 @@ success.
 | `dsp-lle-block-repeat-limits` | Hardware behavior of block-repeat sequences that the specification forbids |
 | `dsp-lle-self-modifying` | Program words rewritten by movd: pipeline distance, executed subroutines, block-repeat bodies, and calla targets |
 | `dsp-lle-repeat-contents` | Single-instruction repeat of push, pop, movp, movd, icr writes, dint, and break inside a block repeat |
+| `dsp-lle-core-time` | Speed of the DSP program while it changes communication flags, read and unread by the MCU |
+| `dsp-lle-data-map` | Repeats of the block RAMs in the DSP data space, PMB8876 |
 | `dsp-lle-clock-domains` | DSP core, Timer 2, Shared RAM, and command-interface behavior under CGU and CLC controls |
 | `dsp-lle-interrupt-sources` | All documented DSP interrupt-unit source bits, line routing, masking, coalescing, and acknowledgement |
 | `dsp-lle-irq-shared-benchmark` | DSP interrupt entry and round-trip latency plus DSP/ARM Shared RAM throughput |

@@ -267,6 +267,20 @@ mov 0x$TEAK_ADDR(TEAK_SHARED_RAM_BASE, 0x0560) r0
 mov 0x$003F r1
 call 0x0000$0720 always
 
+// Capture the combined output of the segment.
+mov [0x$TEAK_ADDR(TEAK_SHARED_RAM_BASE, 0x0004)] a0
+or 0x$0C01 a0
+mov a0l [0x$TEAK_EQ_CONF2]
+mov 0x$0010 a0l
+mov a0l [0x$TEAK_EQ_CONF1]
+nop
+nop
+nop
+nop
+mov 0x$TEAK_ADDR(TEAK_SHARED_RAM_BASE, 0x05A0) r0
+mov 0x$005F r1
+call 0x0000$0720 always
+
 mov 0x$0200 a0l
 mov a0l [0x$TEAK_INT_RINTA0]
 mov [0x$TEAK_ADDR(TEAK_SHARED_RAM_BASE, 0x0001)] a0

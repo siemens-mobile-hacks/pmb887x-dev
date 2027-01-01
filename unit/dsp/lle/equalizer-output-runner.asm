@@ -13,7 +13,7 @@ br 0x0000$0120 eq
 mov a0l [0x$TEAK_ADDR(TEAK_SHARED_RAM_BASE, 0x0003)]
 
 // Reset the accelerator and all output pointers.
-mov 0x$0101 a0l
+mov [0x$TEAK_ADDR(TEAK_SHARED_RAM_BASE, 0x0007)] a0
 mov a0l [0x$TEAK_EQ_CONF2]
 nop
 nop
@@ -58,7 +58,7 @@ mov 0x$00BF r1
 call 0x0000$0820 always
 
 // Combined output is already packed, so PC_EQ_1 must remain clear.
-mov 0x$0C01 a0l
+mov [0x$TEAK_ADDR(TEAK_SHARED_RAM_BASE, 0x0004)] a0
 mov a0l [0x$TEAK_EQ_CONF2]
 mov 0x$0010 a0l
 mov a0l [0x$TEAK_EQ_CONF1]
@@ -70,8 +70,8 @@ mov 0x$TEAK_ADDR(TEAK_SHARED_RAM_BASE, 0x0400) r0
 mov 0x$005F r1
 call 0x0000$0820 always
 
-// Repeat with the packing layout used next to a training sequence.
-mov 0x$0E01 a0l
+// Read again with the second configuration and its number of words.
+mov [0x$TEAK_ADDR(TEAK_SHARED_RAM_BASE, 0x0005)] a0
 mov a0l [0x$TEAK_EQ_CONF2]
 mov 0x$0010 a0l
 mov a0l [0x$TEAK_EQ_CONF1]
@@ -79,8 +79,9 @@ nop
 nop
 nop
 nop
+mov [0x$TEAK_ADDR(TEAK_SHARED_RAM_BASE, 0x0006)] a0
+mov a0l r1
 mov 0x$TEAK_ADDR(TEAK_SHARED_RAM_BASE, 0x0500) r0
-mov 0x$005F r1
 call 0x0000$0820 always
 
 clr a0 always

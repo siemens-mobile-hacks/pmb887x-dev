@@ -224,6 +224,9 @@ devices = ["generic-pmb8875", "generic-pmb8876"]
 [dsp-lle-repeat-contents]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
+[dsp-lle-core-time]
+devices = ["generic-pmb8875", "generic-pmb8876"]
+
 [dsp-lle-clock-domains]
 devices = ["generic-pmb8875", "generic-pmb8876"]
 
@@ -329,6 +332,9 @@ devices = ["generic-pmb8875", "generic-pmb8876"]
 
 [dsp-lle-data-ram]
 devices = ["generic-pmb8875", "generic-pmb8876"]
+
+[dsp-lle-data-map]
+devices = ["generic-pmb8876"]
 
 [dsp-lle-io-functional]
 devices = ["generic-pmb8875", "generic-pmb8876"]

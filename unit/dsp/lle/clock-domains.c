@@ -6,10 +6,14 @@
 
 #ifdef PMB8875
 #include "clock-domains-8875.inc"
+#include "clock-idle-8875.inc"
 #define DSP_CLOCK_DOMAINS_IMAGE DSP_CLOCK_DOMAINS_8875
+#define DSP_CLOCK_IDLE_IMAGE DSP_CLOCK_IDLE_8875
 #else
 #include "clock-domains-8876.inc"
+#include "clock-idle-8876.inc"
 #define DSP_CLOCK_DOMAINS_IMAGE DSP_CLOCK_DOMAINS_8876
+#define DSP_CLOCK_IDLE_IMAGE DSP_CLOCK_IDLE_8876
 #endif
 
 #define DSP_CLOCK_COUNTER_OFFSET 0x0400
@@ -18,6 +22,10 @@
 #define DSP_CLOCK_READY_MARKER 0xA55A
 #define DSP_CLOCK_WINDOW_US 1000
 #define DSP_CLOCK_TEST_COM_FLAG BIT(2)
+// The offsets of clock-idle.asm. The core stops 5 ms after the request, the timer wakes it 30 ms later.
+#define DSP_IDLE_REQUEST_OFFSET 0x0400
+#define DSP_IDLE_TIMEOUT_MS 100
+#define DSP_IDLE_WAKEUPS_OFFSET 0x0402
 
 enum dsp_clock_control {
 	DSP_CLOCK_CONTROL_NONE,
@@ -186,6 +194,49 @@ static void test_dsp_clock_controls(void) {
 	test_check("disabled CGU DSP source leaves the COM interface accessible", is_com_visible(stopped));
 }
 
+static bool start_idle_program(void) {
+	return test_check("Mask ROM boot dispatcher becomes ready", dsp_hw_reset()) &&
+		test_check("the idle program starts", dsp_hw_load_container(DSP_CLOCK_IDLE_IMAGE, sizeof(DSP_CLOCK_IDLE_IMAGE))) &&
+		test_check("the idle program becomes ready",
+			dsp_hw_wait_shared(DSP_CLOCK_READY_OFFSET, DSP_CLOCK_READY_MARKER, 100));
+}
+
+static bool wait_dsp_clock(bool is_running, uint32_t timeout_ms) {
+	stopwatch_t start = stopwatch_get();
+
+	while (((CGU_STAT & CGU_STAT_DSP_CLK) != 0) != is_running) {
+		if (stopwatch_elapsed_ms(start) >= timeout_ms)
+			return false;
+		wdt_serve();
+	}
+	return true;
+}
+
+static void test_idle(const char *name, bool disable_before_stop, bool disable_after_stop) {
+	test_category(name);
+	if (!start_idle_program())
+		return;
+
+	dsp_hw_shared_memory[DSP_IDLE_REQUEST_OFFSET] = 1;
+	if (disable_before_stop)
+		DSP_CLC = MOD_CLC_DISR;
+	test_check("DSP_CLK is set while the core runs", (CGU_STAT & CGU_STAT_DSP_CLK) != 0);
+	if (!test_check("DSP_CLK falls when the core stops", wait_dsp_clock(false, DSP_IDLE_TIMEOUT_MS)))
+		return;
+	stopwatch_t start = stopwatch_get();
+
+	if (disable_after_stop)
+		DSP_CLC = MOD_CLC_DISR;
+	bool is_woken = wait_dsp_clock(true, DSP_IDLE_TIMEOUT_MS);
+	uint32_t sleep_us = stopwatch_elapsed_us(start);
+
+	DSP_CLC = 1 << MOD_CLC_RMC_SHIFT;
+	printf("# sleep: %lu us\n", sleep_us);
+	test_check("timer 2 wakes the core without the MCU", is_woken);
+	test_check("timer 2 keeps its rate while the core sleeps", sleep_us >= 29000 && sleep_us <= 32000);
+	test_eq_u32("the interrupt handler ran once", 1, dsp_hw_shared_memory[DSP_IDLE_WAKEUPS_OFFSET]);
+}
+
 int main(void) {
 	test_start("DSP clock domains test");
 	DSP_CLC = 1 << MOD_CLC_RMC_SHIFT;
@@ -206,5 +257,8 @@ int main(void) {
 	}
 
 	test_dsp_clock_controls();
+	test_idle("The core stops with DSP_CLC enabled", false, false);
+	test_idle("DSP_CLC.DISR before the core stops", true, false);
+	test_idle("DSP_CLC.DISR after the core stops", false, true);
 	return test_finish();
 }

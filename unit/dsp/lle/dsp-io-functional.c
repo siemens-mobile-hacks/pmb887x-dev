@@ -21,6 +21,7 @@
 #define IRQ_PENDING_OFFSET 0x0024
 #define COMMAND_WRITE_DSPOUT 1
 #define COMMAND_READ_STATUS 2
+#define COMMAND_PULSE_DSPOUT 3
 #define COMMAND_FINISH UINT16_MAX
 
 static bool run_command(uint16_t command) {
@@ -36,6 +37,33 @@ static bool write_dspout(uint16_t value) {
 static void configure_dspout0(uint32_t output_mode, uint32_t pull) {
 	GPIO_PIN(GPIO_DSPOUT0) = GPIO_OS_ALT0 | GPIO_PS_ALT | GPIO_DIR_IN | output_mode | pull;
 	test_spin(1000);
+}
+
+// CC6 of CAPCOM1 captures the pad of DSPOUT0.
+static uint32_t count_dspout0_edges(uint32_t edge, uint16_t idle_outputs) {
+	CAPCOM_CCM1(CAPCOM1) = edge;
+	CAPCOM_CC6_SRC(CAPCOM1) = MOD_SRC_CLRR;
+	(void) write_dspout(idle_outputs);
+	dsp_hw_shared_memory[COMMAND_VALUE_OFFSET] = idle_outputs ^ TEAK_DSP_DSPOUT_DSPOUT0;
+	dsp_hw_shared_memory[COMMAND_OFFSET] = COMMAND_PULSE_DSPOUT;
+	// Without any access to the DSP until the pulse is over.
+	stopwatch_usleep_wd(1000);
+	return CAPCOM_CC6_SRC(CAPCOM1) & MOD_SRC_SRR;
+}
+
+static void test_dspout0_pulse(uint16_t initial_outputs) {
+	uint16_t low = initial_outputs & ~TEAK_DSP_DSPOUT_DSPOUT0;
+	uint16_t high = low | TEAK_DSP_DSPOUT_DSPOUT0;
+
+	test_category("A short pulse of DSPOUT0 on the capture input CC6");
+	GPIO_PIN(GPIO_DSPOUT0) = GPIO_IS_ALT2 | GPIO_OS_ALT0 | GPIO_PS_ALT | GPIO_DIR_IN | GPIO_PPEN_PUSHPULL;
+	CAPCOM_CLC(CAPCOM1) = 1 << MOD_CLC_RMC_SHIFT;
+	CAPCOM_PISEL(CAPCOM1) = 0;
+	CAPCOM_T01CON(CAPCOM1) = CAPCOM_T01CON_T0R_ENABLED;
+	test_eq_u32("the pin sees the rising edge", MOD_SRC_SRR, count_dspout0_edges(CAPCOM_CCM1_MOD6_RISING_EDGE, low));
+	test_eq_u32("the pin sees the falling edge", MOD_SRC_SRR, count_dspout0_edges(CAPCOM_CCM1_MOD6_FALLING_EDGE, high));
+	CAPCOM_CCM1(CAPCOM1) = 0;
+	CAPCOM_T01CON(CAPCOM1) = 0;
 }
 
 static void configure_dspin0(uint32_t pull) {
@@ -162,6 +190,7 @@ int main(void) {
 
 	uint16_t initial_outputs = dsp_hw_shared_memory[READ_RESULT_OFFSET] &
 		(TEAK_DSP_DSPOUT_DSPOUT0 | TEAK_DSP_DSPOUT_DSPOUT1 | TEAK_DSP_DSPOUT_DSPOUT2);
+	test_dspout0_pulse(initial_outputs);
 	if (test_is_qemu()) {
 		test_skip("DSPOUT0 physical pad modes", "requires an accurate GPIO pad model");
 		test_skip("DSPIN0 pad levels and edge interrupts", "requires an accurate GPIO pad model");

@@ -29,6 +29,7 @@
 #define HOUT_OUTPUT_OFFSET 0x0410
 #define SOUT_OUTPUT_OFFSET 0x0450
 #define ELAT_OUTPUT_OFFSET 0x0560
+#define COMBINED_OUTPUT_OFFSET 0x05A0
 
 #ifdef PMB8875
 #include "equalizer-burst-runner-8875.inc"
@@ -47,6 +48,7 @@ struct burst_segment {
 	uint32_t hard_hash;
 	uint32_t soft_hash;
 	uint32_t latency_hash;
+	uint32_t combined_hash;
 };
 
 enum equalizer_initialize_mode {
@@ -57,17 +59,17 @@ enum equalizer_initialize_mode {
 
 static const struct burst_segment segments[] = {
 	{ false, 20, 0x0008, UINT32_C(0x1806A79C), UINT32_C(0xB9EC788D), UINT32_C(0xB8AB0F37),
-		UINT32_C(0xC98B46C8), UINT32_C(0x66029B7D) },
+		UINT32_C(0xC98B46C8), UINT32_C(0x66029B7D), UINT32_C(0xF826A458) },
 	{ true, 20, 0x0010, UINT32_C(0x354A565D), UINT32_C(0xB2FE3A95), UINT32_C(0x3DE95A27),
-		UINT32_C(0xF150F5C3), UINT32_C(0x3A523A11) },
+		UINT32_C(0xF150F5C3), UINT32_C(0x3A523A11), UINT32_C(0x43810F64) },
 	{ false, 20, 0x0020, UINT32_C(0x66313D66), UINT32_C(0x9425F825), UINT32_C(0xDEDDF34A),
-		UINT32_C(0xB5F0FEB1), UINT32_C(0x7A9B5579) },
+		UINT32_C(0xB5F0FEB1), UINT32_C(0x7A9B5579), UINT32_C(0xC478E3B4) },
 	{ true, 20, 0x0004, UINT32_C(0x7390725D), UINT32_C(0x2B8BB005), UINT32_C(0x9EE8735E),
-		UINT32_C(0x8D5BD1A0), UINT32_C(0x65264961) },
+		UINT32_C(0x8D5BD1A0), UINT32_C(0x65264961), UINT32_C(0x6E9E034F) },
 	{ false, 18, 0x0020, UINT32_C(0x6F68B389), UINT32_C(0x30191075), UINT32_C(0x74FA266A),
-		UINT32_C(0x28A0C507), UINT32_C(0x43DB6088) },
+		UINT32_C(0x28A0C507), UINT32_C(0x43DB6088), UINT32_C(0xE473E5BD) },
 	{ true, 18, 0x0010, UINT32_C(0xC3CE28CD), UINT32_C(0xCFE1D1ED), UINT32_C(0xE03B4A74),
-		UINT32_C(0xE767A5AB), UINT32_C(0x8713CBC4) },
+		UINT32_C(0xE767A5AB), UINT32_C(0x8713CBC4), UINT32_C(0xFE4DA92D) },
 };
 
 static void initialize_half(size_t metric_offset, size_t path_offset, size_t preferred_state,
@@ -204,6 +206,8 @@ int main(void) {
 
 		if (!run_segment(segment, initialize, segment + 1))
 			break;
+		test_eq_u32("combined output matches the hardware burst vector", segments[segment].combined_hash,
+			hash_words(COMBINED_OUTPUT_OFFSET, 96));
 		completed[segments[segment].right] += segments[segment].count;
 	}
 	test_eq_u32("left half completes all 58 equalized symbols", 58, completed[false]);

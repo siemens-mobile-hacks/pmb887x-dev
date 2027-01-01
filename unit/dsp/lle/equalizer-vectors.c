@@ -301,6 +301,7 @@ static bool capture_compact_probe(const char *kind, size_t index, uint16_t value
 	printf(" q=");
 	print_words(SQUAL_OUTPUT_OFFSET, 16);
 	printf("\n");
+	test_watchdog_reset();
 	return true;
 }
 
@@ -730,7 +731,6 @@ static const uint16_t output_mode_raw_expected[24] = {
 	0x007F, 0x007F, 0x007F, 0x0000, 0x007F, 0x007F, 0x007F, 0x0000,
 };
 
-#ifdef PMB8875
 static const uint16_t output_mode_combined_expected[24] = {
 	0x0101, 0x0101, 0x0101, 0x0000, 0x0101, 0x0101, 0x0101, 0x0000,
 	0x0101, 0x0101, 0x0101, 0x0000, 0x0101, 0x01FF, 0xFFFF, 0x0000,
@@ -757,19 +757,6 @@ static const uint16_t output_mode_scaled_expected[][32] = {
 		0x2042, 0x0000, 0x1020, 0x4210, 0x2041, 0x0000, 0x1020, 0x4110,
 	},
 };
-#else
-static const uint16_t output_mode_combined_expected[24] = {
-	0x0000, 0x0000, 0x0000, 0x0101, 0x0000, 0x0101, 0x0000, 0x01FF,
-	0x0000, 0x7FFF, 0x0000, 0x7F7F, 0x0000, 0x7F7F, 0x0000, 0x7F7F,
-	0x0000, 0x7F7F, 0x0000, 0x7F7F, 0x0000, 0x7F01, 0x0000, 0x0101,
-};
-
-static const uint16_t output_mode_segment_expected[24] = {
-	0x0000, 0x0000, 0x0001, 0x0000, 0x0101, 0x0000, 0x0101, 0x0000,
-	0xFF7F, 0x0000, 0xFF7F, 0x0000, 0x7F7F, 0x0000, 0x7F7F, 0x0000,
-	0x7F7F, 0x0000, 0x7F7F, 0x0000, 0x7F7F, 0x0000, 0x0101, 0x0000,
-};
-#endif
 
 static const uint16_t output_mode_latency_expected[32] = {
 	0x1AEA, 0x1B6E, 0x1BF3, 0x1C7A, 0x1D01, 0x1D8A, 0x1E14, 0x1EA0,
@@ -837,7 +824,6 @@ static bool run_output_mode_characterization(uint16_t *request) {
 			dsp_hw_shared_memory + ELAT_OUTPUT_OFFSET, sizeof(output_mode_latency_expected));
 	}
 
-#ifdef PMB8875
 	for (size_t mode = 2; mode < ARRAY_SIZE(mode_flags); mode++) {
 		load_multistep_inputs();
 		dsp_hw_shared_memory[COUNT_OFFSET] = 16;
@@ -846,11 +832,10 @@ static bool run_output_mode_characterization(uint16_t *request) {
 		if (!capture_compact_probe("EQOM-SCALED", mode, mode_flags[mode],
 			TEAK_EQ_CONF2_EQ_EDGE | mode_flags[mode], (*request)++))
 			return false;
-		test_eq_memory("scaled combined SOUT follows the PMB8875 packing mode",
+		test_eq_memory("scaled combined SOUT matches the hardware vector",
 			output_mode_scaled_expected[mode - 2], dsp_hw_shared_memory + SOUT_OUTPUT_OFFSET,
 			sizeof(output_mode_scaled_expected[mode - 2]));
 	}
-#endif
 	return true;
 }
 
@@ -1041,6 +1026,7 @@ int main(void) {
 	if (!test_check("boot commands load equalizer vector runner",
 		dsp_hw_load_image(DSP_EQUALIZER_VECTOR_RUNNER, sizeof(DSP_EQUALIZER_VECTOR_RUNNER))))
 		return test_finish();
+	dsp_hw_shared_memory[REQUEST_OFFSET] = 0;
 	if (!test_check("BRANCH starts equalizer vector runner", dsp_hw_branch(DSP_HW_STARTUP_ADDRESS)))
 		return test_finish();
 	if (!test_check("equalizer vector runner becomes ready", dsp_hw_wait_shared(0, READY_MARKER, 100)))

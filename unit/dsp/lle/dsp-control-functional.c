@@ -261,7 +261,7 @@ int main(void) {
 	test_eq_u32("peripheral wake-up preserves the PRAM register context", COMPLETE_MARKER,
 		dsp_hw_shared_memory[0x0046]);
 
-	test_category("DSP subsystem clock off through DSP_CLC");
+	test_category("DSP core idle while DSP_CLC is disabled");
 	if (!test_check("PRAM runner enters documented DSP_CTRL idle before clock off",
 		dsp_hw_wait_shared(0x0047, 0x7777, 500)))
 		return test_finish();
@@ -274,12 +274,12 @@ int main(void) {
 	stopwatch_t resume_start = stopwatch_get();
 	DSP_CLC = 1 << MOD_CLC_RMC_SHIFT;
 	test_eq_u32("DSP_CLC reports the subsystem clock enabled", 1 << MOD_CLC_RMC_SHIFT, DSP_CLC);
-	if (!test_check("Timer 2 resumes and wakes the core after DSP_CLC is enabled",
+	if (!test_check("Timer 2 wakes the core after DSP_CLC is enabled",
 		dsp_hw_wait_shared(0, COMPLETE_MARKER, 500)))
 		return test_finish();
 	uint32_t resume_ms = stopwatch_elapsed_ms(resume_start);
 	printf("# Timer 2 completion after DSP_CLC enable: %lu ms\n", resume_ms);
-	test_check("Timer 2 was paused rather than only hidden while DSP_CLC was disabled", resume_ms >= 40);
+	test_check("Timer 2 went on while DSP_CLC was disabled", resume_ms >= 140 && resume_ms <= 180);
 	test_eq_u32("Shared RAM contents survive DSP_CLC clock off", 0x7777, dsp_hw_shared_memory[0x0047]);
 	test_eq_u32("clock off and resume preserve the PRAM register context", 0xC33C,
 		dsp_hw_shared_memory[0x0048]);

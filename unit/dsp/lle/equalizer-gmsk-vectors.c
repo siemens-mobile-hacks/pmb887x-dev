@@ -87,7 +87,7 @@ static const uint16_t CONTINUATION_COMBINED[][3][24] = {
 			0x0000, 0x7F7F, 0x0000, 0x7F7F, 0x0000, 0x7F7F, 0x0000, 0x7F7F,
 		},
 		{
-			0x0000, 0x0101, 0x0000, 0x0101, 0x0000, 0x0101, 0x0000, 0x013E,
+			0x0000, 0x7F01, 0x0000, 0x0101, 0x0000, 0x0101, 0x0000, 0x013E,
 			0x0000, 0x477F, 0x0000, 0x3366, 0x0000, 0x0101, 0x0000, 0x017F,
 			0x0000, 0x7F7F, 0x0000, 0x7F7F, 0x0000, 0x7F7F, 0x0000, 0x7F7F,
 		},
@@ -104,7 +104,7 @@ static const uint16_t CONTINUATION_COMBINED[][3][24] = {
 			0x0000, 0x7F7F, 0x0000, 0x7F7F, 0x0000, 0x7F7F, 0x0000, 0x7F7F,
 		},
 		{
-			0x0000, 0x0101, 0x0000, 0x0101, 0x0000, 0x0101, 0x0000, 0x3E01,
+			0x0000, 0x017F, 0x0000, 0x0101, 0x0000, 0x0101, 0x0000, 0x3E01,
 			0x0000, 0x7F47, 0x0000, 0x6633, 0x0000, 0x0101, 0x0000, 0x7F01,
 			0x0000, 0x7F7F, 0x0000, 0x7F7F, 0x0000, 0x7F7F, 0x0000, 0x7F7F,
 		},
@@ -115,21 +115,6 @@ static const uint16_t CONTINUATION_COMBINED[][3][24] = {
 		},
 	},
 };
-
-#ifdef PMB8875
-static const uint16_t CONTINUATION_SECOND_8875[][24] = {
-	{
-		0x0000, 0x7F01, 0x0000, 0x0101, 0x0000, 0x0101, 0x0000, 0x013E,
-		0x0000, 0x477F, 0x0000, 0x3366, 0x0000, 0x0101, 0x0000, 0x017F,
-		0x0000, 0x7F7F, 0x0000, 0x7F7F, 0x0000, 0x7F7F, 0x0000, 0x7F7F,
-	},
-	{
-		0x0000, 0x017F, 0x0000, 0x0101, 0x0000, 0x0101, 0x0000, 0x3E01,
-		0x0000, 0x7F47, 0x0000, 0x6633, 0x0000, 0x0101, 0x0000, 0x7F01,
-		0x0000, 0x7F7F, 0x0000, 0x7F7F, 0x0000, 0x7F7F, 0x0000, 0x7F7F,
-	},
-};
-#endif
 
 static uint16_t request_id;
 
@@ -220,11 +205,6 @@ static bool run_continuation_probe(bool right) {
 	size_t metric_output_offset = right ? CONTINUE_INITIAL_W2_EMR_OFFSET : CONTINUE_INITIAL_W2_EML_OFFSET;
 	size_t path_output_offset = right ? CONTINUE_INITIAL_W2_EPR_OFFSET : CONTINUE_INITIAL_W2_EPL_OFFSET;
 	uint16_t flags = TEAK_EQ_CONF2_S_COMB | (right ? TEAK_EQ_CONF2_EQ_RIGHT : 0);
-	const uint16_t *second_expected = CONTINUATION_COMBINED[right][1];
-
-#ifdef PMB8875
-	second_expected = CONTINUATION_SECOND_8875[right];
-#endif
 
 	clear_inputs();
 	for (size_t state = 0; state < 16; state++)
@@ -260,7 +240,7 @@ static bool run_continuation_probe(bool right) {
 		dsp_hw_shared_memory + path_output_offset, sizeof(CONTINUATION_PATHS));
 	test_eq_memory("first GMSK segment produces the hardware combined output", CONTINUATION_COMBINED[right][0],
 		dsp_hw_shared_memory + CONTINUE_INITIAL_SOUT_OFFSET, sizeof(CONTINUATION_COMBINED[right][0]));
-	test_eq_memory("second GMSK segment preserves and extends the combined output", second_expected,
+	test_eq_memory("second GMSK segment preserves and extends the combined output", CONTINUATION_COMBINED[right][1],
 		dsp_hw_shared_memory + CONTINUE_SOUT_OFFSET, sizeof(CONTINUATION_COMBINED[right][1]));
 	test_eq_memory("third GMSK segment preserves and extends the combined output", CONTINUATION_COMBINED[right][2],
 		dsp_hw_shared_memory + CONTINUE2_SOUT_OFFSET, sizeof(CONTINUATION_COMBINED[right][2]));
@@ -299,6 +279,7 @@ int main(void) {
 	bool loaded = dsp_hw_load_image(DSP_EQUALIZER_GMSK_VECTOR_RUNNER, sizeof(DSP_EQUALIZER_GMSK_VECTOR_RUNNER));
 	if (!test_check("boot commands load equalizer vector runner", loaded))
 		return test_finish();
+	dsp_hw_shared_memory[REQUEST_OFFSET] = 0;
 	if (!test_check("BRANCH starts equalizer vector runner", dsp_hw_branch(DSP_HW_STARTUP_ADDRESS)))
 		return test_finish();
 	if (!test_check("equalizer vector runner becomes ready", dsp_hw_wait_shared(0, READY_MARKER, 100)))
