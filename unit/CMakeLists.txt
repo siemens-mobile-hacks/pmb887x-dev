@@ -42,8 +42,8 @@ add_peripheral_test(dsp-lle-core dsp/lle/test.c)
 add_peripheral_test(dsp-lle-clock dsp/lle/clock.c dsp/dsp-hw.c)
 add_peripheral_test(dsp-lle-timer-clock dsp/lle/timer-clock.c dsp/dsp-hw.c)
 add_peripheral_test(dsp-lle-boot-timing dsp/lle/boot-timing.c)
-add_peripheral_test(dsp-lle-instructions dsp/lle/instructions.c)
-add_peripheral_test(dsp-lle-opcode-aliases dsp/lle/instructions.c)
+add_peripheral_test(dsp-lle-instructions dsp/lle/instructions.c dsp/dsp-hw.c)
+add_peripheral_test(dsp-lle-opcode-aliases dsp/lle/instructions.c dsp/dsp-hw.c)
 target_compile_definitions(dsp-lle-opcode-aliases PRIVATE
 	DSP_INSTRUCTION_CASES_INCLUDE="opcode-aliases/instructions-cases.inc"
 	DSP_INSTRUCTION_GOLDEN_INCLUDE="opcode-aliases/instructions-golden-packed.inc"
@@ -51,7 +51,7 @@ target_compile_definitions(dsp-lle-opcode-aliases PRIVATE
 	DSP_INSTRUCTION_IMAGES_INCLUDE="opcode-aliases/instructions-images-packed.inc"
 	DSP_INSTRUCTION_TEST_TITLE="DSP TeakLite I opcode alias test"
 )
-add_peripheral_test(dsp-lle-opcode-reserved-modify dsp/lle/instructions.c)
+add_peripheral_test(dsp-lle-opcode-reserved-modify dsp/lle/instructions.c dsp/dsp-hw.c)
 target_compile_definitions(dsp-lle-opcode-reserved-modify PRIVATE
 	DSP_INSTRUCTION_CASES_INCLUDE="opcode-reserved-modify/instructions-cases.inc"
 	DSP_INSTRUCTION_GOLDEN_INCLUDE="opcode-reserved-modify/instructions-golden-packed.inc"
@@ -59,7 +59,7 @@ target_compile_definitions(dsp-lle-opcode-reserved-modify PRIVATE
 	DSP_INSTRUCTION_IMAGES_INCLUDE="opcode-reserved-modify/instructions-images-packed.inc"
 	DSP_INSTRUCTION_TEST_TITLE="DSP TeakLite I reserved modify function test"
 )
-add_peripheral_test(dsp-lle-delay-slot-overflow dsp/lle/instructions.c)
+add_peripheral_test(dsp-lle-delay-slot-overflow dsp/lle/instructions.c dsp/dsp-hw.c)
 target_compile_definitions(dsp-lle-delay-slot-overflow PRIVATE
 	DSP_INSTRUCTION_CASES_INCLUDE="delay-slot-overflow/instructions-cases.inc"
 	DSP_INSTRUCTION_GOLDEN_INCLUDE="delay-slot-overflow/instructions-golden-packed.inc"
@@ -69,12 +69,12 @@ target_compile_definitions(dsp-lle-delay-slot-overflow PRIVATE
 )
 set(DSP_OPCODE_PROBE_FIRST "0x0000" CACHE STRING "First TeakLite opcode included in the raw hardware probe")
 set(DSP_OPCODE_PROBE_LAST "0x00FF" CACHE STRING "Last TeakLite opcode included in the raw hardware probe")
-add_peripheral_test(dsp-lle-opcode-probe dsp/lle/opcode-probe.c)
+add_peripheral_test(dsp-lle-opcode-probe dsp/lle/opcode-probe.c dsp/dsp-hw.c)
 target_compile_definitions(dsp-lle-opcode-probe PRIVATE
 	DSP_OPCODE_PROBE_FIRST=${DSP_OPCODE_PROBE_FIRST}
 	DSP_OPCODE_PROBE_LAST=${DSP_OPCODE_PROBE_LAST}
 )
-add_peripheral_test(dsp-lle-opcode-map dsp/lle/opcode-probe.c)
+add_peripheral_test(dsp-lle-opcode-map dsp/lle/opcode-probe.c dsp/dsp-hw.c)
 target_compile_definitions(dsp-lle-opcode-map PRIVATE
 	DSP_OPCODE_PROBE_FIRST=0x0000
 	DSP_OPCODE_PROBE_LAST=0xFFFF
@@ -83,7 +83,7 @@ set(DSP_EXPANSION_PROBE_FAMILY_FIRST "0" CACHE STRING "First TeakLite two-word f
 set(DSP_EXPANSION_PROBE_FAMILY_LAST "0" CACHE STRING "Last TeakLite two-word family included in the expansion probe")
 set(DSP_EXPANSION_PROBE_WORD_FIRST "0x0000" CACHE STRING "First expansion word included in the expansion probe")
 set(DSP_EXPANSION_PROBE_WORD_LAST "0x00FF" CACHE STRING "Last expansion word included in the expansion probe")
-add_peripheral_test(dsp-lle-expansion-probe dsp/lle/opcode-probe.c)
+add_peripheral_test(dsp-lle-expansion-probe dsp/lle/opcode-probe.c dsp/dsp-hw.c)
 target_compile_definitions(dsp-lle-expansion-probe PRIVATE
 	DSP_EXPANSION_PROBE=1
 	DSP_EXPANSION_PROBE_FAMILY_FIRST=${DSP_EXPANSION_PROBE_FAMILY_FIRST}
@@ -92,7 +92,7 @@ target_compile_definitions(dsp-lle-expansion-probe PRIVATE
 	DSP_EXPANSION_PROBE_WORD_LAST=${DSP_EXPANSION_PROBE_WORD_LAST}
 )
 foreach(family RANGE 18)
-	add_peripheral_test(dsp-lle-expansion-map-${family} dsp/lle/opcode-probe.c)
+	add_peripheral_test(dsp-lle-expansion-map-${family} dsp/lle/opcode-probe.c dsp/dsp-hw.c)
 	target_compile_definitions(dsp-lle-expansion-map-${family} PRIVATE
 		DSP_EXPANSION_PROBE=1
 		DSP_EXPANSION_PROBE_FAMILY_FIRST=${family}
@@ -101,8 +101,8 @@ foreach(family RANGE 18)
 		DSP_EXPANSION_PROBE_WORD_LAST=0xFFFF
 	)
 endforeach()
-add_peripheral_test(dsp-lle-irqs dsp/lle/irqs.c)
-add_peripheral_test(dsp-lle-mask-rom-commands dsp/lle/commands.c)
+add_peripheral_test(dsp-lle-irqs dsp/lle/irqs.c dsp/dsp-hw.c)
+add_peripheral_test(dsp-lle-mask-rom-commands dsp/lle/commands.c dsp/dsp-hw.c)
 add_peripheral_test(dsp-hle-runtime-firmware dsp/hle/runtime-firmware.c dsp/runtime.c dsp/hle/user-rom.c dsp/dsp-hw.c)
 add_peripheral_test(dsp-hle-runtime-transport dsp/hle/runtime-transport.c dsp/runtime.c dsp/hle/user-rom.c dsp/dsp-hw.c)
 add_peripheral_test(dsp-hle-runtime-notifications dsp/hle/runtime-notifications.c dsp/runtime.c dsp/hle/user-rom.c dsp/dsp-hw.c)
@@ -134,8 +134,8 @@ if(BOARD STREQUAL "siemens-el71")
 	target_link_libraries(dsp-hle-afe-playback PRIVATE pmb887x_siemens)
 endif()
 add_peripheral_test(dsp-hle-startup-transport dsp/hle/startup-transport.c dsp/runtime.c dsp/hle/user-rom.c dsp/dsp-hw.c)
-add_peripheral_test(dsp-lle-peripheral-map dsp/lle/peripheral-map.c)
-add_peripheral_test(dsp-lle-peripherals-registers dsp/lle/safe-peripherals.c)
+add_peripheral_test(dsp-lle-peripheral-map dsp/lle/peripheral-map.c dsp/dsp-hw.c)
+add_peripheral_test(dsp-lle-peripherals-registers dsp/lle/safe-peripherals.c dsp/dsp-hw.c)
 add_peripheral_test(dsp-lle-benchmark dsp/lle/benchmark.c dsp/dsp-hw.c)
 add_peripheral_test(dsp-lle-irq-shared-benchmark dsp/lle/irq-shared-benchmark.c dsp/dsp-hw.c)
 add_peripheral_test(dsp-lle-interface-concurrency dsp/lle/interface-concurrency.c dsp/dsp-hw.c)
@@ -202,8 +202,8 @@ add_peripheral_test(dsp-lle-control-functional dsp/lle/dsp-control-functional.c 
 add_peripheral_test(dsp-lle-program-banks dsp/lle/program-banks.c dsp/dsp-hw.c)
 add_peripheral_test(dsp-lle-data-ram dsp/lle/data-ram.c dsp/dsp-hw.c)
 add_peripheral_test(dsp-lle-io-functional dsp/lle/dsp-io-functional.c dsp/dsp-hw.c)
-add_peripheral_test(dsp-lle-rom-dump dsp/lle/rom-dump.c)
-add_peripheral_test(dsp-lle-data-rom-dump dsp/lle/rom-dump.c)
+add_peripheral_test(dsp-lle-rom-dump dsp/lle/rom-dump.c dsp/dsp-hw.c)
+add_peripheral_test(dsp-lle-data-rom-dump dsp/lle/rom-dump.c dsp/dsp-hw.c)
 target_compile_definitions(dsp-lle-data-rom-dump PRIVATE DSP_DUMP_DATA_ROM=1)
 add_peripheral_test(ebu ebu/test.c ebu/dma.c)
 add_peripheral_test(ebu-flash ebu/flash.c ebu/dma.c cfi/cfi.c)

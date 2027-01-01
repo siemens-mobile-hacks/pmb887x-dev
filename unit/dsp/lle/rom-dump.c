@@ -1,5 +1,6 @@
 #include <pmb887x.h>
 
+#include "dsp/dsp-hw.h"
 #include "test.h"
 
 #define DSP_BOOT_DLOAD 1
@@ -215,10 +216,7 @@ int main(void) {
 	test_start("DSP program mask ROM dump");
 #endif
 	DSP_CLC = 1 << MOD_CLC_RMC_SHIFT;
-	SCU_DSP_INT = 0;
-	SCU_RST_REQ = SCU_RST_REQ_DSP;
-	SCU_RST_REQ = 0;
-	if (!test_check("DSP boot firmware becomes ready", wait_for_boot_ready()))
+	if (!test_check("DSP boot firmware becomes ready", dsp_hw_reset()))
 		return test_finish();
 
 	uint16_t mask_id = dsp_shared_memory[0];

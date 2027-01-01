@@ -1,5 +1,6 @@
 #include <pmb887x.h>
 
+#include "dsp/dsp-hw.h"
 #include "test.h"
 
 #define DSP_BOOT_DREAD 4
@@ -29,15 +30,6 @@ static bool wait_for_boot_ready(void) {
 	return false;
 }
 
-static bool reset_dsp(void) {
-	DSP_COM_CLEAR = UINT16_MAX;
-	SCU_DSP_INT = 0;
-	SCU_RST_REQ = SCU_RST_REQ_DSP;
-	SCU_RST_REQ = 0;
-
-	return wait_for_boot_ready();
-}
-
 static bool read_data_word(uint16_t address, uint16_t *value) {
 	volatile uint16_t *boot_data = DSP_SHARED_MEMORY + DSP_BOOT_DATA_OFFSET;
 
@@ -57,7 +49,7 @@ static bool read_data_word(uint16_t address, uint16_t *value) {
 static struct probe_result probe_address(uint16_t address) {
 	struct probe_result result = { 0 };
 
-	result.reset_completed = reset_dsp();
+	result.reset_completed = dsp_hw_reset();
 	if (result.reset_completed)
 		result.read_completed = read_data_word(address, &result.value);
 
@@ -77,7 +69,7 @@ int main(void) {
 	test_start("DSP data-space peripheral read map");
 
 	DSP_CLC = 1 << MOD_CLC_RMC_SHIFT;
-	if (!test_check("DSP Mask ROM boot dispatcher becomes ready", reset_dsp()))
+	if (!test_check("DSP Mask ROM boot dispatcher becomes ready", dsp_hw_reset()))
 		return test_finish();
 
 	uint16_t mask_id = DSP_SHARED_MEMORY[0];

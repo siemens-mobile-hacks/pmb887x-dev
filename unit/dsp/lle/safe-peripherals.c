@@ -1,13 +1,9 @@
 #include <pmb887x.h>
 #include <gen/dsp.h>
 
+#include "dsp/dsp-hw.h"
 #include "test.h"
 
-#define DSP_BOOT_DLOAD 1
-#define DSP_BOOT_DREAD 4
-#define DSP_BOOT_DATA_OFFSET 2
-#define DSP_BOOT_RESULT_OFFSET (DSP_BOOT_DATA_OFFSET + 3)
-#define DSP_WAIT_ITERATIONS 1000000
 #define RESET_REGISTER(name, address, value) { name, address, value, UINT16_MAX }
 #define RESET_REGISTER_MASKED(name, address, value, mask) { name, address, value, mask }
 
@@ -16,8 +12,6 @@
 #else
 #define DSP_ID_RESET 0xE101
 #endif
-
-static volatile uint16_t *const DSP_SHARED_MEMORY = (volatile uint16_t *) DSP_RAM_BASE;
 
 struct dsp_reset_register {
 	const char *name;
@@ -222,62 +216,8 @@ static const struct dsp_i2s_registers I2S2_REGISTERS = {
 	.txintaddr = TEAK_I2S2_TXINTADDR,
 };
 
-static bool wait_for_boot_ready(void) {
-	for (size_t i = 0; i < DSP_WAIT_ITERATIONS; i++) {
-		if ((DSP_COM_STATUS & BIT(0)) == 0)
-			return true;
-		if ((i & 0x3FFF) == 0)
-			test_watchdog_serve();
-	}
-
-	return false;
-}
-
-static bool dsp_reset(void) {
-	DSP_COM_CLEAR = UINT16_MAX;
-	SCU_DSP_INT = 0;
-	SCU_RST_REQ = SCU_RST_REQ_DSP;
-	uint32_t reset_readback = SCU_RST_REQ;
-	SCU_RST_REQ = 0;
-	(void) reset_readback;
-
-	return wait_for_boot_ready();
-}
-
-static bool submit_boot_command(void) {
-	DSP_COM_SET = BIT(0);
-	SCU_DSP_INT = BIT(0);
-	SCU_DSP_INT = 0;
-
-	return wait_for_boot_ready();
-}
-
-static bool dsp_read_reg(uint16_t address, uint16_t *value) {
-	volatile uint16_t *boot_data = DSP_SHARED_MEMORY + DSP_BOOT_DATA_OFFSET;
-
-	boot_data[0] = DSP_BOOT_DREAD;
-	boot_data[1] = address;
-	boot_data[2] = 1;
-	if (!submit_boot_command())
-		return false;
-
-	*value = DSP_SHARED_MEMORY[DSP_BOOT_RESULT_OFFSET];
-	return true;
-}
-
-static bool dsp_write_reg(uint16_t address, uint16_t value) {
-	volatile uint16_t *boot_data = DSP_SHARED_MEMORY + DSP_BOOT_DATA_OFFSET;
-
-	boot_data[0] = DSP_BOOT_DLOAD;
-	boot_data[1] = address;
-	boot_data[2] = 1;
-	boot_data[3] = value;
-
-	return submit_boot_command();
-}
-
 static bool capture_reset_value(uint16_t address, uint16_t *value) {
-	return dsp_reset() && dsp_read_reg(address, value);
+	return dsp_hw_reset() && dsp_hw_read_reg(address, value);
 }
 
 static void test_reset_registers(const char *module, const struct dsp_reset_register *registers, size_t count) {
@@ -314,15 +254,15 @@ static bool prepare_behavior(const char *module) {
 	sprintf(category, "%s / Behavior", module);
 	test_category(category);
 	sprintf(name, "%s reset before behavior", module);
-	return test_check(name, dsp_reset());
+	return test_check(name, dsp_hw_reset());
 }
 
 static bool write_checked(const char *name, uint16_t address, uint16_t value) {
-	return test_check(name, dsp_write_reg(address, value));
+	return test_check(name, dsp_hw_write_reg(address, value));
 }
 
 static bool read_checked(const char *name, uint16_t address, uint16_t *value) {
-	return test_check(name, dsp_read_reg(address, value));
+	return test_check(name, dsp_hw_read_reg(address, value));
 }
 
 static void test_readback(const char *name, uint16_t address, uint16_t value, uint16_t mask) {
@@ -370,7 +310,7 @@ static void test_cipher(void) {
 	if (!write_checked("CIPHER A5/3 selection completes", TEAK_CIPH_CSTAT, TEAK_CIPH_CSTAT_A53))
 		return;
 	test_readback("CIPHER.KEY7", TEAK_CIPH_KEY7, 0x5AA5, TEAK_CIPH_KEY7_VALUE);
-	if (!test_check("CIPHER reset between A5/3 and A5/2 completes", dsp_reset()))
+	if (!test_check("CIPHER reset between A5/3 and A5/2 completes", dsp_hw_reset()))
 		return;
 	test_readback("CIPHER.TMOD26", TEAK_CIPH_TMOD26, 0xFFFF, TEAK_CIPH_TMOD26_T26N);
 	test_readback("CIPHER.TMOD51", TEAK_CIPH_TMOD51, 0xFFFF, TEAK_CIPH_TMOD51_T51N);
@@ -587,10 +527,10 @@ static void test_i2s3(void) {
 int main(void) {
 	test_start("DSP peripheral register test");
 	DSP_CLC = 1 << MOD_CLC_RMC_SHIFT;
-	if (!test_check("Mask ROM boot dispatcher becomes ready", dsp_reset()))
+	if (!test_check("Mask ROM boot dispatcher becomes ready", dsp_hw_reset()))
 		return test_finish();
 
-	printf("# DSP Mask ROM ID: %04lX\n", (uint32_t) DSP_SHARED_MEMORY[0]);
+	printf("# DSP Mask ROM ID: %04lX\n", (uint32_t) dsp_hw_shared_memory[0]);
 	test_interrupt();
 	test_cipher();
 	test_timer1();
@@ -607,6 +547,6 @@ int main(void) {
 	test_i2s2();
 	test_i2s3();
 
-	(void) dsp_reset();
+	(void) dsp_hw_reset();
 	return test_finish();
 }

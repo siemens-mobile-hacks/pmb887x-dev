@@ -2,6 +2,7 @@
 #include <gen/dsp.h>
 
 #include "dsp/dsp-container.h"
+#include "dsp/dsp-hw.h"
 #include "test.h"
 
 #define DSP_BOOT_PLOAD 0
@@ -149,17 +150,6 @@ static bool wait_for_boot_ready(void) {
 	}
 
 	return false;
-}
-
-static bool reset_dsp(void) {
-	DSP_COM_CLEAR = UINT16_MAX;
-	SCU_DSP_INT = 0;
-	SCU_RST_REQ = SCU_RST_REQ_DSP;
-	uint32_t reset_readback = SCU_RST_REQ;
-	SCU_RST_REQ = 0;
-	(void) reset_readback;
-
-	return wait_for_boot_ready();
 }
 
 static bool submit_boot_command(void) {
@@ -317,7 +307,7 @@ int main(void) {
 
 	for (uint32_t opcode = DSP_OPCODE_PROBE_FIRST; opcode <= DSP_OPCODE_PROBE_LAST; opcode++) {
 		test_watchdog_reset();
-		if (!reset_dsp())
+		if (!dsp_hw_reset())
 			return fail_transport("DSP reset failed during opcode probe", (uint16_t) opcode);
 		clear_markers();
 		if (!load_probe_image((uint16_t) opcode, 0))
@@ -532,7 +522,7 @@ int main(void) {
 	test_start("DSP TeakLite I expansion-word probe");
 	DSP_CLC = 1 << MOD_CLC_RMC_SHIFT;
 	test_watchdog_reset();
-	if (!reset_dsp())
+	if (!dsp_hw_reset())
 		return fail_expansion_transport("DSP reset failed before program backing load",
 			DSP_EXPANSION_PROBE_FAMILY_FIRST, DSP_EXPANSION_PROBE_WORD_FIRST);
 	if (!load_dsp_image(DSP_PROGRAM_BACKING_IMAGE, sizeof(DSP_PROGRAM_BACKING_IMAGE), 0, 0, 0, false))
@@ -562,7 +552,7 @@ int main(void) {
 			enum expansion_outcome outcome;
 			if (expansion_is_safe(family, (uint16_t) expansion)) {
 				test_watchdog_reset();
-				if (!reset_dsp())
+				if (!dsp_hw_reset())
 					return fail_expansion_transport("DSP reset failed during expansion probe", family_index,
 						(uint16_t) expansion);
 				clear_markers();

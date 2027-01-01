@@ -2,6 +2,7 @@
 #include <gen/dsp.h>
 
 #include "dsp/dsp-container.h"
+#include "dsp/dsp-hw.h"
 #include "test.h"
 
 #define DSP_BOOT_PLOAD 0
@@ -105,17 +106,6 @@ static bool wait_for_boot_ready(void) {
 	return false;
 }
 
-static bool reset_dsp(void) {
-	DSP_COM_CLEAR = UINT16_MAX;
-	SCU_DSP_INT = 0;
-	SCU_RST_REQ = SCU_RST_REQ_DSP;
-	uint32_t reset_readback = SCU_RST_REQ;
-	SCU_RST_REQ = 0;
-	(void) reset_readback;
-
-	return wait_for_boot_ready();
-}
-
 static bool submit_boot_command(void) {
 	DSP_COM_SET = BIT(0);
 	SCU_DSP_INT = BIT(0);
@@ -200,7 +190,7 @@ int main(void) {
 	test_start(DSP_INSTRUCTION_TEST_TITLE);
 
 	DSP_CLC = 1 << MOD_CLC_RMC_SHIFT;
-	if (!test_check("DSP Mask ROM boot dispatcher becomes ready", reset_dsp()))
+	if (!test_check("DSP Mask ROM boot dispatcher becomes ready", dsp_hw_reset()))
 		return test_finish();
 	uint16_t mask_id = DSP_SHARED_MEMORY[0];
 	printf("# DSP mask ID: %04lX\n", (uint32_t) mask_id);
@@ -214,7 +204,7 @@ int main(void) {
 		size_t first = DSP_INSTRUCTION_SHARD_FIRST[shard];
 		size_t count = DSP_INSTRUCTION_SHARD_CASES[shard];
 
-		if (!test_check("DSP reset returns to Mask ROM boot dispatcher", reset_dsp()))
+		if (!test_check("DSP reset returns to Mask ROM boot dispatcher", dsp_hw_reset()))
 			return test_finish();
 		DSP_SHARED_MEMORY[DSP_DONE_OFFSET] = 0;
 		for (size_t i = 0; i < count * DSP_INSTRUCTION_RECORD_WORDS; i++)

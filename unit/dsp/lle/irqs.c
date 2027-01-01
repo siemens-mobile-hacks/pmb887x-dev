@@ -1,6 +1,7 @@
 #include <pmb887x.h>
 
 #include "dsp/dsp-container.h"
+#include "dsp/dsp-hw.h"
 #include "test.h"
 
 #define DSP_BOOT_PLOAD 0
@@ -64,17 +65,6 @@ static bool wait_for_boot_ready(void) {
 	}
 
 	return false;
-}
-
-static bool reset_dsp(void) {
-	DSP_COM_CLEAR = UINT16_MAX;
-	SCU_DSP_INT = 0;
-	SCU_RST_REQ = SCU_RST_REQ_DSP;
-	uint32_t reset_readback = SCU_RST_REQ;
-	SCU_RST_REQ = 0;
-	(void) reset_readback;
-
-	return wait_for_boot_ready();
 }
 
 static bool submit_boot_command(void) {
@@ -243,7 +233,7 @@ static void test_reserved_bit(void) {
 int main(void) {
 	test_start("DSP interrupt test");
 	DSP_CLC = 1 << MOD_CLC_RMC_SHIFT;
-	if (!test_check("Mask ROM boot dispatcher becomes ready", reset_dsp()))
+	if (!test_check("Mask ROM boot dispatcher becomes ready", dsp_hw_reset()))
 		return test_finish();
 	uint16_t mask_id = DSP_SHARED_MEMORY[0];
 	printf("# DSP mask ID: %04lX\n", (uint32_t) mask_id);
